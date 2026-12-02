@@ -236,6 +236,7 @@
 .m3 .m3a-cell { width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center; font: 600 14px var(--m3-font); padding: 0; border: 0; background: transparent; color: var(--m3-on-surface); }
 .m3 button.m3a-cell { cursor: pointer; }
 .m3 .m3a-cell[data-k="in"] { background: var(--m3-primary); color: #FFFFFF; }
+.m3 .m3a-cell[data-k="remote"] { background: #D3E5F5; color: #0C1D29; border: 1px solid #6BA2C8; }
 .m3 .m3a-cell[data-k="leave"] { background: var(--m3-tertiary-container); color: var(--m3-on-tertiary-container); }
 .m3 .m3a-cell[data-k="closed"] { background: #E5E8EE; color: var(--m3-on-surface-variant); border: 1px dashed var(--m3-outline); }
 .m3 .m3a-cell[data-k="out"] { background: #FFFFFF; color: var(--m3-on-surface-variant); border: 1px solid var(--m3-outline-variant); }

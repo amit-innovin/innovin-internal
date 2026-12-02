@@ -29,11 +29,12 @@ export function TodayPage() {
 
   const t = data.tea;
   const nextPm = t.round === "am" && tea.data ? `Afternoon at ${fmtTime(tea.data.times.pm)} · ${tea.data.counts?.pm ?? 0} so far` : null;
-  // Names, not counts: who's in today and who's on leave (people marked as left aren't listed).
+  // Names, not counts: who's in today, remote and on leave (people marked as left aren't listed).
   const first = (name: string) => name.split(" ")[0];
   const here = data.people.filter((p) => !p.left);
   const who: [string, string, string][] = [
     ["In office", "#006493", here.filter((p) => p.today === "office").map((p) => first(p.name)).join(", ") || "No one yet"],
+    ["Remote", "#6BA2C8", here.filter((p) => p.today === "remote").map((p) => first(p.name)).join(", ") || "No one"],
     ["On leave", "#7D5BA6", here.filter((p) => p.today === "leave").map((p) => first(p.name)).join(", ") || "No one"],
   ];
 

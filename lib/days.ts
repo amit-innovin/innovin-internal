@@ -83,15 +83,14 @@ export async function daysView(email: string, month: string) {
   // Say hi: who's in (and whether they take waves), and what you've sent today.
   const sentToday = me?.sayHi ? await store.listHiFrom(today, email) : [];
 
+  const myMode = mine ? dayMode(mine) : null;
   return {
     today,
     month,
     fixableFrom: from,
     officeDays,
     summary: officeDaysSummary({ done, target, month, today, closed }),
-    // Only an office check-in counts as marked: remote isn't a state any more, and old remote rows
-    // read as not in the office.
-    me: mine && dayMode(mine) === "office" ? { mode: "office" as const, source: mine.source ?? null, at: mine.checkInAt } : null,
+    me: mine && myMode ? { mode: myMode, source: mine.source ?? null, at: mine.checkInAt } : null,
     // Your usual days plus single dates planned in or out ahead of time.
     sayHi: !!me?.sayHi,
     sent: Object.fromEntries(sentToday.map((h) => [h.to, sentLabel(h)])),

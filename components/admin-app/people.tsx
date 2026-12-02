@@ -13,23 +13,24 @@ import { useAdminOverview, useAdminPerson, useFixDay, useSetPerson, useTeamMonth
 import { Chips, Loading, PageHead, Switch, dayLabel, todayIST, useMe, useSnack } from "./ui";
 
 type Filter = "all" | "exempt" | "admin" | "left";
-type Kind = "in" | "leave" | "closed" | "out" | "none" | "wk";
+type Kind = "in" | "remote" | "leave" | "closed" | "out" | "none" | "wk";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const MAX_DAY = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-const KIND_LABEL: Record<Kind, string> = { in: "in office", leave: "leave", closed: "office closed", out: "not in office", none: "nothing marked", wk: "weekend" };
+const KIND_LABEL: Record<Kind, string> = { in: "in office", remote: "remote", leave: "leave", closed: "office closed", out: "not in office", none: "nothing marked", wk: "weekend" };
 const usual = (p: PersonRow) => (p.exempt ? "Fully remote" : p.schedule === "Not set" ? "Usual days not set" : `Usually ${p.schedule.replace(/ \+ /g, ", ")}`);
 const weekend = (date: string) => [0, 6].includes(new Date(`${date}T00:00:00Z`).getUTCDay());
 
 function kindOf(d: PersonMonth["days"][number], today: string): Kind {
   if (d.mode === "office") return "in";
+  if (d.mode === "remote") return "remote";
   if (d.mode === "leave") return "leave";
   if (!d.working) return weekend(d.date) ? "wk" : "closed";
   return d.date < today ? "out" : "none";
 }
 
 const shiftMonth = (month: string, by: number) => { const d = new Date(`${month}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + by); return d.toISOString().slice(0, 7); };
-const MARK: Record<"office" | "leave" | "closed" | "out", [string, string, string]> = {
-  office: ["#006493", "0", "In office"], leave: ["#EBDCFF", "1px solid #7D5BA6", "On leave"], closed: ["transparent", "1px dashed #71787E", "Office closed"], out: ["transparent", "1px solid #C1C7CE", "Not in"],
+const MARK: Record<"office" | "remote" | "leave" | "closed" | "out", [string, string, string]> = {
+  office: ["#006493", "0", "In office"], remote: ["#D3E5F5", "1px solid #6BA2C8", "Remote"], leave: ["#EBDCFF", "1px solid #7D5BA6", "On leave"], closed: ["transparent", "1px dashed #71787E", "Office closed"], out: ["transparent", "1px solid #C1C7CE", "Not in"],
 };
 
 // Who was in on which day: a row per person, a column per working day, a dot per day.
@@ -84,6 +85,7 @@ function OfficeDays({ team, people, selected, onPick, month, onMonth }: { team: 
       {team && people.length === 0 && <p className="m3-body" style={{ margin: 0, padding: 16, color: "var(--m3-on-surface-variant)" }}>No one matches. Try another name or filter.</p>}
       <div className="m3-small" style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", padding: "10px 16px 14px" }}>
         <span className="m3a-key"><i style={{ background: "#006493" }} />In office</span>
+        <span className="m3a-key"><i style={{ background: "#D3E5F5", border: "1px solid #6BA2C8" }} />Remote</span>
         <span className="m3a-key"><i style={{ background: "#EBDCFF", border: "1px solid #7D5BA6" }} />Leave</span>
         <span className="m3a-key"><i style={{ border: "1px dashed #71787E" }} />Closed</span>
         <span className="m3a-key"><i style={{ border: "1px solid #C1C7CE" }} />Not in</span>
@@ -148,7 +150,7 @@ function PersonPanel({ person, month, onClose }: { person: PersonRow; month: str
   const snack = useSnack();
   const me = useMe();
   const today = todayIST();
-  const [fix, setFix] = useState<{ date: string; where: "in" | "out" | "" } | null>(null);
+  const [fix, setFix] = useState<{ date: string; where: "in" | "remote" | "out" | "" } | null>(null);
   const days = detail.data?.days ?? [];
   const lead = (new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7;
   const monthName = MONTHS[Number(month.slice(5)) - 1];
@@ -194,7 +196,7 @@ function PersonPanel({ person, month, onClose }: { person: PersonRow; month: str
           {days.map((d) => {
             const k = kindOf(d, today);
             const n = Number(d.date.slice(8));
-            const fixable = d.date < today && (k === "in" || k === "out");
+            const fixable = d.date < today && (k === "in" || k === "remote" || k === "out");
             const aria = `${n} ${monthName}, ${KIND_LABEL[k]}${d.date === today ? ", today" : ""}`;
             return fixable
               ? <button key={d.date} type="button" className="m3a-cell" data-k={k} aria-label={`${aria}. Fix this day`} onClick={() => setFix({ date: d.date, where: k === "in" ? "out" : "in" })}>{n}</button>
@@ -209,6 +211,7 @@ function PersonPanel({ person, month, onClose }: { person: PersonRow; month: str
         )}
         <div className="m3-small" style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px" }}>
           <span className="m3a-key"><i style={{ background: "#006493" }} />In office</span>
+          <span className="m3a-key"><i style={{ background: "#D3E5F5", border: "1px solid #6BA2C8" }} />Remote</span>
           <span className="m3a-key"><i style={{ background: "#EBDCFF", border: "1px solid #7D5BA6" }} />Leave (Zoho)</span>
           <span className="m3a-key"><i style={{ background: "#E5E8EE", border: "1px dashed #71787E" }} />Closed</span>
           <span className="m3a-key"><i style={{ border: "1px solid #C1C7CE" }} />Not in</span>
@@ -219,7 +222,7 @@ function PersonPanel({ person, month, onClose }: { person: PersonRow; month: str
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <span className="m3a-lbl">Change log</span>
             <ul style={{ margin: 0, padding: "0 0 0 18px" }}>
-              {detail.data.changes.map((c) => <li key={c.id} className="m3-small">{dayLabel(c.date)} changed to {c.to === "office" ? "In office" : "Not in office"} · by {c.by.split("@")[0]} · {dayLabel(c.at.slice(0, 10), { day: "numeric", month: "short" })}</li>)}
+              {detail.data.changes.map((c) => <li key={c.id} className="m3-small">{dayLabel(c.date)} changed to {c.to === "office" ? "In office" : c.to === "remote" ? "Remote" : "Not in office"} · by {c.by.split("@")[0]} · {dayLabel(c.at.slice(0, 10), { day: "numeric", month: "short" })}</li>)}
             </ul>
           </div>
         )}
@@ -291,7 +294,7 @@ function lastWeekday(today: string) {
   return d.toISOString().slice(0, 10);
 }
 
-function FixDay({ person, days, start, onClose }: { person: PersonRow; days: PersonMonth["days"]; start: { date: string; where: "in" | "out" | "" }; onClose: () => void }) {
+function FixDay({ person, days, start, onClose }: { person: PersonRow; days: PersonMonth["days"]; start: { date: string; where: "in" | "remote" | "out" | "" }; onClose: () => void }) {
   const today = todayIST();
   const [date, setDate] = useState(start.date || lastWeekday(today));
   const [where, setWhere] = useState(start.where);
@@ -319,6 +322,7 @@ function FixDay({ person, days, start, onClose }: { person: PersonRow; days: Per
       <span id="fx-q" className="m3a-lbl">Where were they?</span>
       <div role="radiogroup" aria-labelledby="fx-q" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button type="button" role="radio" className="m3a-radio" aria-checked={where === "in"} onClick={() => setWhere("in")}>In office</button>
+        <button type="button" role="radio" className="m3a-radio" aria-checked={where === "remote"} onClick={() => setWhere("remote")}>Remote</button>
         <button type="button" role="radio" className="m3a-radio" aria-checked={where === "out"} onClick={() => setWhere("out")}>Not in office</button>
       </div>
       {bad && <p role="alert" className="m3a-alert">{bad}</p>}

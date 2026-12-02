@@ -5,7 +5,7 @@ import { ArrowLeft, ChevronDown } from "lucide-react";
 
 // Help (canvas: M3Help): today's answers, one open at a time.
 const FAQ: [string, string][] = [
-  ["How do I check in?", "Tap Check in on Home when you get to the office. Your phone checks you’re near the office; the app doesn’t keep a map of where you’ve been."],
+  ["How do I check in?", "Tap Check in on Home when you get to the office. Your phone checks you’re near the office; the app doesn’t keep a map of where you’ve been. Working from home? When you’re outside the office or location is off, tap Check in remotely instead."],
   ["What are the 8 office days?", "Each month everyone aims for 8 days in the office. Pick your usual days on Days, and tap a date to add or drop a single day. Leave and days the office is closed don’t count against you."],
   ["How do I apply for leave?", "In Zoho People, where your approver decides. On Days, tap a date and choose Apply for leave to open it. Your balances show on Days."],
   ["Is Speak up really anonymous?", "Yes. Admins see the topic and your message. They don’t see your name, email or device, and the date shows only the day. Replies show under My reports, on the device you sent it from."],

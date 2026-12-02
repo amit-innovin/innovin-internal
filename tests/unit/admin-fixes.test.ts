@@ -41,6 +41,20 @@ describe("admin day fixes", () => {
     // Clearing a closed day is still fine.
     expect((await POST(req("/api/admin/days", "POST", { email: "p@innovinlabs.com", date: day, mode: "none" }))).status).toBe(200);
   });
+
+  it("lets an admin mark a past open day as remote and logs the change", async () => {
+    const { store } = await import("@/lib/store");
+    const { todayIST } = await import("@/lib/time");
+    const { addDays } = await import("@/lib/office-days");
+    const { POST } = await import("@/app/api/admin/days/route");
+    const day = addDays(todayIST(), -3);
+    await store.upsertEmployee({ email: "q@innovinlabs.com", name: "Q", picture: "", role: "member", joinedOn: null, stepsOffset: 0, createdAt: new Date().toISOString(), lastSeenAt: "" });
+    const res = await POST(req("/api/admin/days", "POST", { email: "q@innovinlabs.com", date: day, mode: "remote" }));
+    expect(res.status).toBe(200);
+    expect((await store.getAttendance("q@innovinlabs.com", day))?.declaredMode).toBe("remote");
+    const changes = await store.listAttendanceChanges("q@innovinlabs.com", 10);
+    expect(changes[0]).toMatchObject({ date: day, to: "remote", kind: "admin" });
+  });
 });
 
 describe("snack order Undo", () => {

@@ -50,7 +50,7 @@ test.describe("Home", () => {
     await signInEmployee(page, uniqueEmail("home-blocked"), "/");
     await plannedToday(page);
     await page.getByRole("button", { name: "Check in", exact: true }).click();
-    await expect(page.getByText("Location is off for innovin")).toBeVisible();
+    await expect(page.getByText("Location is off for inhouse")).toBeVisible();
   });
 
   test("on a day you're not planned in, you can still check in", async ({ page, context, isMobile }) => {

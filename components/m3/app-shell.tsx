@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bell, CalendarDays, CircleHelp, Coffee, LayoutGrid, LogOut, Newspaper, Settings, Sun, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
+import { InhouseMark } from "@/components/m3/icons";
 import { readError, send } from "@/lib/fetcher";
 import { ACCOUNT_MENU, activeNav, navFor, type NavIcon } from "@/lib/nav";
 
@@ -77,7 +78,7 @@ export function AppShell({ name, isAdmin, openReports = 0, children }: { name: s
   return (
     <div className="m3-app">
       <header className="m3 m3-top">
-        <Link href="/" className="m3-wordmark" aria-label="innovin, Today">innovin</Link>
+        <Link href="/" className="m3-wordmark" aria-label="inhouse, Today"><InhouseMark size={28} />inhouse</Link>
         <nav className="m3-toptabs" aria-label="Main">
           {navFor("top").map((item) => {
             const Icon = NAV_ICON[item.icon];

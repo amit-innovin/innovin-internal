@@ -12,7 +12,7 @@ it("keeps private content out of push payloads and refuses expired or legacy ass
   const result = await sendPush({ title: "Private sender", body: "Confidential HR detail", href: "/attendance" }, base.email);
   expect(result.sent).toBe(1);
   expect(mocks.send).toHaveBeenCalledTimes(1);
-  expect(JSON.parse(mocks.send.mock.calls[0][1] as string)).toEqual({ title: "Innovin Internal", body: "Open the app to check your updates.", href: "/", tag: "private-update" });
+  expect(JSON.parse(mocks.send.mock.calls[0][1] as string)).toEqual({ title: "Inhouse", body: "Open the app to check your updates.", href: "/", tag: "private-update" });
 });
 it("derives an opaque session binding without storing the authentication token", () => {
   vi.stubEnv("SESSION_SECRET", "test-secret");

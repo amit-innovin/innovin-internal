@@ -110,7 +110,7 @@ export function PostCard({ item, onWish, style, footer }: { item: CardItem; onWi
       author = item.authorName ?? "Anonymous"; title = item.title; body = item.body; meta = item.type === "quote" && item.attribution ? `— ${item.attribution}` : ""; action = <Appreciate post={item} />; avatar = <Avatar name={item.authorName ?? "?"} />;
       break;
     case "birthday":
-      author = "innovin"; title = `It's ${item.name}'s birthday`; body = "Say happy birthday with a kudos."; avatar = <Lappy />;
+      author = "inhouse"; title = `It's ${item.name}'s birthday`; body = "Say happy birthday with a kudos."; avatar = <Lappy />;
       action = onWish ? <button type="button" style={actionStyle(false)} onClick={() => onWish(item.email)}>Send a wish</button> : null;
       break;
   }

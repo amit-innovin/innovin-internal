@@ -4,7 +4,7 @@ import { SpeakUpPage } from "@/components/speak-up/speak-up-page";
 import { currentActor } from "@/lib/admin";
 import { shellProps } from "@/lib/admin-queue";
 
-export const metadata: Metadata = { title: "Speak up · Innovin" };
+export const metadata: Metadata = { title: "Speak up · Inhouse" };
 
 // Public on purpose: Speak up works signed out, so anonymity never depends on a session.
 // Signed-in people get it inside the app shell; everyone else gets the page on its own.

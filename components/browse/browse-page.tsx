@@ -29,7 +29,7 @@ export function BrowsePage({ isAdmin, openReports }: { isAdmin: boolean; openRep
   return (
     <div className="m3 m3-page m3-stack" style={{ gap: 24 }}>
       <header className="td-title-text">
-        <span className="td-eyebrow">Everything in innovin</span>
+        <span className="td-eyebrow">Everything in inhouse</span>
         <h1 className="td-h1">Browse</h1>
       </header>
       <Group title="Around the office" items={[
@@ -42,7 +42,7 @@ export function BrowsePage({ isAdmin, openReports }: { isAdmin: boolean; openRep
       ]} />
       <Group title="You" items={[
         { href: "/account", title: "Account & settings", subtitle: "Usual office days, birthday, Say hi", icon: <Settings size={size} aria-hidden="true" />, tone: "neutral" },
-        { href: "/help", title: "How innovin works", subtitle: "Office days, leave, tea rounds and privacy", icon: <CircleHelp size={size} aria-hidden="true" />, tone: "neutral" },
+        { href: "/help", title: "How inhouse works", subtitle: "Office days, leave, tea rounds and privacy", icon: <CircleHelp size={size} aria-hidden="true" />, tone: "neutral" },
       ]} />
       {isAdmin && (
         <Group title="Admin" items={[

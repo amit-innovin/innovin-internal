@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { OfficePage } from "@/components/admin-app/office";
 
-export const metadata: Metadata = { title: "Office · Admin · Innovin" };
+export const metadata: Metadata = { title: "Office · Admin · Inhouse" };
 
 export default function Page() {
   return <Suspense><OfficePage /></Suspense>;

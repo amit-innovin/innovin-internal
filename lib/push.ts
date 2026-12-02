@@ -33,7 +33,7 @@ export async function sendPush(message: PushMessage, to?: string) {
   const subs = await store.listPushSubscriptions(to);
   // Private content is fetched only after opening the authenticated app. Queued pushes
   // can arrive after logout, so never put a private name, message or HR decision in them.
-  const payload = JSON.stringify(to ? { title: "Innovin Internal", body: "Open the app to check your updates.", href: "/", tag: "private-update" } : message);
+  const payload = JSON.stringify(to ? { title: "Inhouse", body: "Open the app to check your updates.", href: "/", tag: "private-update" } : message);
   let sent = 0;
   let removed = 0;
 

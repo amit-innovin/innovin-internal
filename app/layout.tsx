@@ -11,9 +11,9 @@ import "./m3.css";
 const figtree = Figtree({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-figtree" });
 
 export const metadata: Metadata = {
-  title: "Innovin Internal",
+  title: "Inhouse",
   icons: { apple: "/icons/icon-192.png" },
-  appleWebApp: { capable: true, title: "Innovin", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Inhouse", statusBarStyle: "default" },
   description: "Simple tools for everyday needs. Built for our team.",
 };
 

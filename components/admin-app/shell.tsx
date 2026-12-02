@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Building2, CalendarDays, Ellipsis, ExternalLink, Megaphone, ShieldCheck, Users, Wifi, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/m3";
+import { InhouseMark } from "@/components/m3/icons";
 import { Sheet } from "@/components/m3/sheet";
 import { useAllGrievances, useReported } from "@/lib/queries";
 import { MeContext, SnackProvider } from "./ui";
@@ -42,7 +43,7 @@ export function AdminShell({ name, email, children }: { name: string; email: str
       <div className="m3 m3a">
     <SnackProvider>
         <nav className="m3a-side" aria-label="Admin">
-          <Link href="/admin" className="m3a-brand" style={{ padding: "4px 16px 20px" }} aria-label="innovin admin, Today"><b>innovin</b><span>admin</span></Link>
+          <Link href="/admin" className="m3a-brand" style={{ padding: "4px 16px 20px" }} aria-label="inhouse admin, Today"><InhouseMark size={26} /><b>inhouse</b><span>admin</span></Link>
           {ADMIN_PAGES.map((p) => (
             <Link key={p.id} href={p.href} className="m3a-item" aria-current={active === p.id ? "page" : undefined}>
               <p.icon size={22} strokeWidth={1.8} aria-hidden="true" />
@@ -62,7 +63,7 @@ export function AdminShell({ name, email, children }: { name: string; email: str
 
         <div className="m3a-col">
           <header className="m3a-top">
-            <Link href="/admin" className="m3a-brand" aria-label="innovin admin, Today"><b>innovin</b><span>admin</span></Link>
+            <Link href="/admin" className="m3a-brand" aria-label="inhouse admin, Today"><InhouseMark size={26} /><b>inhouse</b><span>admin</span></Link>
             <span style={{ flex: 1 }} />
             <a href="/" className="m3-btn m3-btn-text" style={{ height: 48 }}><ExternalLink size={18} strokeWidth={1.9} aria-hidden="true" />Member app</a>
           </header>

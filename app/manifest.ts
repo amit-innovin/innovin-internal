@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Innovin Internal",
-    short_name: "Innovin",
+    name: "Inhouse",
+    short_name: "Inhouse",
     description: "Simple tools for everyday needs. Built for our team.",
     start_url: "/",
     display: "standalone",

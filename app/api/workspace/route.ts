@@ -1,12 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { markDay } from "@/lib/days";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
-import { id, store } from "@/lib/store";
+import { store } from "@/lib/store";
 import { todayIST } from "@/lib/time";
 import { workspaceData } from "@/lib/workspace";
-import { currentActor } from "@/lib/admin";
+import { currentActor, requestActor } from "@/lib/admin";
 import type { WorkspaceProfile } from "@/lib/types";
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 export async function GET() {
   const user = await currentActor();
@@ -15,7 +17,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
-  const user = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const user = await requestActor(req);
   if (!user) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;
@@ -32,7 +34,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const user = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const user = await requestActor(req);
   if (!user) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;
@@ -42,9 +44,13 @@ export async function POST(req: NextRequest) {
   const today = todayIST();
   if (mode === "out") {
     await store.checkOut(user.email, today, new Date().toISOString());
-
-  } else {
-    await store.checkIn({ id: id(), email: user.email, date: today, checkInAt: new Date().toISOString(), checkOutAt: null, lat: null, lng: null, accuracyM: null, declaredMode: mode });
+    return NextResponse.json({ ok: true });
   }
+  const lat = num(body?.lat), lng = num(body?.lng), accuracyM = num(body?.accuracyM);
+  if ((lat === null) !== (lng === null) || (lat !== null && (Math.abs(lat) > 90 || Math.abs(lng!) > 180)) || (accuracyM !== null && accuracyM < 0)) {
+    return badRequest("Invalid coordinates");
+  }
+  const result = await markDay({ email: user.email, date: today, mode, lat, lng, accuracyM });
+  if (!result.ok) return NextResponse.json({ error: result.error, code: result.code, distanceM: result.distanceM }, { status: result.status });
   return NextResponse.json({ ok: true });
 }

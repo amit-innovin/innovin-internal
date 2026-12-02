@@ -4,10 +4,11 @@
 // birthday). Filter, month and person live in the URL.
 import { useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { Avatar } from "@/components/m3";
 import { Sheet } from "@/components/m3/sheet";
+import { isWorkingDay, nonWorkingReason } from "@/lib/leave";
 import { useAdminOverview, useAdminPerson, useFixDay, useSetPerson, useTeamMonth, type PersonMonth, type PersonRow, type TeamMonth } from "@/lib/queries";
 import { Chips, Loading, PageHead, Switch, dayLabel, todayIST, useMe, useSnack } from "./ui";
 
@@ -158,6 +159,13 @@ function PersonPanel({ person, month, onClose }: { person: PersonRow; month: str
   const [bdD, setBdD] = useState(person.birthday ? String(Number(person.birthday.slice(3))) : "");
   const [bdM, setBdM] = useState(person.birthday ? String(Number(person.birthday.slice(0, 2))) : "");
   const [bdShow, setBdShow] = useState(person.birthday ? person.showBirthday : true);
+  const [confirmLeft, setConfirmLeft] = useState(false);
+  useEffect(() => {
+    setBdD(person.birthday ? String(Number(person.birthday.slice(3))) : "");
+    setBdM(person.birthday ? String(Number(person.birthday.slice(0, 2))) : "");
+    setBdShow(person.birthday ? person.showBirthday : true);
+    setConfirmLeft(false);
+  }, [person.email, person.birthday, person.showBirthday]);
   const savedD = person.birthday ? String(Number(person.birthday.slice(3))) : "", savedM = person.birthday ? String(Number(person.birthday.slice(0, 2))) : "";
   const bdBad = !!bdD && !!bdM && Number(bdD) > MAX_DAY[Number(bdM) - 1];
   const bdHalf = !!bdD !== !!bdM;
@@ -193,7 +201,12 @@ function PersonPanel({ person, month, onClose }: { person: PersonRow; month: str
               : <span key={d.date} className="m3a-cell" data-k={k} data-today={d.date === today ? "" : undefined}><span aria-hidden="true">{n}</span><span className="vh">{aria}</span></span>;
           })}
         </div>
-        {detail.isPending && <span className="m3-small">Loading the month…</span>}
+        {detail.isPending ? <span className="m3-small">Loading the month…</span> : detail.isError && (
+          <div role="alert" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+            <span className="m3-small" style={{ color: "var(--m3-error)" }}>{detail.error.message}</span>
+            <button type="button" className="m3-btn m3-btn-text" onClick={() => detail.refetch()}>Try again</button>
+          </div>
+        )}
         <div className="m3-small" style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px" }}>
           <span className="m3a-key"><i style={{ background: "#006493" }} />In office</span>
           <span className="m3a-key"><i style={{ background: "#EBDCFF", border: "1px solid #7D5BA6" }} />Leave (Zoho)</span>
@@ -222,9 +235,19 @@ function PersonPanel({ person, month, onClose }: { person: PersonRow; month: str
           <Switch labelledBy="ad-l" on={person.role === "admin"} disabled={isSelf || setPerson.isPending} onToggle={() => act({ email: person.email, role: person.role === "admin" ? "member" : "admin" }, person.role === "admin" ? "Admin removed" : "Made an admin")} />
         </div>
         <div style={{ height: 1, background: "#DFE3E8", margin: "0 20px" }} />
-        <div className="m3a-srow">
+        <div className="m3a-srow" style={{ flexWrap: "wrap", gap: 8 }}>
           <div style={{ flex: 1, minWidth: 0 }}><span id="lf-l" style={{ display: "block", fontWeight: 600 }}>Left the company</span>{person.left && <span className="m3-small">No calendar invites</span>}</div>
-          <Switch labelledBy="lf-l" on={person.left} disabled={isSelf || setPerson.isPending} onToggle={() => act({ email: person.email, left: !person.left }, person.left ? "Marked as back" : "Marked as left")} />
+          <Switch labelledBy="lf-l" on={person.left || confirmLeft} disabled={isSelf || setPerson.isPending} onToggle={() => {
+            if (person.left) act({ email: person.email, left: false }, "Marked as back");
+            else setConfirmLeft((v) => !v);
+          }} />
+          {confirmLeft && !person.left && (
+            <div role="group" aria-label="Confirm leaving" style={{ flexBasis: "100%", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: "#FFDAD6", color: "#410002", borderRadius: 12, padding: "8px 12px" }}>
+              <span style={{ flex: 1, minWidth: 160, fontSize: 13 }}>Remove {person.name}&apos;s access and stop calendar invites?</span>
+              <button type="button" className="m3-btn m3-btn-text" style={{ color: "#410002" }} onClick={() => setConfirmLeft(false)}>Cancel</button>
+              <button type="button" className="m3-btn m3a-btn-danger" disabled={setPerson.isPending} onClick={() => { setConfirmLeft(false); act({ email: person.email, left: true }, "Marked as left"); }}>Mark as left</button>
+            </div>
+          )}
         </div>
       </section>
 
@@ -260,10 +283,11 @@ function PersonPanel({ person, month, onClose }: { person: PersonRow; month: str
 
 const yesterday = (today: string) => new Date(Date.parse(`${today}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
-// The last weekday before today: where Fix a day starts when no day was clicked.
+// The last working day before today: where Fix a day starts when no day was clicked.
 function lastWeekday(today: string) {
   const d = new Date(`${today}T00:00:00Z`);
-  do d.setUTCDate(d.getUTCDate() - 1); while ([0, 6].includes(d.getUTCDay()));
+  let tries = 0;
+  do { d.setUTCDate(d.getUTCDate() - 1); tries += 1; } while (!isWorkingDay(d.toISOString().slice(0, 10)) && tries < 30);
   return d.toISOString().slice(0, 10);
 }
 
@@ -273,10 +297,16 @@ function FixDay({ person, days, start, onClose }: { person: PersonRow; days: Per
   const [where, setWhere] = useState(start.where);
   const fixDay = useFixDay();
   const snack = useSnack();
-  const known = days.find((d) => d.date === date);
+  const validIso = /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const target = useAdminPerson(validIso ? person.email : null, validIso ? date.slice(0, 7) : today.slice(0, 7));
+  const activeDays = target.data?.days ?? days;
+  const known = activeDays.find((d) => d.date === date);
   const kind = known ? kindOf(known, today) : null;
-  const bad = !date ? "" : date >= today ? "Only past days can be fixed." : weekend(date) ? "That's a weekend." : kind === "closed" ? "The office was closed that day." : kind === "leave" ? "That day is leave from Zoho People. It can only change there." : "";
-  const cant = !date || !!bad || !where || kind === where || fixDay.isPending;
+  const offReason = validIso ? nonWorkingReason(date) : null;
+  const working = validIso && isWorkingDay(date);
+  const waitingMonth = validIso && date < today && working && !known && target.isPending;
+  const bad = !date ? "" : date >= today ? "Only past days can be fixed." : !working ? `${offReason ?? "Not a working day"}.` : target.isError && !known ? target.error.message : kind === "closed" ? "The office was closed that day." : kind === "leave" ? "That day is leave from Zoho People. It can only change there." : "";
+  const cant = !validIso || !!bad || waitingMonth || (target.isError && !known) || !where || kind === where || fixDay.isPending;
   const save = () => fixDay.mutate({ email: person.email, date, mode: where === "in" ? "office" : "none" }, {
     onSuccess: () => { snack(`${dayLabel(date)} changed to ${where === "in" ? "In office" : "Not in office"}`); onClose(); },
     onError: (e) => snack(e.message),

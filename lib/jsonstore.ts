@@ -138,6 +138,7 @@ export const jsonStore: Store = {
     db.notices = db.notices.filter(n => n.id !== id);
     db.noticeReactions = db.noticeReactions.filter(n => n.noticeId !== id);
     db.pollVotes = db.pollVotes.filter(v => v.noticeId !== id);
+    db.noticeReports = db.noticeReports.filter(r => r.noticeId !== id);
     return { result: exists, changed: exists };
   }),
   toggleNoticeReaction: (id, email, emoji) => mutate((db) => {
@@ -196,8 +197,9 @@ export const jsonStore: Store = {
   listTea: (date) => query((db) => db.tea.filter((t) => t.date === date && (t.round ?? "pm") === "pm" && (t.going ?? true)).sort((a, b) => a.createdAt.localeCompare(b.createdAt))),
   setTeaAnswer: (date, round, email, going) =>
     mutate((db) => {
+      const prev = db.tea.find((t) => t.date === date && (t.round ?? "pm") === round && t.email === email);
       db.tea = db.tea.filter((t) => !(t.date === date && (t.round ?? "pm") === round && t.email === email));
-      if (going !== null) db.tea.push({ date, round, email, going, createdAt: new Date().toISOString() });
+      if (going !== null) db.tea.push({ date, round, email, going, createdAt: prev?.createdAt ?? new Date().toISOString() });
       return { result: undefined, changed: true };
     }),
   listTeaAnswers: (date) => query((db) => db.tea.filter((t) => t.date === date).map((t) => ({ date: t.date, round: t.round ?? "pm", email: t.email, going: t.going ?? true, createdAt: t.createdAt })).sort((a, b) => a.createdAt.localeCompare(b.createdAt))),
@@ -403,6 +405,7 @@ export const jsonStore: Store = {
     mutate((db) => {
       const before = db.announcements.length;
       db.announcements = db.announcements.filter((r) => r.id !== id);
+      db.announcementAcks = db.announcementAcks.filter((a) => a.announcementId !== id);
       return { result: undefined, changed: db.announcements.length < before };
     }),
   listAnnouncements: (limit) => query((db) => db.announcements.sort(newestFirst).slice(0, limit).map(readAnnouncement)),
@@ -687,5 +690,5 @@ export const jsonStore: Store = {
       }
       return counts;
     }),
-  myRsvpEventIds: (ref, email) => query((db) => db.rsvps.filter((r) => r.submitterRef === ref || (!!email && r.email === email)).map((r) => r.eventId)),
+  myRsvpEventIds: (ref, email) => query((db) => [...new Set(db.rsvps.filter((r) => r.submitterRef === ref || (!!email && r.email === email)).map((r) => r.eventId))]),
 };

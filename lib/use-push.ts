@@ -15,6 +15,7 @@ function urlBase64ToUint8Array(base64: string) {
 // Web Push for this browser: whether it is on, and how to turn it on or off.
 export function usePush() {
   const [state, setState] = useState<PushState>("unsupported");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) return;
@@ -32,32 +33,47 @@ export function usePush() {
   }, []);
 
   async function enable() {
-    const config = await getJSON<{ enabled: boolean; publicKey: string | null }>("/api/push", "push settings");
-    if (!config?.enabled || !config.publicKey) return toast.error("Push isn't set up yet.");
-    const permission = await Notification.requestPermission();
-    if (permission !== "granted") {
-      setState(permission === "denied" ? "denied" : "off");
-      return toast.error("Notifications are blocked in your browser settings.");
+    setBusy(true);
+    try {
+      const config = await getJSON<{ enabled: boolean; publicKey: string | null }>("/api/push", "push settings");
+      if (!config) return;
+      if (!config.enabled || !config.publicKey) return toast.error("Push isn't set up yet.");
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setState(permission === "denied" ? "denied" : "off");
+        return toast.error("Notifications are blocked in your browser settings.");
+      }
+      const reg = await navigator.serviceWorker.register("/sw.js");
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(config.publicKey) });
+      const res = await send("/api/push", { method: "POST", json: sub.toJSON() });
+      if (!res.ok) return toast.error("Couldn't turn on notifications.");
+      setState("on");
+      toast.success("Notifications on for this device");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't turn on notifications.");
+    } finally {
+      setBusy(false);
     }
-    const reg = await navigator.serviceWorker.register("/sw.js");
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(config.publicKey) });
-    const res = await send("/api/push", { method: "POST", json: sub.toJSON() });
-    if (!res.ok) return toast.error("Couldn't turn on notifications.");
-    setState("on");
-    toast.success("Notifications on for this device");
   }
 
   async function disable() {
-    const reg = await navigator.serviceWorker.getRegistration();
-    const sub = await reg?.pushManager.getSubscription();
-    if (sub) {
-      const res = await send("/api/push", { method: "DELETE", json: { endpoint: sub.endpoint } });
-      if (!res.ok) return toast.error("Couldn't turn off notifications. Try again.");
-      await sub.unsubscribe();
+    setBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) {
+        const res = await send("/api/push", { method: "DELETE", json: { endpoint: sub.endpoint } });
+        if (!res.ok) return toast.error("Couldn't turn off notifications. Try again.");
+        await sub.unsubscribe();
+      }
+      setState("off");
+      toast.success("Notifications off for this device");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't turn off notifications. Try again.");
+    } finally {
+      setBusy(false);
     }
-    setState("off");
-    toast.success("Notifications off for this device");
   }
 
-  return { state, enable, disable };
+  return { state, busy, enable, disable };
 }

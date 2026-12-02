@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { sendPush } from "@/lib/push";
@@ -9,7 +9,7 @@ import { todayIST } from "@/lib/time";
 // One friendly "time for a walk?" to someone in the league, at most once a day each, and only
 // between people who both joined.
 export async function POST(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;

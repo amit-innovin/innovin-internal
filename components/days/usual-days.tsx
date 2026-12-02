@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useSetOfficeDays } from "@/lib/queries";
 
@@ -9,6 +9,7 @@ const DAYS = [["Mon", "Monday"], ["Tue", "Tuesday"], ["Wed", "Wednesday"], ["Thu
 export function UsualDays({ officeDays }: { officeDays: number[] }) {
   const save = useSetOfficeDays();
   const [picked, setPicked] = useState(officeDays);
+  useEffect(() => { if (!save.isPending) setPicked(officeDays); }, [officeDays, save.isPending]);
   const toggle = (i: number) => {
     const next = picked.includes(i) ? picked.filter((d) => d !== i) : [...picked, i].sort((a, b) => a - b);
     const before = picked;
@@ -22,7 +23,7 @@ export function UsualDays({ officeDays }: { officeDays: number[] }) {
         {DAYS.map(([short, full], i) => {
           const on = picked.includes(i);
           return (
-            <button key={short} type="button" aria-pressed={on} aria-label={full} onClick={() => toggle(i)}
+            <button key={short} type="button" aria-pressed={on} aria-label={full} disabled={save.isPending} onClick={() => toggle(i)}
               style={{ height: 40, minWidth: 52, padding: "0 12px", borderRadius: 8, fontSize: 14, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", border: on ? "1px solid var(--m3-secondary-container)" : "1px solid var(--m3-outline)", background: on ? "var(--m3-secondary-container)" : "transparent", color: on ? "var(--m3-on-secondary-container)" : "var(--m3-on-surface-variant)" }}>{short}</button>
           );
         })}

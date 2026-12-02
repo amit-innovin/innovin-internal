@@ -13,6 +13,13 @@ const INVITES: HiKind[] = ["chai", "lunch", "walk"];
 const fmt = (min: number) => `${Math.floor(min / 60) % 12 || 12}:${String(min % 60).padStart(2, "0")} ${min < 720 ? "am" : "pm"}`;
 const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
 
+function nextSlotMinutesIST() {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+  const h = Number(parts.find((p) => p.type === "hour")?.value ?? 10);
+  const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+  return Math.min(1140, Math.max(540, Math.ceil((h * 60 + m + 1) / 15) * 15));
+}
+
 export function useSayHiSetting() {
   const client = useQueryClient();
   return useMutation({
@@ -29,7 +36,7 @@ export function SayHiSheet({ person, sentToday, onClose }: { person: { email: st
   const client = useQueryClient();
   const [pick, setPick] = useState<HiKind | null>(null);
   const [time, setTime] = useState<"now" | "30" | "pick" | null>(null);
-  const [clock, setClock] = useState(600);
+  const [clock, setClock] = useState(nextSlotMinutesIST);
   const [busy, setBusy] = useState(false);
   const invite = !!pick && INVITES.includes(pick);
   const atLimit = sentToday >= 3;
@@ -91,11 +98,11 @@ export function InOfficeToday({ days }: { days: DaysView }) {
     <section aria-label="In office today" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <h2 className="m3-title" style={{ padding: "0 4px" }}>In office today</h2>
       <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -18px", padding: "0 18px" }}>
-        {people.map((p) => {
+        {people.map((p, i) => {
           const sent = days.sent[p.email];
           const canWave = days.sayHi && inOffice && p.sayHi;
           return (
-            <div key={p.email} className="m3-card" style={{ flex: "none", width: 120, padding: "14px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textAlign: "center" }}>
+            <div key={`${p.email}-${i}`} className="m3-card" style={{ flex: "none", width: 120, padding: "14px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textAlign: "center" }}>
               <Avatar name={p.name} size={52} />
               <span style={{ fontSize: 14, fontWeight: 600 }}>{p.name}</span>
               {canWave ? (

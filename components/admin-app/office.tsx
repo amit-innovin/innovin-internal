@@ -2,7 +2,7 @@
 // Admin › Office: closed days, tea and snack times, and the snack shelf, as three tabs (tab in the URL).
 import { useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   useAddClosedDay, useClosedDays, useRemoveClosedDay, useSetSnackTimes, useSnacks, useSnackTimes, useSnackWrite, useTea,
   type Snacks, type SnackTimes,
@@ -36,8 +36,9 @@ function ClosedDays() {
   const [date, setDate] = useState("");
   const [reason, setReason] = useState("");
   const rows = [...(list.data ?? [])].filter((d) => d.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  const past = !!date && date < today;
   const dup = !!date && rows.some((d) => d.date === date);
-  const cant = !date || !reason.trim() || dup || add.isPending;
+  const cant = !date || past || !reason.trim() || dup || add.isPending;
   const submit = () => add.mutate({ date, reason: reason.trim() }, {
     onSuccess: () => { snack(`${dayLabel(date)} marked closed`); setDate(""); setReason(""); },
     onError: (e) => snack(e.message),
@@ -48,12 +49,14 @@ function ClosedDays() {
         <h2 id="cd-add-h" className="m3-title">Add a closed day</h2>
         <div className="m3a-fcol"><label htmlFor="cd-date" className="m3a-lbl">Date</label><input id="cd-date" type="date" className="m3a-field" min={today} value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <div className="m3a-fcol"><label htmlFor="cd-reason" className="m3a-lbl">Reason</label><input id="cd-reason" className="m3a-field" maxLength={120} placeholder="Building maintenance" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
+        {past && <p role="alert" className="m3a-alert">Only today or upcoming dates can be marked closed.</p>}
         {dup && <p role="alert" className="m3a-alert">That date is already marked closed.</p>}
         <div><button type="button" className="m3-btn m3-btn-filled" disabled={cant} onClick={submit}>Mark closed</button></div>
       </section>
       <section aria-labelledby="cd-list-h" className="m3a-half m3a-card m3a-flush" style={{ gap: 0 }}>
         <h2 id="cd-list-h" className="m3-title" style={{ padding: "16px 20px 8px" }}>Upcoming closed days</h2>
-        {list.isError ? <p role="alert" className="m3a-alert" style={{ padding: "0 20px 20px" }}>{list.error.message}</p> : (
+        {list.isError ? <p role="alert" className="m3a-alert" style={{ padding: "0 20px 20px" }}>{list.error.message}</p>
+          : list.isPending ? <p className="m3-small" style={{ margin: 0, padding: "12px 20px 20px" }}>Loading…</p> : (
           <ul className="m3a-list m3a-topline">
             {rows.map((d) => (
               <li key={d.date} style={{ display: "flex", alignItems: "center", gap: 14, minHeight: 64, padding: "10px 20px", boxSizing: "border-box", flexWrap: "wrap" }}>
@@ -79,15 +82,25 @@ function TeaTimes() {
   const tea = useTea();
   const snack = useSnack();
   const [draft, setDraft] = useState<SnackTimes | null>(null);
+  const lastSaved = useRef<SnackTimes | null>(null);
   const [open, setOpen] = useState<{ am: boolean; pm: boolean }>({ am: false, pm: false });
-  useEffect(() => { if (saved.data && !draft) setDraft(saved.data); }, [saved.data, draft]);
+  useEffect(() => {
+    if (!saved.data) return;
+    setDraft((cur) => {
+      if (!cur || !lastSaved.current) return saved.data;
+      const dirty = (Object.keys(cur) as (keyof SnackTimes)[]).some((k) => cur[k] !== lastSaved.current?.[k]);
+      return dirty ? cur : saved.data;
+    });
+    lastSaved.current = saved.data;
+  }, [saved.data]);
   if (!saved.data || !draft) return <Loading what="the times" error={saved.error} onRetry={() => saved.refetch()} />;
   const keys = Object.keys(draft) as (keyof SnackTimes)[];
   const changed = keys.some((k) => draft[k] !== saved.data[k]);
   const amBad = !!draft.amAt && !!draft.amClose && draft.amClose >= draft.amAt;
   const pmBad = !!draft.pmAt && !!draft.pmClose && draft.pmClose >= draft.pmAt;
+  const amPmBad = !!draft.amAt && !!draft.pmClose && draft.amAt > draft.pmClose;
   const empty = keys.some((k) => !draft[k]);
-  const cant = !changed || amBad || pmBad || empty || save.isPending;
+  const cant = !changed || amBad || pmBad || amPmBad || empty || save.isPending;
   const field = (k: keyof SnackTimes, label: string, id: string, bad?: boolean) => (
     <div className="m3a-fcol" style={{ flex: "1 1 150px" }}><label htmlFor={id} className="m3a-lbl">{label}</label><input id={id} type="time" className="m3a-field" aria-invalid={bad || undefined} value={draft[k]} onChange={(e) => setDraft({ ...draft, [k]: e.target.value })} /></div>
   );
@@ -100,16 +113,18 @@ function TeaTimes() {
           const bad = at === "amAt" ? amBad : pmBad;
           return (
             <div key={at} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>{field(at, label, `t-${at}`)}{field(close, "Answers close", `t-${close}`, bad)}</div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>{field(at, label, `t-${at}`, at === "amAt" ? amPmBad : false)}{field(close, "Answers close", `t-${close}`, bad || (at === "pmAt" ? amPmBad : false))}</div>
               {bad && <p role="alert" className="m3a-alert">Answers must close before the round.</p>}
             </div>
           );
         })}
+        {amPmBad && <p role="alert" className="m3a-alert">Morning tea must be before afternoon answers close.</p>}
         <div style={{ maxWidth: 320 }}>{field("orderAt", "Snack order goes in", "t-order")}</div>
         <div><button type="button" className="m3-btn m3-btn-filled" disabled={cant} onClick={() => save.mutate(draft, { onSuccess: () => snack("Times saved"), onError: (e) => snack(e.message) })}>Save times</button></div>
       </section>
       <section aria-labelledby="ttoday-h" className="m3a-half m3a-card m3a-flush" style={{ gap: 0 }}>
         <h2 id="ttoday-h" className="m3-title" style={{ padding: "16px 20px 8px" }}>Today</h2>
+        {tea.isError ? <p role="alert" className="m3a-alert" style={{ padding: "0 20px 20px" }}>{tea.error.message}</p> : (
         <ul className="m3a-list m3a-topline">
           {rounds.map(({ r, label, at, n, names }) => (
             <li key={r} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "12px 20px" }}>
@@ -121,6 +136,7 @@ function TeaTimes() {
             </li>
           ))}
         </ul>
+        )}
       </section>
     </div>
   );

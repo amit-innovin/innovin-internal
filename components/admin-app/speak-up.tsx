@@ -3,7 +3,7 @@
 // then the anonymous messages with the status and note their sender sees.
 import { useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { useAllGrievances, useKeepPost, useRemovePost, useReported, useSetGrievance, type Grievance, type ReportedPost } from "@/lib/queries";
 import { Chips, Loading, PageHead, dayLabel, istDay, todayIST, useSnack } from "./ui";
@@ -29,6 +29,12 @@ export function SpeakUpPage() {
       <PageHead title="Speak up" />
       <div className="m3a-cols">
         <div className="m3a-main" style={{ maxWidth: 760 }}>
+          {reported.isError && (
+            <div role="alert" className="m3a-card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              <span className="m3a-alert" style={{ margin: 0 }}>Couldn&apos;t load reported posts: {reported.error.message}</span>
+              <button type="button" className="m3-btn m3-btn-outlined" onClick={() => reported.refetch()}>Try again</button>
+            </div>
+          )}
           {posts.length > 0 && (
             <section aria-label="Reported posts" className="m3a-card m3a-flush">
               <h2 className="m3-title" style={{ padding: "16px 20px 8px" }}>Reported posts · {posts.length}</h2>
@@ -54,8 +60,9 @@ function Reported({ post }: { post: ReportedPost }) {
   const busy = keep.isPending || remove.isPending;
   return (
     <li style={{ padding: "14px 20px", display: "flex", flexDirection: "column", gap: 8 }}>
-      <span className="m3-small">{author} · {day(post.createdAt)}</span>
+      <span className="m3-small">{author} · {day(post.createdAt)} · {post.reports} {post.reports === 1 ? "report" : "reports"}</span>
       <p style={{ margin: 0, fontSize: 16, lineHeight: "24px", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{post.title ? `${post.title}: ` : ""}{post.body}</p>
+      {post.image && <img src={post.image} alt="Reported post attachment" style={{ maxWidth: 280, maxHeight: 220, borderRadius: 12, objectFit: "cover", alignSelf: "flex-start" }} />}
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
         <button type="button" className="m3-btn m3-btn-text" aria-label={`Keep ${whose}`} disabled={busy} onClick={() => keep.mutate({ id: post.id }, { onSuccess: () => snack("Post kept"), onError: (e) => snack(e.message) })}>Keep</button>
         <button type="button" className="m3-btn m3a-btn-danger" aria-label={`Remove ${whose}`} disabled={busy} onClick={() => remove.mutate({ id: post.id }, { onSuccess: () => snack("Post removed from the Feed"), onError: (e) => snack(e.message) })}>Remove post</button>
@@ -69,17 +76,21 @@ function Message({ g }: { g: Grievance }) {
   const snack = useSnack();
   const saved = g.reply ?? "";
   const [draft, setDraft] = useState(saved);
+  useEffect(() => { setDraft(saved); }, [g.id, saved]);
   const [, label, bg, fg] = STATUS.find(([k]) => k === g.status)!;
   const unchanged = draft.trim() === saved;
   return (
     <article className="m3a-card" aria-label={`${g.topic ?? "Message"} from ${day(g.createdAt)}`} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        {g.urgent && <span className="m3a-tag" style={{ background: "#FFDAD6", color: "#410002" }}>Urgent</span>}
         {g.topic && <span className="m3a-tag" style={{ border: "1px solid #71787E", color: "#181C20" }}>{g.topic}</span>}
+        {g.displayName && <span className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>From {g.displayName}</span>}
         <span className="m3-small">{day(g.createdAt)}</span>
         <span style={{ flex: 1 }} />
         <span className="m3a-tag" style={{ background: bg, color: fg }}>{label}</span>
       </div>
       <p style={{ margin: 0, fontSize: 16, lineHeight: "24px", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{g.body}</p>
+      {g.image && <img src={g.image} alt="Grievance attachment" style={{ maxWidth: 280, maxHeight: 220, borderRadius: 12, objectFit: "cover", alignSelf: "flex-start" }} />}
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
         <span id={`sq-${g.id}`} className="m3a-lbl">Status they see</span>
         <div role="radiogroup" aria-labelledby={`sq-${g.id}`} className="m3a-seg">

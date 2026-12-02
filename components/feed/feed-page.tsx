@@ -61,9 +61,10 @@ function StillOpen({ posts }: { posts: FeedPost[] }) {
 }
 
 function Earlier({ posts, canModerate, onWish }: { posts: FeedPost[]; canModerate: boolean; onWish: (email: string) => void }) {
-  const [open, setOpen] = useState<FeedPost | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const open = openId ? posts.find((p) => p.id === openId) ?? null : null;
   const remove = useRemoveNotice();
-  const removable = open && open.type !== "announcement" && open.type !== "event" && (open.mine || canModerate);
+  const removable = open && open.type !== "announcement" && open.type !== "event" && canModerate;
   return (
     <section aria-labelledby="feed-earlier" className="m3-stack" style={{ gap: 8 }}>
       <h2 id="feed-earlier" className="m3-title" style={{ padding: "6px 4px 0" }}>Earlier</h2>
@@ -72,7 +73,7 @@ function Earlier({ posts, canModerate, onWish }: { posts: FeedPost[]; canModerat
           const { title, sub } = rowText(p);
           const who = p.type === "kudos" ? p.fromName : p.type === "announcement" ? p.authorName : p.type === "event" ? null : p.authorName;
           return (
-            <button key={p.id} type="button" className="m3-row" onClick={() => setOpen(p)}>
+            <button key={p.id} type="button" className="m3-row" onClick={() => setOpenId(p.id)}>
               <Avatar name={who ?? "inhouse"} size={36} />
               <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", textAlign: "left" }}><span style={{ overflowWrap: "anywhere" }}>{title}</span><span className="m3-small">{sub}</span></span>
             </button>
@@ -80,9 +81,9 @@ function Earlier({ posts, canModerate, onWish }: { posts: FeedPost[]; canModerat
         })}
       </div>
       {open && (
-        <Sheet open onClose={() => setOpen(null)} label="Post">
+        <Sheet open onClose={() => setOpenId(null)} label="Post">
           <PostCard item={open} onWish={onWish} style={{ boxShadow: "none" }}
-            footer={removable ? <Button variant="text" style={{ alignSelf: "flex-start" }} disabled={remove.isPending} onClick={() => remove.mutate({ id: open.id }, { onSuccess: () => { toast.success("Post removed"); setOpen(null); }, onError: (e) => toast.error(e.message) })}>Remove post</Button> : null} />
+            footer={removable ? <Button variant="text" style={{ alignSelf: "flex-start" }} disabled={remove.isPending} onClick={() => remove.mutate({ id: open.id }, { onSuccess: () => { toast.success("Post removed"); setOpenId(null); }, onError: (e) => toast.error(e.message) })}>Remove post</Button> : null} />
         </Sheet>
       )}
     </section>

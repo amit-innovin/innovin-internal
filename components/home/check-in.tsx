@@ -44,7 +44,7 @@ export function useCheckIn() {
     mark.mutate({ mode: "office", lat: coords.latitude, lng: coords.longitude, accuracyM: coords.accuracy }, { onSuccess: () => settle("success", 1100), onError: fail });
   };
   const problem = !PROBLEMS.includes(step) ? null : {
-    title: step === "outside" ? `You're about ${distance !== null ? km(distance) : "a long way"} from the office` : step === "no-fix" ? "Couldn't get your location" : step === "closed" ? "The office is closed today" : "Location is off for innovin",
+    title: step === "outside" ? `You're about ${distance !== null ? km(distance) : "a long way"} from the office` : step === "no-fix" ? "Couldn't get your location" : step === "closed" ? "The office is closed today" : "Location is off for inhouse",
     body: step === "outside" ? "Check-in works close to the office. If you're at the door, step outside for a better signal and try again." : step === "no-fix" ? "The signal is weak indoors. Move near a window and try again." : step === "closed" ? "Check-in is off for today." : "Allow location for this site in your browser settings, then try again. It's only read when you tap Check in.",
   };
   return { step, distance, problem, busy: step === "checking" || mark.isPending, checkIn, dismiss: () => setStep("idle") };
@@ -85,7 +85,7 @@ export function CheckIn({ days }: { days: DaysView }) {
             <div role="status" style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 48 }}><LoaderCircle size={22} className="m3-spin" aria-hidden="true" />Checking your location…</div>
           ) : PROBLEMS.includes(step) ? (
             <div role="alert" style={{ background: "var(--m3-warn-container)", color: "var(--m3-on-warn-container)", borderRadius: 16, padding: 14, display: "flex", flexDirection: "column", gap: 4 }}>
-              <b>{step === "outside" ? `You're about ${distance !== null ? km(distance) : "a long way"} from the office` : step === "no-fix" ? "Couldn't get your location" : step === "closed" ? "The office is closed today" : "Location is off for innovin"}</b>
+              <b>{step === "outside" ? `You're about ${distance !== null ? km(distance) : "a long way"} from the office` : step === "no-fix" ? "Couldn't get your location" : step === "closed" ? "The office is closed today" : "Location is off for inhouse"}</b>
               <span className="m3-body">{step === "outside" ? "Check-in works close to the office. If you're at the door, step outside for a better signal and try again." : step === "no-fix" ? "The signal is weak indoors. Move near a window and try again." : step === "closed" ? "Check-in is off for today." : "Allow location for this site in your browser settings, then try again. It's only read when you tap Check in."}</span>
             </div>
           ) : (

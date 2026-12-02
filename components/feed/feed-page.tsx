@@ -73,7 +73,7 @@ function Earlier({ posts, canModerate, onWish }: { posts: FeedPost[]; canModerat
           const who = p.type === "kudos" ? p.fromName : p.type === "announcement" ? p.authorName : p.type === "event" ? null : p.authorName;
           return (
             <button key={p.id} type="button" className="m3-row" onClick={() => setOpen(p)}>
-              <Avatar name={who ?? "innovin"} size={36} />
+              <Avatar name={who ?? "inhouse"} size={36} />
               <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", textAlign: "left" }}><span style={{ overflowWrap: "anywhere" }}>{title}</span><span className="m3-small">{sub}</span></span>
             </button>
           );

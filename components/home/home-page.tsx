@@ -463,7 +463,7 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
         </Link>
         <Link href="/help" className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
           <span className="m3-icon m3-tone-neutral"><CircleHelp size={20} aria-hidden="true" /></span>
-          <span className="td-grow"><b style={{ fontSize: 16 }}>How innovin works</b><span className="m3-small">Office days, leave, tea rounds and privacy</span></span>
+          <span className="td-grow"><b style={{ fontSize: 16 }}>How inhouse works</b><span className="m3-small">Office days, leave, tea rounds and privacy</span></span>
           <Chevron />
         </Link>
       </div>

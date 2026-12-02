@@ -11,7 +11,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = {};
   }
-  const title = data.title || "Innovin Internal";
+  const title = data.title || "Inhouse";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

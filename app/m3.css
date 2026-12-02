@@ -110,7 +110,7 @@
 @media (min-width: 768px) { .m3 .m3-back, .m3 .m3-hero-btn.m3-back { display: none; } }
 
 .m3-top { display: none; }
-.m3-wordmark { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--m3-primary) !important; text-decoration: none; justify-self: start; }
+.m3-wordmark { display: inline-flex; align-items: center; gap: 9px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: var(--m3-primary) !important; text-decoration: none; justify-self: start; }
 .m3-toptabs { display: flex; gap: 2px; padding: 4px; border-radius: 28px; background: #E6EBF2; }
 .m3-toptab { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 22px; font-size: 14px; font-weight: 600; color: var(--m3-on-surface-variant); white-space: nowrap; transition: background-color .2s ease, color .2s ease; }
 .m3-toptab:hover { background: #DDE3EA; color: var(--m3-on-surface); }

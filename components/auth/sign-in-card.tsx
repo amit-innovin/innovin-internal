@@ -1,4 +1,5 @@
 import { HomeScene } from "@/components/m3/art";
+import { InhouseMark } from "@/components/m3/icons";
 
 // Sign in (canvas: M3SignIn): one card on the surface colour, the morning office scene, and Google.
 export function SignInCard({ googleEnabled, next, error }: { googleEnabled: boolean; next: string; error?: string }) {
@@ -7,7 +8,10 @@ export function SignInCard({ googleEnabled, next, error }: { googleEnabled: bool
       <main style={{ width: "100%", maxWidth: 440, background: "var(--m3-surface)", borderRadius: 28, overflow: "hidden", display: "flex", flexDirection: "column" }}>
         <div aria-hidden="true" style={{ position: "relative", height: 180, background: "#D6ECFA", overflow: "hidden" }}><HomeScene time="morning" /></div>
         <div className="m3-stack" style={{ padding: "28px 24px 24px", gap: 16 }}>
-          <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: "var(--m3-primary)" }}>innovin</span>
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <InhouseMark size={26} />
+            <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: "var(--m3-primary)" }}>inhouse</span>
+          </div>
           <div className="m3-stack" style={{ gap: 6 }}>
             <h1 className="m3-h1">Sign in</h1>
             <p className="m3-body" style={{ margin: 0, color: "var(--m3-on-surface-variant)" }}>Use your @innovinlabs.com Google account.</p>

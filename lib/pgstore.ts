@@ -59,7 +59,8 @@ CREATE TABLE IF NOT EXISTS attendance (
   check_out_at timestamptz,
   lat double precision,
   lng double precision,
-  accuracy_m real
+  accuracy_m real,
+  UNIQUE (email, date)
 );
 CREATE TABLE IF NOT EXISTS grievances (
   id text PRIMARY KEY,
@@ -122,7 +123,6 @@ CREATE TABLE IF NOT EXISTS event_rsvps (
   PRIMARY KEY (event_id, submitter_ref)
 );
 -- Migrations for databases created before sessions/images existed:
-ALTER TABLE attendance DROP CONSTRAINT IF EXISTS attendance_email_date_key;
 ALTER TABLE grievances ADD COLUMN IF NOT EXISTS image text;
 ALTER TABLE grievances ADD COLUMN IF NOT EXISTS urgent boolean NOT NULL DEFAULT false;
 -- Scrub device-linked refs written before hard anonymity: the DB must not be joinable
@@ -185,22 +185,6 @@ ALTER TABLE leave_balances ADD COLUMN IF NOT EXISTS reconciled_request_ids jsonb
 ALTER TABLE attendance ADD COLUMN IF NOT EXISTS lat double precision;
 ALTER TABLE attendance ADD COLUMN IF NOT EXISTS lng double precision;
 ALTER TABLE attendance ADD COLUMN IF NOT EXISTS accuracy_m real;
--- Attendance is one row per person per day — a status, not session history. Fold any
--- multi-session rows written before this into the earliest row (latest check-out kept).
--- The old one-open-session-per-day index must go first: folding sets check_out_at on every
--- row of a group, which momentarily creates multiple "open" rows for that day.
-DROP INDEX IF EXISTS attendance_open_session;
-UPDATE attendance a SET check_out_at = s.final_out
-  FROM (SELECT email, date,
-          CASE WHEN COUNT(*) FILTER (WHERE check_out_at IS NULL) > 0 THEN NULL
-               ELSE MAX(check_out_at) END AS final_out
-        FROM attendance GROUP BY email, date) s
-  WHERE a.email = s.email AND a.date = s.date;
--- Ties on identical check_in_at (double-tap retries) fall back to ctid so exactly one survives.
-DELETE FROM attendance a USING attendance b
-  WHERE a.email = b.email AND a.date = b.date
-    AND (a.check_in_at > b.check_in_at OR (a.check_in_at = b.check_in_at AND a.ctid > b.ctid));
-ALTER TABLE attendance ADD CONSTRAINT attendance_email_date_key UNIQUE (email, date);
 CREATE INDEX IF NOT EXISTS attendance_date_idx ON attendance (date);
 CREATE INDEX IF NOT EXISTS grievances_created_idx ON grievances (created_at DESC);
 CREATE INDEX IF NOT EXISTS grievances_submitter_idx ON grievances (submitter_ref, created_at DESC);
@@ -526,8 +510,20 @@ class PgStore implements Store {
     return res.rows.map(r => r.data);
   }
   async deleteNotice(id: string) {
-    const res = await this.q(`DELETE FROM notices WHERE id = $1`, [id]);
-    return !!res.rowCount;
+    await this.init();
+    const client = await this.db().connect();
+    try {
+      await client.query("BEGIN");
+      const res = await client.query(`DELETE FROM notices WHERE id = $1`, [id]);
+      await client.query(`DELETE FROM notice_reports WHERE notice_id = $1`, [id]);
+      await client.query("COMMIT");
+      return !!res.rowCount;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
   async toggleNoticeReaction(id: string, email: string, emoji: string) {
     // Lock the parent row so concurrent toggles cannot both observe an absent reaction.
@@ -592,6 +588,39 @@ class PgStore implements Store {
         if (!copied.rowCount) {
           await client.query(`INSERT INTO tea_answers (date, round, email, going, created_at) SELECT date, 'pm', email, true, created_at FROM tea_rounds ON CONFLICT DO NOTHING`);
           await client.query(`INSERT INTO settings (key, value) VALUES ('migrated:tea_answers', 'true'::jsonb) ON CONFLICT DO NOTHING`);
+        }
+        const folded = await client.query(`SELECT 1 FROM settings WHERE key = 'migrated:attendance_daily'`);
+        if (!folded.rowCount) {
+          await client.query(`
+            DO $$
+            DECLARE
+              has_open_idx boolean;
+              has_dups boolean;
+              has_unique boolean;
+            BEGIN
+              SELECT to_regclass('attendance_open_session') IS NOT NULL INTO has_open_idx;
+              SELECT EXISTS (SELECT 1 FROM attendance GROUP BY email, date HAVING COUNT(*) > 1) INTO has_dups;
+              SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'attendance_email_date_key' AND conrelid = 'attendance'::regclass) INTO has_unique;
+              IF has_open_idx OR has_dups THEN
+                ALTER TABLE attendance DROP CONSTRAINT IF EXISTS attendance_email_date_key;
+                DROP INDEX IF EXISTS attendance_open_session;
+                UPDATE attendance a SET check_out_at = s.final_out
+                  FROM (SELECT email, date,
+                          CASE WHEN COUNT(*) FILTER (WHERE check_out_at IS NULL) > 0 THEN NULL
+                               ELSE MAX(check_out_at) END AS final_out
+                        FROM attendance GROUP BY email, date) s
+                  WHERE a.email = s.email AND a.date = s.date;
+                DELETE FROM attendance a USING attendance b
+                  WHERE a.email = b.email AND a.date = b.date
+                    AND (a.check_in_at > b.check_in_at OR (a.check_in_at = b.check_in_at AND a.ctid > b.ctid));
+                ALTER TABLE attendance ADD CONSTRAINT attendance_email_date_key UNIQUE (email, date);
+              ELSIF NOT has_unique THEN
+                ALTER TABLE attendance ADD CONSTRAINT attendance_email_date_key UNIQUE (email, date);
+              END IF;
+            END $$;
+          `);
+          await client.query(`DELETE FROM notice_reports WHERE notice_id NOT IN (SELECT id FROM notices)`);
+          await client.query(`INSERT INTO settings (key, value) VALUES ('migrated:attendance_daily', 'true'::jsonb) ON CONFLICT DO NOTHING`);
         }
         await client.query("COMMIT");
       } catch (err) {
@@ -726,12 +755,23 @@ class PgStore implements Store {
     return (res.rowCount ?? 0) > 0;
   }
   async toggleSnackVote(itemId: string, voterRef: string) {
-    const exists = await this.q(`SELECT 1 FROM snack_items WHERE id = $1`, [itemId]);
-    if (!exists.rowCount) return null;
-    const removed = await this.q(`DELETE FROM snack_votes WHERE item_id = $1 AND voter_ref = $2`, [itemId, voterRef]);
-    if (removed.rowCount) return false;
-    await this.q(`INSERT INTO snack_votes (item_id, voter_ref) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [itemId, voterRef]);
-    return true;
+    await this.init();
+    const client = await this.db().connect();
+    try {
+      await client.query("BEGIN");
+      const exists = await client.query(`SELECT 1 FROM snack_items WHERE id = $1 FOR UPDATE`, [itemId]);
+      if (!exists.rowCount) { await client.query("COMMIT"); return null; }
+      const removed = await client.query(`DELETE FROM snack_votes WHERE item_id = $1 AND voter_ref = $2`, [itemId, voterRef]);
+      if (removed.rowCount) { await client.query("COMMIT"); return false; }
+      await client.query(`INSERT INTO snack_votes (item_id, voter_ref) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [itemId, voterRef]);
+      await client.query("COMMIT");
+      return true;
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
   async listSnackVotes() {
     const res = await this.q(`SELECT item_id, voter_ref FROM snack_votes`);
@@ -906,6 +946,7 @@ class PgStore implements Store {
   }
   async getAnnouncement(id:string) {const res=await this.q(`SELECT * FROM announcements WHERE id=$1`,[id]);return res.rows[0]?announcement(res.rows[0]):null;}
   async deleteAnnouncement(id: string) {
+    await this.q(`DELETE FROM announcement_acks WHERE announcement_id = $1`, [id]);
     await this.q(`DELETE FROM announcements WHERE id = $1`, [id]);
   }
   async listAnnouncements(limit: number) {

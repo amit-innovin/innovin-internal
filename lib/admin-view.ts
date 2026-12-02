@@ -87,17 +87,24 @@ export async function teamMonth(month: string, today = todayIST()) {
     if (isClosed || isWorkingDay(date)) days.push({ date, closed: isClosed, future: date > today });
   }
   // Each person's own attendance and leave (all of it: a capped "newest N" list would drop old months).
-  const [rows, aways, zoho] = await Promise.all([
+  const [rows, allAway, zoho] = await Promise.all([
     Promise.all(employees.map((e) => store.listAttendanceRange(e.email, first, last))),
-    Promise.all(employees.map((e) => store.listAwayByEmail(e.email, 2147483647))),
+    store.listAway(2147483647),
     zohoTeamLeave(employees.filter((e) => !e.leftOn).map((e) => e.email), Number(month.slice(0, 4))),
   ]);
+  const awayByEmail = new Map<string, AwayRow[]>();
+  for (const a of allAway) {
+    const list = awayByEmail.get(a.email);
+    if (list) list.push(a);
+    else awayByEmail.set(a.email, [a]);
+  }
   const people = employees.map((e, i) => {
     const marks: Record<string, "office" | "leave"> = {};
+    const empAway = awayByEmail.get(e.email) ?? [];
     for (const { date, closed: shut, future } of days) {
       if (shut || future) continue;
       if (dayMode(rows[i].find((r) => r.date === date)) === "office") marks[date] = "office";
-      else if (approvedZohoLeaveOn(zoho.get(e.email), date) || onLeave(aways[i], e.email, date)) marks[date] = "leave";
+      else if (approvedZohoLeaveOn(zoho.get(e.email), date) || onLeave(empAway, e.email, date)) marks[date] = "leave";
     }
     return { email: e.email, name: e.name || e.email.split("@")[0], role: e.role, exempt: e.officeExempt ?? false, left: !!e.leftOn, marks };
   });

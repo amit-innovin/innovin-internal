@@ -38,7 +38,7 @@ function TodaysSnacks({ snacks }: { snacks: Snacks }) {
         return (
           <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span aria-hidden="true" style={{ flex: "none", width: 40, height: 40, borderRadius: 20, background: "#FFF1C2", color: "#3D2E00", display: "grid", placeItems: "center" }}><Cookie size={20} /></span>
-            <span style={{ flex: 1, minWidth: 0 }}>{s.name}</span>
+            <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{s.name}</span>
             {today.open ? (
               <button type="button" aria-pressed={mine} disabled={pick.isPending} onClick={() => choose(s.id, mine)}
                 style={{ flex: "none", height: 36, padding: "0 14px", borderRadius: 18, fontSize: 13, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", border: mine ? 0 : "1px solid var(--m3-outline)", background: mine ? "var(--m3-secondary-container)" : "transparent", color: mine ? "var(--m3-on-secondary-container)" : "var(--m3-primary)" }}>
@@ -68,7 +68,7 @@ function Suggestions({ list }: { list: SnackRow[] }) {
       {list.length === 0 && <p className="m3-small" style={{ margin: 0 }}>No suggestions yet.</p>}
       {list.map((s) => (
         <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44 }}>
-          <span style={{ flex: 1 }}>{s.name}</span>
+          <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{s.name}</span>
           <button type="button" aria-pressed={s.mine} aria-label={`Plus one ${s.name}`} disabled={vote.isPending} onClick={() => vote.mutate({ id: s.id, action: "vote" }, { onError: (e) => toast.error(e.message) })}
             style={{ height: 36, minWidth: 52, padding: "0 12px", borderRadius: 18, fontSize: 13, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", border: s.mine ? 0 : "1px solid var(--m3-outline)", background: s.mine ? "var(--m3-secondary-container)" : "transparent", color: s.mine ? "var(--m3-on-secondary-container)" : "var(--m3-primary)" }}>+{s.votes}</button>
         </div>
@@ -95,7 +95,7 @@ export function SnacksPage() {
       {!ready ? <QueryState error={days.error ?? snacks.error} onRetry={() => { days.refetch(); snacks.refetch(); }} what="tea & snacks" /> : (
         <>
           {!inOffice && <Gate />}
-          {inOffice && tea.data && <TeaCard tea={tea.data} />}
+          {inOffice && (tea.data ? <TeaCard tea={tea.data} /> : tea.isError && <p role="alert" className="m3-small" style={{ margin: "0 4px", color: "var(--m3-error)" }}>{tea.error.message}</p>)}
           {inOffice && <TodaysSnacks snacks={snacks.data} />}
           <Suggestions list={snacks.data.suggestions} />
         </>

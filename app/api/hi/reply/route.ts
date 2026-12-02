@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { store } from "@/lib/store";
 
 // Answer an invite you received: { id, reply: "yes" | "no" }. Once, and only for invites.
 export async function POST(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;

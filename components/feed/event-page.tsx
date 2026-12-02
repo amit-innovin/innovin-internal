@@ -42,7 +42,7 @@ export function EventPage({ id }: { id: string }) {
         <>
           <div className="m3-stack" style={{ gap: 8, padding: "0 4px" }}>
             <span style={{ alignSelf: "flex-start", fontSize: 12, fontWeight: 600, lineHeight: "16px", padding: "4px 10px", borderRadius: 8, background: catBg, color: catFg }}>{cat}</span>
-            <h1 className="m3-h1">{event.title}</h1>
+            <h1 className="m3-h1" style={{ overflowWrap: "anywhere" }}>{event.title}</h1>
           </div>
 
           {event.cancelledAt && <div role="status" style={{ background: "var(--m3-error-container, #FFDAD6)", color: "#410002", borderRadius: 16, padding: "12px 16px", fontWeight: 600 }}>This event was cancelled</div>}
@@ -55,8 +55,8 @@ export function EventPage({ id }: { id: string }) {
                 <span className="m3-small" style={{ fontSize: 14 }}>{at(event.startsAt, { hour: "numeric", minute: "2-digit" })}</span>
               </span>
             </div>
-            {event.location && <div style={{ display: "flex", alignItems: "center", gap: 14 }}><Circle><MapPin size={20} /></Circle><span style={{ fontWeight: 600 }}>{event.location}</span></div>}
-            {event.body && <p className="m3-body" style={{ margin: 0, whiteSpace: "pre-line" }}>{event.body}</p>}
+            {event.location && <div style={{ display: "flex", alignItems: "center", gap: 14 }}><Circle><MapPin size={20} /></Circle><span style={{ fontWeight: 600, minWidth: 0, overflowWrap: "anywhere" }}>{event.location}</span></div>}
+            {event.body && <p className="m3-body" style={{ margin: 0, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{event.body}</p>}
           </section>
 
           {!event.cancelledAt && !past && (

@@ -14,12 +14,12 @@ import { wifiVerdict } from "@/lib/wifi-rules";
 
 const AREAS = ["Desk area", "Meeting room", "Pantry", "Balcony"];
 const MIN_MS = 8000;
-type Result = { down: number; up: number; delayMs: number };
+type Result = { down: number; up: number | null; delayMs: number | null };
 
 async function measureUpload(): Promise<number> {
   const payload = new Uint8Array(1_500_000);
   const start = performance.now();
-  const res = await fetch("/api/wifi/upload", { method: "POST", body: payload, headers: { "Content-Type": "application/octet-stream" } });
+  const res = await fetch("/api/wifi/upload", { method: "POST", body: payload, headers: { "Content-Type": "application/octet-stream" }, signal: AbortSignal.timeout(15_000) });
   if (!res.ok) throw new Error("upload failed");
   const seconds = (performance.now() - start) / 1000;
   return Math.round(((payload.length * 8) / seconds / 1_000_000) * 10) / 10;
@@ -29,7 +29,8 @@ async function measureDelay(): Promise<number> {
   const times: number[] = [];
   for (let i = 0; i < 5; i++) {
     const start = performance.now();
-    await fetch(`/api/wifi/ping?${i}-${Date.now()}`, { cache: "no-store" });
+    const res = await fetch(`/api/wifi/ping?${i}-${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(5_000) });
+    if (!res.ok) throw new Error("ping failed");
     times.push(performance.now() - start);
   }
   return Math.round(times.sort((a, b) => a - b)[2]);
@@ -62,7 +63,8 @@ export function WifiPage() {
   const days = useDays();
   const client = useQueryClient();
   const inOffice = days.data?.me?.mode === "office";
-  const [state, setState] = useState<"idle" | "running" | "done" | "sent">("idle");
+  const [state, setState] = useState<"idle" | "running" | "done" | "sent" | "error">("idle");
+  const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [caught, setCaught] = useState(0);
   const [reportAnyway, setReportAnyway] = useState(false);
@@ -70,15 +72,41 @@ export function WifiPage() {
   const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
   const started = useRef(false);
+  const mounted = useRef(true);
+  const runId = useRef(0);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      runId.current += 1;
+    };
+  }, []);
 
   const run = async () => {
-    setState("running"); setCaught(0); setResult(null); setReportAnyway(false); setArea(null); setNote("");
+    const id = ++runId.current;
+    setState("running"); setError(""); setCaught(0); setResult(null); setReportAnyway(false); setArea(null); setNote("");
     const begin = performance.now();
     const down = await measureDownload();
-    const [up, delayMs] = await Promise.all([measureUpload().catch(() => 0), measureDelay().catch(() => 999)]);
+    const [upRes, delayRes] = await Promise.allSettled([measureUpload(), measureDelay()]);
     const wait = MIN_MS - (performance.now() - begin);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    setResult({ down: "mbps" in down ? down.mbps : 0, up, delayMs });
+    if (!mounted.current || runId.current !== id) return;
+    if (!("mbps" in down)) {
+      setError(down.error);
+      setState("error");
+      return;
+    }
+    if (upRes.status === "rejected" && delayRes.status === "rejected") {
+      setError("Couldn't measure upload or delay. Check your connection and try again.");
+      setState("error");
+      return;
+    }
+    setResult({
+      down: down.mbps,
+      up: upRes.status === "fulfilled" ? upRes.value : null,
+      delayMs: delayRes.status === "fulfilled" ? delayRes.value : null,
+    });
     setState("done");
   };
 
@@ -91,13 +119,13 @@ export function WifiPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
-  const verdict = result ? wifiVerdict(result) : null;
+  const verdict = result ? wifiVerdict({ down: result.down, up: result.up ?? 0, delayMs: result.delayMs ?? 0 }) : null;
   const canReport = inOffice && (verdict === "slow" || reportAnyway);
 
   const sendReport = async () => {
     if (!result) return;
     setSending(true);
-    const res = await send("/api/wifi", { method: "POST", json: { quality: verdict === "slow" ? "poor" : "good", downMbps: result.down, upMbps: result.up, area, note: note.trim() } });
+    const res = await send("/api/wifi", { method: "POST", json: { quality: verdict === "slow" ? "poor" : "good", downMbps: result.down, upMbps: result.up ?? 0, area, note: note.trim() } });
     setSending(false);
     if (!res.ok) return toast.error(await readError(res));
     await client.invalidateQueries({ queryKey: ["wifi"] });
@@ -114,7 +142,12 @@ export function WifiPage() {
         <p className="m3-body" style={{ margin: 0 }}>Tests the connection you&apos;re on right now: download, upload and delay. It takes about 10 seconds.</p>
         {state === "idle" && (
           <>
-            <span className="m3-small">{inOffice ? "You're checked in, so you can report a problem to admins." : "You're not checked in. The check still runs, but reports are for the office Wi-Fi only."}</span>
+            <span className="m3-small">
+              {days.isPending ? "Checking your attendance status…"
+                : days.isError ? "Couldn't check your attendance status right now."
+                : inOffice ? "You're checked in, so you can report a problem to admins."
+                : "You're not checked in. The check still runs, but reports are for the office Wi-Fi only."}
+            </span>
             <Button className="m3-btn-lg" onClick={run}>Run check</Button>
           </>
         )}
@@ -126,12 +159,20 @@ export function WifiPage() {
         )}
       </section>
 
+      {state === "error" && (
+        <section role="alert" className="m3-card m3-stack" style={{ gap: 10, background: "var(--m3-warn-container)", color: "var(--m3-on-warn-container)" }}>
+          <h2 className="m3-title">Speed check didn&apos;t finish</h2>
+          <p className="m3-body" style={{ margin: 0 }}>{error}</p>
+          <Button variant="outlined" style={{ alignSelf: "flex-start" }} onClick={run}>Try again</Button>
+        </section>
+      )}
+
       {(state === "done" || state === "sent") && result && (
         <section aria-labelledby="wifi-verdict" className="m3-card m3-stack" style={{ gap: 10, background: verdict === "slow" ? "var(--m3-warn-container)" : "var(--m3-success-container)" }}>
           <h2 id="wifi-verdict" className="m3-title">{verdict === "slow" ? "The connection is slow right now" : "The connection looks good"}</h2>
           <span className="m3-small" style={{ color: "inherit" }}>You caught {caught} packet{caught === 1 ? "" : "s"} while you waited.</span>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-            {[[result.down, "Mbps down"], [result.up, "Mbps up"], [result.delayMs, "ms delay"]].map(([n, label]) => (
+            {[[result.down, "Mbps down"], [result.up ?? "—", "Mbps up"], [result.delayMs ?? "—", "ms delay"]].map(([n, label]) => (
               <span key={label as string} style={{ display: "flex", flexDirection: "column" }}><b style={{ fontSize: 24, fontVariantNumeric: "tabular-nums" }}>{n}</b><span className="m3-small" style={{ color: "inherit" }}>{label}</span></span>
             ))}
           </div>

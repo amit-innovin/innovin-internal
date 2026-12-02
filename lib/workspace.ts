@@ -8,7 +8,7 @@ import type { Actor } from "./admin";
 // else (no headcounts, no one else's day): those stay admin-only.
 export async function workspaceData(user: Actor) {
   const today = todayIST();
-  const [profiles, mine, steps] = await Promise.all([store.listWorkspaceProfiles(), store.getAttendance(user.email, today), stepsBoard(user)]);
-  return { today, user, profile: profiles.find((p) => p.email === user.email) ?? null, mode: attendanceMode(mine), steps };
+  const [profile, mine, steps] = await Promise.all([store.getWorkspaceProfile(user.email), store.getAttendance(user.email, today), stepsBoard(user)]);
+  return { today, user, profile, mode: attendanceMode(mine), steps };
 }
 export type WorkspaceData = Awaited<ReturnType<typeof workspaceData>>;

@@ -97,12 +97,17 @@ test.describe("Notifications", () => {
     await other.close();
   });
 
-  test("push exposes only the public key, and rejects junk subscriptions", async ({ page }) => {
+  test("push exposes only the public key, requires auth for writes, and rejects junk subscriptions", async ({ page }) => {
     const config = await (await page.request.get("/api/push")).json();
     expect(config).toHaveProperty("enabled");
     // The private key must never be served.
     expect(JSON.stringify(config)).not.toContain("PRIVATE");
     expect(Object.keys(config).sort()).toEqual(["enabled", "publicKey"]);
+
+    expect((await page.request.post("/api/push", { data: { endpoint: "https://push.example.com/x" } })).status()).toBe(401);
+    expect((await page.request.delete("/api/push", { data: { endpoint: "https://push.example.com/x" } })).status()).toBe(401);
+
+    await signInEmployee(page, undefined, "/");
 
     if (config.enabled) {
       const bad = await page.request.post("/api/push", { data: { endpoint: "javascript:alert(1)", keys: { p256dh: "x", auth: "y" } } });

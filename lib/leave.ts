@@ -174,3 +174,31 @@ export function leaveLedger(input: {
 }
 
 const sum = (rows: { days: number }[]) => rows.reduce((n, r) => n + r.days, 0);
+
+export type DisplayBalanceType = "cl" | "sl" | "el" | "fl";
+export type DisplayBalance = { type: DisplayBalanceType; remaining: number | null };
+
+// Pick the leave balance source once for Home and Days: live/last Zoho figures when available,
+// otherwise the app ledger (from an admin snapshot or local policy estimate).
+export function displayBalances(input?: {
+  ledger?: { type: DisplayBalanceType; remaining: number }[];
+  source?: "zoho-snapshot" | "app-only";
+  asOf?: string | null;
+  zoho?: {
+    state: string;
+    data?: { fetchedAt: string; balances: { type: DisplayBalanceType; remaining: number | null }[] };
+  };
+} | null) {
+  const zohoData = input?.zoho?.data;
+  const rows: DisplayBalance[] = (zohoData?.balances ?? input?.ledger ?? []).filter(
+    (row): row is DisplayBalance => row.type === "cl" || row.type === "sl" || row.type === "el" || row.type === "fl",
+  );
+  const at = zohoData?.fetchedAt ?? input?.asOf ?? null;
+  const source = zohoData
+    ? (input?.zoho?.state === "stale" ? "Zoho People · last available" : "Zoho People")
+    : input?.source === "zoho-snapshot"
+      ? "Copied Zoho balance"
+      : "App estimate";
+  const shortSource = zohoData || input?.source === "zoho-snapshot" ? "Zoho" : "Days";
+  return { rows, at, source, shortSource, fromZoho: !!zohoData || input?.source === "zoho-snapshot" };
+}

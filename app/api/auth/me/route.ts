@@ -8,6 +8,7 @@ export async function GET(req: NextRequest) {
   const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
   if (!session) return NextResponse.json({ signedIn: false, googleEnabled: googleConfigured() });
   const employee = await store.getEmployee(session.email);
+  if (employee?.leftOn) return NextResponse.json({ signedIn: false, googleEnabled: googleConfigured() });
   return NextResponse.json({
     signedIn: true,
     googleEnabled: googleConfigured(),

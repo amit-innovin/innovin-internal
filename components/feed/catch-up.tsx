@@ -10,6 +10,8 @@ const SWIPE_PX = 110;
 // moves the seen watermark up to it. Taps on the card's own buttons never swipe.
 export function CatchUp({ items, index, onIndex, seenAt, onWish }: { items: CardItem[]; index: number; onIndex: (i: number) => void; seenAt: string; onWish: (email: string) => void }) {
   const markSeen = useMarkFeedSeen();
+  const markRef = useRef(markSeen);
+  markRef.current = markSeen;
   const [dx, setDx] = useState(0);
   const start = useRef<number | null>(null);
   const item = items[index];
@@ -18,9 +20,9 @@ export function CatchUp({ items, index, onIndex, seenAt, onWish }: { items: Card
   useEffect(() => {
     if (item && item.at > last.current) {
       last.current = item.at;
-      markSeen.mutate(item.at);
+      markRef.current.mutate(item.at);
     }
-  }, [item, markSeen]);
+  }, [item]);
 
   const go = (i: number) => { setDx(0); onIndex(Math.max(0, Math.min(items.length, i))); };
   const onDown = (e: React.PointerEvent) => {
@@ -38,7 +40,7 @@ export function CatchUp({ items, index, onIndex, seenAt, onWish }: { items: Card
   if (!item) return null;
 
   return (
-    <section aria-label="New posts" className="m3-stack" style={{ gap: 12 }}>
+    <section aria-label="New posts" className="m3-stack" style={{ gap: 12, overflowX: "clip" }}>
       <div aria-hidden="true" style={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, gap: 4 }}>
         {items.map((it, i) => <span key={it.id} style={{ height: 4, borderRadius: 2, background: i < index ? "var(--m3-primary)" : i === index ? "#7FB3D5" : "#DFE3E8" }} />)}
       </div>

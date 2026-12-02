@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { requestActor } from "@/lib/admin";
 import { daysView, markDay } from "@/lib/days";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON } from "@/lib/http";
@@ -15,7 +15,7 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : n
 
 // The caller's own office days: today's mark, the month, the 8-day count and who's around.
 export async function GET(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return signIn();
   const month = req.nextUrl.searchParams.get("month") ?? todayIST().slice(0, 7);
   if (!MONTH.test(month)) return badRequest("Invalid month");
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
 // Marks one of the caller's own days: { mode: "office" | "none", date?, lat?, lng?, accuracyM? }.
 // Remote isn't a mark: not coming in means remote.
 export async function POST(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return signIn();
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
 
 // Sets the caller's regular office weekdays: { officeDays: number[] }, Monday = 0.
 export async function PATCH(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return signIn();
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;

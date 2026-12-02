@@ -15,6 +15,12 @@ function bucket(key: string, windowMs: number, now: number) {
   }
   if (buckets.size > 10_000) {
     for (const [k, v] of buckets) if (v.resetAt <= now) buckets.delete(k);
+    if (buckets.size > 10_000) {
+      for (const k of buckets.keys()) {
+        buckets.delete(k);
+        if (buckets.size <= 10_000) break;
+      }
+    }
   }
   return b;
 }

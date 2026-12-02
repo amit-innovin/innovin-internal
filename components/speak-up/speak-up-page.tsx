@@ -72,6 +72,12 @@ export function SpeakUpPage({ name: _name }: { name: string | null }) {
         </section>
       )}
 
+      {mine.isError && (
+        <div role="alert" className="m3-card m3-stack" style={{ gap: 8 }}>
+          <span className="m3-small" style={{ color: "var(--m3-error)" }}>Couldn&apos;t load your reports: {mine.error.message}</span>
+          <Button variant="outlined" style={{ alignSelf: "flex-start" }} onClick={() => mine.refetch()}>Try again</Button>
+        </div>
+      )}
       {(mine.data?.length ?? 0) > 0 && (
         <section aria-labelledby="my-reports" className="m3-stack" style={{ gap: 8 }}>
           <h2 id="my-reports" className="m3-title" style={{ padding: "0 4px" }}>My reports</h2>
@@ -79,9 +85,9 @@ export function SpeakUpPage({ name: _name }: { name: string | null }) {
             {mine.data!.map((g) => (
               <div key={g.id} className="m3-row" style={{ alignItems: "flex-start" }}>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                  <span>{g.topic ?? "General"} · {ref(g.id)}</span>
+                  <span style={{ overflowWrap: "anywhere" }}>{g.topic ?? "General"} · {ref(g.id)}</span>
                   <span className="m3-small">{statusLine(g)}</span>
-                  {g.reply && <span className="m3-body" style={{ marginTop: 4, padding: "8px 10px", borderRadius: 12, background: "var(--m3-surface-container)" }}><b>Reply from admins:</b> {g.reply}</span>}
+                  {g.reply && <span className="m3-body" style={{ marginTop: 4, padding: "8px 10px", borderRadius: 12, background: "var(--m3-surface-container)", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}><b>Reply from admins:</b> {g.reply}</span>}
                 </span>
               </div>
             ))}

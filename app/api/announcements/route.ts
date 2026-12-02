@@ -12,11 +12,13 @@ const back = (done: "posted" | "deleted" | "missing-title" | "bad-pin") =>
   new NextResponse(null, { status: 303, headers: { Location: `/admin?tab=publish&done=${done}#announcements` } });
 
 export async function GET(req:NextRequest) {
+  const actor = await currentActor();
+  if (!actor) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
   const id=req.nextUrl.searchParams.get("announcement");
   if(id&&id.length>180)return NextResponse.json({error:"Invalid announcement"},{status:400});
   if(id){const row=await store.getAnnouncement(id);return NextResponse.json(row?[row]:[]);}
-  const rows = await store.listAnnouncements(10);
-  if (!(await isAdmin())) return NextResponse.json(rows);
+  const rows = await store.listAnnouncements(50);
+  if (actor.role !== "admin") return NextResponse.json(rows);
   // Admins see how many people acknowledged each important announcement: a count, never names.
   const seen = await store.countAnnouncementAcks(rows.filter((r) => r.important).map((r) => r.id));
   return NextResponse.json(rows.map((r) => (r.important ? { ...r, seen: seen[r.id] ?? 0 } : r)));
@@ -62,6 +64,8 @@ async function postJSON(req: Request) {
 // Admin-only. Plain form post: `_action=delete` removes, otherwise creates. JSON bodies go to postJSON.
 export async function POST(req: Request) {
   if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const limited = enforce([["writeIp", clientIp(req)]]);
+  if (limited) return limited;
   if (req.headers.get("content-type")?.includes("application/json")) return postJSON(req);
 
   const form = await req.formData();

@@ -17,7 +17,7 @@ function useCancelLeave() {
       const res = await send("/api/away", { method: "PATCH", json: { id, status: "cancelled" } });
       if (!res.ok) throw new Error(await readError(res));
     },
-    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ["away", "mine"] }), client.invalidateQueries({ queryKey: ["leave"] }), client.invalidateQueries({ queryKey: queryKeys.days() })]),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ["away", "mine"] }), client.invalidateQueries({ queryKey: ["leave"] }), client.invalidateQueries({ queryKey: queryKeys.days() }), client.invalidateQueries({ queryKey: ["notifications"] })]),
   });
 }
 

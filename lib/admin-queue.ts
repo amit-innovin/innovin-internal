@@ -12,15 +12,16 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 export async function needsYou(): Promise<NeedsYou[]> {
   const today = todayIST();
-  const [grievances, wifi, reports, everyone, announcements, invites, tokens] = await Promise.all([
-    store.listGrievances(), store.listWifi(100), store.countNoticeReports(), store.listEmployees(), store.listAnnouncements(10), store.listEventInvites(), store.listCalendarTokens(),
+  const [grievances, wifi, reports, notices, everyone, announcements, invites, tokens] = await Promise.all([
+    store.listGrievances(), store.listWifi(100), store.countNoticeReports(), store.listNotices(500), store.listEmployees(), store.listAnnouncements(50), store.listEventInvites(), store.listCalendarTokens(),
   ]);
   const employees = everyone.filter((e) => !e.leftOn);
   const items: NeedsYou[] = [];
   const open = grievances.filter((g) => g.status === "open");
   if (open.length) items.push({ id: "speak", kind: "speak", urgent: open.some((g) => g.urgent), href: "/admin/speak-up", title: plural(open.length, "new Speak up message", "new Speak up messages"), sub: "" });
   // Reported Feed posts waiting for a look.
-  const reported = Object.keys(reports).length;
+  const activeNoticeIds = new Set(notices.map((n) => n.id));
+  const reported = Object.keys(reports).filter((id) => activeNoticeIds.has(id)).length;
   if (reported) items.push({ id: "reported", kind: "reported", urgent: false, href: "/admin/speak-up", title: plural(reported, "reported Feed post", "reported Feed posts"), sub: "" });
   // Announcements not yet seen by everyone (still showing as a dialog).
   const recent = announcements.filter((a) => (a.pinnedUntil ? a.pinnedUntil >= today : Date.now() - Date.parse(a.createdAt) < 14 * 86_400_000));
@@ -40,6 +41,9 @@ export async function needsYou(): Promise<NeedsYou[]> {
     if (invite.state === "sent") {
       if (!event.cancelledAt && !connected.has(invite.owner)) stranded.set(invite.owner, (stranded.get(invite.owner) ?? 0) + 1);
       continue;
+    }
+    if (invite.state === "failed" && invite.error === "retry:dead" && !connected.has(invite.owner)) {
+      stranded.set(invite.owner, (stranded.get(invite.owner) ?? 0) + 1);
     }
     const what = event.cancelledAt ? (mayExist(invite) ? "Cancel didn't reach Google" : null)
       : invite.state === "orphaned" ? "Google invite can't be changed"

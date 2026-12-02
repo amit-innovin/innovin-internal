@@ -82,8 +82,9 @@ a{color:#006493;text-decoration:none}a:hover{color:#004C70}
           <span class="chip" style="height: 40px; border-radius: 20px; padding: 0 16px; background: #CAE6FF; color: #001E30; font-size: 14px"><span style="width: 16px; height: 16px; border-radius: 8px; border: 2.5px solid #9CCBEA; border-top-color: #006493; box-sizing: border-box"></span>Checking your location…</span>
         </sc-if>
         <sc-if value="{{ checkedIn }}" hint-placeholder-val="{{ false }}">
-          <span style="display: flex; align-items: center; gap: 4px">
-            <span class="chip" style="height: 40px; border-radius: 20px; padding: 0 16px; background: #CDEBD6; color: #0B3D1F; font-size: 14px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg>In office · since 2:41 pm</span>
+          <span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+            <span class="chip" style="height: 40px; border-radius: 20px; padding: 0 16px; background: #CDEBD6; color: #0B3D1F; font-size: 14px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg>In office · 2:41</span>
+            <button type="button" class="btn btn-sm tonal">Check out</button>
             <button type="button" class="btn btn-sm text" onClick="{{ undoCheckIn }}">Change</button>
           </span>
         </sc-if>

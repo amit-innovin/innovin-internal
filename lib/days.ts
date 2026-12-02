@@ -57,6 +57,9 @@ export async function daysView(email: string, month: string) {
     return {
       date,
       mode: dayMode(row),
+      checkInAt: row?.checkInAt ?? null,
+      checkOutAt: row?.checkOutAt ?? null,
+      source: row?.source ?? null,
       // Added after the day itself, by the person or an admin.
       late: row?.source === "late" || row?.source === "admin",
       working,
@@ -83,15 +86,14 @@ export async function daysView(email: string, month: string) {
   // Say hi: who's in (and whether they take waves), and what you've sent today.
   const sentToday = me?.sayHi ? await store.listHiFrom(today, email) : [];
 
+  const myMode = mine ? dayMode(mine) : null;
   return {
     today,
     month,
     fixableFrom: from,
     officeDays,
     summary: officeDaysSummary({ done, target, month, today, closed }),
-    // Only an office check-in counts as marked: remote isn't a state any more, and old remote rows
-    // read as not in the office.
-    me: mine && dayMode(mine) === "office" ? { mode: "office" as const, source: mine.source ?? null, at: mine.checkInAt } : null,
+    me: mine && myMode ? { mode: myMode, source: mine.source ?? null, at: mine.checkInAt, checkOutAt: mine.checkOutAt ?? null } : null,
     // Your usual days plus single dates planned in or out ahead of time.
     sayHi: !!me?.sayHi,
     sent: Object.fromEntries(sentToday.map((h) => [h.to, sentLabel(h)])),
@@ -107,20 +109,27 @@ export type DaysView = Awaited<ReturnType<typeof daysView>>;
 
 export type MarkResult =
   | { ok: true }
-  | { ok: false; status: 403 | 409 | 422 | 428; code: "locked" | "future" | "closed" | "outside" | "location-needed"; error: string; distanceM?: number };
+  | { ok: false; status: 403 | 409 | 422 | 428; code: "locked" | "future" | "closed" | "outside" | "location-needed" | "not-checked-in" | "already-checked-out"; error: string; distanceM?: number };
 
-// One tap, today only: office is verified by location. Past days are fixed by an admin.
-export async function markDay(input: { email: string; date: string; mode: DayMode | null; lat: number | null; lng: number | null; accuracyM: number | null }): Promise<MarkResult> {
+// One tap, today only: office is verified by location; remote records work-from-home;
+// out checks out an active check-in. Past days are fixed by an admin.
+export async function markDay(input: { email: string; date: string; mode: DayMode | "out" | null; lat: number | null; lng: number | null; accuracyM: number | null }): Promise<MarkResult> {
   const today = todayIST();
   if (input.date > today) return { ok: false, status: 409, code: "future", error: "You can't mark a day that hasn't happened yet" };
   const now = new Date().toISOString();
-  const before = dayMode(await store.getAttendance(input.email, input.date));
   // Nobody is in the office on a closed day, today or when fixing a past day.
   if (input.mode === "office" && (await closedMap(input.date, input.date)).has(input.date)) return { ok: false, status: 409, code: "closed", error: "The office is closed that day" };
 
   if (input.date === today) {
     if (input.mode === null) {
       await store.clearDay(input.email, today);
+      return { ok: true };
+    }
+    if (input.mode === "out") {
+      const existing = await store.getAttendance(input.email, today);
+      if (!existing) return { ok: false, status: 409, code: "not-checked-in", error: "Check in first before checking out" };
+      if (existing.checkOutAt) return { ok: false, status: 409, code: "already-checked-out", error: "You have already checked out today" };
+      await store.checkOut(input.email, today, now);
       return { ok: true };
     }
     let source: AttendanceRow["source"] = "self";

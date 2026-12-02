@@ -2,11 +2,12 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { QueryState } from "@/components/m3";
-import { PageHero } from "@/components/m3/hero";
+import { PageHead } from "@/components/m3/hero";
 import { useDays } from "@/lib/queries";
 import { Calendar, type Day, type DayAction } from "./calendar";
 import { ComingUp } from "./coming-up";
 import { DaySheet } from "./day-sheet";
+import { monthTitle } from "./format";
 import { LeaveRequests } from "./leave-requests";
 import { UsualDays } from "./usual-days";
 
@@ -22,16 +23,20 @@ export function DaysPage() {
   const close = () => setPicked(null);
 
   return (
-    <div className="m3 m3-page m3-stack">
-      <PageHero page="days" title="Days" subtitle="Tap a date to plan a day in, or to apply for leave" />
+    <div className="m3 m3-page m3-today m3-stack">
+      <PageHead eyebrow={days.data ? monthTitle(days.data.month) : "Attendance & leave"} title="Days" subtitle="Tap a date to plan a day in, or to apply for leave" />
       {!days.data ? <QueryState error={days.error} onRetry={() => days.refetch()} what="your days" /> : (
-        <>
-          <Calendar view={days.data} onPick={(day, action) => setPicked({ day, action })} />
-          <ComingUp view={days.data} />
-          <UsualDays key={days.data.officeDays.join(",")} officeDays={days.data.officeDays} />
-          <LeaveRequests today={days.data.today} />
+        <div className="td-two">
+          <div style={{ minWidth: 0 }}>
+            <Calendar view={days.data} onPick={(day, action) => setPicked({ day, action })} />
+          </div>
+          <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
+            <ComingUp view={days.data} />
+            <UsualDays key={days.data.officeDays.join(",")} officeDays={days.data.officeDays} />
+            <LeaveRequests today={days.data.today} />
+          </div>
           {picked && <DaySheet key={picked.day.date} view={days.data} day={picked.day} leaveOnly={picked.action === "today"} onClose={close} />}
-        </>
+        </div>
       )}
     </div>
   );

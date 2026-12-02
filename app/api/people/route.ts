@@ -7,6 +7,7 @@ import { adminEmails } from "@/lib/config";
 import { enforce } from "@/lib/guard";
 import { firstName } from "@/lib/format";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
+import { validOfficeDays } from "@/lib/office-days";
 import { store } from "@/lib/store";
 import { refreshGuests, retireCalendar } from "@/lib/calendar";
 import { todayIST } from "@/lib/time";
@@ -91,6 +92,13 @@ export async function PATCH(req: NextRequest) {
   if (body?.officeExempt !== undefined) {
     if (typeof body.officeExempt !== "boolean") return badRequest("Say whether they're exempt");
     await store.setOfficeExempt(email, body.officeExempt);
+    return NextResponse.json({ ok: true });
+  }
+
+  // Usual office weekdays, Monday = 0.
+  if (body?.officeDays !== undefined) {
+    if (!validOfficeDays(body.officeDays)) return badRequest("Pick valid office days from Monday to Sunday");
+    await store.setOfficeDays(email, body.officeDays);
     return NextResponse.json({ ok: true });
   }
 

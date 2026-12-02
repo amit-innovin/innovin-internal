@@ -4,6 +4,7 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { useEffect, useRef, useState } from "react";
+import { Calendar, Check, Megaphone, Pin } from "lucide-react";
 import {
   useAdminOverview, useAnnouncements, useCalendar, useCancelEvent, useDeleteAnnouncement, useDeleteEvent, useDisconnectCalendar, useEditEvent, useEvents, usePostEvent, usePublishAnnouncement, useResendInvite,
   type AdminAnnouncement, type AdminEvent,
@@ -24,7 +25,7 @@ export function PublishPage() {
   const tab: Tab = params.get("tab") === "events" ? "events" : "announcements";
   return (
     <>
-      <PageHead title="Publish" />
+      <PageHead title="Publish" eyebrow="Admin · Team Updates" sub="Post pinned announcements and events with Google Calendar invites." />
       <Tabs label="What to publish" value={tab} onPick={(t) => replace(t === "events" ? "/admin/publish?tab=events" : "/admin/publish", { scroll: false })}
         options={[["announcements", "Announcements"], ["events", "Events"]]} />
       {tab === "announcements" ? <Announcements /> : <Events />}
@@ -38,6 +39,25 @@ function Confirm({ text, onKeep, onDelete, busy }: { text: string; onKeep: () =>
       <span style={{ flex: 1, minWidth: 160, fontSize: 14 }}>{text}</span>
       <button type="button" className="m3-btn m3-btn-text" style={{ color: "#410002" }} onClick={onKeep}>Keep</button>
       <button type="button" className="m3-btn m3a-btn-danger" disabled={busy} onClick={onDelete}>Delete</button>
+    </div>
+  );
+}
+
+function CategoryPicker({ value, onPick, labelId }: { value: string; onPick: (v: string) => void; labelId: string }) {
+  return (
+    <div className="m3a-fcol">
+      <span id={labelId} className="m3a-lbl">Category</span>
+      <div role="radiogroup" aria-labelledby={labelId} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {CATS.map(([k, l, bg, fg]) => {
+          const on = value === k;
+          return (
+            <button key={k} type="button" role="radio" aria-checked={on} className="m3a-chip" onClick={() => onPick(k)}
+              style={on ? { background: bg, color: fg, borderColor: bg } : undefined}>
+              {on && <Check size={14} strokeWidth={2.4} aria-hidden="true" />}{l}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -64,8 +84,14 @@ function Announcements() {
     <div className="m3a-cols">
       <section aria-labelledby="an-h" className="m3a-half m3a-card">
         <h2 id="an-h" className="m3-title">New announcement</h2>
-        <div className="m3a-fcol"><label htmlFor="an-t" className="m3a-lbl">Title</label><input id="an-t" className="m3a-field" maxLength={120} placeholder="Office closed on Friday" value={title} onChange={(e) => setTitle(e.target.value)} /></div>
-        <div className="m3a-fcol"><label htmlFor="an-b" className="m3a-lbl">Message</label><textarea id="an-b" className="m3a-field" maxLength={500} placeholder="What people need to know" value={body} onChange={(e) => setBody(e.target.value)} /></div>
+        <div className="m3a-fcol">
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><label htmlFor="an-t" className="m3a-lbl">Title</label><span className="m3-small">{title.length}/120</span></div>
+          <input id="an-t" className="m3a-field" maxLength={120} placeholder="Office closed on Friday" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="m3a-fcol">
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><label htmlFor="an-b" className="m3a-lbl">Message</label><span className="m3-small">{body.length}/500</span></div>
+          <textarea id="an-b" className="m3a-field" maxLength={500} placeholder="What people need to know" value={body} onChange={(e) => setBody(e.target.value)} />
+        </div>
         <div className="m3a-fcol"><label htmlFor="an-u" className="m3a-lbl">Pin to the top of the Feed until (optional)</label><input id="an-u" type="date" className="m3a-field" min={today} value={until} onChange={(e) => setUntil(e.target.value)} /></div>
         {untilBad && <p role="alert" className="m3a-alert">Pick today or a later date.</p>}
         <div><button type="button" className="m3-btn m3-btn-filled" disabled={cant} onClick={submit}>Publish announcement</button></div>
@@ -73,7 +99,7 @@ function Announcements() {
       <section aria-labelledby="al-h" className="m3a-half m3a-card m3a-flush" style={{ gap: 0 }}>
         <h2 id="al-h" className="m3-title" style={{ padding: "16px 20px 8px" }}>Published</h2>
         {!list.data ? <div style={{ padding: "4px 20px 20px" }}><Loading what="announcements" error={list.error} onRetry={() => list.refetch()} /></div> : list.data.length === 0
-          ? <p className="m3-body" style={{ margin: 0, padding: "4px 20px 20px", color: "var(--m3-on-surface-variant)" }}>Nothing published.</p>
+          ? <div className="m3a-topline" style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 20px", color: "var(--m3-on-surface-variant)" }}><Megaphone size={18} aria-hidden="true" /><p className="m3-body" style={{ margin: 0 }}>Nothing published.</p></div>
           : list.data.map((a: AdminAnnouncement) => (
             <div key={a.id} className="m3a-topline" style={{ padding: "14px 20px", display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
@@ -82,9 +108,9 @@ function Announcements() {
               </div>
               {a.body && <p className="m3-body" style={{ margin: 0, color: "var(--m3-on-surface-variant)", whiteSpace: "pre-wrap" }}>{a.body}</p>}
               <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                {a.pinnedUntil && <span className="m3a-tag" style={{ background: "#FFDDB0", color: "#4A2800" }}>Pinned until {dayLabel(a.pinnedUntil)}</span>}
+                {a.pinnedUntil && <span className="m3a-tag" style={{ background: "#FFDDB0", color: "#4A2800", gap: 4 }}><Pin size={12} strokeWidth={2.2} aria-hidden="true" />Pinned until {dayLabel(a.pinnedUntil)}</span>}
                 <span style={{ flex: 1 }} />
-                {total !== undefined && <span style={{ fontSize: 14, fontWeight: 600 }}>Seen by {a.seen ?? 0} of {total}</span>}
+                {total !== undefined && <span className="m3a-tag" style={{ background: "#EEF4FA", color: "#0C1D29" }}>Seen by {a.seen ?? 0} of {total}</span>}
               </div>
               {confirm === a.id && <Confirm text="Delete it from everyone's app?" busy={del.isPending} onKeep={() => setConfirm("")}
                 onDelete={() => del.mutate({ action: "delete", id: a.id }, { onSuccess: () => { setConfirm(""); snack(`“${a.title}” deleted`); }, onError: (e) => snack(e.message) })} />}
@@ -188,13 +214,12 @@ function Events() {
           <div className="m3a-fcol" style={{ flex: "1 1 120px" }}><label htmlFor="ev-tm" className="m3a-lbl">Time (IST)</label><input id="ev-tm" type="time" className="m3a-field" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></div>
         </div>
         {dateBad && <p role="alert" className="m3a-alert">Pick today or a later date.</p>}
-        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <div className="m3a-fcol" style={{ flex: "2 1 200px" }}><label htmlFor="ev-p" className="m3a-lbl">Place</label><input id="ev-p" className="m3a-field" maxLength={80} placeholder="Big room" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></div>
-          <div className="m3a-fcol" style={{ flex: "1 1 140px" }}><label htmlFor="ev-c" className="m3a-lbl">Category</label>
-            <select id="ev-c" className="m3a-field" value={f.cat} onChange={(e) => setF({ ...f, cat: e.target.value })}>{CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-          </div>
+        <div className="m3a-fcol"><label htmlFor="ev-p" className="m3a-lbl">Place</label><input id="ev-p" className="m3a-field" maxLength={80} placeholder="Big room" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></div>
+        <CategoryPicker value={f.cat} onPick={(cat) => setF({ ...f, cat })} labelId="ev-cat-q" />
+        <div className="m3a-fcol">
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><label htmlFor="ev-b" className="m3a-lbl">Details (optional)</label><span className="m3-small">{f.body.length}/500</span></div>
+          <textarea id="ev-b" className="m3a-field" maxLength={500} placeholder="What to bring, who it's for" style={{ height: 96, padding: "12px 14px", lineHeight: "22px", resize: "vertical" }} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
         </div>
-        <div className="m3a-fcol"><label htmlFor="ev-b" className="m3a-lbl">Details (optional)</label><textarea id="ev-b" className="m3a-field" maxLength={500} placeholder="What to bring, who it's for" style={{ height: 96, padding: "12px 14px", lineHeight: "22px", resize: "vertical" }} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
         {connected && (
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <span id="ev-g" style={{ flex: 1, minWidth: 0, fontWeight: 600 }}>Invite everyone in Google Calendar</span>
@@ -206,15 +231,15 @@ function Events() {
       <section aria-labelledby="el-h" className="m3a-half m3a-card m3a-flush" style={{ gap: 0 }}>
         <h2 id="el-h" className="m3-title" style={{ padding: "16px 20px 8px" }}>Upcoming events</h2>
         {!list.data ? <div style={{ padding: "4px 20px 20px" }}><Loading what="events" error={list.error} onRetry={() => list.refetch()} /></div> : events.length === 0
-          ? <p className="m3-body" style={{ margin: 0, padding: "4px 20px 20px", color: "var(--m3-on-surface-variant)" }}>No events coming up.</p>
+          ? <div className="m3a-topline" style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 20px", color: "var(--m3-on-surface-variant)" }}><Calendar size={18} aria-hidden="true" /><p className="m3-body" style={{ margin: 0 }}>No events coming up.</p></div>
           : events.map((e: AdminEvent) => {
             const date = istDay(e.startsAt);
             const [, catLabel, bg, fg] = cat(e.category);
             const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(e.startsAt));
             return (
-              <div key={e.id} className="m3a-topline" style={{ padding: "14px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
+              <div key={e.id} className="m3a-topline" style={{ padding: "14px 20px", display: "flex", flexDirection: "column", gap: 10, opacity: e.cancelledAt ? 0.72 : 1 }}>
                 <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-                  <span aria-hidden="true" style={{ flex: "none", width: 52, borderRadius: 14, background: "#EBEEF4", textAlign: "center", padding: "6px 0" }}>
+                  <span aria-hidden="true" style={{ flex: "none", width: 52, borderRadius: 14, background: "#F1F5FA", border: "1px solid #DCE4EF", textAlign: "center", padding: "6px 0" }}>
                     <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#41474D", lineHeight: "16px" }}>{dayLabel(date, { month: "short" })}</span>
                     <span style={{ display: "block", fontSize: 20, fontWeight: 700, lineHeight: "24px" }}>{Number(date.slice(8))}</span>
                   </span>
@@ -258,10 +283,10 @@ function EditEvent({ event, onClose }: { event: AdminEvent; onClose: () => void 
   const save = useEditEvent();
   const snack = useSnack();
   const today = todayIST();
-  const [f, setF] = useState({ title: event.title, date: istDay(event.startsAt), time: IST_TIME.format(new Date(event.startsAt)), place: event.location, body: event.body });
+  const [f, setF] = useState({ title: event.title, date: istDay(event.startsAt), time: IST_TIME.format(new Date(event.startsAt)), place: event.location, cat: event.category, body: event.body });
   const bad = !!f.date && f.date < today;
   const cant = !f.title.trim() || !f.date || bad || !f.time || !f.place.trim() || save.isPending;
-  const submit = () => save.mutate({ action: "update", id: event.id, expectedUpdatedAt: event.updatedAt ?? event.createdAt, title: f.title.trim(), category: event.category, startsAt: `${f.date}T${f.time}`, body: f.body.trim(), location: f.place.trim() }, {
+  const submit = () => save.mutate({ action: "update", id: event.id, expectedUpdatedAt: event.updatedAt ?? event.createdAt, title: f.title.trim(), category: f.cat, startsAt: `${f.date}T${f.time}`, body: f.body.trim(), location: f.place.trim() }, {
     onSuccess: (r) => { snack((r as { invite?: string | null } | null)?.invite === "stale" ? "Saved. The Google invite didn't update; use Send again." : "Saved. People going were told."); onClose(); },
     onError: (e) => snack(e.message),
   });
@@ -274,6 +299,7 @@ function EditEvent({ event, onClose }: { event: AdminEvent; onClose: () => void 
         <div className="m3a-fcol" style={{ flex: "1 1 120px" }}><label htmlFor="ed-tm" className="m3a-lbl">Time (IST)</label><input id="ed-tm" type="time" className="m3a-field" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></div>
       </div>
       <div className="m3a-fcol"><label htmlFor="ed-p" className="m3a-lbl">Place</label><input id="ed-p" className="m3a-field" maxLength={80} value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></div>
+      <CategoryPicker value={f.cat} onPick={(cat) => setF({ ...f, cat })} labelId="ed-cat-q" />
       <div className="m3a-fcol"><label htmlFor="ed-b" className="m3a-lbl">Details (optional)</label><textarea id="ed-b" className="m3a-field" maxLength={500} style={{ height: 96, padding: "12px 14px", lineHeight: "22px", resize: "vertical" }} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
       {bad && <p role="alert" className="m3a-alert">Pick today or a later date.</p>}
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>

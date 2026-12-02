@@ -30,13 +30,14 @@ test.describe("Home", () => {
     await expect(page.getByRole("region", { name: "In office today" })).toBeVisible();
     await page.screenshot({ path: `output/playwright/m3-home-${test.info().project.name}.png`, fullPage: true });
 
-    // There is no check-out; "Change" takes the mark back.
-    await expect(page.getByRole("button", { name: /check ?out/i })).toHaveCount(0);
+    await page.getByRole("button", { name: "Check out", exact: true }).click();
+    await expect(page.getByText(/^In office · \d{1,2}:\d{2} – \d{1,2}:\d{2}/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Check out", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Change today's status" }).click();
     await expect(page.getByRole("button", { name: "Check in", exact: true })).toBeVisible();
   });
 
-  test("away from the office: says how far", async ({ page, context }) => {
+  test("away from the office: says how far and offers remote check-in", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 12.99, longitude: 77.7 });
     await signInEmployee(page, uniqueEmail("home-far"), "/");
@@ -44,13 +45,15 @@ test.describe("Home", () => {
     await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page.getByText(/about \d+(\.\d)? km from the office/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Check in remotely" })).toBeVisible();
   });
 
-  test("location blocked: says so", async ({ page }) => {
+  test("location blocked: says so and offers remote check-in", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("home-blocked"), "/");
     await plannedToday(page);
     await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page.getByText("Location is off for inhouse")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Check in remotely" })).toBeVisible();
   });
 
   test("on a day you're not planned in, you can still check in", async ({ page, context, isMobile }) => {

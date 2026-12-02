@@ -9,6 +9,7 @@ The build reference for the Material 3 rebuild (branch `m3-foundation-home` and 
 |---|---|
 | `Prototype.dc.html` | Phone prototype (390×844), one artboard with shared state |
 | `DesktopPrototype.dc.html` | Desktop prototype (responsive page) |
+| `M3MemberTabs.dc.html` | Member primary tabs aligned with Today (`Feed`, `Days`, `Snacks`, `Browse`, `Steps`) |
 | `canvas.json` | Canvas index, including the rationale notes for each decision |
 
 | Screen | Route | Stage |
@@ -22,7 +23,7 @@ The build reference for the Material 3 rebuild (branch `m3-foundation-home` and 
 | Say hi (gestures and invites) | Home crowd cards, Notifications | 7 |
 | Admin app (`M3AdminApp`, `M3AdminAppPhone`) | `/admin/*` | 8 |
 | Event details, Help, Sign in (`M3EventDetails`, `M3Help`, `M3SignIn`); admin event Edit + Details | `/feed/events/[id]`, `/help`, `/sign-in`, `/admin/publish` | 9 |
-| Today (`M3Today`, `M3TodayPhone`): no sidebar, top tabs, Apple Health-style summary; Browse | `/`, `/browse` | 10 |
+| Today (`M3Today`, `M3TodayPhone`): no sidebar, top tabs, Apple Health-style summary; Browse; aligned web tabs (`M3MemberTabs`) | `/`, `/feed`, `/days`, `/snacks`, `/browse`, `/steps` | 10 |
 
 The Reading list is out of the design for now: no navigation entry points.
 

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, Card, QueryState } from "@/components/m3";
-import { PageHero } from "@/components/m3/hero";
+import { PageHead } from "@/components/m3/hero";
 import { Sheet } from "@/components/m3/sheet";
 import type { FeedPost } from "@/lib/feed";
 import { inEarlier, myPostLine } from "@/lib/feed-rules";
@@ -42,8 +42,8 @@ function useWide() {
 function StillOpen({ posts }: { posts: FeedPost[] }) {
   const rsvp = useRsvp();
   return (
-    <section aria-labelledby="feed-open" className="m3-stack" style={{ gap: 8 }}>
-      <h2 id="feed-open" className="m3-title" style={{ padding: "6px 4px 0" }}>Still open</h2>
+    <section aria-labelledby="feed-open" className="td-sec">
+      <div className="td-sech"><h2 id="feed-open">Still open</h2></div>
       <div className="m3-card" style={{ padding: 0, overflow: "hidden" }}>
         {posts.length === 0 ? <p className="m3-small" style={{ margin: 0, padding: 16 }}>Nothing waiting. Nice.</p> : posts.map((p) => (
           <div key={p.id} className="m3-row" style={{ flexWrap: "wrap" }}>
@@ -65,8 +65,8 @@ function Earlier({ posts, canModerate, onWish }: { posts: FeedPost[]; canModerat
   const remove = useRemoveNotice();
   const removable = open && open.type !== "announcement" && open.type !== "event" && (open.mine || canModerate);
   return (
-    <section aria-labelledby="feed-earlier" className="m3-stack" style={{ gap: 8 }}>
-      <h2 id="feed-earlier" className="m3-title" style={{ padding: "6px 4px 0" }}>Earlier</h2>
+    <section aria-labelledby="feed-earlier" className="td-sec">
+      <div className="td-sech"><h2 id="feed-earlier">Earlier</h2></div>
       <div className="m3-card" style={{ padding: 0, overflow: "hidden" }}>
         {posts.length === 0 ? <p className="m3-small" style={{ margin: 0, padding: 16 }}>Nothing older yet.</p> : posts.slice(0, 30).map((p) => {
           const { title, sub } = rowText(p);
@@ -115,7 +115,7 @@ export function FeedPage() {
     return [...posts, ...frozen.birthdays].sort((a, b) => a.at.localeCompare(b.at));
   }, [data, frozen]);
 
-  if (!data || !frozen) return <div className="m3 m3-page m3-stack"><PageHero page="feed" title="Feed" /><QueryState error={feed.error} onRetry={() => feed.refetch()} what="the feed" /></div>;
+  if (!data || !frozen) return <div className="m3 m3-page m3-today m3-stack"><PageHead eyebrow="Team updates" title="Feed" /><QueryState error={feed.error} onRetry={() => feed.refetch()} what="the feed" /></div>;
 
   const stackIds = new Set(stack.map((s) => s.id));
   const open = data.open.map((id) => data.posts.find((p) => p.id === id)).filter((p): p is FeedPost => !!p);
@@ -126,28 +126,43 @@ export function FeedPage() {
   const wish = (email: string) => setCompose({ kind: "kudos", to: email });
 
   return (
-    <div className="m3 m3-page m3-stack">
-      <PageHero page="feed" title="Feed"
+    <div className="m3 m3-page m3-today m3-stack">
+      <PageHead eyebrow="Team updates" title="Feed"
         subtitle={inStack ? `${index + 1} of ${stack.length} new since yesterday` : wide && stack.length ? "New posts first, then everything else" : "Nothing new since yesterday"}
         actions={<Button onClick={() => setCompose({})}><Plus size={18} aria-hidden="true" />Post</Button>} />
       {inStack && <CatchUp items={stack} index={index} onIndex={setIndex} seenAt={data.seenAt} onWish={wish} />}
       {wide && stack.length > 0 && (
-        <section aria-label="New posts" className="m3-stack">
-          <span className="m3-small" style={{ fontWeight: 700, letterSpacing: ".06em" }}>NEW SINCE YESTERDAY · {stack.length}</span>
-          {stack.map((item) => <PostCard key={item.id} item={item} onWish={wish} />)}
+        <section aria-label="New posts" className="td-sec">
+          <div className="td-sech">
+            <h2>New since yesterday</h2>
+            <span className="m3-small" style={{ fontWeight: 700, letterSpacing: ".06em" }}>NEW SINCE YESTERDAY · {stack.length}</span>
+          </div>
+          <div className="td-team">
+            {stack.map((item) => <PostCard key={item.id} item={item} onWish={wish} style={{ height: "100%", boxShadow: "none" }} />)}
+          </div>
           <WideSeen at={stack[stack.length - 1].at} seenAt={data.seenAt} />
         </section>
       )}
-      {!inStack && (
-        <Card className="m3-stack" style={{ alignItems: "center", textAlign: "center", padding: "28px 24px", gap: 10 }}>
-          <span aria-hidden="true" style={{ width: 56, height: 56, borderRadius: 28, background: "var(--m3-success-container)", color: "var(--m3-on-success-container)", display: "grid", placeItems: "center" }}><Check size={28} /></span>
-          <h2 className="m3-title" style={{ fontSize: 22, lineHeight: "28px" }}>You&apos;re all caught up</h2>
-          <p className="m3-body" style={{ margin: 0 }}>{waiting ? `You've seen everything new. ${waiting === 1 ? "1 thing is" : `${waiting} things are`} still waiting for an answer.` : "You've seen and answered everything new. Older posts are below."}</p>
-          {!wide && stack.length > 0 && <Button variant="outlined" onClick={() => setIndex(0)}>Start over</Button>}
-        </Card>
+      {inStack ? (
+        <Earlier posts={earlier} canModerate={data.canModerate} onWish={wish} />
+      ) : (
+        <div className="td-two">
+          <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
+            <Card className="m3-stack td-caughtup">
+              <span aria-hidden="true" style={{ flex: "none", width: wide ? 44 : 56, height: wide ? 44 : 56, borderRadius: 28, background: "var(--m3-success-container)", color: "var(--m3-on-success-container)", display: "grid", placeItems: "center" }}><Check size={wide ? 22 : 28} /></span>
+              <div className="m3-stack" style={{ gap: 4, alignItems: wide ? "flex-start" : "center" }}>
+                <h2 className="m3-title" style={{ fontSize: wide ? 18 : 22, lineHeight: wide ? "24px" : "28px" }}>You&apos;re all caught up</h2>
+                <p className="m3-body" style={{ margin: 0 }}>{waiting ? `You've seen everything new. ${waiting === 1 ? "1 thing is" : `${waiting} things are`} still waiting for an answer.` : "You've seen and answered everything new. Older posts are below."}</p>
+              </div>
+              {!wide && stack.length > 0 && <Button variant="outlined" onClick={() => setIndex(0)}>Start over</Button>}
+            </Card>
+            <Earlier posts={earlier} canModerate={data.canModerate} onWish={wish} />
+          </div>
+          <div className="td-rail-first" style={{ minWidth: 0 }}>
+            <StillOpen posts={open} />
+          </div>
+        </div>
       )}
-      {!inStack && <StillOpen posts={open} />}
-      <Earlier posts={earlier} canModerate={data.canModerate} onWish={wish} />
       {compose && <Composer people={data.people} start={compose.kind ? { kind: compose.kind, to: compose.to } : undefined} onClose={() => setCompose(null)} />}
     </div>
   );

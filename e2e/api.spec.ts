@@ -96,12 +96,17 @@ test.describe("API: office days", () => {
     expect(await viaWifi.json()).toMatchObject({ code: "location-needed" });
   });
 
-  test("remote isn't a mark any more; office marks today and Change clears it", async () => {
+  test("remote marks today without counting as an office day; office marks today, check-out closes it, and Change clears it", async () => {
     const ctx = await signedIn(email());
-    expect((await ctx.post("/api/days", { data: { mode: "remote" } })).status()).toBe(400);
+    const remote = await (await ctx.post("/api/days", { data: { mode: "remote" } })).json();
+    expect(remote.me).toMatchObject({ mode: "remote", source: "self", checkOutAt: null });
+    expect(remote.summary.done).toBe(0);
+    expect(remote.days.find((d: { date: string; mode: string | null }) => d.date === remote.today)?.mode).toBe("remote");
     const office = await (await ctx.post("/api/days", { data: { mode: "office", lat: 12.9352, lng: 77.6241 } })).json();
     expect(office.me.mode).toBe("office");
-    expect(office.days.filter((d: { mode: string | null }) => d.mode).length).toBe(1);
+    expect(office.days.filter((d: { mode: string | null }) => d.mode === "office").length).toBe(1);
+    const out = await (await ctx.post("/api/days", { data: { mode: "out" } })).json();
+    expect(out.me.checkOutAt).toBeTruthy();
     const cleared = await (await ctx.post("/api/days", { data: { mode: "none" } })).json();
     expect(cleared.me).toBeNull();
     expect(cleared.summary.done).toBe(0);

@@ -44,7 +44,9 @@ function Section({ title, label, end, children, tone }: { title: ReactNode; labe
 function Title({ firstName, name, days, check }: { firstName: string; name: string; days: DaysView; check: ReturnType<typeof useCheckIn> }) {
   const mark = useMarkDay();
   const me = days.me;
-  const showButton = !me && check.step !== "success";
+  const showButton = !me && !check.problem && check.step !== "success" && check.step !== "remote";
+  const modeLabel = me?.mode === "remote" ? "Remote" : "In office";
+  const statusText = me?.checkOutAt ? `${modeLabel} · ${timeIST(me.at)} – ${timeIST(me.checkOutAt)}` : `${modeLabel} · ${me ? timeIST(me.at) : ""}`;
   return (
     <>
       <header className="td-title">
@@ -56,7 +58,7 @@ function Title({ firstName, name, days, check }: { firstName: string; name: stri
           <div className="td-checkin-lg">
             <span className="m3-small" style={{ textAlign: "right" }}>{days.isOfficeDayToday ? "One of your office days." : "In the office after all?"}<br />Location is checked once, when you tap.</span>
             <Button className="m3-btn-lg" disabled={check.busy || check.step === "closed"} onClick={check.checkIn} style={{ height: 56, borderRadius: 16, padding: "0 24px" }}>
-              {check.busy ? <LoaderCircle size={20} className="m3-spin" aria-hidden="true" /> : <MapPin size={20} aria-hidden="true" />}{check.problem ? "Try again" : "Check in"}
+              {check.busy ? <LoaderCircle size={20} className="m3-spin" aria-hidden="true" /> : <MapPin size={20} aria-hidden="true" />}Check in
             </Button>
           </div>
         )}
@@ -67,17 +69,31 @@ function Title({ firstName, name, days, check }: { firstName: string; name: stri
       </header>
       {me && (
         <div className="td-status">
-          <span className="m3-chip m3-chip-success m3-chip-enter">In office · {timeIST(me.at)}</span>
+          <span className={`m3-chip ${me.mode === "office" ? "m3-chip-success" : "m3-chip-neutral"} m3-chip-enter`}
+            style={me.mode === "remote" ? { background: "#D3E5F5", color: "#0C1D29" } : undefined}>{statusText}</span>
+          {!me.checkOutAt && (
+            <Button variant="tonal" style={{ height: 36, padding: "0 14px" }} disabled={mark.isPending}
+              onClick={() => mark.mutate({ mode: "out" }, { onSuccess: () => toast.success("Checked out"), onError: (e) => toast.error(e.message) })}>Check out</Button>
+          )}
           <Button variant="text" style={{ height: 36, padding: "0 10px" }} aria-label="Change today's status" disabled={mark.isPending}
             onClick={() => mark.mutate({ mode: "none" }, { onError: (e) => toast.error(e.message) })}>Change</Button>
         </div>
       )}
       {check.step === "checking" && <div role="status" className="td-status m3-small"><LoaderCircle size={18} className="m3-spin" aria-hidden="true" />Checking your location…</div>}
       {check.step === "success" && !me && <div role="status" className="td-status"><span className="m3-chip m3-chip-success">You&apos;re in</span></div>}
+      {check.step === "remote" && !me && <div role="status" className="td-status"><span className="m3-chip" style={{ background: "#D3E5F5", color: "#0C1D29" }}>Working remotely</span></div>}
       {check.problem && (
-        <div role="alert" className="td-card" style={{ background: "var(--m3-warn-container)", color: "var(--m3-on-warn-container)", gap: 4 }}>
-          <b>{check.problem.title}</b>
-          <span className="m3-body">{check.problem.body}</span>
+        <div role="alert" className="td-card" style={{ background: "var(--m3-warn-container)", color: "var(--m3-on-warn-container)", gap: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <b>{check.problem.title}</b>
+            <span className="m3-body">{check.problem.body}</span>
+          </div>
+          {check.canRemote && (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <Button disabled={check.busy} onClick={check.checkInRemote}>Check in remotely</Button>
+              <Button variant="outlined" disabled={check.busy} onClick={check.checkIn}>Try again</Button>
+            </div>
+          )}
         </div>
       )}
     </>
@@ -101,7 +117,18 @@ function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snac
   const inOffice = days.me?.mode === "office";
   const pins: Pin[] = [];
   const open: [string, string] = ["#FFF3CC", "#5C4300"], green: [string, string] = ["#CDEBD6", "#0B3D1F"], muted: [string, string] = ["#EBEEF4", "#41474D"];
-  if (days.me) pins.push({ key: "in", hours: istHours(days.me.at), label: `Checked in ${timeIST(days.me.at)}`, done: true, tone: green });
+  if (days.me) {
+    pins.push({
+      key: "in",
+      hours: istHours(days.me.at),
+      label: days.me.mode === "remote" ? `Remote ${timeIST(days.me.at)}` : `Checked in ${timeIST(days.me.at)}`,
+      done: true,
+      tone: days.me.mode === "remote" ? ["#D3E5F5", "#0C1D29"] : green,
+    });
+    if (days.me.checkOutAt) {
+      pins.push({ key: "out", hours: istHours(days.me.checkOutAt), label: `Checked out ${timeIST(days.me.checkOutAt)}`, done: true, tone: muted });
+    }
+  }
   if (snacks && (snacks.today.open || snacks.today.ordered)) {
     const mine = snacks.shelf.find((s) => s.id === snacks.today.mine)?.name;
     pins.push({ key: "snack", hours: hhmmHours(snacks.today.orderAt), label: mine ? `Snack: ${mine}` : `Snack order ${clock(snacks.today.orderAt)}`, done: !!mine || !snacks.today.open, tone: mine ? green : inOffice && snacks.today.open ? open : muted });
@@ -189,6 +216,7 @@ function PinHead({ href, color, icon, label, when }: { href: string; color: stri
 
 const DOT: Record<WeekDay["state"], React.CSSProperties> = {
   done: { background: "var(--m3-tertiary)", color: "#FFFFFF", border: 0 },
+  remote: { background: "#D3E5F5", color: "#0C1D29", border: "1.5px solid #6BA2C8" },
   planned: { color: "var(--m3-tertiary)", border: "2px solid var(--m3-tertiary)" },
   leave: { background: "var(--m3-tertiary-container)", color: "var(--m3-on-tertiary-container)", border: 0 },
   off: { color: "var(--m3-outline)", border: "1px solid transparent" },
@@ -467,9 +495,9 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
           <Chevron />
         </Link>
       </div>
-      {!d.me && check.step !== "success" && check.step !== "closed" && (
+      {!d.me && !check.problem && check.step !== "success" && check.step !== "remote" && (
         <Button className="td-fab" disabled={check.busy} onClick={check.checkIn}>
-          {check.busy ? <LoaderCircle size={22} className="m3-spin" aria-hidden="true" /> : <MapPin size={22} aria-hidden="true" />}{check.problem ? "Try again" : "Check in"}
+          {check.busy ? <LoaderCircle size={22} className="m3-spin" aria-hidden="true" /> : <MapPin size={22} aria-hidden="true" />}Check in
         </Button>
       )}
     </div>

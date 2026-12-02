@@ -1,79 +1,301 @@
 "use client";
-// Admin › Today: "Needs you" first, then one compact card for the day in the office.
+// Admin › Today: prioritized Admin dashboard mirroring Member Today's clarity:
+// 1) Needs you (urgent/actionable items first)
+// 2) Attendance KPI strip (In office · Remote · On leave · Not checked in)
+// 3) Live Team Roster (with check-in/out times, mode, source, leave details -> links to People)
+// 4) Tea & Snacks + Quick operations
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
-import { CalendarX, ChevronRight, Cookie, Flag, Megaphone, ShieldCheck, Wifi, type LucideIcon } from "lucide-react";
-import { useAdminOverview, useSnacks, useTea, type AdminData } from "@/lib/queries";
-import { Loading, PageHead, dayLabel, fmtTime, hm, todayIST } from "./ui";
+import {
+  Building2, CalendarOff, CalendarX, CheckCircle2, ChevronRight, Clock, Coffee,
+  Cookie, Flag, Laptop, Megaphone, Palmtree, ShieldCheck, Wifi, type LucideIcon,
+} from "lucide-react";
+import { Avatar } from "@/components/m3";
+import {
+  useAdminOverview, useSnacks, useSnackWrite, useTea, type AdminData, type PersonRow,
+} from "@/lib/queries";
+import { Chips, Loading, PageHead, dayLabel, fmtTime, hm, timeAMPM, todayIST, useSnack } from "./ui";
 
-type Need = { id: string; title: string; href: string; icon: LucideIcon; tone: [string, string] };
+type Need = { id: string; title: string; href: string; urgent: boolean; icon: LucideIcon; tone: [string, string] };
 const KIND: Record<AdminData["needsYou"][number]["kind"], [LucideIcon, [string, string]]> = {
   speak: [ShieldCheck, ["#D3E5F5", "#0C1D29"]],
+  leave: [Palmtree, ["#EBDCFF", "#20142F"]],
   reported: [Flag, ["#FFDAD6", "#410002"]],
   announcement: [Megaphone, ["#FFDDB0", "#4A2800"]],
   wifi: [Wifi, ["#E5E8EE", "#41474D"]],
   invite: [CalendarX, ["#FFDAD6", "#410002"]],
 };
 
+type RosterFilter = "all" | "office" | "remote" | "leave" | "out";
+
+const SOURCE_LABEL: Record<string, string> = {
+  location: "GPS",
+  wifi: "Office Wi-Fi",
+  self: "Remote",
+  late: "Added later",
+  admin: "Set by admin",
+};
+
+function statusCopy(p: PersonRow) {
+  if (p.today === "office" || p.today === "remote") {
+    const mode = p.today === "office" ? "In office" : "Remote";
+    const inTime = p.markedAt ? timeAMPM(p.markedAt) : "";
+    const outTime = p.checkOutAt ? ` – Out ${timeAMPM(p.checkOutAt)}` : " · Active";
+    const src = p.source ? SOURCE_LABEL[p.source] ?? p.source : "";
+    return { badge: mode, detail: `${inTime}${outTime}${src ? ` · ${src}` : ""}` };
+  }
+  if (p.today === "leave") {
+    const what = p.leaveType ? p.leaveType.toUpperCase() : "Leave";
+    const st = p.leaveStatus === "pending" ? "Pending" : "Approved";
+    return { badge: "On leave", detail: `${what} · ${st}` };
+  }
+  return { badge: "Not checked in", detail: p.schedule === "Not set" ? "Schedule not set" : p.schedule };
+}
+
+function RosterList({ people }: { people: PersonRow[] }) {
+  if (people.length === 0) {
+    return (
+      <div style={{ padding: "14px 18px", color: "var(--m3-on-surface-variant)" }}>
+        <span className="m3-small">No one in this view right now.</span>
+      </div>
+    );
+  }
+  return (
+    <div className="m3a-roster">
+      {people.map((p) => {
+        const info = statusCopy(p);
+        const pillStyle = p.today === "office"
+          ? { background: "#CDEBD6", color: "#0B3D1F" }
+          : p.today === "remote"
+            ? { background: "#D3E5F5", color: "#0C1D29" }
+            : p.today === "leave"
+              ? { background: "#EBDCFF", color: "#20142F" }
+              : { background: "#EBEEF4", color: "#41474D" };
+        const monthProgress = p.exempt
+          ? `${p.monthOfficeDays}d · Exempt`
+          : p.monthTarget !== null
+            ? `${p.monthOfficeDays}/${p.monthTarget}`
+            : `${p.monthOfficeDays}d`;
+        return (
+          <Link key={p.email} href={`/admin/people?person=${encodeURIComponent(p.email)}`} className="m3a-roster-row">
+            <Avatar name={p.name} size={40} />
+            <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                <span style={{ fontWeight: 600 }}>{p.name}</span>
+                {p.role === "admin" && <span className="m3a-tag" style={{ height: 20, padding: "0 7px", fontSize: 11, background: "#EEF4FA", color: "#006493" }}>Admin</span>}
+              </div>
+              <span className="m3-small" style={{ overflowWrap: "anywhere" }}>{info.detail}</span>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2, flexShrink: 0 }}>
+              <span className="m3a-tag" style={pillStyle}>{info.badge}</span>
+              <span className="m3-small" style={{ fontSize: 11 }}>{monthProgress}</span>
+            </div>
+            <ChevronRight size={18} color="var(--m3-on-surface-variant)" aria-hidden="true" style={{ flex: "none" }} />
+          </Link>
+        );
+      })}
+    </div>
+  );
+}
+
 export function TodayPage() {
   const overview = useAdminOverview();
   const snacks = useSnacks();
   const tea = useTea();
+  const order = useSnackWrite<{ action: "order-placed" | "order-undo" }>("PATCH");
+  const snack = useSnack();
   const [names, setNames] = useState(false);
-  const head = <PageHead title="Today" sub={`${dayLabel(todayIST(), { weekday: "long" })}, ${dayLabel(todayIST(), { day: "numeric", month: "long" })}`} />;
+  const [filter, setFilter] = useState<RosterFilter>("all");
+
+  const today = todayIST();
+  const head = <PageHead title="Today" eyebrow={dayLabel(today, { weekday: "long", day: "numeric", month: "long" }).toUpperCase()} />;
   const data = overview.data;
   if (!data) return <>{head}<Loading what="today" error={overview.error} onRetry={() => overview.refetch()} /></>;
 
-  const needs: Need[] = data.needsYou.map((n) => ({ id: n.id, title: n.title, href: n.href, icon: KIND[n.kind][0], tone: KIND[n.kind][1] }));
-  if (snacks.data && !snacks.data.today.ordered) needs.push({ id: "order", title: `Snack order goes in at ${hm(snacks.data.today.orderAt)}`, href: "/admin/office?tab=shelf", icon: Cookie, tone: ["#CDEBD6", "#0B3D1F"] });
+  const needs: Need[] = data.needsYou.map((n) => ({
+    id: n.id,
+    title: n.title,
+    href: n.href,
+    urgent: n.urgent,
+    icon: KIND[n.kind][0],
+    tone: KIND[n.kind][1],
+  }));
+  if (snacks.data && !snacks.data.today.ordered) {
+    needs.push({ id: "order", title: `Snack order goes in at ${hm(snacks.data.today.orderAt)}`, href: "/admin/office?tab=shelf", urgent: false, icon: Cookie, tone: ["#CDEBD6", "#0B3D1F"] });
+  }
 
   const t = data.tea;
   const nextPm = t.round === "am" && tea.data ? `Afternoon at ${fmtTime(tea.data.times.pm)} · ${tea.data.counts?.pm ?? 0} so far` : null;
-  // Names, not counts: who's in today and who's on leave (people marked as left aren't listed).
-  const first = (name: string) => name.split(" ")[0];
-  const here = data.people.filter((p) => !p.left);
-  const who: [string, string, string][] = [
-    ["In office", "#006493", here.filter((p) => p.today === "office").map((p) => first(p.name)).join(", ") || "No one yet"],
-    ["On leave", "#7D5BA6", here.filter((p) => p.today === "leave").map((p) => first(p.name)).join(", ") || "No one"],
+  const active = data.people.filter((p) => !p.left);
+  const inOffice = active.filter((p) => p.today === "office");
+  const remote = active.filter((p) => p.today === "remote");
+  const onLeave = active.filter((p) => p.today === "leave");
+  const notMarked = active.filter((p) => p.today === null);
+  const counts = data.counts ?? {
+    active: active.length,
+    office: inOffice.length,
+    remote: remote.length,
+    leave: onLeave.length,
+    notMarked: notMarked.length,
+    checkedOut: active.filter((p) => !!p.checkOutAt).length,
+    pendingLeaves: 0,
+  };
+
+  const groups: { key: Exclude<RosterFilter, "all">; label: string; dot: string; people: PersonRow[]; empty: string }[] = [
+    { key: "office", label: "In office", dot: "#006493", people: inOffice, empty: "No one checked in at the office yet" },
+    { key: "remote", label: "Remote", dot: "#2B6CB0", people: remote, empty: "No one working remotely yet" },
+    { key: "leave", label: "On leave", dot: "#7D5BA6", people: onLeave, empty: "No one on leave today" },
+    { key: "out", label: "Not checked in", dot: "#71787E", people: notMarked, empty: "Everyone is accounted for" },
   ];
+
+  const pins: { key: Exclude<RosterFilter, "all">; label: string; color: string; count: number; sub: string; icon: LucideIcon }[] = [
+    { key: "office", label: "In office", color: "var(--m3-primary)", count: counts.office, sub: `${inOffice.filter((p) => !!p.checkOutAt).length} checked out`, icon: Building2 },
+    { key: "remote", label: "Remote", color: "#0C1D29", count: counts.remote, sub: `${remote.filter((p) => !!p.checkOutAt).length} checked out`, icon: Laptop },
+    { key: "leave", label: "On leave", color: "var(--m3-tertiary)", count: counts.leave, sub: counts.pendingLeaves ? `${counts.pendingLeaves} pending approval` : "Approved & pending", icon: Palmtree },
+    { key: "out", label: "Not checked in", color: "var(--m3-on-surface-variant)", count: counts.notMarked, sub: `of ${counts.active} active`, icon: Clock },
+  ];
+
+  const snackPicksTotal = snacks.data?.today.picks?.reduce((s, x) => s + x.count, 0) ?? 0;
 
   return (
     <>
       {head}
-      <section aria-label="Needs you" className="m3a-card m3a-narrow" style={{ padding: "6px 0" }}>
-        <h2 className="m3-title" style={{ padding: "12px 16px 4px" }}>Needs you</h2>
+
+      {/* Priority 1: Action items that need admin attention */}
+      <section aria-label="Needs you" className="td-sec">
+        <div className="td-sech">
+          <h2 style={{ color: "var(--m3-tertiary)" }}>Needs you</h2>
+          <Link href="/admin/people?tab=leaves" className="m3-btn m3-btn-text" style={{ height: 34, padding: "0 10px" }}>Leaves &amp; directory</Link>
+        </div>
         {needs.length ? (
-          <ul className="m3a-list">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
             {needs.map((n) => (
-              <li key={n.id}>
-                <Link href={n.href} className="m3a-li" style={{ minHeight: 60 }}>
-                  <span aria-hidden="true" style={{ flex: "none", width: 40, height: 40, borderRadius: 20, background: n.tone[0], color: n.tone[1], display: "grid", placeItems: "center" }}><n.icon size={20} strokeWidth={1.9} /></span>
-                  <span style={{ flex: 1, minWidth: 0, fontWeight: 600 }}>{n.title}</span>
-                  <ChevronRight size={22} strokeWidth={1.8} color="#41474D" aria-hidden="true" />
-                </Link>
-              </li>
+              <Link key={n.id} href={n.href} className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 12, border: n.urgent ? "1.5px solid #F3B3AE" : "1px solid #E4E9F0" }}>
+                <span aria-hidden="true" className="m3-icon" style={{ background: n.tone[0], color: n.tone[1] }}><n.icon size={20} strokeWidth={1.9} /></span>
+                <span className="td-grow">
+                  <b>{n.title}</b>
+                  {n.urgent && <span className="m3-small" style={{ color: "var(--m3-error)", fontWeight: 600 }}>Marked urgent</span>}
+                </span>
+                <ChevronRight size={18} color="var(--m3-on-surface-variant)" aria-hidden="true" />
+              </Link>
             ))}
-          </ul>
-        ) : <p className="m3-body" style={{ margin: 0, padding: "8px 16px 14px", color: "var(--m3-on-surface-variant)" }}>Nothing needs you right now.</p>}
-      </section>
-      <section aria-label="Today in the office" className="m3a-card m3a-narrow" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {who.map(([label, dot, names]) => (
-            <div key={label} style={{ display: "flex", alignItems: "baseline", gap: "6px 12px", flexWrap: "wrap" }}>
-              <span className="m3-small" style={{ flex: "none", width: 96, display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 600, color: "var(--m3-on-surface)" }}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 5, background: dot }} />{label}</span>
-              <span style={{ flex: 1, minWidth: 180 }}>{names}</span>
-            </div>
-          ))}
-        </div>
-        <div className="m3a-topline" style={{ paddingTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <span style={{ flex: 1, minWidth: 180, fontWeight: 600 }}>{t.round === "am" ? "Morning" : "Afternoon"} tea at {fmtTime(t.at)} · {t.count} having tea</span>
-            {t.count > 0 && <button type="button" className="m3-btn m3-btn-text" aria-expanded={names} aria-controls="tea-names" onClick={() => setNames(!names)}>{names ? "Hide names" : "Show names"}</button>}
           </div>
-          {names && t.count > 0 && <p id="tea-names" className="m3-body" style={{ margin: 0 }}>{t.names.join(", ")}</p>}
-          {nextPm && <span className="m3-small">{nextPm}</span>}
+        ) : (
+          <div className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <span className="m3-icon m3-tone-success" aria-hidden="true"><CheckCircle2 size={20} /></span>
+            <span className="td-grow"><b>Nothing needs you right now</b><span className="m3-small">All messages, leaves, and invites are up to date.</span></span>
+          </div>
+        )}
+      </section>
+
+      {/* Priority 2: Pinned attendance summary cards (tapping filters the roster below) */}
+      <section aria-label="Attendance summary" className="td-sec">
+        <div className="td-sech">
+          <h2>Attendance snapshot</h2>
+          <Link href="/admin/people" className="m3-btn m3-btn-text" style={{ height: 34, padding: "0 10px" }}>Full month grid</Link>
+        </div>
+        <div className="td-pins">
+          {pins.map((pin) => {
+            const pressed = filter === pin.key;
+            return (
+              <button key={pin.key} type="button" className="td-pin td-pin-btn" aria-pressed={pressed} onClick={() => setFilter(pressed ? "all" : pin.key)}>
+                <span className="td-pinhd" style={{ color: pin.color }}><pin.icon size={16} strokeWidth={2.2} aria-hidden="true" />{pin.label}</span>
+                <span className="td-big">{pin.count}</span>
+                <span className="m3-small">{pin.sub}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
+
+      {/* Priority 3 & 4: Today roster (7fr) + Tea, snacks & operations (5fr) */}
+      <div className="td-two">
+        <section aria-label="Today in the office" className="td-sec">
+          <div className="td-sech" style={{ flexWrap: "wrap" }}>
+            <h2>Team today</h2>
+            <span className="m3-small">{counts.office + counts.remote} checked in · {counts.leave} on leave</span>
+          </div>
+          <Chips label="Filter team today" value={filter} onPick={setFilter}
+            options={[["all", `All ${counts.active}`], ["office", `In office ${counts.office}`], ["remote", `Remote ${counts.remote}`], ["leave", `On leave ${counts.leave}`], ["out", `Not in ${counts.notMarked}`]]} />
+          <div className="m3a-card m3a-flush">
+            {filter === "all" ? (
+              groups.map((g, gi) => (
+                <div key={g.key} className={gi > 0 ? "m3a-topline" : undefined}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 18px", background: "#F8FAFD" }}>
+                    <span className="m3-small" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700, color: "var(--m3-on-surface)" }}>
+                      <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 5, background: g.dot }} />{g.label}
+                    </span>
+                    <span className="m3-small" style={{ fontWeight: 600 }}>{g.people.length}</span>
+                  </div>
+                  <div className="m3a-topline">
+                    {g.people.length > 0 ? <RosterList people={g.people} /> : <p className="m3-small" style={{ margin: 0, padding: "12px 18px" }}>{g.empty}</p>}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <RosterList people={groups.find((g) => g.key === filter)?.people ?? []} />
+            )}
+          </div>
+        </section>
+
+        <section aria-label="Operations" className="td-sec">
+          <div className="td-sech">
+            <h2>Tea &amp; office</h2>
+            <Link href="/admin/office" className="m3-btn m3-btn-text" style={{ height: 34, padding: "0 10px" }}>Settings</Link>
+          </div>
+          <div className="td-card" style={{ gap: 14 }}>
+            <div className="m3a-subcard" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                <span className="m3-icon" aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 16, background: "#EBDCFF", color: "#20142F" }}><Coffee size={16} strokeWidth={2} /></span>
+                <span style={{ flex: 1, minWidth: 150, fontWeight: 600 }}>{t.round === "am" ? "Morning" : "Afternoon"} tea at {fmtTime(t.at)} · {t.count} going</span>
+                {t.count > 0 && <button type="button" className="m3-btn m3-btn-text" style={{ height: 32, padding: "0 10px" }} aria-expanded={names} aria-controls="tea-names" onClick={() => setNames(!names)}>{names ? "Hide names" : "Show names"}</button>}
+              </div>
+              {names && t.count > 0 && <p id="tea-names" className="m3-body" style={{ margin: 0 }}>{t.names.join(", ")}</p>}
+              {nextPm && <span className="m3-small">{nextPm}</span>}
+            </div>
+
+            {snacks.data && (
+              <div className="m3a-subcard" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span className="m3-icon m3-tone-success" aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 16 }}><Cookie size={16} strokeWidth={2} /></span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600 }}>{snacks.data.today.ordered ? "Snacks marked ordered" : `Snack order at ${hm(snacks.data.today.orderAt)}`}</div>
+                    <div className="m3-small">{snackPicksTotal} {snackPicksTotal === 1 ? "pick" : "picks"} today · {snacks.data.suggestions.length} suggestions</div>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                  {!snacks.data.today.ordered ? (
+                    <button type="button" className="m3-btn m3-btn-filled" style={{ height: 34, padding: "0 14px", fontSize: 13 }} disabled={order.isPending}
+                      onClick={() => order.mutate({ action: "order-placed" }, { onSuccess: () => snack("Marked ordered"), onError: (e) => snack(e.message) })}>Mark ordered</button>
+                  ) : snacks.data.today.canUndo ? (
+                    <button type="button" className="m3-btn m3-btn-outlined" style={{ height: 34, padding: "0 14px", fontSize: 13 }} disabled={order.isPending}
+                      onClick={() => order.mutate({ action: "order-undo" }, { onSuccess: () => snack("Order reopened"), onError: (e) => snack(e.message) })}>Undo order</button>
+                  ) : null}
+                  <Link href="/admin/office?tab=shelf" className="m3-btn m3-btn-text" style={{ height: 34, padding: "0 10px", fontSize: 13 }}>Manage shelf</Link>
+                </div>
+              </div>
+            )}
+
+            <div className="m3a-topline" style={{ margin: "0 -20px -18px" }}>
+              <Link href="/admin/people?tab=leaves" className="m3a-li" style={{ padding: "8px 20px" }}>
+                <span className="m3-icon m3-tone-tertiary" style={{ width: 34, height: 34 }}><Palmtree size={17} /></span>
+                <span style={{ flex: 1, fontWeight: 600 }}>Leave balances &amp; approvals</span>
+                <ChevronRight size={18} color="var(--m3-on-surface-variant)" />
+              </Link>
+              <Link href="/admin/office?tab=closed" className="m3a-li m3a-topline" style={{ padding: "8px 20px" }}>
+                <span className="m3-icon m3-tone-neutral" style={{ width: 34, height: 34 }}><CalendarOff size={17} /></span>
+                <span style={{ flex: 1, fontWeight: 600 }}>Closed days &amp; holidays</span>
+                <ChevronRight size={18} color="var(--m3-on-surface-variant)" />
+              </Link>
+              <Link href="/admin/wifi" className="m3a-li m3a-topline" style={{ padding: "8px 20px" }}>
+                <span className="m3-icon m3-tone-secondary" style={{ width: 34, height: 34 }}><Wifi size={17} /></span>
+                <span style={{ flex: 1, fontWeight: 600 }}>Wi-Fi reports</span>
+                <ChevronRight size={18} color="var(--m3-on-surface-variant)" />
+              </Link>
+            </div>
+          </div>
+        </section>
+      </div>
     </>
   );
 }

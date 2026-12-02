@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdmin } from "@/lib/admin";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { isAdmin, requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON } from "@/lib/http";
 import { inOfficeToday, snackTimes } from "@/lib/snack-times";
@@ -28,14 +27,14 @@ async function view(email: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return signIn();
   return NextResponse.json(await view(session.email));
 }
 
 // { round: "am" | "pm", going: true | false | null } — yes, skip, or take the answer back.
 export async function POST(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return signIn();
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;

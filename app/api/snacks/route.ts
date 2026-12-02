@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdmin } from "@/lib/admin";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { isAdmin, requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { id, store } from "@/lib/store";
 import { inOfficeToday, snackTimes } from "@/lib/snack-times";
 import { pickCounts, pickOpen, SNACK_ORDER_KEY } from "@/lib/snacks-rules";
-import { accountRef, keyedRef } from "@/lib/submitter";
+import { keyedRef } from "@/lib/submitter";
 import { todayIST } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +13,7 @@ const signIn = () => NextResponse.json({ error: "Sign in with your Innovin Googl
 
 // Votes are kept against a keyed hash of the voter, never the email: one vote each, and nobody,
 // admins included, can see who wants what. Suggestions store no author at all.
-const voterRef = (email: string) => accountRef(`snack:${email}`);
+const voterRef = (email: string) => keyedRef("snackvote", email);
 // Today's pick uses a keyed ref (server secret), so picks can't be matched to people by hashing emails.
 const pickRef = (email: string) => keyedRef("snackpick", email);
 
@@ -57,7 +56,7 @@ async function view(email: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return signIn();
   return NextResponse.json(await view(session.email));
 }
@@ -65,7 +64,7 @@ export async function GET(req: NextRequest) {
 // { name } suggests a snack (or +1s it if someone already suggested it). Admins can pass
 // { name, shelf: true } to put it straight on the shelf.
 export async function POST(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return signIn();
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;
@@ -88,7 +87,7 @@ export async function POST(req: NextRequest) {
 // { id, action: "vote" } toggles your "I'd like this". Admins: "add" (suggestion → shelf),
 // "dismiss", "ordered" (bought: starts the count again), "remove" (off the shelf).
 export async function PATCH(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return signIn();
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;

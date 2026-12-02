@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdmin } from "@/lib/admin";
+import { isAdmin, requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { id, store } from "@/lib/store";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
 import { inOfficeToday } from "@/lib/snack-times";
 import { setSubmitterCookie, submitterIdentity } from "@/lib/submitter";
 import { todayIST } from "@/lib/time";
@@ -14,13 +13,13 @@ const speed = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v 
 
 export async function GET() {
   if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return NextResponse.json(await store.listWifi(50));
+  return NextResponse.json(await store.listWifi(100));
 }
 
 // A report about the office Wi-Fi: only from someone checked in at the office today. The row
 // itself still records no identity, only the result and where in the office.
 export async function POST(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
   const identity = submitterIdentity(req);
   const limited = enforce([

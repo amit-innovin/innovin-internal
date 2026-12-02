@@ -2,10 +2,14 @@ import { NextResponse } from "next/server";
 
 export type Body = Record<string, unknown>;
 
-// Parses a JSON object body; malformed or non-object bodies yield null instead of throwing.
-export async function readJSON(req: Request): Promise<Body | null> {
+// Parses a JSON object body up to `maxBytes`; malformed, oversized, or non-object bodies yield null.
+export async function readJSON(req: Request, maxBytes = 1_500_000): Promise<Body | null> {
   try {
-    const body: unknown = await req.json();
+    const contentLength = Number(req.headers.get("content-length"));
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) return null;
+    const raw = await req.text();
+    if (raw.length > maxBytes) return null;
+    const body: unknown = JSON.parse(raw);
     return body && typeof body === "object" && !Array.isArray(body) ? (body as Body) : null;
   } catch {
     return null;

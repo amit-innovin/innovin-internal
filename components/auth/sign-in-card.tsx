@@ -6,7 +6,7 @@ export function SignInCard({ googleEnabled, next, error }: { googleEnabled: bool
   return (
     <div className="m3" style={{ minHeight: "100dvh", boxSizing: "border-box", background: "var(--m3-ground)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 16px" }}>
       <main style={{ width: "100%", maxWidth: 440, background: "var(--m3-surface)", borderRadius: 28, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-        <div aria-hidden="true" style={{ position: "relative", height: 180, background: "#D6ECFA", overflow: "hidden" }}><HomeScene time="morning" /></div>
+        <div aria-hidden="true" style={{ position: "relative", height: 205, background: "#D6ECFA", overflow: "hidden" }}><HomeScene time="morning" /></div>
         <div className="m3-stack" style={{ padding: "28px 24px 24px", gap: 16 }}>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             <InhouseMark size={26} />

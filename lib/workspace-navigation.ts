@@ -19,7 +19,7 @@ export const adminPaths = {
   "admin-wifi": "/admin/wifi",
 } as const;
 
-const paths = { ...memberPaths, ...adminPaths, event: "/feed/events" };
+const paths = { ...memberPaths, ...adminPaths, event: "/feed?filter=event" };
 
 export function workspacePath(view: string | null) {
   return view && Object.hasOwn(paths, view) ? paths[view as keyof typeof paths] : "/";

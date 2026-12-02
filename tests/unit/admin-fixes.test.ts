@@ -14,6 +14,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const ADMIN = { email: "admin@innovinlabs.com", name: "Admin" };
 vi.mock("@/lib/admin", () => ({
   currentActor: async () => ({ ...ADMIN, role: "admin" }),
+  requestActor: async () => ({ ...ADMIN, role: "admin" }),
   isAdmin: async () => true,
 }));
 
@@ -83,5 +84,13 @@ describe("snack order Undo", () => {
     expect((await store.getSnack("chips"))!.orderedAt).toBe(earlier);
     expect((await store.getSnack("nuts"))!.orderedAt).toBeNull();
     expect((await store.getSnack("tea"))!.orderedAt).toBe(teaAt);
+  });
+});
+
+describe("notices poll validation", () => {
+  it("rejects nonexistent December calendar dates cleanly with 400", async () => {
+    const { POST } = await import("@/app/api/notices/route");
+    const res = await POST(req("/api/notices", "POST", { kind: "poll", title: "Lunch?", options: ["A", "B"], closesOn: "2026-12-32" }));
+    expect(res.status).toBe(400);
   });
 });

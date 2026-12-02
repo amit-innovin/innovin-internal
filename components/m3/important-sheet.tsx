@@ -13,7 +13,10 @@ export function ImportantSheet() {
   const ack = useAckAnnouncement();
   const a = important.data?.announcement;
   if (!a) return null;
-  const done = () => ack.mutate(a.id, { onError: (e) => toast.error(e.message) });
+  const done = () => {
+    if (ack.isPending) return;
+    ack.mutate(a.id, { onError: (e) => { toast.error(e.message); important.refetch(); } });
+  };
   return (
     <Sheet open onClose={done} label="Important announcement">
       <span aria-hidden="true" style={{ width: 48, height: 48, borderRadius: 24, background: "var(--m3-primary)", color: "var(--m3-on-primary)", display: "grid", placeItems: "center" }}><Megaphone size={22} /></span>

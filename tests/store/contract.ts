@@ -596,6 +596,16 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect(await store.listPollVotes([poll.id])).toEqual([]);
       });
 
+      it("clears report counts when a reported notice is deleted", async () => {
+        const reported = await store.addNotice(notice({ body: "Remove this" }));
+        const kept = await store.addNotice(notice({ body: "Keep that" }));
+        await store.addNoticeReport(reported.id, "ref-a");
+        await store.addNoticeReport(kept.id, "ref-a");
+        expect(await store.countNoticeReports()).toEqual({ [reported.id]: 1, [kept.id]: 1 });
+        expect(await store.deleteNotice(reported.id)).toBe(true);
+        expect(await store.countNoticeReports()).toEqual({ [kept.id]: 1 });
+      });
+
       it("tea: one place per person per day, and leaving the round removes it", async () => {
         await store.setTea("2026-09-23", "a@innovinlabs.com", true);
         await store.setTea("2026-09-23", "a@innovinlabs.com", true);

@@ -52,13 +52,13 @@ export function PollOptions({ post, compact }: { post: Extract<FeedPost, { type:
   const vote = useVote();
   const voted = post.options.some((o) => o.mine);
   return (
-    <div role="group" aria-label={post.question} style={{ display: "flex", flexDirection: compact ? "row" : "column", gap: 8 }}>
+    <div role="group" aria-label={post.question} style={{ display: "flex", flexDirection: compact ? "row" : "column", flexWrap: compact ? "wrap" : undefined, gap: 8 }}>
       {post.options.map((o, i) => (
         <button key={o.label} type="button" aria-pressed={o.mine} disabled={post.closed || vote.isPending} onClick={() => vote.mutate({ id: post.id, vote: o.mine ? null : i }, { onError: (e) => toast.error(e.message) })}
-          style={{ position: "relative", overflow: "hidden", height: compact ? 40 : 48, borderRadius: 12, border: o.mine ? "2px solid var(--m3-primary)" : "1px solid #C1C7CE", background: "#FFFFFF", padding: "0 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 15, fontFamily: "inherit", color: "var(--m3-on-surface)", cursor: post.closed ? "default" : "pointer" }}>
+          style={{ position: "relative", overflow: "hidden", minHeight: compact ? 40 : 48, maxWidth: "100%", borderRadius: 12, border: o.mine ? "2px solid var(--m3-primary)" : "1px solid #C1C7CE", background: "#FFFFFF", padding: "8px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontSize: 15, fontFamily: "inherit", color: "var(--m3-on-surface)", cursor: post.closed ? "default" : "pointer", textAlign: "left" }}>
           {o.pct !== null && <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${o.pct}%`, background: o.mine ? "#CAE6FF" : "#EEF0F3", transition: "width .45s cubic-bezier(.2,.8,.2,1)" }} />}
-          <span style={{ position: "relative", fontWeight: o.mine ? 700 : 500 }}>{o.label}</span>
-          {o.pct !== null && <span style={{ position: "relative", fontWeight: 600 }}>{o.pct}%</span>}
+          <span style={{ position: "relative", fontWeight: o.mine ? 700 : 500, overflowWrap: "anywhere" }}>{o.label}</span>
+          {o.pct !== null && <span style={{ position: "relative", fontWeight: 600, flex: "none" }}>{o.pct}%</span>}
         </button>
       ))}
       {!compact && <span className="m3-small">{voted || post.closed ? `${post.closed ? "Closed · " : ""}${post.total ?? 0} vote${post.total === 1 ? "" : "s"}` : `Results show after you vote${post.closesAt ? ` · closes ${when(post.closesAt)}` : ""}`}</span>}
@@ -69,21 +69,27 @@ export function PollOptions({ post, compact }: { post: Extract<FeedPost, { type:
 // "Report": quietly tells admins a post may be inappropriate. They see a count, never who.
 function ReportPost({ id }: { id: string }) {
   const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   if (done) return <span className="m3-small">Reported</span>;
   if (!asking) return <button type="button" className="m3-btn m3-btn-text" style={{ alignSelf: "flex-start", height: 28, padding: 0, fontSize: 13, color: "var(--m3-on-surface-variant)" }} onClick={() => setAsking(true)}>Report</button>;
   const report = async () => {
-    const res = await send("/api/notices/report", { method: "POST", json: { id } });
-    if (!res.ok && res.status !== 409) return toast.error(await readError(res));
-    setDone(true);
-    toast.success("Reported. An admin will take a look.");
+    setBusy(true);
+    try {
+      const res = await send("/api/notices/report", { method: "POST", json: { id } });
+      if (!res.ok && res.status !== 409) return toast.error(await readError(res));
+      setDone(true);
+      toast.success("Reported. An admin will take a look.");
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <div role="group" aria-label="Report this post" style={{ display: "flex", flexDirection: "column", gap: 6, padding: 10, borderRadius: 12, background: "rgba(255,255,255,.7)" }}>
       <span className="m3-small" style={{ color: "var(--m3-on-surface)" }}>Report this post to admins? They&apos;ll see it was reported, not by whom.</span>
       <span style={{ display: "flex", gap: 8 }}>
-        <button type="button" className="m3-btn m3-btn-filled" style={{ height: 32, padding: "0 14px", fontSize: 13 }} onClick={report}>Report post</button>
-        <button type="button" className="m3-btn m3-btn-text" style={{ height: 32, padding: "0 10px", fontSize: 13 }} onClick={() => setAsking(false)}>Cancel</button>
+        <button type="button" className="m3-btn m3-btn-filled" disabled={busy} style={{ height: 32, padding: "0 14px", fontSize: 13 }} onClick={report}>Report post</button>
+        <button type="button" className="m3-btn m3-btn-text" disabled={busy} style={{ height: 32, padding: "0 10px", fontSize: 13 }} onClick={() => setAsking(false)}>Cancel</button>
       </span>
     </div>
   );
@@ -122,7 +128,7 @@ export function PostCard({ item, onWish, style, footer }: { item: CardItem; onWi
         {avatar}
         <div><div style={{ fontSize: 15, fontWeight: 600 }}>{author}</div>{item.type !== "event" && <div className="m3-small">{when(item.at)}</div>}</div>
       </div>
-      {title && <h2 style={{ margin: 0, fontSize: 21, lineHeight: "28px", fontWeight: 600 }}>{title}</h2>}
+      {title && <h2 style={{ margin: 0, fontSize: 21, lineHeight: "28px", fontWeight: 600, overflowWrap: "anywhere" }}>{title}</h2>}
       {body && <p style={{ margin: 0, fontSize: 16, lineHeight: "24px", color: "#2B3036", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{body}</p>}
       {image && <img src={image} alt="" style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 16 }} />}
       <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 8 }}>

@@ -58,7 +58,7 @@ export function Fab({ href, label, icon }: { href: string; label: string; icon: 
 
 // Loading and error states that every query-backed screen uses the same way.
 export function QueryState({ error, onRetry, what }: { error?: Error | null; onRetry: () => void; what: string }) {
-  if (!error) return <div aria-busy="true" aria-label={`Loading ${what}`} className="m3-stack"><div className="m3-card" style={{ height: 120 }} /><div className="m3-card" style={{ height: 180 }} /></div>;
+  if (!error) return <div aria-busy="true" aria-label={`Loading ${what}`} className="m3-stack"><div className="m3-card m3-skeleton" style={{ height: 120 }} /><div className="m3-card m3-skeleton" style={{ height: 180 }} /></div>;
   return (
     <Card role="alert" className="m3-stack" style={{ alignItems: "flex-start" }}>
       <span className="m3-title">Couldn't load {what}</span>

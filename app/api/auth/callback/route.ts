@@ -39,11 +39,13 @@ export async function GET(req: NextRequest) {
     return fail(req, "failed");
   }
 
+  const existing = await store.getEmployee(identity.email);
+  if (existing?.leftOn) return fail(req, "left");
   const now = new Date().toISOString();
   // `role` applies to the insert only — upsert never overwrites a granted role. Bootstrap
   // admins (ADMIN_EMAILS) are re-promoted on every sign-in, so they can't be locked out.
   const bootstrapAdmin = adminEmails().includes(identity.email.toLowerCase());
-  const isNew = !(await store.getEmployee(identity.email));
+  const isNew = !existing;
   await store.upsertEmployee({
     email: identity.email,
     name: identity.name,

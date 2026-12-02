@@ -86,10 +86,18 @@ type Access = { ok: true; token: string } | { ok: false; reason: "not-connected"
 
 // A fresh access token for this admin. Only a grant Google says is dead (or a row sealed under an
 // old key) is forgotten; a missing key or a Google blip is a retryable error and forgets nothing.
-async function accessFor(email: string): Promise<Access> {
+async function accessFor(email: string, opts: { allowRetired?: boolean } = {}): Promise<Access> {
   if (!calendarConfigured()) return { ok: false, reason: "error" };
   const row = await store.getCalendarToken(email);
   if (!row) return { ok: false, reason: "not-connected" };
+  if (!opts.allowRetired) {
+    const emp = await store.getEmployee(email);
+    const activeAdmin = !!emp && !emp.leftOn && (emp.role === "admin" || adminEmails().includes(email));
+    if (!activeAdmin) {
+      await store.deleteCalendarToken(email);
+      return { ok: false, reason: "dead" };
+    }
+  }
   const refresh = unsealToken(email, row);
   if (!refresh) {
     await store.deleteCalendarToken(email);
@@ -241,15 +249,19 @@ export async function refreshGuests() {
 
 // --- An admin goes (disconnects, loses admin, or is marked as left) ------------------------------
 
-// The admin who takes over: the earliest connection that's still an admin and still here.
-async function successorFor(leaving: string) {
+// Admins who can take over: connected active admins in earliest-connected order.
+async function successorsFor(leaving: string) {
   const [tokens, people] = await Promise.all([store.listCalendarTokens(), store.listEmployees()]);
   const byEmail = new Map(people.map((p) => [p.email, p]));
-  return tokens.map((t) => t.email).find((email) => {
+  return tokens.map((t) => t.email).filter((email) => {
     if (email === leaving) return false;
     const p = byEmail.get(email);
     return !!p && !p.leftOn && (p.role === "admin" || adminEmails().includes(email));
-  }) ?? null;
+  });
+}
+
+async function successorFor(leaving: string) {
+  return (await successorsFor(leaving))[0] ?? null;
 }
 
 async function owned(owner: string, which: (i: EventInviteRow) => boolean) {
@@ -298,18 +310,29 @@ async function moveInvite(invite: EventInviteRow, from: Access, successor: strin
 }
 
 // Hands over (or orphans) this admin's upcoming invites, clears up any that may have half-landed,
-// revokes the grant at Google, and forgets it. Without the key nothing can be revoked, so the row stays.
+// revokes the grant at Google, and forgets it. Even without CALENDAR_TOKEN_KEY, retire locally so
+// restoring the key later cannot resume a former admin's connection.
 export async function retireCalendar(owner: string) {
-  if (!tokenKey()) return { moved: 0, orphaned: 0, revoked: false };
   const row = await store.getCalendarToken(owner);
   const sent = await ownedUpcoming(owner);
   const pending = await owned(owner, (i) => i.state === "failed" && mayExist(i));
+  if (!tokenKey()) {
+    for (const { invite } of [...sent, ...pending]) {
+      await record({ ...invite, state: "orphaned", error: "organizer-gone" });
+    }
+    if (row) await store.deleteCalendarToken(owner);
+    return { moved: 0, orphaned: sent.length + pending.length, revoked: false };
+  }
   let moved = 0, orphaned = 0;
-  const from = sent.length || pending.length ? await accessFor(owner) : null;
+  const from = sent.length || pending.length ? await accessFor(owner, { allowRetired: true }) : null;
   if (sent.length) {
-    const successor = await successorFor(owner);
+    const successors = await successorsFor(owner);
     for (const { invite } of sent) {
-      if (successor && (await moveInvite(invite, from!, successor))) moved++;
+      let handedOver = false;
+      for (const successor of successors) {
+        if (await moveInvite(invite, from!, successor)) { handedOver = true; break; }
+      }
+      if (handedOver) moved++;
       else { orphaned++; await record({ ...invite, state: "orphaned", error: "organizer-gone" }); }
     }
   }

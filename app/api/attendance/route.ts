@@ -1,11 +1,11 @@
 import { attendanceLocation } from "@/lib/presence";
 import { cookies } from "next/headers";
-import { pushSession } from "@/lib/auth";
+import { pushSession, USER_COOKIE } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { requestActor } from "@/lib/admin";
 import { isAllowedEmail } from "@/lib/config";
 import { EMAIL_COOKIE, longLivedCookie } from "@/lib/cookies";
-import { officeLocation } from "@/lib/geo";
+import { closedMap } from "@/lib/days";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON } from "@/lib/http";
 import { holidaysFor, isWorkingDay, nonWorkingReason, workingDaysInMonth } from "@/lib/leave";
@@ -21,7 +21,7 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
 // Employee-only: the verified caller's own status (no headcount).
 export async function GET(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
   const email = session.email;
   const date = todayIST();
@@ -43,9 +43,10 @@ async function monthView(month: string, email: string | null, verified: boolean,
   const to = `${month}-${String(lastDay).padStart(2, "0")}`;
 
   // Leave is only trustworthy for a verified identity — an unsigned device could type any email.
-  const [rows, leave] = await Promise.all([
+  const [rows, leave, closed] = await Promise.all([
     email ? store.listAttendanceRange(email, from, to) : Promise.resolve([]),
     verified && email ? store.listAwayByEmail(email, 200) : Promise.resolve([]),
+    closedMap(from, to),
   ]);
 
   const holidays = holidaysFor(year);
@@ -62,8 +63,8 @@ async function monthView(month: string, email: string | null, verified: boolean,
       checkInAt: day?.checkInAt ?? null,
       checkOutAt: day?.checkOutAt ?? null,
       holiday: holidays[date] ?? null,
-      working: isWorkingDay(date),
-      off: nonWorkingReason(date),
+      working: isWorkingDay(date, closed),
+      off: nonWorkingReason(date, closed),
       leave: away ? { type: away.leaveType, kind: away.type, status: away.status, halfDay: away.halfDay } : null,
     };
   });
@@ -73,7 +74,7 @@ async function monthView(month: string, email: string | null, verified: boolean,
     today,
     email,
     verified,
-    workingDays: workingDaysInMonth(year, mon),
+    workingDays: workingDaysInMonth(year, mon, closed),
     days,
     // Relative to today, not the month being browsed — these stay useful while paging back.
     upcomingHolidays: Object.entries(holidaysFor(Number(today.slice(0, 4))))
@@ -84,7 +85,7 @@ async function monthView(month: string, email: string | null, verified: boolean,
 }
 
 export async function POST(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;

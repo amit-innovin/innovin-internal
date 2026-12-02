@@ -211,9 +211,10 @@ test.describe("Google Calendar invites", () => {
     expect((await adminPage.request.patch("/api/people", { data: { email: me, left: true } })).ok()).toBe(true);
     await adminCtx.close();
     await page.goto("/admin/publish?tab=events");
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/sign-in/);
+    expect((await page.request.get("/api/account")).status()).toBe(401);
     const connectResponse = await page.goto("/api/admin/calendar/connect");
     expect(connectResponse?.ok()).toBe(true);
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page).toHaveURL(/\/sign-in/);
   });
 });

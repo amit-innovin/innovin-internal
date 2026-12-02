@@ -1,6 +1,6 @@
 import type { PoolConfig } from "pg";
 
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 const SSL_PARAMS = ["sslmode", "ssl", "sslcert", "sslkey", "sslrootcert", "uselibpqcompat"];
 
 // Builds the pg Pool config from DATABASE_URL.
@@ -22,10 +22,11 @@ export function pgConfig(url = process.env.DATABASE_URL ?? "", env: DbEnv = proc
   else if (env.DATABASE_CA_CERT) ssl = { ca: env.DATABASE_CA_CERT.replace(/\\n/g, "\n"), rejectUnauthorized: true };
   else ssl = { rejectUnauthorized: true };
 
+  const rawMax = Number(env.DATABASE_POOL_MAX);
   return {
     connectionString: parsed.toString(),
     ssl,
-    max: Number(env.DATABASE_POOL_MAX ?? 5),
+    max: Number.isFinite(rawMax) && rawMax > 0 ? rawMax : 5,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 10_000,
     // Keep pooled connections alive across serverless invocations — without this, an idle

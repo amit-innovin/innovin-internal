@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { currentActor, isAdmin } from "@/lib/admin";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { currentActor, isAdmin, requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { closedMap } from "@/lib/days";
@@ -20,7 +19,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ year, ...(await leaveOverview(year, today)) });
   }
 
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return NextResponse.json({ signedIn: false, year }, { status: 200 });
 
   const [employee, rows, balances, zoho, closed] = await Promise.all([

@@ -4,6 +4,7 @@ import type { AwayRow } from "@/lib/types";
 import {
   canAvailEarned,
   completedMonths,
+  displayBalances,
   earnedAccrued,
   flexibleEntitlement,
   holidaysFor,
@@ -299,5 +300,48 @@ describe("closed office days", () => {
     expect(leaveCost("2026-11-24", "2026-11-26", false, closed)).toBe(2);
     expect(leaveCost("2026-11-25", "2026-11-25", true, closed)).toBe(0);
     expect(workingDaysInMonth(2026, 11, closed)).toBe(workingDaysInMonth(2026, 11) - 1);
+  });
+});
+
+describe("displayBalances", () => {
+  it("prefers live Zoho figures over fallback ledger", () => {
+    const out = displayBalances({
+      ledger: [{ type: "cl", remaining: 4 }],
+      source: "app-only",
+      asOf: null,
+      zoho: {
+        state: "ready",
+        data: {
+          fetchedAt: "2026-11-20T09:00:00.000Z",
+          balances: [{ type: "cl", remaining: 2.5 }, { type: "sl", remaining: null }],
+        },
+      },
+    });
+    expect(out.rows).toEqual([{ type: "cl", remaining: 2.5 }, { type: "sl", remaining: null }]);
+    expect(out.at).toBe("2026-11-20T09:00:00.000Z");
+    expect(out.source).toBe("Zoho People");
+    expect(out.shortSource).toBe("Zoho");
+    expect(out.fromZoho).toBe(true);
+  });
+
+  it("labels stale Zoho reads and falls back to snapshots cleanly", () => {
+    const stale = displayBalances({
+      ledger: [{ type: "cl", remaining: 4 }],
+      source: "zoho-snapshot",
+      asOf: "2026-11-01",
+      zoho: { state: "stale", data: { fetchedAt: "2026-11-19T09:00:00.000Z", balances: [{ type: "cl", remaining: 3 }] } },
+    });
+    expect(stale.source).toBe("Zoho People · last available");
+
+    const snap = displayBalances({
+      ledger: [{ type: "cl", remaining: 3.5 }],
+      source: "zoho-snapshot",
+      asOf: "2026-11-01",
+      zoho: { state: "unavailable" },
+    });
+    expect(snap.rows).toEqual([{ type: "cl", remaining: 3.5 }]);
+    expect(snap.source).toBe("Copied Zoho balance");
+    expect(snap.shortSource).toBe("Zoho");
+    expect(snap.at).toBe("2026-11-01");
   });
 });

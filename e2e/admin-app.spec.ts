@@ -47,21 +47,37 @@ test.describe("Admin app", () => {
     await expect(page.getByText("Birthday saved")).toBeVisible();
     await panel.getByRole("button", { name: "Fix a day" }).click();
     const fix = page.getByRole("dialog", { name: "Fix a day" });
-    await fix.getByRole("radio", { name: "In office", exact: true }).click();
+    await expect(fix.getByRole("radio", { name: "Remote", exact: true })).toBeVisible();
+    await fix.getByRole("radio", { name: "Remote", exact: true }).click();
     await fix.getByRole("button", { name: "Save" }).click();
     await expect(fix).toHaveCount(0);
+    await panel.getByRole("button", { name: "Fix a day" }).click();
+    const fixAgain = page.getByRole("dialog", { name: "Fix a day" });
+    await fixAgain.getByRole("radio", { name: "In office", exact: true }).click();
+    await fixAgain.getByRole("button", { name: "Save" }).click();
+    await expect(fixAgain).toHaveCount(0);
   });
 
   test("People: a month grid of who was in on which day, with no counts or verdicts", async ({ page, browser }) => {
     const someone = await member(browser, `grid${Date.now().toString(36)}`);
     const name = someone.email.split("@")[0].split(".")[0].replace(/^./, (c) => c.toUpperCase());
     await someone.close();
+    const remoteCtx = await browser.newContext();
+    const remotePage = await remoteCtx.newPage();
+    const remoteEmail = uniqueEmail(`rem${Date.now().toString(36)}`);
+    const remoteName = remoteEmail.split("@")[0].split(".")[0].replace(/^./, (c) => c.toUpperCase());
+    await signInEmployee(remotePage, remoteEmail, "/");
+    expect((await remotePage.request.post("/api/days", { data: { mode: "remote" } })).ok()).toBe(true);
+    await remoteCtx.close();
+
     await admin(page, "/admin/people");
     const grid = page.getByRole("region", { name: /^Office days · / });
     await expect(grid.getByRole("table")).toBeVisible();
     const row = grid.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
+    const remoteRow = grid.getByRole("row").filter({ has: page.getByRole("rowheader", { name: remoteName }) });
     const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" }).format(new Date()).replace(",", "");
     await expect(row.getByText(`${today}: In office`)).toHaveCount(1);
+    await expect(remoteRow.getByText(`${today}: Remote`)).toHaveCount(1);
     await expect(page.getByText(/\b\d+\/\d+\b|\bBehind\b|On track|of 8 office days/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Everyone", exact: true })).toBeVisible();
     // The grid scrolls inside its card; the page itself never gets wider than the screen.
@@ -73,6 +89,7 @@ test.describe("Admin app", () => {
     await page.goto("/admin");
     const todayCard = page.getByRole("region", { name: "Today in the office" });
     await expect(todayCard).toContainText(name);
+    await expect(todayCard).toContainText(remoteName);
     await expect(todayCard.getByText(/^\d+$/)).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Needs you" })).not.toContainText("behind");
   });

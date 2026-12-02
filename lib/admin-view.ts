@@ -10,8 +10,8 @@ import { todayIST } from "./time";
 import { approvedZohoLeaveOn, zohoLeave, zohoTeamLeave, type ZohoLeaveData } from "./zoho-people";
 import type { AttendanceRow, AwayRow, EmployeeRow } from "./types";
 
-// Remote isn't a mark any more: anyone not checked in and not on leave is "not in office".
-export type TodayState = "office" | "leave" | null;
+// Anyone not marked in office or remote and not on leave reads as null ("not in office").
+export type TodayState = "office" | "remote" | "leave" | null;
 export type PersonRow = {
   email: string; name: string; role: "admin" | "member"; schedule: string; exempt: boolean;
   today: TodayState; markedAt: string | null; leaveType: string | null;
@@ -28,7 +28,7 @@ const onLeave = (away: AwayRow[], email: string, date: string) =>
 function personRow(e: EmployeeRow, todayRow: AttendanceRow | undefined, away: AwayRow[], today: string, zoho?: ZohoLeaveData["approved"]): PersonRow {
   const leave = onLeave(away, e.email, today);
   const approved = approvedZohoLeaveOn(zoho, today);
-  const mode = dayMode(todayRow) === "office" ? "office" : null;
+  const mode = dayMode(todayRow);
   return {
     email: e.email, name: e.name || e.email.split("@")[0], role: e.role, exempt: e.officeExempt ?? false,
     schedule: e.officeExempt ? "Fully remote" : scheduleLabel(e.officeDays ?? []),
@@ -66,7 +66,7 @@ export async function personMonth(email: string, month: string) {
   const [rows, away, changes, zoho] = await Promise.all([store.listAttendanceRange(email, first, last), store.listAwayByEmail(email, 200), store.listAttendanceChanges(email, 10), zohoLeave(email, Number(month.slice(0, 4)))]);
   const days = Array.from({ length: Number(last.slice(8)) }, (_, i) => {
     const date = `${month}-${String(i + 1).padStart(2, "0")}`;
-    const mode = dayMode(rows.find((r) => r.date === date)) === "office" ? ("office" as const) : null;
+    const mode = dayMode(rows.find((r) => r.date === date));
     return { date, working: isWorkingDay(date, closed), mode: mode ?? (approvedZohoLeaveOn(zoho.data?.approved, date) || onLeave(away, email, date) ? ("leave" as const) : null) };
   });
   return { month, days, changes };
@@ -93,10 +93,11 @@ export async function teamMonth(month: string, today = todayIST()) {
     zohoTeamLeave(employees.filter((e) => !e.leftOn).map((e) => e.email), Number(month.slice(0, 4))),
   ]);
   const people = employees.map((e, i) => {
-    const marks: Record<string, "office" | "leave"> = {};
+    const marks: Record<string, "office" | "remote" | "leave"> = {};
     for (const { date, closed: shut, future } of days) {
       if (shut || future) continue;
-      if (dayMode(rows[i].find((r) => r.date === date)) === "office") marks[date] = "office";
+      const mode = dayMode(rows[i].find((r) => r.date === date));
+      if (mode) marks[date] = mode;
       else if (approvedZohoLeaveOn(zoho.get(e.email), date) || onLeave(aways[i], e.email, date)) marks[date] = "leave";
     }
     return { email: e.email, name: e.name || e.email.split("@")[0], role: e.role, exempt: e.officeExempt ?? false, left: !!e.leftOn, marks };

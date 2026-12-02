@@ -82,13 +82,32 @@ test.describe("Days", () => {
 
   test("a short legend, and months up to two ahead", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("days-legend"), "/days");
-    await expect(page.locator("[data-legend] > span")).toHaveText(["Done", "Planned", "Leave"]);
+    await expect(page.locator("[data-legend] > span")).toHaveText(["Done", "Remote", "Planned", "Leave"]);
     await expect(page.getByRole("heading", { name: "Still to plan" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Working remote" })).toHaveCount(0);
     const next = page.getByRole("button", { name: "Next month" });
     await next.click();
     await next.click();
     await expect(next).toBeDisabled();
+  });
+
+  test("tapping an open today lets you check in remotely or apply for leave", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("days-remote"), "/days");
+    const now = await view(page);
+    const todayCell = cell(page, now.today);
+    if ((await todayCell.count()) > 0) {
+      await todayCell.click();
+      const sheet = page.getByRole("dialog", { name: "Plan this day" });
+      await expect(sheet.getByRole("button", { name: "Check in remotely" })).toBeVisible();
+      await expect(sheet.getByRole("button", { name: "Apply for leave" })).toBeVisible();
+      await sheet.getByRole("button", { name: "Check in remotely" }).click();
+      await expect(sheet).toHaveCount(0);
+      await expect(calendar(page).getByText(new RegExp(`^${longDay(now.today)}, today, remote$`))).toHaveCount(1);
+    } else {
+      expect((await page.request.post("/api/days", { data: { mode: "remote" } })).ok()).toBe(true);
+      await page.reload();
+      await expect(calendar(page).getByText(new RegExp(`^${longDay(now.today)}, today, remote$`))).toHaveCount(1);
+    }
   });
 
   test("your usual office days are saved", async ({ page }) => {

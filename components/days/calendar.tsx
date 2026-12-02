@@ -21,10 +21,11 @@ export function actionFor(view: DaysView, day: Day): DayAction | null {
   return null;
 }
 
-const ACTION_TEXT: Record<DayAction, string> = { plan: "Tap to plan or apply for leave", today: "Tap to apply for leave" };
+const ACTION_TEXT: Record<DayAction, string> = { plan: "Tap to plan or apply for leave", today: "Tap to check in remotely or apply for leave" };
 
 function stateText(day: Day) {
   if (day.mode === "office") return "done";
+  if (day.mode === "remote") return "remote";
   if (day.leave === "approved") return "leave";
   if (day.leave === "pending") return "leave requested";
   if (day.closed) return `office closed: ${day.closed}`;
@@ -35,6 +36,7 @@ function stateText(day: Day) {
 function cellStyle(day: Day, today: boolean): CSSProperties {
   const base: CSSProperties = { width: 36, height: 36, borderRadius: 18, display: "grid", placeItems: "center", padding: 0, border: 0, background: "transparent", fontSize: 14, fontFamily: "inherit", color: "var(--m3-on-surface)", outline: today ? "2px solid var(--m3-on-surface)" : "none", outlineOffset: 2 };
   if (day.mode === "office") return { ...base, background: "var(--m3-primary)", color: "var(--m3-on-primary)", fontWeight: 600 };
+  if (day.mode === "remote") return { ...base, background: "#D3E5F5", color: "#0C1D29", border: "1.5px solid #6BA2C8", fontWeight: 600 };
   if (day.leave === "approved") return { ...base, background: "#EBDCFF", color: "#20142F", fontWeight: 600 };
   if (day.leave === "pending") return { ...base, border: "1.5px dashed #65587B", color: "#65587B", fontWeight: 600 };
   if (day.closed) return { ...base, background: "#E5E8EE", border: "1px dashed #9AA0A6", color: "#5D6369", fontWeight: 500 };
@@ -45,6 +47,7 @@ function cellStyle(day: Day, today: boolean): CSSProperties {
 
 const LEGEND: [string, CSSProperties][] = [
   ["Done", { background: "var(--m3-primary)" }],
+  ["Remote", { background: "#D3E5F5", border: "1.5px solid #6BA2C8" }],
   ["Planned", { border: "1.5px solid var(--m3-primary)" }],
   ["Leave", { background: "#EBDCFF" }],
 ];

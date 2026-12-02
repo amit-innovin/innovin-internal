@@ -35,7 +35,7 @@ export function plannedCount(view: DaysView): number {
   return view.days.filter((d) => d.date > view.today && d.planned && !d.leave).length + (countsToday(view) ? 1 : 0);
 }
 
-export type WeekDay = { date: string; label: string; day: number; state: "done" | "planned" | "empty" | "leave" | "off"; today: boolean };
+export type WeekDay = { date: string; label: string; day: number; state: "done" | "remote" | "planned" | "empty" | "leave" | "off"; today: boolean };
 const LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 
 // Monday to Friday of the week that contains today.
@@ -46,6 +46,7 @@ export function weekStrip(view: DaysView): WeekDay[] {
     const row = view.days.find((d) => d.date === date);
     const today = date === view.today;
     const state: WeekDay["state"] = row?.mode === "office" ? "done"
+      : row?.mode === "remote" ? "remote"
       : row?.leave ? "leave"
       : row && !row.working ? "off"
       : row?.planned || (today && countsToday(view)) ? "planned"

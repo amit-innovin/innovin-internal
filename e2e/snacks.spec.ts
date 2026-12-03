@@ -12,6 +12,7 @@ async function asAdmin(browser: Browser) {
   return {
     times: (t: object) => page.request.patch("/api/admin/snack-times", { data: { ...DEFAULTS, ...t } }),
     shelf: (name: string) => page.request.post("/api/snacks", { data: { name, shelf: true } }),
+    order: (action: "order-placed" | "order-undo") => page.request.patch("/api/snacks", { data: { action } }),
     close: () => context.close(),
   };
 }
@@ -87,10 +88,17 @@ test.describe("Tea & snacks", () => {
       await signInOffice(page, uniqueEmail("snacks-late"));
       await page.goto("/snacks");
       const today = page.getByRole("region", { name: "Today's snacks" });
+      // Past the cut-off but nobody marked it ordered: closed, not "placed".
+      await expect(today).toContainText("Picks closed");
+      await expect(today).toContainText("Picks are closed for today.");
+      await expect(today).not.toContainText("Order placed");
+      await expect(today.getByRole("button", { name: /Pick this|Switch to this/ })).toHaveCount(0);
+      expect((await admin.order("order-placed")).status()).toBe(200);
+      await page.reload();
       await expect(today).toContainText("Order placed");
       await expect(today).toContainText("Today's order is in. Picks open again tomorrow.");
-      await expect(today.getByRole("button", { name: /Pick this|Switch to this/ })).toHaveCount(0);
     } finally {
+      await admin.order("order-undo");
       await admin.times({});
       await admin.close();
     }
@@ -143,7 +151,9 @@ test.describe("Tea & snacks", () => {
           }),
         });
       });
-      await page.route("**/api/snacks/image**", async (route) => {
+      // A regex, not "**/api/snacks/image**": that glob also matches /api/snacks/images, and the
+      // route added last wins, so the image search would get a PNG back.
+      await page.route(/\/api\/snacks\/image\?/, async (route) => {
         await route.fulfill({ status: 200, contentType: "image/png", body: tinyPng });
       });
 

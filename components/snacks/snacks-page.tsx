@@ -10,7 +10,7 @@ import { clock, TeaCard } from "./tea";
 import { SnackImagesSheet, SnackThumb } from "./snack-images";
 
 // Tea & snacks from the Material 3 prototype. Tea and today's snack are for anyone who checked
-// in today (office or remote); suggestions are for everyone. Everything here is anonymous except tea.
+// in today (office or remote); suggestions are for everyone. Picks and suggestions are anonymous; tea isn't.
 
 function Gate() {
   return (
@@ -27,6 +27,12 @@ function TodaysSnacks({ snacks }: { snacks: Snacks }) {
   const { today } = snacks;
   const [pickedImages, setPickedImages] = useState<Record<string, { query: string; index: number }>>({});
   const [browseItem, setBrowseItem] = useState<{ id: string; name: string } | null>(null);
+  // "Order placed" only once an admin marked it ordered; after the cut-off until then, picks are just closed.
+  const status = today.open
+    ? { tone: "warn" as const, chip: `Order goes in at ${clock(today.orderAt)}`, line: `You can switch until ${clock(today.orderAt)}. Nobody sees who picked what.` }
+    : today.ordered
+      ? { tone: "success" as const, chip: "Order placed", line: "Today's order is in. Picks open again tomorrow." }
+      : { tone: "neutral" as const, chip: "Picks closed", line: "Picks are closed for today. They open again tomorrow." };
   const choose = (id: string, mine: boolean) => pick.mutate({ id, action: mine ? "unpick" : "pick" }, { onError: (e) => toast.error(e.message) });
   return (
     <section aria-labelledby="today-h" className="td-sec">
@@ -38,12 +44,11 @@ function TodaysSnacks({ snacks }: { snacks: Snacks }) {
               Photos
             </button>
           )}
-          <StatusChip tone={today.open ? "warn" : "success"}>{today.open ? `Order goes in at ${clock(today.orderAt)}` : "Order placed"}</StatusChip>
+          {snacks.shelf.length > 0 && <StatusChip tone={status.tone}>{status.chip}</StatusChip>}
         </div>
       </div>
       <div className="td-card">
-        <p className="m3-small" style={{ margin: 0 }}>{today.open ? `Pick one for today. You can switch until the order goes in at ${clock(today.orderAt)}. Nobody sees who picked what.` : "Today's order is in. Picks open again tomorrow."}</p>
-        {snacks.shelf.length === 0 && <p className="m3-small" style={{ margin: 0 }}>Nothing on today&apos;s list yet.</p>}
+        <p className="m3-small" style={{ margin: 0 }}>{snacks.shelf.length === 0 ? "Nothing on today's list yet." : status.line}</p>
         {snacks.shelf.map((s) => {
           const mine = today.mine === s.id;
           const preview = pickedImages[s.name.toLowerCase()];
@@ -116,7 +121,7 @@ export function SnacksPage() {
   const ready = days.data && snacks.data;
   return (
     <div className="m3 m3-page m3-today m3-stack">
-      <PageHead eyebrow="Daily office perks" title="Tea & snacks" subtitle="Everything here is anonymous except tea" />
+      <PageHead eyebrow="Daily office perks" title="Tea & snacks" />
       {!ready ? <QueryState error={days.error ?? snacks.error} onRetry={() => { days.refetch(); snacks.refetch(); }} what="tea & snacks" /> : (
         <div className="td-two">
           <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>

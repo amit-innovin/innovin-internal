@@ -39,7 +39,9 @@ test.describe("Feed", () => {
     const wide = (page.viewportSize()?.width ?? 0) >= 1100;
 
     if (wide) {
-      await expect(page.getByText("NEW SINCE YESTERDAY · 3")).toBeVisible();
+      await expect(page.getByText("3 new since yesterday")).toBeVisible();
+      // The new posts are on screen, so there's no "caught up" card repeating them.
+      await expect(page.getByRole("heading", { name: "You're all caught up" })).toHaveCount(0);
       await expect(page.getByText("Results show after you vote", { exact: false })).toBeVisible();
     } else {
       await expect(page.getByText("1 / 3")).toBeVisible();
@@ -64,11 +66,30 @@ test.describe("Feed", () => {
       await expect(page.getByText("3 / 3")).toBeVisible();
       await page.screenshot({ path: `output/playwright/m3-feed-${test.info().project.name}.png`, fullPage: true });
       await page.getByRole("button", { name: "Next post" }).click();
+      await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
     }
-    await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
     await expect.poll(async () => (await (await page.request.get("/api/feed")).json()).newIds.length).toBe(0);
     await page.reload();
     await expect(page.getByText("Nothing new since yesterday")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
+  });
+
+  test("kind filters live in the URL, and the links that use them land filtered", async ({ page, browser }) => {
+    await signInEmployee(page, uniqueEmail("feedfilter"), "/");
+    const { kudos, event } = await seed(browser);
+    await page.goto("/events");
+    await expect(page).toHaveURL(/\/feed\?filter=event$/);
+    const chips = page.getByRole("group", { name: "Filter by kind" });
+    await expect(chips.getByRole("button", { name: "Events" })).toHaveAttribute("aria-pressed", "true");
+    const events = page.getByRole("region", { name: "Events" });
+    await expect(events.locator("article").filter({ hasText: event })).toBeVisible();
+    await expect(events.locator("article").filter({ hasText: kudos })).toHaveCount(0);
+    await chips.getByRole("button", { name: "Kudos" }).click();
+    await expect(page).toHaveURL(/\/feed\?filter=kudos$/);
+    await expect(page.getByRole("region", { name: "Kudos" }).locator("article").filter({ hasText: kudos })).toBeVisible();
+    await chips.getByRole("button", { name: "All" }).click();
+    await expect(page).toHaveURL(/\/feed$/);
+    await expect(page.getByRole("region", { name: "Kudos" })).toHaveCount(0);
   });
 
   test("Still open lists an event you haven't answered until you answer it", async ({ page, browser }) => {
@@ -166,8 +187,10 @@ test.describe("Feed freshness", () => {
     await seed(browser);
     await page.goto("/feed");
     const wide = (page.viewportSize()?.width ?? 0) >= 1100;
-    if (!wide) for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next post" }).click();
-    await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
+    if (!wide) {
+      for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next post" }).click();
+      await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
+    } else await expect(page.getByRole("region", { name: "New posts" })).toBeVisible();
     await page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link", { name: /^Days/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Days" })).toBeVisible();
     await expect(feedLink(page)).not.toHaveAccessibleName(/new/);
@@ -190,7 +213,8 @@ test.describe("Reporting a post", () => {
     await page.goto("/feed");
     await page.getByRole("region", { name: "Earlier" }).getByRole("button", { name: new RegExp(body.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).click();
     const target = page.locator("article").filter({ hasText: body }).filter({ visible: true }).first();
-    await target.getByRole("button", { name: "Report" }).click();
+    await target.getByRole("button", { name: "More options for this post" }).click();
+    await target.getByRole("menuitem", { name: "Report" }).click();
     await target.getByRole("button", { name: "Report post" }).click();
     await expect(page.getByText("Reported. An admin will take a look.")).toBeVisible();
     await expect(target.getByText("Reported", { exact: true })).toBeVisible();

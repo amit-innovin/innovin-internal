@@ -58,7 +58,7 @@ export function CatchUp({ items, index, onIndex, seenAt }: { items: FeedPost[]; 
         <span className="m3-body" aria-live="polite">{index + 1} / {items.length}</span>
         <button type="button" aria-label="Next post" onClick={() => go(index + 1)} className="m3-btn m3-btn-filled" style={{ width: 48, height: 48, padding: 0, borderRadius: 24 }}><ChevronRight size={22} aria-hidden="true" /></button>
       </div>
-      <p className="m3-small" style={{ margin: 0, textAlign: "center" }}>Swipe left for the next post, right to go back</p>
+      {index === 0 && <p className="m3-small" style={{ margin: 0, textAlign: "center" }}>Swipe left for the next post, right to go back</p>}
     </section>
   );
 }

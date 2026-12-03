@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectTeams, defaultSeenAt, hideUnvoted, inEarlier, matchesTeam, myPostLine, newPostIds, openItems, teamHighlights, upNextAnnouncements } from "@/lib/feed-rules";
+import { collectTeams, defaultSeenAt, hideUnvoted, inEarlier, matchesFilter, matchesTeam, parseFeedFilter, myPostLine, newPostIds, openItems, teamHighlights, upNextAnnouncements } from "@/lib/feed-rules";
 
 const NOW = Date.parse("2026-11-18T06:00:00Z");
 const at = (h: number) => new Date(NOW - h * 3600_000).toISOString();
@@ -108,5 +108,22 @@ describe("teams", () => {
       ["Engineering", "2", ["2", "4"]],
       ["Design", "1", ["1"]],
     ]);
+  });
+});
+
+describe("kind filters", () => {
+  it("reads the filters the app links to, and ignores anything else", () => {
+    expect(parseFeedFilter("event")).toBe("event");
+    expect(parseFeedFilter(" Kudos ")).toBe("kudos");
+    expect(parseFeedFilter("unknown")).toBeNull();
+    expect(parseFeedFilter(null)).toBeNull();
+    expect(parseFeedFilter("constructor")).toBeNull();
+  });
+  it("Posts covers quotes and feedback; no filter matches everything", () => {
+    expect(matchesFilter({ type: "quote" }, "post")).toBe(true);
+    expect(matchesFilter({ type: "feedback" }, "post")).toBe(true);
+    expect(matchesFilter({ type: "kudos" }, "post")).toBe(false);
+    expect(matchesFilter({ type: "event" }, "event")).toBe(true);
+    expect(matchesFilter({ type: "poll" }, null)).toBe(true);
   });
 });

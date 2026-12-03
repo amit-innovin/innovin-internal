@@ -37,10 +37,10 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   const since = new Date(opts.now - LOOKBACK_DAYS * 86_400_000).toISOString();
 
   const [announcements, events, away, employees] = await Promise.all([
-    store.listAnnouncements(10),
+    opts.email ? store.listAnnouncements(10) : Promise.resolve([]),
     // Every upcoming event, not just the soonest few: a new event further out must still notify
     // (the lookback filter below keeps only recently published or changed ones).
-    store.listEvents(new Date(opts.now).toISOString(), 500),
+    opts.email ? store.listEvents(new Date(opts.now).toISOString(), 500) : Promise.resolve([]),
     opts.email ? store.listAwayByEmail(opts.email, 20) : Promise.resolve([]),
     opts.email ? store.listEmployees() : Promise.resolve([]),
   ]);
@@ -91,8 +91,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
       items.push({ id: `kudos-${n.id}`, kind: "kudos", title: `${(n.authorName || "Someone").split(/\s+/)[0]} gave you kudos`, body: n.body.slice(0, 80), at: n.createdAt, href: "/feed" });
     }
     const today = todayIST();
-    const people = await store.listEmployees();
-    const first = (e: string) => ((people.find((p) => p.email === e)?.name || e).split(/[\s@]/)[0]);
+    const first = (e: string) => ((employees.find((p) => p.email === e)?.name || e).split(/[\s@]/)[0]);
     for (const h of await store.listHiTo(today, email)) {
       items.push({ id: `hi-${h.id}`, kind: "hi", title: hiTitle(h, first(h.from)), body: "", at: h.createdAt, href: "/notifications", hi: { id: h.id, invite: INVITES.includes(h.kind), reply: h.reply, from: first(h.from) } });
     }

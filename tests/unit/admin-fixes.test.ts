@@ -14,6 +14,7 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const ADMIN = { email: "admin@innovinlabs.com", name: "Admin" };
 vi.mock("@/lib/admin", () => ({
   currentActor: async () => ({ ...ADMIN, role: "admin" }),
+  requestActor: async () => ({ ...ADMIN, role: "admin" }),
   isAdmin: async () => true,
 }));
 
@@ -41,7 +42,7 @@ describe("admin day fixes", () => {
     expect((await POST(req("/api/admin/days", "POST", { email: "p@innovinlabs.com", date: day, mode: "none" }))).status).toBe(200);
   });
 
-  it("lets admins mark remote with check-in and check-out times", async () => {
+  it("lets admins mark remote with check-in and check-out times and logs the change", async () => {
     const { store } = await import("@/lib/store");
     const { todayIST } = await import("@/lib/time");
     const { addDays } = await import("@/lib/office-days");
@@ -53,6 +54,8 @@ describe("admin day fixes", () => {
     const saved = await store.getAttendance("q@innovinlabs.com", day);
     expect(saved).toMatchObject({ declaredMode: "remote", source: "admin" });
     expect(saved?.checkOutAt).toBeTruthy();
+    const changes = await store.listAttendanceChanges("q@innovinlabs.com", 10);
+    expect(changes[0]).toMatchObject({ date: day, to: "remote", kind: "admin" });
   });
 });
 
@@ -83,5 +86,13 @@ describe("snack order Undo", () => {
     expect((await store.getSnack("chips"))!.orderedAt).toBe(earlier);
     expect((await store.getSnack("nuts"))!.orderedAt).toBeNull();
     expect((await store.getSnack("tea"))!.orderedAt).toBe(teaAt);
+  });
+});
+
+describe("notices poll validation", () => {
+  it("rejects nonexistent December calendar dates cleanly with 400", async () => {
+    const { POST } = await import("@/app/api/notices/route");
+    const res = await POST(req("/api/notices", "POST", { kind: "poll", title: "Lunch?", options: ["A", "B"], closesOn: "2026-12-32" }));
+    expect(res.status).toBe(400);
   });
 });

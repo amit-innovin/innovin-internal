@@ -13,6 +13,7 @@ import { todayIST } from "./time";
 import { approvedZohoLeaveOn, zohoLeave, zohoTeamLeave, type ZohoLeaveData } from "./zoho-people";
 import type { AttendanceRow, AttendanceSource, AwayRow, EmployeeRow } from "./types";
 
+// Anyone not marked in office or remote and not on leave reads as null ("not in office").
 export type TodayState = "office" | "remote" | "leave" | null;
 export type PersonRow = {
   email: string; name: string; role: "admin" | "member"; schedule: string; officeDays: number[]; exempt: boolean;
@@ -222,14 +223,22 @@ export async function teamMonth(month: string, today = todayIST()) {
     const isClosed = closed.has(date);
     if (isClosed || isWorkingDay(date)) days.push({ date, closed: isClosed, future: date > today });
   }
-  const [rows, aways, zoho] = await Promise.all([
+  // Each person's own attendance and leave (all of it: a capped "newest N" list would drop old months).
+  const [rows, allAway, zoho] = await Promise.all([
     Promise.all(employees.map((e) => store.listAttendanceRange(e.email, first, last))),
-    Promise.all(employees.map((e) => store.listAwayByEmail(e.email, 2147483647))),
+    store.listAway(2147483647),
     zohoTeamLeave(employees.filter((e) => !e.leftOn).map((e) => e.email), Number(month.slice(0, 4))),
   ]);
+  const awayByEmail = new Map<string, AwayRow[]>();
+  for (const a of allAway) {
+    const list = awayByEmail.get(a.email);
+    if (list) list.push(a);
+    else awayByEmail.set(a.email, [a]);
+  }
   const people = employees.map((e, i) => {
     const marks: Record<string, "office" | "remote" | "leave"> = {};
     const times: Record<string, { checkInAt: string; checkOutAt: string | null; source: AttendanceSource | null }> = {};
+    const empAway = awayByEmail.get(e.email) ?? [];
     let office = 0, remote = 0, leave = 0;
     for (const { date, closed: shut, future } of days) {
       if (shut || future) continue;
@@ -240,7 +249,7 @@ export async function teamMonth(month: string, today = todayIST()) {
         if (att) times[date] = { checkInAt: att.checkInAt, checkOutAt: att.checkOutAt ?? null, source: att.source ?? null };
         if (mode === "office") office++;
         else remote++;
-      } else if (approvedZohoLeaveOn(zoho.get(e.email), date) || onLeave(aways[i], e.email, date)) {
+      } else if (approvedZohoLeaveOn(zoho.get(e.email), date) || onLeave(empAway, e.email, date)) {
         marks[date] = "leave";
         leave++;
       }

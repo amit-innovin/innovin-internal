@@ -11,6 +11,7 @@ import { clock, TeaActions, teaCopy } from "@/components/snacks/tea";
 import { timeIST, useCheckIn } from "@/components/home/check-in";
 import { SayHiSheet, useSayHiSetting } from "@/components/home/say-hi";
 import type { DaysView } from "@/lib/days";
+import { displayBalances } from "@/lib/leave";
 import { paceVerdict, plannedCount, timeOfDayIST, weekStrip, type WeekDay } from "@/lib/pace";
 import { teaToShow } from "@/lib/snacks-rules";
 import { useAdminOverview, useDays, useFeed, useLeaveBalances, useMarkDay, usePlanDay, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
@@ -104,7 +105,14 @@ function Title({ firstName, name, days, check }: { firstName: string; name: stri
 
 type Pin = { key: string; hours: number; label: string; done: boolean; tone: [string, string] };
 const START = 9, END = 19;
-const pos = (h: number) => `${Math.min(98, Math.max(2, ((h - START) / (END - START)) * 100)).toFixed(1)}%`;
+const pct = (h: number) => Math.min(98, Math.max(2, ((h - START) / (END - START)) * 100));
+const pos = (h: number) => `${pct(h).toFixed(1)}%`;
+function edgePos(h: number): React.CSSProperties {
+  const p = pct(h);
+  if (p < 18) return { left: 0, transform: "none" };
+  if (p > 82) return { right: 0, transform: "none" };
+  return { left: `${p.toFixed(1)}%` };
+}
 
 function useNow() {
   const [now, setNow] = useState<number | null>(null);
@@ -149,7 +157,8 @@ function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snac
   pins.sort((a, b) => a.hours - b.hours);
   const left = pins.filter((p) => !p.done && p.key !== "in").length;
   const nowH = now === null ? null : istHours(new Date(now).toISOString());
-  const note = !inOffice && pins.some((p) => p.key === "tea" || p.key === "snack") ? "Check in to join tea and pick a snack"
+  const note = days.me?.mode === "remote" ? "Working remotely"
+    : !inOffice && pins.some((p) => p.key === "tea" || p.key === "snack") ? "Check in to join tea and pick a snack"
     : pins.length === 0 ? "Nothing scheduled today" : left === 0 ? "All done for today" : `${left} thing${left === 1 ? "" : "s"} left today`;
   return (
     <section aria-label="Your day" className="td-card" style={{ gap: 4 }}>
@@ -161,9 +170,10 @@ function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snac
         <div className="td-track" />
         {nowH !== null && <div className="td-past" style={{ width: pos(nowH) }} />}
         {[[9, "9 am"], [11, "11"], [13, "1 pm"], [15, "3"], [17, "5"], [19, "7 pm"]].map(([h, l]) => (
-          <span key={h} className={`td-hour${h === 11 || h === 15 || h === 17 ? " td-hour-mid" : ""}`} style={{ left: pos(h as number) }}>{l}</span>
+          <span key={h} className={`td-hour${h === 11 || h === 15 || h === 17 ? " td-hour-mid" : ""}`}
+            style={h === 9 ? { left: 0, transform: "none" } : h === 19 ? { right: 0, transform: "none" } : { left: pos(h as number) }}>{l}</span>
         ))}
-        {pins.map((p, i) => <span key={p.key} className="td-pin-label" style={{ left: pos(p.hours), top: i % 2 ? 58 : 0, background: p.tone[0], color: p.tone[1] }}>{p.label}</span>)}
+        {pins.map((p, i) => <span key={p.key} className="td-pin-label" style={{ ...edgePos(p.hours), top: i % 2 ? 58 : 0, background: p.tone[0], color: p.tone[1] }}>{p.label}</span>)}
         {pins.map((p) => <span key={`d-${p.key}`} className="td-pin-dot" aria-hidden="true" style={{ left: pos(p.hours), ...(p.done ? { background: "var(--m3-success)" } : { background: "#FFFFFF", border: "3px solid var(--m3-primary)" }) }} />)}
         {nowH !== null && nowH >= START && nowH <= END && (
           <>
@@ -272,8 +282,9 @@ function StepsPin() {
   const pct = Math.min(1, today / 10_000);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const n = Number(value.replace(/\D/g, ""));
-    if (!n) return;
+    const clean = value.replace(/,/g, "").trim();
+    const n = /^\d+$/.test(clean) ? Number(clean) : 0;
+    if (!n) return toast.error("Enter a positive step count");
     add.mutate(n, { onSuccess: () => setValue(""), onError: (err) => toast.error(err.message) });
   };
   return (
@@ -299,19 +310,23 @@ function StepsPin() {
 }
 
 const LEAVE_NAME = { cl: "Casual", sl: "Sick", el: "Earned", fl: "Flexible" } as const;
+const showLeaveCount = (n: number | null) => (n === null ? "—" : fmt(n));
 function LeavePin() {
-  const leave = useLeaveBalances().data;
-  const ledger = leave?.ledger ?? [];
-  const cl = ledger.find((l) => l.type === "cl");
-  const rest = ledger.filter((l) => l.type !== "cl");
-  const asOf = leave?.asOf ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: IST }).format(new Date(leave.asOf)) : null;
+  const leaveQuery = useLeaveBalances();
+  const leave = leaveQuery.data;
+  const bal = displayBalances(leave);
+  const cl = bal.rows.find((l) => l.type === "cl");
+  const rest = bal.rows.filter((l) => l.type !== "cl");
+  const asOf = bal.at ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: IST }).format(new Date(bal.at)) : null;
   return (
     <div className="td-pin">
-      <PinHead href="/days?tab=leave" color="#8A4A00" icon={<Palmtree size={16} strokeWidth={2.2} aria-hidden="true" />} label="Leave" when={leave?.source === "zoho-snapshot" && asOf ? `Zoho · ${asOf}` : "Days"} />
-      {cl ? (
+      <PinHead href="/days?tab=leave" color="#8A4A00" icon={<Palmtree size={16} strokeWidth={2.2} aria-hidden="true" />} label="Leave" when={bal.fromZoho && asOf ? `${bal.shortSource} · ${asOf}` : bal.shortSource} />
+      {leaveQuery.isError ? (
+        <span role="alert" className="m3-small" style={{ color: "var(--m3-error)" }}>Couldn&apos;t load leave balances.</span>
+      ) : cl ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <span><span className="td-big">{fmt(cl.remaining)}</span> <span className="td-unit">casual days left</span></span>
-          <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{rest.map((l) => <span key={l.type} className="td-tag">{LEAVE_NAME[l.type]} {fmt(l.remaining)}</span>)}</span>
+          <span><span className="td-big">{showLeaveCount(cl.remaining)}</span> <span className="td-unit">casual days left</span></span>
+          <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{rest.map((l) => <span key={l.type} className="td-tag">{LEAVE_NAME[l.type]} {showLeaveCount(l.remaining)}</span>)}</span>
         </div>
       ) : <span className="m3-small">{leave && !leave.signedIn ? "Sign in with Google to see your balances." : "Balances show here once Zoho has them."}</span>}
       {leave?.applyUrl && <a href={leave.applyUrl} target="_blank" rel="noreferrer" className="m3-btn m3-btn-text" style={{ alignSelf: "flex-start", height: 32, padding: "0 6px", fontSize: 13 }}>Apply in Zoho</a>}
@@ -323,8 +338,8 @@ function WifiPin() {
   return (
     <div className="td-pin">
       <PinHead href="/wifi" color="var(--m3-primary)" icon={<Wifi size={16} strokeWidth={2.2} aria-hidden="true" />} label="Office Wi-Fi" when="Check" />
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+        <span style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, flex: "1 1 110px" }}>
           <span className="m3-small">Slow? An 8-second test tells the admins where and how slow.</span>
           <Link href="/wifi?check=1" className="m3-btn m3-btn-tonal" style={{ alignSelf: "flex-start", height: 34, padding: "0 14px", fontSize: 13 }}>Check now</Link>
         </span>
@@ -394,11 +409,11 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
       <div className="td-card" style={{ gap: 16 }}>
         {people.length ? (
           <div className="td-people">
-            {people.map((p) => {
+            {people.map((p, i) => {
               const sent = days.sent[p.email];
               const canWave = days.sayHi && inOffice && p.sayHi;
               return (
-                <span key={p.email} className="td-person">
+                <span key={`${p.email}-${i}`} className="td-person">
                   <Avatar name={p.name} size={52} />
                   {p.name}
                   {canWave ? (

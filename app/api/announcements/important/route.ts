@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { requestActor } from "@/lib/admin";
 import { store } from "@/lib/store";
 import { todayIST } from "@/lib/time";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // The important announcement the caller hasn't acknowledged yet (the oldest one still pinned).
 export async function GET(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
   const today = todayIST();
   const [rows, acked] = await Promise.all([store.listAnnouncements(50), store.listAckedAnnouncementIds(session.email)]);

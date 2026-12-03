@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import type { NextRequest } from "next/server";
 import { cache } from "react";
-import { currentUser, sanitizeNext } from "./auth";
+import { currentUser, USER_COOKIE, verifyUserSession, sanitizeNext } from "./auth";
 import { store } from "./store";
 import type { Role } from "./types";
 
@@ -9,16 +10,22 @@ import type { Role } from "./types";
 // directory role is admin — every admin action is attributable and individually revocable.
 export type Actor = { email: string; name: string; role: Role };
 
-// The role is read from the directory on every request (never from the cookie), so a
-// demotion takes effect on the next request. cache() shares the lookup within one request.
-export const currentActor = cache(async (): Promise<Actor | null> => {
-  const user = await currentUser();
+async function actorFromSession(user: { email: string; name: string } | null): Promise<Actor | null> {
   if (!user) return null;
   const row = await store.getEmployee(user.email);
-  // Someone marked as left keeps no admin powers, even while their session cookie is valid.
-  const role = row && !row.leftOn ? row.role : "member";
-  return { email: user.email, name: user.name, role };
-});
+  // Employees marked as left lose access immediately, even while their session cookie is valid.
+  if (row?.leftOn) return null;
+  return { email: user.email, name: user.name, role: row?.role ?? "member" };
+}
+
+// The role is read from the directory on every request (never from the cookie), so a
+// demotion or offboarding takes effect on the next request. cache() shares the lookup within one request.
+export const currentActor = cache(async (): Promise<Actor | null> => actorFromSession(await currentUser()));
+
+// Request-scoped actor lookup safe for Route Handlers invoked directly in unit tests without `next/headers`.
+export async function requestActor(req: NextRequest): Promise<Actor | null> {
+  return actorFromSession(verifyUserSession(req.cookies.get(USER_COOKIE)?.value));
+}
 
 export async function isAdmin() {
   return (await currentActor())?.role === "admin";

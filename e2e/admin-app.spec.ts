@@ -47,9 +47,15 @@ test.describe("Admin app", () => {
     await expect(page.getByText("Birthday saved")).toBeVisible();
     await panel.getByRole("button", { name: "Fix a day" }).click();
     const fix = page.getByRole("dialog", { name: "Fix a day" });
-    await fix.getByRole("radio", { name: "In office", exact: true }).click();
+    await expect(fix.getByRole("radio", { name: "Remote", exact: true })).toBeVisible();
+    await fix.getByRole("radio", { name: "Remote", exact: true }).click();
     await fix.getByRole("button", { name: "Save" }).click();
     await expect(fix).toHaveCount(0);
+    await panel.getByRole("button", { name: "Fix a day" }).click();
+    const fixAgain = page.getByRole("dialog", { name: "Fix a day" });
+    await fixAgain.getByRole("radio", { name: "In office", exact: true }).click();
+    await fixAgain.getByRole("button", { name: "Save" }).click();
+    await expect(fixAgain).toHaveCount(0);
   });
 
   test("People: a month grid and live Today view show full office, remote, and leave visibility", async ({ page, browser }) => {
@@ -60,7 +66,7 @@ test.describe("Admin app", () => {
     const remotePage = await remoteCtx.newPage();
     const remoteEmail = uniqueEmail(`rmt${Date.now().toString(36)}`);
     const remoteName = remoteEmail.split("@")[0].split(".")[0].replace(/^./, (c) => c.toUpperCase());
-    await signInEmployee(remotePage, remoteEmail);
+    await signInEmployee(remotePage, remoteEmail, "/");
     expect((await remotePage.request.post("/api/days", { data: { mode: "remote" } })).ok()).toBe(true);
     await remoteCtx.close();
 
@@ -68,9 +74,9 @@ test.describe("Admin app", () => {
     const grid = page.getByRole("region", { name: /^Office days · / });
     await expect(grid.getByRole("table")).toBeVisible();
     const row = grid.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
+    const remoteRow = grid.getByRole("row").filter({ has: page.getByRole("rowheader", { name: remoteName }) });
     const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" }).format(new Date()).replace(",", "");
     await expect(row.getByText(`${today}: In office`)).toHaveCount(1);
-    const remoteRow = grid.getByRole("row").filter({ has: page.getByRole("rowheader", { name: remoteName }) });
     await expect(remoteRow.getByText(`${today}: Remote`)).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Everyone", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= screen.width)).toBe(true);

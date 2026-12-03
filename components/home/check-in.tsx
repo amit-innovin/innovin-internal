@@ -25,9 +25,14 @@ export function useCheckIn() {
   const [step, setStep] = useState<Step>("idle");
   const [distance, setDistance] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const clearTimer = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
+  useEffect(() => clearTimer, []);
 
-  const settle = (next: Step, ms: number) => { setStep(next); timer.current = setTimeout(() => setStep("idle"), ms); };
+  const settle = (next: Step, ms: number) => {
+    clearTimer();
+    setStep(next);
+    timer.current = setTimeout(() => setStep("idle"), ms);
+  };
   const fail = (error: unknown) => {
     if (error instanceof MarkDayError && error.code === "outside") { setDistance(error.distanceM ?? null); return setStep("outside"); }
     if (error instanceof MarkDayError && error.code === "location-needed") return setStep("blocked");
@@ -36,6 +41,7 @@ export function useCheckIn() {
     toast.error(error instanceof Error ? error.message : "That didn't work. Please try again.");
   };
   const checkIn = async () => {
+    clearTimer();
     setStep("checking");
     let coords: GeolocationCoordinates;
     try { coords = (await position()).coords; } catch (error) { return setStep(locationFailure(error)); }

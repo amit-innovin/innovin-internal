@@ -39,7 +39,7 @@ export function HelpPage() {
           </div>
         ))}
       </section>
-      <p className="m3-body" style={{ margin: "0 4px", color: "var(--m3-on-surface-variant)" }}>Something else? Ask an admin, or send it through <Link href="/grievances">Speak up</Link>.</p>
+      <p className="m3-body" style={{ margin: "0 4px", color: "var(--m3-on-surface-variant)" }}>Something else? Ask an admin, or send it through <Link href="/grievances" style={{ color: "var(--m3-primary)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>Speak up</Link>.</p>
     </div>
   );
 }

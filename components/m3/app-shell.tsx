@@ -16,13 +16,18 @@ const MENU_ICON = { settings: Settings, help: CircleHelp };
 
 async function signOut() {
   const res = await send("/api/auth/logout", { method: "POST" });
-  if (!res.ok) return toast.error(await readError(res));
+  if (!res.ok) {
+    toast.error(await readError(res));
+    return false;
+  }
   window.location.assign("/");
+  return true;
 }
 
 // The avatar menu: Settings, Help and Sign out. Used in the top bar and on Today's title on phones.
 export function AccountButton({ name, size = 40, align = "right" }: { name: string; size?: number; align?: "right" | "left" }) {
   const [open, setOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   useEffect(() => setOpen(false), [pathname]);
@@ -44,9 +49,9 @@ export function AccountButton({ name, size = 40, align = "right" }: { name: stri
           <span className="m3-menu-name">{name}</span>
           {ACCOUNT_MENU().map((item) => {
             const Icon = MENU_ICON[item.icon];
-            return <Link key={item.href} href={item.href} role="menuitem" className="m3-menuitem"><Icon size={18} strokeWidth={1.9} aria-hidden="true" />{item.label}</Link>;
+            return <Link key={item.href} href={item.href} role="menuitem" className="m3-menuitem" onClick={() => setOpen(false)}><Icon size={18} strokeWidth={1.9} aria-hidden="true" />{item.label}</Link>;
           })}
-          <button type="button" role="menuitem" className="m3-menuitem" style={{ color: "var(--m3-error)" }} onClick={signOut}><LogOut size={18} strokeWidth={1.9} aria-hidden="true" />Sign out</button>
+          <button type="button" role="menuitem" className="m3-menuitem" disabled={signingOut} style={{ color: "var(--m3-error)" }} onClick={async () => { setSigningOut(true); if (!(await signOut())) setSigningOut(false); }}><LogOut size={18} strokeWidth={1.9} aria-hidden="true" />Sign out</button>
         </div>
       )}
     </div>

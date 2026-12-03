@@ -5,6 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { useEffect, useRef, useState } from "react";
 import { Calendar, Check, Megaphone, Pin } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useAdminOverview, useAnnouncements, useCalendar, useCancelEvent, useDeleteAnnouncement, useDeleteEvent, useDisconnectCalendar, useEditEvent, useEvents, usePostEvent, usePublishAnnouncement, useResendInvite,
   type AdminAnnouncement, type AdminEvent,
@@ -142,22 +143,29 @@ function CalendarCard() {
   const connectHref = usePathname() === "/" ? "/api/admin/calendar/connect?workspace=1" : "/api/admin/calendar/connect";
   useEffect(() => {
     const result = params.get("calendar");
-    if (!result || shown.current || !s) return;
+    if (!result || shown.current) return;
+    if (result === "wrong-account" && !s) return;
     shown.current = true;
     if (result === "connected") snack("Google Calendar connected");
-    else setProblem(result === "wrong-account" ? `Connect with your own work account (${s.me})` : CONNECT_RESULT[result] ?? CONNECT_RESULT.failed);
+    else setProblem(result === "wrong-account" ? `Connect with your own work account (${s?.me ?? ""})` : CONNECT_RESULT[result] ?? CONNECT_RESULT.failed);
     replace("/admin/publish?tab=events", { scroll: false });
   }, [params, replace, snack, s]);
-  if (!s?.configured) return null;
-  const n = s.upcoming ?? 0;
+  if (!s?.configured && !status.isError && !problem) return null;
+  const n = s?.upcoming ?? 0;
   const what = n === 0 ? "Invites stop going out from your calendar."
-    : s.successor ? `${n === 1 ? "1 upcoming invite moves" : `${n} upcoming invites move`} to ${s.successorName}.`
+    : s?.successor ? `${n === 1 ? "1 upcoming invite moves" : `${n} upcoming invites move`} to ${s.successorName}.`
     : `${n === 1 ? "1 upcoming invite stays" : `${n} upcoming invites stay`} in people's calendars, but can't be changed or cancelled from here.`;
   return (
     <section aria-labelledby="gc-h" className="m3a-card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <h2 id="gc-h" className="m3-title">Google Calendar</h2>
+      {status.isError && (
+        <div role="alert" style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-start" }}>
+          <p className="m3a-alert" style={{ margin: 0 }}>{status.error.message}</p>
+          <button type="button" className="m3-btn m3-btn-outlined" onClick={() => status.refetch()}>Try again</button>
+        </div>
+      )}
       {problem && <p role="alert" className="m3a-alert">{problem}</p>}
-      {s.connected ? (
+      {s?.configured && (s.connected ? (
         <>
           <span className="m3-small">Invites go out from {s.connected.email}</span>
           {!confirm ? <div><button type="button" className="m3-btn m3-btn-outlined" onClick={() => setConfirm(true)}>Disconnect</button></div> : (
@@ -171,7 +179,7 @@ function CalendarCard() {
             </div>
           )}
         </>
-      ) : <div><a className="m3-btn m3-btn-filled" href={connectHref}>Connect Google Calendar</a></div>}
+      ) : <div><a className="m3-btn m3-btn-filled" href={connectHref}>Connect Google Calendar</a></div>)}
     </section>
   );
 }
@@ -188,7 +196,8 @@ function Events() {
   const connected = !!calendar.data?.connected;
   const [invite, setInvite] = useState(true);
   const [f, setF] = useState({ title: "", date: "", time: "", place: "", cat: "social", body: "" });
-  const [editing, setEditing] = useState<AdminEvent | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = editingId ? (list.data ?? []).find((e) => e.id === editingId) ?? null : null;
   const [confirm, setConfirm] = useState("");
   const dateBad = !!f.date && f.date < today;
   const cant = !f.title.trim() || !f.date || dateBad || !f.time || !f.place.trim() || post.isPending;
@@ -258,11 +267,11 @@ function Events() {
                 {confirm !== e.id ? (
                   <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
                     {(e.invite === "stale" || (!e.cancelledAt && e.invite === "failed" && connected)) && <button type="button" className="m3-btn m3-btn-tonal" aria-label={`Send invite for ${e.title} again`} disabled={resend.isPending}
-                      onClick={() => resend.mutate({ id: e.id }, { onSuccess: () => snack("Invites sent"), onError: (err) => snack(err.message) })}>Send again</button>}
-                    {!e.cancelledAt && e.canManage && <button type="button" className="m3-btn m3-btn-outlined" aria-label={`Edit ${e.title}`} onClick={() => setEditing(e)}>Edit</button>}
+                      onClick={() => resend.mutate({ id: e.id }, { onSuccess: () => snack(e.cancelledAt ? "Cancellation sent to Google" : "Google Calendar updated"), onError: (err) => snack(err.message) })}>Send again</button>}
+                    {!e.cancelledAt && e.canManage && <button type="button" className="m3-btn m3-btn-outlined" aria-label={`Edit ${e.title}`} onClick={() => setEditingId(e.id)}>Edit</button>}
                     {!e.cancelledAt && e.canManage && <button type="button" className="m3-btn m3-btn-outlined" aria-label={`Cancel ${e.title}`} disabled={cancel.isPending}
-                      onClick={() => cancel.mutate({ id: e.id, expectedUpdatedAt: e.updatedAt ?? e.createdAt }, { onSuccess: () => snack(`${e.title} cancelled`), onError: (err) => snack(err.message) })}>Cancel event</button>}
-                    <button type="button" className="m3-btn m3-btn-text" aria-label={`Delete ${e.title}`} onClick={() => setConfirm(e.id)}>Delete</button>
+                      onClick={() => cancel.mutate({ id: e.id, expectedUpdatedAt: e.updatedAt ?? e.createdAt }, { onSuccess: (r) => snack((r as { invite?: string | null } | null)?.invite === "stale" ? `${e.title} cancelled. Google invite didn't cancel; use Send again.` : `${e.title} cancelled`), onError: (err) => snack(err.message) })}>Cancel event</button>}
+                    {e.invite !== "orphaned" && <button type="button" className="m3-btn m3-btn-text" aria-label={`Delete ${e.title}`} onClick={() => setConfirm(e.id)}>Delete</button>}
                   </div>
                 ) : <Confirm text="Delete it? It disappears without a notification. Cancel tells people." busy={del.isPending} onKeep={() => setConfirm("")}
                   onDelete={() => del.mutate({ action: "delete", id: e.id }, { onSuccess: () => { setConfirm(""); snack(`${e.title} deleted`); }, onError: (err) => snack(err.message) })} />}
@@ -271,7 +280,7 @@ function Events() {
           })}
       </section>
     </div>
-    {editing && <EditEvent event={editing} onClose={() => setEditing(null)} />}
+    {editing && <EditEvent event={editing} onClose={() => setEditingId(null)} />}
     </div>
   );
 }
@@ -280,6 +289,7 @@ const IST_TIME = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", ho
 
 // Edit an event (canvas: Publish › Edit event). People going, and the Google invite, get the update.
 function EditEvent({ event, onClose }: { event: AdminEvent; onClose: () => void }) {
+  const qc = useQueryClient();
   const save = useEditEvent();
   const snack = useSnack();
   const today = todayIST();
@@ -288,7 +298,7 @@ function EditEvent({ event, onClose }: { event: AdminEvent; onClose: () => void 
   const cant = !f.title.trim() || !f.date || bad || !f.time || !f.place.trim() || save.isPending;
   const submit = () => save.mutate({ action: "update", id: event.id, expectedUpdatedAt: event.updatedAt ?? event.createdAt, title: f.title.trim(), category: f.cat, startsAt: `${f.date}T${f.time}`, body: f.body.trim(), location: f.place.trim() }, {
     onSuccess: (r) => { snack((r as { invite?: string | null } | null)?.invite === "stale" ? "Saved. The Google invite didn't update; use Send again." : "Saved. People going were told."); onClose(); },
-    onError: (e) => snack(e.message),
+    onError: (e) => { snack(e.message); qc.invalidateQueries({ queryKey: ["events"] }); },
   });
   return (
     <Sheet open onClose={onClose} label="Edit event">

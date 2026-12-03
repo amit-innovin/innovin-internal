@@ -43,7 +43,7 @@ async function signedIn(who: string, name = who): Promise<APIRequestContext> {
 
 async function officeDevice() {
   const ctx = await signedIn(email());
-  expect((await ctx.post("/api/workspace", { data: { mode: "office" } })).status()).toBe(200);
+  expect((await ctx.post("/api/workspace", { data: { mode: "office", lat: 12.9352, lng: 77.6241, accuracyM: 20 } })).status()).toBe(200);
   return ctx;
 }
 
@@ -606,8 +606,11 @@ test.describe("API: behaviour", () => {
     expect(Array.isArray(res.people)).toBe(true);
   });
 
-  test("events: admin publishes, devices RSVP, nothing exposes internal refs", async () => {
-    const ctx = await device();
+  test("events: admin publishes, signed-in members RSVP, unauthenticated callers get 401, nothing exposes internal refs", async () => {
+    const guest = await device();
+    expect((await guest.get("/api/events")).status()).toBe(401);
+    expect((await guest.patch("/api/events", { data: { eventId: "x", going: true } })).status()).toBe(401);
+    const ctx = await signedIn(email());
     const adm = await admin();
     const title = `E2E screening ${Date.now().toString(36)}`;
 
@@ -637,14 +640,14 @@ test.describe("API: behaviour", () => {
 
     const on = await (await ctx.patch("/api/events", { data: { eventId: ev.id, going: true } })).json();
     expect(on).toEqual({ going: true });
-    const other = await device();
+    const other = await signedIn(email());
     const otherOn = await (await other.patch("/api/events", { data: { eventId: ev.id, going: true } })).json();
     expect(otherOn).toEqual({ going: true });
     expect((await (await adm.get("/api/events")).json()).find((e: { id: string }) => e.id === ev.id).going).toBe(2);
 
     const mine = (await (await ctx.get("/api/events")).json()).find((e: { id: string }) => e.id === ev.id);
     expect(mine).toMatchObject({ mine: true });
-    const theirs = await (await (await device()).get("/api/events")).json();
+    const theirs = await (await (await signedIn(email())).get("/api/events")).json();
     expect(theirs.find((e: { id: string }) => e.id === ev.id).mine).toBe(false);
 
     const off = await (await ctx.patch("/api/events", { data: { eventId: ev.id, going: false } })).json();
@@ -1221,6 +1224,19 @@ test.describe("Admin app (Stage 8a)", () => {
     expect((await adm.delete("/api/admin/reported", { data: { id: post.id } })).status()).toBe(200);
     expect((await (await adm.get("/api/admin/reported")).json()).some((r: { id: string }) => r.id === post.id)).toBe(false);
     expect((await (await reader.get("/api/feed")).json()).posts.some((p: { id: string }) => p.id === post.id)).toBe(true);
+  });
+
+  test("deleting a reported post clears it from /api/admin/reported and overview", async () => {
+    const author = await signedIn(email()), reader = await signedIn(email()), adm = await admin();
+    const body = `Remove reported ${Date.now()}`;
+    await author.post("/api/notices", { data: { kind: "quote", body, title: "", attribution: "", color: "purple", anonymous: false } });
+    const post = (await (await reader.get("/api/feed")).json()).posts.find((p: { body?: string }) => p.body === body);
+    expect((await reader.post("/api/notices/report", { data: { id: post.id } })).status()).toBe(200);
+    expect((await (await adm.get("/api/admin/reported")).json()).some((r: { id: string }) => r.id === post.id)).toBe(true);
+    expect((await adm.delete("/api/notices", { data: { id: post.id } })).status()).toBe(200);
+    expect((await (await adm.get("/api/admin/reported")).json()).some((r: { id: string }) => r.id === post.id)).toBe(false);
+    const overview = await (await adm.get("/api/admin/overview")).json();
+    expect((overview.needsYou ?? []).some((n: { kind: string; title: string }) => n.kind === "reported" && n.title.includes(body))).toBe(false);
   });
 
   test("admins enter birthdays (day and month only)", async () => {

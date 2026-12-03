@@ -1,22 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
-import { isAdmin } from "@/lib/admin";
+import { isAdmin, requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { NOTICE_REACTIONS, noticeBoard } from "@/lib/notices";
 import { sendPush } from "@/lib/push";
 import { id, store } from "@/lib/store";
-import { todayIST } from "@/lib/time";
+import { todayIST, validDate } from "@/lib/time";
 import type { NoticeRow } from "@/lib/types";
 
-const session = (req: NextRequest) => verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
 const denied = () => NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
 const COLORS = ["yellow", "peach", "blue", "green", "purple"];
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const IMAGE_DATA_URL = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 export async function GET(req: NextRequest) {
-  const user = session(req);
+  const user = await requestActor(req);
   if (!user) return denied();
   return NextResponse.json(await noticeBoard(user.email));
 }
@@ -24,7 +22,7 @@ export async function GET(req: NextRequest) {
 // A Feed post by anyone: a quote or feedback note (optionally anonymous, optionally with a
 // photo), a kudos for a colleague, or a poll.
 export async function POST(req: NextRequest) {
-  const user = session(req);
+  const user = await requestActor(req);
   if (!user) return denied();
   const limited = enforce([["noticeSender", user.email], ["writeIp", clientIp(req)]]);
   if (limited) return limited;
@@ -39,7 +37,7 @@ export async function POST(req: NextRequest) {
     if (!COLORS.includes(str(body.color)) || typeof body.anonymous !== "boolean") return badRequest("Choose a note color and author visibility");
     if (str(body.title).length > 120 || str(body.attribution).length > 120) return badRequest("Keep titles and attributions under 120 characters");
     const image = str(body.image);
-    if (image && (!/^data:image\/(jpeg|png|webp);base64,/.test(image) || image.length > 700_000)) return badRequest("Photos must be a JPEG, PNG or WebP under about 500 KB");
+    if (image && (!IMAGE_DATA_URL.test(image) || image.length > 700_000)) return badRequest("Photos must be a JPEG, PNG or WebP under about 500 KB");
     await store.addNotice({ ...base, title: str(body.title).trim(), attribution: str(body.attribution).trim(), color: str(body.color) as NoticeRow["color"], anonymous: body.anonymous, image: image || null,
       // The store drops these too; clear them here so the author never leaves this handler.
       ...(body.anonymous ? { authorEmail: null, authorName: null } : {}) });
@@ -64,7 +62,7 @@ export async function POST(req: NextRequest) {
     const today = todayIST();
     if (!question || question.length > 140) return badRequest("Ask a question in under 140 characters");
     if (options.length < 2 || options.length > 6 || options.some((o) => o.length > 60) || new Set(options.map((o) => o.toLowerCase())).size !== options.length) return badRequest("Give 2 to 6 different options, each under 60 characters");
-    if (!DATE.test(closes) || closes < today || closes > addDays(today, 30)) return badRequest("Choose a closing day within the next 30 days");
+    if (!validDate(closes) || closes < today || closes > addDays(today, 30)) return badRequest("Choose a closing day within the next 30 days");
     // Voting stays open until the end of the closing day, office time.
     const closesAt = new Date(Date.parse(`${closes}T23:59:59+05:30`)).toISOString();
     await store.addNotice({ ...base, title: question, options, closesAt });
@@ -76,7 +74,7 @@ export async function POST(req: NextRequest) {
 
 // { id, emoji } toggles a reaction; { id, vote: number | null } votes in a poll.
 export async function PATCH(req: NextRequest) {
-  const user = session(req);
+  const user = await requestActor(req);
   if (!user) return denied();
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;
@@ -97,8 +95,10 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  if (!session(req)) return denied();
+  if (!(await requestActor(req))) return denied();
   if (!(await isAdmin())) return NextResponse.json({ error: "Only administrators can remove board posts" }, { status: 403 });
+  const limited = enforce([["writeIp", clientIp(req)]]);
+  if (limited) return limited;
   const body = await readJSON(req);
   if (!str(body?.id)) return badRequest();
   const deleted = await store.deleteNotice(str(body?.id));

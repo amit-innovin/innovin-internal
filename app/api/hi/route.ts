@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { HI_KINDS, HI_PER_DAY, INVITES, validHiTime } from "@/lib/hi";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
@@ -13,7 +13,7 @@ import type { HiKind } from "@/lib/types";
 // Send a wave or an invite: { to, kind, time? }. Both people must have Say hi on and be checked
 // in at the office today; up to 3 a day each. The push is generic; the message is in the app.
 export async function POST(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;

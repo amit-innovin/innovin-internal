@@ -14,6 +14,8 @@ const person = (email: string, name: string, extra: { exempt?: boolean } = {}) =
   store.upsertEmployee({ email, name, picture: "", role: "member", joinedOn: null, stepsOffset: 0, createdAt: "", lastSeenAt: "" }).then(async () => { if (extra.exempt) await store.setOfficeExempt(email, true); });
 const inOffice = (email: string, date: string) =>
   store.markDay({ id: `${email}-${date}`, email, date, checkInAt: `${date}T04:00:00.000Z`, checkOutAt: null, lat: null, lng: null, accuracyM: null, declaredMode: "office", source: "admin" });
+const remoteDay = (email: string, date: string) =>
+  store.markDay({ id: `${email}-${date}-r`, email, date, checkInAt: `${date}T04:00:00.000Z`, checkOutAt: null, lat: null, lng: null, accuracyM: null, declaredMode: "remote", source: "self" });
 
 beforeAll(async () => {
   store = (await import("@/lib/store")).store;
@@ -59,6 +61,17 @@ describe("teamMonth", () => {
     await store.setLeftOn("gone@innovinlabs.com", "2026-11-10");
     const t = await teamMonth("2026-11", "2026-11-19");
     expect(t.people.find((p) => p.email === "gone@innovinlabs.com")?.left).toBe(true);
+  });
+
+  it("includes remote days in personMonth and adminOverview", async () => {
+    const { adminOverview, personMonth } = await import("@/lib/admin-view");
+    const { todayIST } = await import("@/lib/time");
+    const today = todayIST();
+    await person("r@innovinlabs.com", "Remote Dev");
+    await remoteDay("r@innovinlabs.com", today);
+    const [ov, pm] = await Promise.all([adminOverview(), personMonth("r@innovinlabs.com", today.slice(0, 7))]);
+    expect(ov.people.find((p) => p.email === "r@innovinlabs.com")?.today).toBe("remote");
+    expect(pm.days.find((d) => d.date === today)?.mode).toBe("remote");
   });
 });
 

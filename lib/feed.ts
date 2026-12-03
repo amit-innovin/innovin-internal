@@ -59,7 +59,7 @@ export async function feedFor(viewer: string) {
 
   const me = employees.find((e) => e.email === viewer);
   const seenAt = me?.feedSeenAt ?? defaultSeenAt(today);
-  const people = employees.filter((e) => e.email !== viewer).map((e) => ({ email: e.email, name: e.name || e.email })).sort((a, b) => a.name.localeCompare(b.name));
+  const people = employees.filter((e) => e.email !== viewer && !e.leftOn).map((e) => ({ email: e.email, name: e.name || e.email })).sort((a, b) => a.name.localeCompare(b.name));
   return {
     posts,
     seenAt,

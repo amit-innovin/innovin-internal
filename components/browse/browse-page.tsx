@@ -41,7 +41,7 @@ export function BrowsePage({ isAdmin, openReports }: { isAdmin: boolean; openRep
   );
   const you = (
     <Group title="You" items={[
-      { href: "/account", title: "Account & settings", subtitle: "Usual office days, birthday, Say hi", icon: <Settings size={size} aria-hidden="true" />, tone: "neutral" },
+      { href: "/account", title: "Account & settings", subtitle: "Say hi, notifications and sign out", icon: <Settings size={size} aria-hidden="true" />, tone: "neutral" },
       { href: "/help", title: "How inhouse works", subtitle: "Office days, leave, tea rounds and privacy", icon: <CircleHelp size={size} aria-hidden="true" />, tone: "neutral" },
     ]} />
   );

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { requestActor } from "@/lib/admin";
 import { closedMap, daysView } from "@/lib/days";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON } from "@/lib/http";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 // Plans one future day in or out on top of the caller's usual weekdays: { date, planned }.
 // Only differences from the usual days are stored, so changing the weekly days later still works.
 export async function PATCH(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;

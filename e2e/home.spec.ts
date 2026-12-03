@@ -45,7 +45,9 @@ test.describe("Home", () => {
     await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page.getByText(/about \d+(\.\d)? km from the office/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Check in remotely" })).toBeVisible();
+    await page.getByRole("button", { name: "Check in remotely" }).click();
+    await expect(page.getByText(/^Remote · \d{1,2}:\d{2}/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Change today's status" })).toBeVisible();
   });
 
   test("location blocked: says so and offers remote check-in", async ({ page }) => {

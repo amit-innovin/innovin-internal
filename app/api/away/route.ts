@@ -1,8 +1,7 @@
 import { leaveHref } from "@/lib/journey";
 import { validDate } from "@/lib/time";
 import { NextRequest, NextResponse } from "next/server";
-import { currentActor, isAdmin } from "@/lib/admin";
-import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
+import { currentActor, isAdmin, requestActor } from "@/lib/admin";
 import { isAllowedEmail } from "@/lib/config";
 import { enforce } from "@/lib/guard";
 import { fmtShortDate } from "@/lib/format";
@@ -25,7 +24,7 @@ const dayDiff = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 86_4
 export async function GET(req: NextRequest) {
   const scope = req.nextUrl.searchParams.get("scope");
   if (scope === "mine") {
-    const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+    const session = await requestActor(req);
     if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
     const rows = await store.listAwayByEmail(session.email, 30);
     return NextResponse.json(rows.map(strip));
@@ -37,7 +36,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+  const session = await requestActor(req);
   if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
   const identity = submitterIdentity(req);
   const limited = enforce([
@@ -129,7 +128,7 @@ export async function PATCH(req: NextRequest) {
   const actor = await currentActor();
 
   if (status === "cancelled") {
-    const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
+    const session = await requestActor(req);
     const owns = session?.email === row.email;
     if (!owns && !(await isAdmin())) {
       return NextResponse.json({ error: "Not your request" }, { status: 403 });

@@ -252,8 +252,10 @@ export function TodayPage() {
               </div>
               {names && t.count > 0 && <p id="tea-names" className="m3-body" style={{ margin: 0 }}>{t.names.join(", ")}</p>}
               {nextPm && <span className="m3-small">{nextPm}</span>}
+              {tea.isError && <span role="alert" className="m3-small" style={{ color: "var(--m3-error)" }}>Couldn&apos;t load tea details: {tea.error.message}</span>}
             </div>
 
+            {snacks.isError && <p role="alert" className="m3-small" style={{ margin: 0, color: "var(--m3-error)" }}>Couldn&apos;t load snacks: {snacks.error.message}</p>}
             {snacks.data && (
               <div className="m3a-subcard" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>

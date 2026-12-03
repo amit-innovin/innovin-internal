@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
 
   // Optional photo, stored as a data URL (browser already compressed it).
   const image = str(body.image);
-  if (image && (!/^data:image\/(jpeg|png|webp);base64,/.test(image) || image.length > 700_000)) {
+  if (image && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(image) || image.length > 700_000)) {
     return badRequest("Attach a photo under ~500 KB");
   }
 
@@ -74,11 +74,14 @@ export async function PATCH(req: Request) {
   if (!(await isAdmin())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const limited = enforce([["writeIp", clientIp(req)]]);
+  if (limited) return limited;
   const body = await readJSON(req);
   const gid = str(body?.id);
   // { id, status } and/or { id, reply }. A reply shows only on the device that sent the message.
   const status = body?.status as GrievanceStatus | undefined;
-  const reply = body?.reply === undefined ? undefined : body.reply === null ? null : str(body.reply).trim().slice(0, 1000) || null;
+  if (body?.reply !== undefined && body.reply !== null && typeof body.reply !== "string") return badRequest("Invalid reply");
+  const reply = body?.reply === undefined ? undefined : body.reply === null ? null : body.reply.trim().slice(0, 1000) || null;
   if (!gid || (status === undefined && reply === undefined) || (status !== undefined && !STATUSES.includes(status))) return badRequest("Invalid status update");
   let updated = true;
   if (status !== undefined) updated = await store.setGrievanceStatus(gid, status);

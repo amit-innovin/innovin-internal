@@ -22,6 +22,19 @@ describe("markDay remote & check-out", () => {
     expect(await markDay({ email: "a@innovinlabs.com", date: yesterday, mode: null, lat: null, lng: null, accuracyM: null })).toMatchObject({ ok: false, status: 403, code: "locked" });
   });
 
+  it("allows remote check-in today without coordinates and does not count it toward office days", async () => {
+    const { daysView, markDay } = await import("@/lib/days");
+    const { todayIST } = await import("@/lib/time");
+    const today = todayIST();
+    const res = await markDay({ email: "remote@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null });
+    expect(res).toEqual({ ok: true });
+    const view = await daysView("remote@innovinlabs.com", today.slice(0, 7));
+    expect(view.me).toMatchObject({ mode: "remote", source: "self", checkOutAt: null });
+    expect(view.days.find((d) => d.date === today)?.mode).toBe("remote");
+    expect(view.summary.done).toBe(0);
+    expect(view.around.inToday.names).toEqual([]);
+  });
+
   it("lets a member check in remotely and check out once", async () => {
     const { daysView, markDay } = await import("@/lib/days");
     const { todayIST } = await import("@/lib/time");

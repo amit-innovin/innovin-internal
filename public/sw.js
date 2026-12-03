@@ -17,8 +17,8 @@ self.addEventListener("push", (event) => {
       body: data.body || "",
       // Same tag replaces an earlier notification instead of stacking duplicates.
       tag: data.tag || title,
-      icon: "/icon.svg",
-      badge: "/icon.svg",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
       data: { href: data.href || "/" },
     }),
   );
@@ -29,10 +29,10 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const href = (event.notification.data && event.notification.data.href) || "/";
   event.waitUntil(
-    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clients) => {
       for (const client of clients) {
         if ("focus" in client) {
-          client.navigate(href);
+          await client.navigate(href);
           return client.focus();
         }
       }

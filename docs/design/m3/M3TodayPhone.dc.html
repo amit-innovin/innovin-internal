@@ -63,6 +63,24 @@ a{color:#006493;text-decoration:none}
           <button type="button" class="btn btn-sm text" onClick="{{ undoCheckIn }}">Change</button>
         </span>
       </sc-if>
+      <sc-if value="{{ isRemote }}" hint-placeholder-val="{{ false }}">
+        <span style="display: flex; align-items: center; gap: 4px; margin-top: -10px">
+          <span class="chip" style="height: 34px; border-radius: 17px; padding: 0 14px; background: #D3E5F5; color: #0C1D29; font-size: 13px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg>Remote · since 2:41 pm</span>
+          <button type="button" class="btn btn-sm text" onClick="{{ undoCheckIn }}">Change</button>
+        </span>
+      </sc-if>
+      <sc-if value="{{ locProblem }}" hint-placeholder-val="{{ false }}">
+        <div role="alert" style="background: #FFDDB0; color: #4A2800; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <b style="font-size: 14px">{{ locTitle }}</b>
+            <span style="font-size: 13px; line-height: 18px">{{ locBody }}</span>
+          </div>
+          <div style="display: flex; gap: 8px">
+            <button type="button" class="btn btn-sm filled" style="flex: 1" onClick="{{ checkInRemote }}">Check in remotely</button>
+            <button type="button" class="btn btn-sm outlined" onClick="{{ checkIn }}">Try again</button>
+          </div>
+        </div>
+      </sc-if>
 
       <!-- Your day ribbon -->
       <section class="card" aria-label="Your day" style="padding: 14px 18px 12px; gap: 0">
@@ -252,16 +270,19 @@ class Component extends DCLogic {
     const s = this.state;
     const isAdmin = (this.props.role ?? 'member') === 'admin';
     const checkedIn = s.phase === 'in';
+    const isRemote = s.phase === 'remote';
+    const locProblem = s.phase === 'outside' || s.phase === 'blocked';
     const fmt = (n) => n.toLocaleString('en-IN');
 
     const need = Math.max(0, 8 - 5 - (checkedIn ? 1 : 0) - (s.fri ? 1 : 0));
     const st = {
       done: 'background: #65587B; color: #FFFFFF; border: 0',
+      remote: 'background: #D3E5F5; color: #0C1D29; border: 1.5px solid #6BA2C8',
       planned: 'background: transparent; color: #65587B; border: 2px solid #65587B',
       empty: 'background: transparent; color: #71787E; border: 1.5px dashed #C1C7CE',
     };
     const mk = (label, n, state, extra) => Object.assign({ label, n, weight: 500, aria: label + ' ' + n + ', ' + state, style: st[state] + '; cursor: default', tap: () => {} }, extra || {});
-    const today = checkedIn ? 'done' : 'empty';
+    const today = checkedIn ? 'done' : isRemote ? 'remote' : 'empty';
     const week = [
       mk('Mon', 16, 'done'), mk('Tue', 17, 'done'), mk('Wed', 18, 'empty'),
       mk('Today', 19, today, { weight: 800, style: st[today] + '; outline: 2px solid #181C20; outline-offset: 2px; cursor: default' }),
@@ -279,8 +300,10 @@ class Component extends DCLogic {
       { left: pos(16.4), top: '6px', label: teaDone ? 'Tea ✓' : 'Tea 4:00', labelStyle: teaDone ? pinLabel('#CDEBD6', '#0B3D1F') : pinLabel('#FFF3CC', '#5C4300'), dotStyle: teaDone ? doneDot : openDot },
       { left: pos(17.6), top: '58px', label: s.vote ? 'Voted' : 'Poll 5:00', labelStyle: s.vote ? pinLabel('#CDEBD6', '#0B3D1F') : pinLabel('#EBDCFF', '#20142F'), dotStyle: s.vote ? doneDot : openDot },
     ];
+    if (checkedIn) pins.unshift({ left: pos(14.68), top: '6px', label: 'In 2:41', labelStyle: pinLabel('#CDEBD6', '#0B3D1F'), dotStyle: doneDot });
+    else if (isRemote) pins.unshift({ left: pos(14.68), top: '6px', label: 'Remote 2:41', labelStyle: pinLabel('#D3E5F5', '#0C1D29'), dotStyle: 'background: #6BA2C8; border: 0' });
     const left = (s.snack ? 0 : 1) + (teaDone ? 0 : 1) + (s.vote ? 0 : 1);
-    const ribbonNote = !checkedIn ? 'Check in to join tea' : left === 0 ? 'All done today' : left + ' left today';
+    const ribbonNote = isRemote ? 'Working remotely' : !checkedIn ? 'Check in to join tea' : left === 0 ? 'All done today' : left + ' left today';
 
     let teaTitle = 'Tea round', teaLine = 'Check in to join', teaAsk = false, teaAnswered = false;
     if (checkedIn && s.tea === null) { teaLine = 'Answer by 3:45 pm'; teaAsk = true; }
@@ -310,8 +333,11 @@ class Component extends DCLogic {
       orderBtn: s.ordered ? 'Undo' : 'Mark ordered',
       orderBtnStyle: s.ordered ? 'background: transparent; color: #006493' : 'background: #006493; color: #FFFFFF',
       markOrdered: () => this.setState({ ordered: !s.ordered }),
-      checkedIn, checking: s.phase === 'checking', showCheckIn: s.phase === 'out',
+      checkedIn, isRemote, locProblem, checking: s.phase === 'checking', showCheckIn: s.phase === 'out',
+      locTitle: s.phase === 'outside' ? 'You’re about 2.3 km from the office' : 'Location is off for inhouse',
+      locBody: s.phase === 'outside' ? 'Check-in works close to the office. Check in remotely instead, or try again.' : 'Allow location to check in at the office, or check in remotely instead.',
       checkIn: () => { this.setState({ phase: 'checking' }); setTimeout(() => this.setState({ phase: 'in' }), 1100); },
+      checkInRemote: () => this.setState({ phase: 'remote' }),
       undoCheckIn: () => this.setState({ phase: 'out', tea: null, snack: null }),
       hours, pins, ribbonNote, week,
       needBig: need === 0 ? 'On track' : String(need),

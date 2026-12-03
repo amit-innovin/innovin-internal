@@ -1,6 +1,6 @@
 import { eventHref } from "@/lib/journey";
 import { NextRequest, NextResponse } from "next/server";
-import { isAdmin } from "@/lib/admin";
+import { isAdmin, requestActor } from "@/lib/admin";
 import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
 import { fmtShortDate } from "@/lib/format";
 import { enforce } from "@/lib/guard";
@@ -8,13 +8,16 @@ import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { sendPush } from "@/lib/push";
 import { calendarConfigured, mayExist, removeInvite, sendInvite, updateInvite } from "@/lib/calendar";
 import { id, store } from "@/lib/store";
-import { accountRef, setSubmitterCookie, submitterIdentity } from "@/lib/submitter";
+import { accountRef } from "@/lib/submitter";
+import { validDate } from "@/lib/time";
 import type { EventCategory, EventRow } from "@/lib/types";
 
 const CATEGORIES: EventCategory[] = ["sports", "arts", "culture", "learning", "social", "company"];
 
 // datetime-local values are wall time in IST — the office's timezone.
 const istToIso = (local: string) => {
+  const [datePart, timePart] = local.split("T");
+  if (!datePart || !timePart || !validDate(datePart) || !/^\d{2}:\d{2}(:\d{2})?$/.test(timePart)) return null;
   const ms = Date.parse(`${local}+05:30`);
   return Number.isNaN(ms) ? null : new Date(ms).toISOString();
 };
@@ -22,28 +25,29 @@ const istToIso = (local: string) => {
 const flash = (done: string) =>
   new NextResponse(null, { status: 303, headers: { Location: `/admin?tab=publish&done=${done}#events` } });
 
-// Public: upcoming events with going counts + this device's RSVP state.
+// Verified employees only: upcoming events with this person's RSVP state (headcounts admin-only).
 export async function GET(req: NextRequest) {
+  const actor = await requestActor(req);
+  if (!actor) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
   const from = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(); // include today's in-progress events
   const focused=req.nextUrl.searchParams.get("event");
   if(focused&&focused.length>180)return badRequest("Invalid event");
   const target=focused?await store.getEvent(focused):null;
   // Every upcoming event (an office has a handful): a later one must not drop off Publish.
   const rows = focused ? (target?[target]:[]) : await store.listEvents(from, 200);
-  const user = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
-  const ref = user ? accountRef(`rsvp:${user.email}`) : submitterIdentity(req).ref;
-  const [counts, mine] = await Promise.all([store.rsvpCounts(rows.map((r) => r.id)), store.myRsvpEventIds(ref, user?.email)]);
+  const ref = accountRef(`rsvp:${actor.email}`);
+  const [counts, mine] = await Promise.all([store.rsvpCounts(rows.map((r) => r.id)), store.myRsvpEventIds(ref, actor.email)]);
   const myIds = new Set(mine);
-  const admin=await isAdmin();
+  const admin = actor.role === "admin";
   // Admins also see whether each event's Google invite went out.
   const inviteRows = new Map((await store.listEventInvites()).map((i) => [i.eventId, i]));
   // Headcounts are for admins only (as in the Feed). Everyone learns whether the event went out as a
   // Google Calendar invite; admins also see its state ("stale": an edit or cancel didn't reach Google).
   return NextResponse.json(
-    rows.map(({ createdBy, ...e }) => {
+    rows.map(({ createdBy: _c, ...e }) => {
       const invite = inviteRows.get(e.id);
       return {
-        ...e, canManage: !e.cancelledAt && Date.parse(e.startsAt)>Date.now() && (admin || !!user && createdBy===user.email), mine: myIds.has(e.id),
+        ...e, canManage: !e.cancelledAt && Date.parse(e.startsAt)>Date.now() && admin, mine: myIds.has(e.id),
         inCalendar: invite?.state === "sent",
         ...(admin ? { going: counts[e.id] ?? 0, invite: invite ? (invite.state === "failed" && mayExist(invite) ? "stale" : invite.state) : null } : {}),
       };
@@ -84,6 +88,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, event: { id: event.id }, invite }, { status: 201 });
   }
   if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const limited = enforce([["writeIp", clientIp(req)]]);
+  if (limited) return limited;
   const form = await req.formData();
   const text = (key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
 
@@ -120,11 +126,12 @@ export async function POST(req: Request) {
   return flash("event-posted");
 }
 
-// RSVP toggle — verified employees follow their account; guests follow a browser capability.
+// RSVP toggle — verified employees only.
 export async function PATCH(req: NextRequest) {
-  const identity = submitterIdentity(req);
+  const actor = await requestActor(req);
+  if (!actor) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
   const limited = enforce([
-    ["rsvpDevice", identity.ref],
+    ["rsvpDevice", actor.email],
     ["writeIp", clientIp(req)],
   ]);
   if (limited) return limited;
@@ -139,22 +146,19 @@ export async function PATCH(req: NextRequest) {
   if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
   if(event.cancelledAt)return NextResponse.json({error:"This event has been cancelled"},{status:409});
 
-  const session = verifyUserSession(req.cookies.get(USER_COOKIE)?.value);
-  const savedRsvp=await store.setRsvp(eventId, session ? accountRef(`rsvp:${session.email}`) : identity.ref, session?.email ?? null, going);
+  const savedRsvp=await store.setRsvp(eventId, accountRef(`rsvp:${actor.email}`), actor.email, going);
   if(!savedRsvp)return NextResponse.json({error:"The event was cancelled or removed. Refresh the event list."},{status:409});
   // The headcount goes to admins only.
-  const res = NextResponse.json((await isAdmin()) ? { going, count: (await store.rsvpCounts([eventId]))[eventId] ?? 0 } : { going });
-  setSubmitterCookie(res, identity.deviceId);
-  return res;
+  return NextResponse.json(actor.role === "admin" ? { going, count: (await store.rsvpCounts([eventId]))[eventId] ?? 0 } : { going });
 }
 
-// Creator edits and cancellation preserve the shared event and its existing RSVPs.
+// Admin edits and cancellation preserve the shared event and its existing RSVPs.
 async function manageEvent(req: NextRequest, body: Record<string,unknown>, cancel: boolean) {
-  const user=verifyUserSession(req.cookies.get(USER_COOKIE)?.value), admin=await isAdmin();
-  if(!user && !admin)return NextResponse.json({error:"Sign in to manage an event"},{status:401});
+  const actor = await requestActor(req);
+  if(!actor)return NextResponse.json({error:"Sign in to manage an event"},{status:401});
+  if(actor.role !== "admin")return NextResponse.json({error:"Only admins can change this event"},{status:403});
   const row=await store.getEvent(str(body.id));
   if(!row)return NextResponse.json({error:"Event not found"},{status:404});
-  if(!admin && row.createdBy!==user?.email)return NextResponse.json({error:"Only the organizer or an admin can change this event"},{status:403});
   if(row.cancelledAt || Date.parse(row.startsAt)<=Date.now())return NextResponse.json({error:"Cancelled or past events cannot be changed"},{status:409});
   const expected=str(body.expectedUpdatedAt);
   if(!expected || !Number.isFinite(Date.parse(expected)))return badRequest("Reload this event before changing it");

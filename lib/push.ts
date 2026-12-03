@@ -40,7 +40,7 @@ export async function sendPush(message: PushMessage, to?: string) {
   await Promise.all(
     subs.map(async (s) => {
       if (!validPushEndpoint(s.endpoint)) return;
-      if (to && (!s.sessionRef || !s.sessionExpiresAt || !Number.isFinite(Date.parse(s.sessionExpiresAt)) || Date.parse(s.sessionExpiresAt) <= Date.now())) return;
+      if (!s.sessionRef || !s.sessionExpiresAt || !Number.isFinite(Date.parse(s.sessionExpiresAt)) || Date.parse(s.sessionExpiresAt) <= Date.now()) return;
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { timeout: 5000, TTL: to ? 60 : 3600 });
         sent += 1;

@@ -63,8 +63,8 @@ export function useMarkDay() {
       }
       return (await res.json()) as DaysView;
     },
-    // Every screen that shows days (Home, Days, any month, and Admin views) refetches.
-    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: queryKeys.days() }), client.invalidateQueries({ queryKey: ["admin"] })]),
+    // Every screen that shows days (Home, Days, any month, notifications, and Admin views) refetches.
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: queryKeys.days() }), client.invalidateQueries({ queryKey: ["notifications"] }), client.invalidateQueries({ queryKey: ["admin"] })]),
   });
 }
 
@@ -108,7 +108,7 @@ export function useSetOfficeDays() {
       const res = await send("/api/days", { method: "PATCH", json: { officeDays } });
       if (!res.ok) throw new Error(await readError(res));
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.days() }),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: queryKeys.days() }), client.invalidateQueries({ queryKey: ["account"] })]),
   });
 }
 
@@ -150,20 +150,20 @@ export type { Feed, FeedPost } from "@/lib/feed";
 export const useFeed = (options: { refetchOnMount?: boolean | "always" } = {}) => useQuery({ queryKey: ["feed"], queryFn: () => fetchJSON<import("@/lib/feed").Feed>("/api/feed"), ...options });
 
 type FeedData = import("@/lib/feed").Feed;
-function useFeedWrite<T>(url: string, method: "POST" | "PATCH" | "DELETE") {
+function useFeedWrite<T>(url: string, method: "POST" | "PATCH" | "DELETE", also: (readonly unknown[])[] = []) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (input: T) => {
       const res = await send(url, { method, json: input });
       if (!res.ok) throw new Error(await readError(res));
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: ["feed"] }),
+    onSuccess: () => Promise.all([["feed"], ...also].map((queryKey) => client.invalidateQueries({ queryKey }))),
   });
 }
 export const usePostNotice = () => useFeedWrite<Record<string, unknown>>("/api/notices", "POST");
 export const useReact = () => useFeedWrite<{ id: string; emoji: string }>("/api/notices", "PATCH");
 export const useVote = () => useFeedWrite<{ id: string; vote: number | null }>("/api/notices", "PATCH");
-export const useRsvp = () => useFeedWrite<{ eventId: string; going: boolean }>("/api/events", "PATCH");
+export const useRsvp = () => useFeedWrite<{ eventId: string; going: boolean }>("/api/events", "PATCH", [["event"], ["events"]]);
 export const useRemoveNotice = () => useFeedWrite<{ id: string }>("/api/notices", "DELETE");
 
 // Seeing a card moves the watermark forward. The cache is patched in place (no refetch per card),
@@ -225,7 +225,10 @@ export function useAnswerTea() {
       }
       return (await res.json()) as Tea;
     },
-    onSuccess: (tea) => client.setQueryData(["tea"], tea),
+    onSuccess: (tea) => {
+      client.setQueryData(["tea"], tea);
+      return client.invalidateQueries({ queryKey: ["notifications"] });
+    },
     onError: () => client.invalidateQueries({ queryKey: ["tea"] }),
   });
 }
@@ -316,7 +319,7 @@ export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode
 export const useDecideAway = () => useAdminWrite<{ id: string; status: "approved" | "rejected" | "cancelled" }>("/api/away", "PATCH", [["admin"], ["leave"], ["away"], queryKeys.days()]);
 export const useSetLeaveBalance = () => useAdminWrite<{ email: string; available: Partial<Record<"cl" | "sl" | "el" | "fl", number>>; reconciledRequestIds?: string[] }>("/api/leave", "PATCH", [["admin"], ["leave"], queryKeys.days()]);
 
-export type ReportedPost = { id: string; kind: string; title: string; body: string; authorName: string | null; createdAt: string; reports: number };
+export type ReportedPost = { id: string; kind: string; title: string; body: string; image: string | null; authorName: string | null; createdAt: string; reports: number };
 export const useReported = () => useQuery({ queryKey: ["admin", "reported"], queryFn: () => fetchJSON<ReportedPost[]>("/api/admin/reported") });
 export const useKeepPost = () => useAdminWrite<{ id: string }>("/api/admin/reported", "DELETE", [["admin", "reported"]]);
 export const useRemovePost = () => useAdminWrite<{ id: string }>("/api/notices", "DELETE", [["admin", "reported"], ["feed"]]);
@@ -333,8 +336,18 @@ export const usePostEvent = () => useAdminWrite<{ title: string; category: strin
 export type CalendarStatus = { configured: boolean; me: string; connected: { email: string; since: string } | null; upcoming?: number; successor?: string | null; successorName?: string | null };
 export const useCalendar = () => useQuery({ queryKey: ["admin", "calendar"], queryFn: () => fetchJSON<CalendarStatus>("/api/admin/calendar") });
 export const useDisconnectCalendar = () => useAdminWrite<Record<string, never>>("/api/admin/calendar", "POST", [["admin", "calendar"], ["events"]]);
-export const useResendInvite = () => useAdminWrite<{ id: string }>("/api/admin/calendar/invite", "POST", [["events"]]);
+export function useResendInvite() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string }) => {
+      const res = await send("/api/admin/calendar/invite", { method: "POST", json: input });
+      if (!res.ok) throw new Error(await readError(res));
+      return await res.json().catch(() => null);
+    },
+    onSettled: () => Promise.all([["events"], ["admin", "calendar"], ["admin", "overview"]].map((queryKey) => client.invalidateQueries({ queryKey }))),
+  });
+}
 // Edit an event's details (admins). Guests who said they're going, and the Google invite, follow.
-export const useEditEvent = () => useAdminWrite<{ action: "update"; id: string; expectedUpdatedAt: string; title: string; category: string; startsAt: string; body: string; location: string }>("/api/events", "PATCH", [["events"], ["feed"]]);
-export const useCancelEvent = () => useAdminWrite<{ id: string; expectedUpdatedAt: string }>("/api/events", "DELETE", [["events"], ["feed"]]);
+export const useEditEvent = () => useAdminWrite<{ action: "update"; id: string; expectedUpdatedAt: string; title: string; category: string; startsAt: string; body: string; location: string }>("/api/events", "PATCH", [["events"], ["feed"], ["admin", "calendar"]]);
+export const useCancelEvent = () => useAdminWrite<{ id: string; expectedUpdatedAt: string }>("/api/events", "DELETE", [["events"], ["feed"], ["admin", "calendar"]]);
 export const useDeleteEvent = () => useAdminWrite<{ action: "delete"; id: string }>("/api/events", "POST", [["events"], ["feed"]]);

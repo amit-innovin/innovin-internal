@@ -17,8 +17,12 @@ const usually = (days: number[]) => {
 
 async function signOut() {
   const res = await send("/api/auth/logout", { method: "POST" });
-  if (!res.ok) return toast.error(await readError(res));
+  if (!res.ok) {
+    toast.error(await readError(res));
+    return false;
+  }
   window.location.assign("/");
+  return true;
 }
 
 function NotificationSettings({ sayHi, onClose }: { sayHi: boolean; onClose: () => void }) {
@@ -33,7 +37,7 @@ function NotificationSettings({ sayHi, onClose }: { sayHi: boolean; onClose: () 
           <span style={{ fontWeight: 600 }}>Notifications on this device</span>
           <span className="m3-small">Tea round, events, kudos, leave decisions</span>
         </span>
-        <button type="button" role="switch" aria-checked={on} aria-label="Notifications on this device" disabled={push.state === "unsupported" || push.state === "denied"}
+        <button type="button" role="switch" aria-checked={on} aria-label="Notifications on this device" disabled={push.state === "unsupported" || push.state === "denied" || push.busy}
           onClick={() => (on ? push.disable() : push.enable())}
           style={{ flex: "none", width: 52, height: 32, borderRadius: 16, border: on ? 0 : "2px solid #71787E", background: on ? "var(--m3-primary)" : "#DFE3E8", padding: 0, position: "relative", cursor: "pointer" }}>
           <span style={{ position: "absolute", top: "50%", left: on ? 24 : 6, width: on ? 24 : 16, height: on ? 24 : 16, borderRadius: 12, background: on ? "#FFFFFF" : "#71787E", transform: "translateY(-50%)" }} />
@@ -46,7 +50,7 @@ function NotificationSettings({ sayHi, onClose }: { sayHi: boolean; onClose: () 
           <span style={{ fontWeight: 600 }}>Say hi</span>
           <span className="m3-small">Waves and invites from people in the office. Only people who turn it on can send or get them.</span>
         </span>
-        <button type="button" role="switch" aria-checked={sayHi} aria-label="Say hi" disabled={setSayHi.isPending} onClick={() => setSayHi.mutate(!sayHi)}
+        <button type="button" role="switch" aria-checked={sayHi} aria-label="Say hi" disabled={setSayHi.isPending} onClick={() => setSayHi.mutate(!sayHi, { onError: (e) => toast.error(e.message) })}
           style={{ flex: "none", width: 52, height: 32, borderRadius: 16, border: sayHi ? 0 : "2px solid #71787E", background: sayHi ? "var(--m3-primary)" : "#DFE3E8", padding: 0, position: "relative", cursor: "pointer" }}>
           <span style={{ position: "absolute", top: "50%", left: sayHi ? 24 : 6, width: sayHi ? 24 : 16, height: sayHi ? 24 : 16, borderRadius: 12, background: sayHi ? "#FFFFFF" : "#71787E", transform: "translateY(-50%)" }} />
         </button>
@@ -61,6 +65,7 @@ function NotificationSettings({ sayHi, onClose }: { sayHi: boolean; onClose: () 
 export function AccountPage() {
   const account = useAccount();
   const [settings, setSettings] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const a = account.data;
   if (!a) return <div className="m3 m3-page m3-stack"><PageHero page="account" title="Account" /><QueryState error={account.error} onRetry={() => account.refetch()} what="your account" /></div>;
   return (
@@ -72,7 +77,7 @@ export function AccountPage() {
         <ListRow onClick={() => setSettings(true)} title="Notification settings" subtitle="Tea round, events, kudos" chevron />
         <ListRow href="/help" title="Help" chevron />
         {a.role === "admin" && <ListRow href="/admin" title="Admin" subtitle="Opens the admin app" chevron />}
-        <button type="button" className="m3-row" onClick={signOut} style={{ color: "var(--m3-error)", fontWeight: 600 }}>Sign out</button>
+        <button type="button" className="m3-row" disabled={signingOut} onClick={async () => { setSigningOut(true); if (!(await signOut())) setSigningOut(false); }} style={{ color: "var(--m3-error)", fontWeight: 600 }}>Sign out</button>
       </div>
       {settings && <NotificationSettings sayHi={a.sayHi} onClose={() => setSettings(false)} />}
     </div>

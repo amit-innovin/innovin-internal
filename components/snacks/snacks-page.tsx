@@ -99,7 +99,7 @@ export function SnacksPage() {
   const ready = days.data && snacks.data;
   return (
     <div className="m3 m3-page m3-today m3-stack">
-      <PageHead eyebrow="Daily office perks" title="Tea & snacks" />
+      <PageHead eyebrow="Daily office perks" title="Tea & snacks" art="snacks" />
       {!ready ? <QueryState error={days.error ?? snacks.error} onRetry={() => { days.refetch(); snacks.refetch(); }} what="tea & snacks" /> : (
         <div className="td-two">
           <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>

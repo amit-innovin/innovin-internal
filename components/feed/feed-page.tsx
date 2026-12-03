@@ -222,7 +222,7 @@ export function FeedPage() {
     [data],
   );
 
-  if (!data || !frozen) return <div className="m3 m3-page m3-today m3-stack"><PageHead eyebrow="Team updates" title="Feed" /><QueryState error={feed.error} onRetry={() => feed.refetch()} what="the feed" /></div>;
+  if (!data || !frozen) return <div className="m3 m3-page m3-today m3-stack"><PageHead eyebrow="Team updates" title="Feed" art="feed" /><QueryState error={feed.error} onRetry={() => feed.refetch()} what="the feed" /></div>;
 
   const rawTeam = normalizeTeam(searchParams.get("team"));
   const selectedTeam = rawTeam
@@ -263,7 +263,7 @@ export function FeedPage() {
 
   return (
     <div className="m3 m3-page m3-today m3-stack">
-      <PageHead eyebrow="Team updates" title="Feed"
+      <PageHead eyebrow="Team updates" title="Feed" art="feed"
         subtitle={filter ? undefined : inStack ? `${index + 1} of ${stack.length} new since yesterday` : newOnScreen ? `${stack.length} new since yesterday` : "Nothing new since yesterday"}
         actions={<Button onClick={() => setCompose({})}><Plus size={18} aria-hidden="true" />Post</Button>} />
       {birthdays.length > 0 && <BirthdayCard people={birthdays} onWish={wish} />}

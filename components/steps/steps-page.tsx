@@ -36,7 +36,7 @@ export function StepsPage() {
   const [value, setValue] = useState("");
   const [period, setPeriod] = useState<"week" | "today">("week");
   const data = steps.data;
-  if (!data?.me) return <div className="m3 m3-page m3-today m3-stack"><PageHead eyebrow="Activity" title="10K steps" back="/" /><QueryState error={steps.error} onRetry={() => steps.refetch()} what="your steps" /></div>;
+  if (!data?.me) return <div className="m3 m3-page m3-today m3-stack"><PageHead eyebrow="Activity" title="10K steps" back="/" art="steps" /><QueryState error={steps.error} onRetry={() => steps.refetch()} what="your steps" /></div>;
 
   const today = data.me.today?.steps ?? 0;
   const days = sevenDays(data.me.recent.map((r) => ({ date: r.date, steps: r.steps ?? (r.hit ? GOAL : 0) })), data.today);
@@ -54,7 +54,7 @@ export function StepsPage() {
 
   return (
     <div className="m3 m3-page m3-today m3-stack">
-      <PageHead eyebrow="Activity" title="10K steps" back="/" />
+      <PageHead eyebrow="Activity" title="10K steps" back="/" art="steps" />
 
       <div className="td-two">
         <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>

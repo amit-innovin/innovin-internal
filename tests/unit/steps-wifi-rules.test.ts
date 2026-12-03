@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sevenDays } from "@/lib/steps-rules";
-import { parseSpeedInput, shouldAutoReportWifi, validateWifiReportInput, wifiVerdict } from "@/lib/wifi-rules";
+import { WIFI_MAX_MBPS, capMeasuredMbps, parseSpeedInput, shouldAutoReportWifi, validateWifiReportInput, wifiVerdict } from "@/lib/wifi-rules";
 
 describe("sevenDays", () => {
   it("is the last 7 days ending today, oldest first, with missing days at 0", () =>
@@ -75,5 +75,13 @@ describe("parseSpeedInput & validateWifiReportInput", () => {
       note: "Auto-reported: download below 30 Mbps",
       manualDownMbps: null,
     });
+  });
+});
+
+describe("capMeasuredMbps", () => {
+  it("caps measured speeds above what the API accepts instead of rejecting them", () => {
+    expect(capMeasuredMbps(11_010.1)).toBe(WIFI_MAX_MBPS);
+    expect(capMeasuredMbps(250.4)).toBe(250.4);
+    expect(capMeasuredMbps(-1)).toBe(0);
   });
 });

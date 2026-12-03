@@ -9,6 +9,9 @@ export const WIFI_MIN_NOTE = 3;
 export const WIFI_MIN_NOTE_MANUAL = 5;
 export const WIFI_MAX_NOTE = 300;
 export const WIFI_MAX_MBPS = 10_000;
+// A measured speed is never invalid: very fast links (or a check run against localhost) can top the cap
+// the API accepts, so measured results are capped before they're sent rather than rejected.
+export const capMeasuredMbps = (mbps: number): number => Math.min(Math.max(mbps, 0), WIFI_MAX_MBPS);
 
 export type WifiNumbers = { down: number; up: number; delayMs: number };
 

@@ -1,7 +1,7 @@
 import { expect, request, test, type APIRequestContext } from "@playwright/test";
 import { MOCK_URL } from "./mock-url";
 import { MAIN_URL } from "../playwright.config";
-import { futureWorkday } from "./dates";
+import { futureWorkday, futureWorkdayBeforeWorkday } from "./dates";
 import { LEGACY_WFH, LEGACY_WFH_CANCEL } from "./legacy-wfh";
 
 // HTTP-level verification of validation, auth, privacy, idempotency and abuse limits.
@@ -155,7 +155,7 @@ test.describe("API: office days", () => {
     const adm = await admin();
     const member = await signedIn(email());
     const today = isoDay(0);
-    const closedDay = futureWorkday(3);
+    const closedDay = futureWorkdayBeforeWorkday(3);
     const close = (date: string, reason = "Maintenance") => adm.post("/api/admin/closed-days", { data: { date, reason } });
     expect((await member.get("/api/admin/closed-days")).status()).toBe(401);
     expect((await member.post("/api/admin/closed-days", { data: { date: closedDay, reason: "x" } })).status()).toBe(401);
@@ -688,7 +688,9 @@ test.describe("API: privacy & auth", () => {
     expect((await adm.get("/api/admin/team?month=2999-01")).status()).toBe(400);
     const team = await (await adm.get("/api/admin/team")).json();
     expect(team.days.length).toBeGreaterThan(15);
-    expect(JSON.stringify(team)).not.toMatch(/"(done|target|status|count)"/);
+    // Admins see each person's office-day target (the admin board draws "N of 8 office days"),
+    // but the grid still carries no done counts, verdicts or headcounts.
+    expect(JSON.stringify(team)).not.toMatch(/"(done|status|count)"/);
   });
 
   test("admin-only endpoints reject anonymous callers", async () => {

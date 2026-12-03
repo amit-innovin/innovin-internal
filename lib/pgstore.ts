@@ -933,6 +933,13 @@ class PgStore implements Store {
     );
     return wifi(res.rows[0]);
   }
+  async updateWifi(id: string, patch: { area: string | null; note: string }) {
+    const res = await this.q(
+      `UPDATE wifi SET area = $2, note = $3 WHERE id = $1 RETURNING *`,
+      [id, patch.area, patch.note],
+    );
+    return res.rows[0] ? wifi(res.rows[0]) : null;
+  }
   async listWifi(limit: number) {
     const res = await this.q(`SELECT * FROM wifi ORDER BY created_at DESC LIMIT $1`, [limit]);
     return res.rows.map(wifi);

@@ -11,7 +11,7 @@ test.describe("Home", () => {
     await page.reload();
   }
 
-  test("near the office: checks in by location and collapses to a chip", async ({ page, context, browser }) => {
+  test("near the office: auto checks in by location on load and collapses to a chip", async ({ page, context, browser }) => {
     // Someone else is in, so "In office today" has a person to show (it never lists you).
     const other = await browser.newContext();
     await signInOffice(await other.newPage(), uniqueEmail("home-colleague"));
@@ -21,12 +21,10 @@ test.describe("Home", () => {
     await signInEmployee(page, uniqueEmail("home-in"), "/");
     await plannedToday(page);
     await expect(page.getByRole("region", { name: "Your day" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Working remote" })).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page.getByRole("button", { name: "Change today's status" })).toBeVisible();
     await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Check in", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Check in remotely" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "In office today" })).toBeVisible();
     await page.screenshot({ path: `output/playwright/m3-home-${test.info().project.name}.png`, fullPage: true });
 
@@ -34,38 +32,33 @@ test.describe("Home", () => {
     await expect(page.getByText(/^In office · \d{1,2}:\d{2} – \d{1,2}:\d{2}/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Check out", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Change today's status" }).click();
-    await expect(page.getByRole("button", { name: "Check in", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Check in remotely" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Check in at office" }).first()).toBeVisible();
   });
 
-  test("away from the office: says how far and offers remote check-in", async ({ page, context }) => {
+  test("away from the office: shows distance and manual remote check-in immediately", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 12.99, longitude: 77.7 });
     await signInEmployee(page, uniqueEmail("home-far"), "/");
     await plannedToday(page);
-    await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page.getByText(/about \d+(\.\d)? km from the office/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try office check-in" })).toBeVisible();
     await page.getByRole("button", { name: "Check in remotely" }).click();
     await expect(page.getByText(/^Remote · \d{1,2}:\d{2}/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Change today's status" })).toBeVisible();
   });
 
-  test("location blocked: says so and offers remote check-in", async ({ page }) => {
+  test("location blocked: says so and shows manual remote check-in immediately", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("home-blocked"), "/");
     await plannedToday(page);
-    await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page.getByText("Location is off for inhouse")).toBeVisible();
     await expect(page.getByRole("button", { name: "Check in remotely" })).toBeVisible();
   });
 
-  test("on a day you're not planned in, you can still check in", async ({ page, context, isMobile }) => {
+  test("on a day you're not planned in, near the office still auto checks in", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241 });
     await signInEmployee(page, uniqueEmail("home-quiet"), "/");
-    if (!isMobile) await expect(page.getByText("In the office after all?")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Working remote" })).toHaveCount(0);
-    await expect(page.getByText("Tea round", { exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
   });
 

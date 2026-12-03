@@ -393,6 +393,14 @@ export const jsonStore: Store = {
       db.wifi.unshift(row);
       return { result: row, changed: true };
     }),
+  updateWifi: (id, patch) =>
+    mutate((db) => {
+      const row = db.wifi.find((r) => r.id === id);
+      if (!row) return { result: null, changed: false };
+      row.area = patch.area;
+      row.note = patch.note;
+      return { result: row, changed: true };
+    }),
   listWifi: (limit) => query((db) => db.wifi.sort(newestFirst).slice(0, limit)),
 
   addAnnouncement: (row) =>

@@ -1,5 +1,6 @@
 "use client";
 import { ImportantSheet } from "@/components/m3/important-sheet";
+import { CheckInProvider } from "@/components/home/check-in";
 import { useFeed, useNotifications } from "@/lib/queries";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -101,7 +102,9 @@ export function AppShell({ name, isAdmin, openReports = 0, children }: { name: s
         </div>
       </header>
 
-      <main className="m3-main">{children}</main>
+      <main className="m3-main">
+        <CheckInProvider>{children}</CheckInProvider>
+      </main>
       <ImportantSheet />
 
       <nav className="m3 m3-bottom" aria-label="Main" style={{ gridTemplateColumns: `repeat(${navFor("bar").length}, minmax(0, 1fr))` }}>

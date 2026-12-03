@@ -1,6 +1,6 @@
 // What Home and Days show about office days, and the one write behind "I'm in the office".
 // Server-only: reads the store. The rules themselves are pure and live in lib/office-days.ts.
-import { officeCheck } from "./geo";
+import { officeCheck, officeLocation } from "./geo";
 import { type Closed, holidaysFor, isWorkingDay, nonWorkingReason } from "./leave";
 import { countOfficeDays, fixableFrom, monthBounds, officeDaysSummary, officeDayTarget, weekdayIndex } from "./office-days";
 import { sentLabel } from "./hi";
@@ -87,17 +87,20 @@ export async function daysView(email: string, month: string) {
   const sentToday = me?.sayHi ? await store.listHiFrom(today, email) : [];
 
   const myMode = mine ? dayMode(mine) : null;
+  const todayLeave = leaveStatus(today, todayZoho);
   return {
     today,
     month,
     fixableFrom: from,
     officeDays,
+    office: officeLocation(),
+    canAutoCheckInToday: isWorkingDay(today, closed) && !closed.has(today) && !todayLeave,
     summary: officeDaysSummary({ done, target, month, today, closed }),
     me: mine && myMode ? { mode: myMode, source: mine.source ?? null, at: mine.checkInAt, checkOutAt: mine.checkOutAt ?? null } : null,
     // Your usual days plus single dates planned in or out ahead of time.
     sayHi: !!me?.sayHi,
     sent: Object.fromEntries(sentToday.map((h) => [h.to, sentLabel(h)])),
-    isOfficeDayToday: plannedOn({ date: today, officeDays, override: todayOverride[0]?.planned, working: isWorkingDay(today, closed), leave: !!leaveStatus(today, todayZoho) }),
+    isOfficeDayToday: plannedOn({ date: today, officeDays, override: todayOverride[0]?.planned, working: isWorkingDay(today, closed), leave: !!todayLeave }),
     days,
     around: {
       // First names, never a headcount (welfare: no "N in today" pressure).

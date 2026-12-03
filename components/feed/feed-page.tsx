@@ -65,6 +65,12 @@ function StillOpen({ posts }: { posts: FeedPost[] }) {
 
 function Earlier({ posts, canModerate, onWish }: { posts: FeedPost[]; canModerate: boolean; onWish: (email: string) => void }) {
   const [openId, setOpenId] = useState<string | null>(null);
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (!hash.startsWith("#announcement-")) return;
+    const id = decodeURIComponent(hash.slice("#announcement-".length));
+    if (posts.some((p) => p.id === id)) setOpenId(id);
+  }, [posts]);
   const open = openId ? posts.find((p) => p.id === openId) ?? null : null;
   const remove = useRemoveNotice();
   const removable = open && open.type !== "announcement" && open.type !== "event" && canModerate;

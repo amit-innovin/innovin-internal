@@ -11,6 +11,8 @@ import { clock, TeaActions, teaCopy } from "@/components/snacks/tea";
 import { timeIST, useCheckIn } from "@/components/home/check-in";
 import { SayHiSheet, useSayHiSetting } from "@/components/home/say-hi";
 import type { DaysView } from "@/lib/days";
+import { upNextAnnouncements } from "@/lib/feed-rules";
+import { boardHref } from "@/lib/journey";
 import { displayBalances } from "@/lib/leave";
 import { paceVerdict, plannedCount, timeOfDayIST, weekStrip, type WeekDay } from "@/lib/pace";
 import { teaToShow } from "@/lib/snacks-rules";
@@ -355,6 +357,7 @@ function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPo
   const rsvp = useRsvp();
   const now = Date.now();
   const showTea = teaToShow(tea, days.me?.mode === "office") && tea && teaCopy(tea);
+  const announcements = upNextAnnouncements(posts, days.today, now);
   const polls = posts.filter((p): p is Extract<FeedPost, { type: "poll" }> => p.type === "poll" && !p.closed && !p.options.some((o) => o.mine)).slice(0, 2);
   const events = posts.filter((p): p is Extract<FeedPost, { type: "event" }> => p.type === "event" && !p.cancelled && Date.parse(p.startsAt) > now)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 2);
@@ -371,6 +374,21 @@ function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPo
             </span>
           </div>
         )}
+        {announcements.map((a) => (
+          <Link key={a.id} href={boardHref(a.id)} className="td-row">
+            <span className="td-when">
+              <b>{istDate(a.at) === days.today ? "Today" : at(a.at, { day: "numeric", month: "short" })}</b>
+              <span className="m3-small">{a.tag || "Announcement"}</span>
+            </span>
+            <span className="td-grow">
+              <b>{a.title}</b>
+              <span className="m3-small" style={a.body ? { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } : undefined}>
+                {a.body || (a.authorName ? `Announcement from ${a.authorName}` : "Announcement")}
+              </span>
+            </span>
+            <Chevron />
+          </Link>
+        ))}
         {polls.map((p) => (
           <Link key={p.id} href="/feed" className="td-row">
             <span className="td-when"><b>{p.closesAt ? at(p.closesAt, { weekday: "short" }) : "Open"}</b><span className="m3-small">{p.closesAt ? `closes ${at(p.closesAt, { hour: "numeric", minute: "2-digit" })}` : "poll"}</span></span>
@@ -386,8 +404,8 @@ function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPo
               onClick={() => rsvp.mutate({ eventId: e.id, going: !e.mine }, { onError: (err) => toast.error(err.message) })}>{e.mine ? "Going" : "I'm in"}</Button>
           </div>
         ))}
-        {!copy && !polls.length && !events.length && (
-          <div className="td-row"><span className="td-grow"><b>Nothing coming up</b><span className="m3-small">Events, polls and tea rounds show here as they come.</span></span></div>
+        {!copy && !announcements.length && !polls.length && !events.length && (
+          <div className="td-row"><span className="td-grow"><b>Nothing coming up</b><span className="m3-small">Announcements, events, polls and tea rounds show here as they come.</span></span></div>
         )}
       </div>
     </Section>

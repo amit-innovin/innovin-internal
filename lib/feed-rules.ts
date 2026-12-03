@@ -2,6 +2,7 @@
 import { addDays } from "./office-days";
 
 const WEEK_MS = 7 * 86_400_000;
+const ANNOUNCEMENT_DAYS_MS = 14 * 86_400_000;
 
 // Someone who has never opened the Feed starts at the beginning of yesterday, office time.
 export const defaultSeenAt = (today: string) => new Date(`${addDays(today, -1)}T00:00:00+05:30`).toISOString();
@@ -100,4 +101,21 @@ export function projectHighlights<T extends { at: string; project?: string | nul
     else grouped.set(key, { project: canonical.get(key) ?? tag, updates: [post] });
   }
   return [...grouped.values()].map((g) => ({ project: g.project, latest: g.updates[0], updates: g.updates }));
+// Active admin announcements for Home's "Up next": only announcements (never kudos,
+// congratulations, birthdays, quotes, or feedback), newest first.
+export function upNextAnnouncements<T extends { id: string; type: string; at: string; pinned?: boolean; pinnedUntil?: string | null }>(
+  posts: T[],
+  today: string,
+  now: number,
+  limit = 3,
+): (Extract<T, { type: "announcement" }> extends never ? T : Extract<T, { type: "announcement" }>)[] {
+  type AnnouncementOut = Extract<T, { type: "announcement" }> extends never ? T : Extract<T, { type: "announcement" }>;
+  return posts
+    .filter((p): p is AnnouncementOut => {
+      if (p.type !== "announcement") return false;
+      if (p.pinnedUntil) return p.pinnedUntil >= today;
+      return !!p.pinned || Date.parse(p.at) >= now - ANNOUNCEMENT_DAYS_MS;
+    })
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, limit);
 }

@@ -84,9 +84,8 @@ export function LeavesTab({ people, onPick }: { people: PersonRow[]; onPick: (em
           </div>
         </div>
         <div className="m3a-card m3a-flush">
-          {filteredPeople.map((p, idx) => (
-            <button key={p.email} type="button" className={`m3a-roster-row${idx > 0 ? " m3a-topline" : ""}`}
-              style={{ border: 0, width: "100%", textAlign: "left", background: "transparent", cursor: "pointer", font: "inherit" }}
+          {filteredPeople.map((p) => (
+            <button key={p.email} type="button" className="m3a-roster-row"
               onClick={() => onPick(p.email)}>
               <Avatar name={p.name} size={40} />
               <div style={{ flex: "1 1 180px", minWidth: 0 }}>

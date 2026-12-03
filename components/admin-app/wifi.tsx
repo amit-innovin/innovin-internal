@@ -2,6 +2,7 @@
 // Admin › Wi-Fi reports: slow reports by day and area, anonymous.
 import { useState } from "react";
 import { Wifi } from "lucide-react";
+import { WIFI_SLOW_DOWN_MBPS } from "@/lib/wifi-rules";
 import { useWifiReports, type WifiReport } from "@/lib/queries";
 import { Chips, Loading, PageHead, dayLabel, istDay, todayIST } from "./ui";
 
@@ -46,7 +47,7 @@ export function WifiPage() {
         <div className="m3a-wrow m3a-whead" style={{ background: "#FAFBFD" }} aria-hidden="true"><span>Day</span><span>Area</span><span>Down / up</span><span>Note</span></div>
         <ul className="m3a-list">
           {rows.map((r) => {
-            const verySlow = r.downMbps != null && r.downMbps < 10;
+            const verySlow = r.downMbps != null && r.downMbps < WIFI_SLOW_DOWN_MBPS;
             return (
               <li key={r.id} className="m3a-wrow m3a-topline">
                 <span className="m3-small" style={{ color: "var(--m3-on-surface)" }}>{istDay(r.createdAt) === today ? "Today" : dayLabel(istDay(r.createdAt))}</span>

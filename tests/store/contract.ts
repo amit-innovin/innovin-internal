@@ -545,12 +545,15 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
     });
 
     describe("wifi & announcements", () => {
-      it("stores reports with optional speeds, newest first, limited", async () => {
-        await store.addWifi(wifi({ quality: "poor", note: "slow", downMbps: 12.5, createdAt: iso(0) }));
+      it("stores reports with optional speeds, updates area/note, newest first, limited", async () => {
+        const added = await store.addWifi(wifi({ quality: "poor", note: "slow", downMbps: 12.5, createdAt: iso(0) }));
         await store.addWifi(wifi({ createdAt: iso(1000) }));
+        const updated = await store.updateWifi(added.id, { area: "Pantry", note: "Updated note" });
+        expect(updated).toMatchObject({ id: added.id, area: "Pantry", note: "Updated note" });
+        expect(await store.updateWifi("missing", { area: null, note: "x" })).toBeNull();
         const rows = await store.listWifi(10);
         expect(rows.map((r) => r.quality)).toEqual(["good", "poor"]);
-        expect(rows[1]).toMatchObject({ note: "slow", downMbps: 12.5, upMbps: null });
+        expect(rows[1]).toMatchObject({ note: "Updated note", area: "Pantry", downMbps: 12.5, upMbps: null });
         expect(await store.listWifi(1)).toHaveLength(1);
       });
 

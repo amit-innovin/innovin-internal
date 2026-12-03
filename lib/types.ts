@@ -341,6 +341,7 @@ export interface Store {
   // "My submissions" lookup — ids come from the device's own cookie, never a stored ref.
   listGrievancesByIds(ids: string[], limit: number): Promise<GrievanceRow[]>;
   addWifi(row: WifiRow): Promise<WifiRow>;
+  updateWifi(id: string, patch: { area: string | null; note: string }): Promise<WifiRow | null>;
   listWifi(limit: number): Promise<WifiRow[]>;
   addAnnouncement(row: AnnouncementRow): Promise<AnnouncementRow>;
   getAnnouncement(id: string): Promise<AnnouncementRow | null>;

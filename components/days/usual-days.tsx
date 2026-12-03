@@ -29,7 +29,6 @@ export function UsualDays({ officeDays }: { officeDays: number[] }) {
             );
           })}
         </div>
-        <span className="m3-small">These repeat every week. Change single dates on the calendar.</span>
       </div>
     </section>
   );

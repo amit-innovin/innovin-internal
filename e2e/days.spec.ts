@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { futureWorkday } from "./dates";
-import { expect, test, uniqueEmail, signInEmployee } from "./fixtures";
+import { ADMIN_EMAIL, expect, test, uniqueEmail, signInEmployee } from "./fixtures";
 
 // The Material 3 Days screen (prototype: docs/design/m3/Prototype.dc.html, "Days").
 // Dates come from the server's own view, so these tests hold on any calendar day.
@@ -80,9 +80,30 @@ test.describe("Days", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
+  test("a month with an office-closed day explains it in the legend", async ({ page, browser }) => {
+    const admin = await browser.newContext();
+    const adminPage = await admin.newPage();
+    await signInEmployee(adminPage, ADMIN_EMAIL, "/admin");
+    // Two months ahead, the last weekday: far from the dates other tests plan on.
+    const ist = new Date(Date.now() + 5.5 * 3600_000);
+    const d = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + 3, 0));
+    while (d.getUTCDay() === 0 || d.getUTCDay() === 6) d.setUTCDate(d.getUTCDate() - 1);
+    const date = d.toISOString().slice(0, 10);
+    expect((await adminPage.request.post("/api/admin/closed-days", { data: { date, reason: "Legend test" } })).ok()).toBe(true);
+    try {
+      await signInEmployee(page, uniqueEmail("days-closed"), `/days?month=${date.slice(0, 7)}`);
+      await expect(page.locator("[data-legend] > span").last()).toHaveText("Closed");
+    } finally {
+      await adminPage.request.delete("/api/admin/closed-days", { data: { date } });
+      await admin.close();
+    }
+  });
+
   test("a short legend, and months up to two ahead", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("days-legend"), "/days");
-    await expect(page.locator("[data-legend] > span")).toHaveText(["Done", "Remote", "Planned", "Leave"]);
+    // "Closed" joins only in a month with an office-closed day (other tests may close one this month).
+    await expect(page.locator("[data-legend] > span").first()).toHaveText("Done");
+    expect(["Done,Remote,Planned,Leave", "Done,Remote,Planned,Leave,Closed"]).toContain((await page.locator("[data-legend] > span").allTextContents()).join(","));
     await expect(page.getByRole("heading", { name: "Still to plan" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Working remote" })).toHaveCount(0);
     const next = page.getByRole("button", { name: "Next month" });

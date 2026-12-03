@@ -52,6 +52,8 @@ const LEGEND: [string, CSSProperties][] = [
   ["Planned", { border: "1.5px solid var(--m3-primary)" }],
   ["Leave", { background: "#EBDCFF" }],
 ];
+// Shown only in a month that has an office-closed day, so the grey dashed date isn't a mystery.
+const CLOSED_SWATCH: [string, CSSProperties] = ["Closed", { background: "#E5E8EE", border: "1px dashed #9AA0A6" }];
 
 const PACE_TONE = { success: "success", warn: "warn", neutral: "neutral" } as const;
 
@@ -62,7 +64,6 @@ export function Calendar({ view, onPick }: { view: DaysView; onPick: (day: Day, 
   const go = (by: number) => replace(`/days?month=${addMonths(month, by)}`, { scroll: false });
   const offset = (new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7;
   const pace = paceVerdict({ done: view.summary.done, planned: plannedCount(view), target: view.summary.target, month });
-  const left = view.days.filter((d) => d.date >= today && d.working).length;
   const bal = displayBalances(balances.data);
   const ledger = bal.rows.filter((l) => l.type in LEAVE_NAMES);
   const extraBalances = (balances.data?.zoho?.data?.extraBalances ?? []).filter((e) => e.remaining !== null);
@@ -97,9 +98,6 @@ export function Calendar({ view, onPick }: { view: DaysView; onPick: (day: Day, 
           <span className="m3-small" style={{ flexBasis: "100%" }}>{source}{checkedAt ? ` · ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(checkedAt))}` : ""}</span>
         </div>
       )}
-      {pace.state === "short" && month === today.slice(0, 7) && (
-        <p className="m3-small" style={{ margin: "0 4px", color: "var(--m3-on-warn-container)" }}>{left} weekdays left in {monthName(month)}, including today. Tap a date to plan it.</p>
-      )}
       <div role="group" aria-label={`Your days in ${monthTitle(month)}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: 6, textAlign: "center" }}>
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} aria-hidden="true" style={{ fontSize: 12, fontWeight: 600, color: "var(--m3-on-surface-variant)" }}>{d}</span>)}
         {Array.from({ length: offset }, (_, i) => <span key={`pad-${i}`} aria-hidden="true" />)}
@@ -120,7 +118,7 @@ export function Calendar({ view, onPick }: { view: DaysView; onPick: (day: Day, 
         })}
       </div>
       <div data-legend="" aria-hidden="true" style={{ display: "flex", flexWrap: "wrap", gap: 14, padding: "0 4px", fontSize: 12, color: "var(--m3-on-surface-variant)" }}>
-        {LEGEND.map(([name, swatch]) => (
+        {[...LEGEND, ...(view.days.some((d) => d.closed) ? [CLOSED_SWATCH] : [])].map(([name, swatch]) => (
           <span key={name} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 6, boxSizing: "border-box", ...swatch }} />{name}</span>
         ))}
       </div>

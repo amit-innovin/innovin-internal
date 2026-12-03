@@ -32,7 +32,7 @@ export function DaysPage() {
           </div>
           <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
             <ComingUp view={days.data} />
-            <UsualDays key={days.data.officeDays.join(",")} officeDays={days.data.officeDays} />
+            <UsualDays key={days.data.officeDays.join(",")} officeDays={days.data.officeDays} view={days.data} />
             <LeaveRequests today={days.data.today} />
           </div>
           {picked && <DaySheet key={picked.day.date} view={days.data} day={picked.day} leaveOnly={picked.action === "today"} onClose={close} />}

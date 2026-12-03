@@ -9,7 +9,7 @@ export function ComingUp({ view }: { view: DaysView }) {
     <section aria-labelledby="days-coming" className="td-sec">
       <div className="td-sech"><h2 id="days-coming">Coming up</h2></div>
       {days.length === 0 ? (
-        <p className="m3-small" style={{ margin: "0 4px" }}>Nothing planned yet. Tap a date on the calendar to plan a day in.</p>
+        <p className="m3-small" style={{ margin: "0 4px" }}>Nothing planned yet.</p>
       ) : (
         <ul className="td-coming">
           {days.map((d) => (

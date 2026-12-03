@@ -57,8 +57,9 @@ a{color:#006493;text-decoration:none}
       </section>
 
       <sc-if value="{{ checkedIn }}" hint-placeholder-val="{{ false }}">
-        <span style="display: flex; align-items: center; gap: 4px; margin-top: -10px">
-          <span class="chip" style="height: 34px; border-radius: 17px; padding: 0 14px; background: #CDEBD6; color: #0B3D1F; font-size: 13px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg>In office · since 2:41 pm</span>
+        <span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: -10px">
+          <span class="chip" style="height: 34px; border-radius: 17px; padding: 0 14px; background: #CDEBD6; color: #0B3D1F; font-size: 13px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg>In office · 2:41</span>
+          <button type="button" class="btn btn-sm tonal">Check out</button>
           <button type="button" class="btn btn-sm text" onClick="{{ undoCheckIn }}">Change</button>
         </span>
       </sc-if>

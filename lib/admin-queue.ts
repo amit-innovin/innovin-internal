@@ -2,23 +2,26 @@
 // Leave approvals are deliberately absent — Zoho People decides leave. People behind on their
 // office days and the snack order are added by the page from data it already has.
 import { mayExist } from "./calendar";
+import { needsApproval } from "./leave";
 import { store } from "./store";
 import { todayIST } from "./time";
 
-export type NeedsYou = { id: string; kind: "speak" | "reported" | "announcement" | "wifi" | "invite"; title: string; sub: string; href: string; urgent: boolean };
+export type NeedsYou = { id: string; kind: "speak" | "reported" | "leave" | "announcement" | "wifi" | "invite"; title: string; sub: string; href: string; urgent: boolean };
 
 const istDay = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3600_000).toISOString().slice(0, 10);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export async function needsYou(): Promise<NeedsYou[]> {
   const today = todayIST();
-  const [grievances, wifi, reports, notices, everyone, announcements, invites, tokens] = await Promise.all([
-    store.listGrievances(), store.listWifi(100), store.countNoticeReports(), store.listNotices(500), store.listEmployees(), store.listAnnouncements(50), store.listEventInvites(), store.listCalendarTokens(),
+  const [grievances, wifi, reports, notices, everyone, announcements, invites, tokens, pendingAway] = await Promise.all([
+    store.listGrievances(), store.listWifi(100), store.countNoticeReports(), store.listNotices(500), store.listEmployees(), store.listAnnouncements(50), store.listEventInvites(), store.listCalendarTokens(), store.listPendingAway(),
   ]);
   const employees = everyone.filter((e) => !e.leftOn);
   const items: NeedsYou[] = [];
   const open = grievances.filter((g) => g.status === "open");
   if (open.length) items.push({ id: "speak", kind: "speak", urgent: open.some((g) => g.urgent), href: "/admin/speak-up", title: plural(open.length, "new Speak up message", "new Speak up messages"), sub: "" });
+  const leaves = pendingAway.filter(needsApproval);
+  if (leaves.length) items.push({ id: "leaves", kind: "leave", urgent: false, href: "/admin/people?tab=leaves", title: plural(leaves.length, "leave request waiting approval", "leave requests waiting approval"), sub: "" });
   // Reported Feed posts waiting for a look.
   const activeNoticeIds = new Set(notices.map((n) => n.id));
   const reported = Object.keys(reports).filter((id) => activeNoticeIds.has(id)).length;

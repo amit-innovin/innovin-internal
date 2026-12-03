@@ -4,7 +4,7 @@
 import { useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { useEffect, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Flag, ShieldCheck } from "lucide-react";
 import { useAllGrievances, useKeepPost, useRemovePost, useReported, useSetGrievance, type Grievance, type ReportedPost } from "@/lib/queries";
 import { Chips, Loading, PageHead, dayLabel, istDay, todayIST, useSnack } from "./ui";
 
@@ -19,33 +19,44 @@ export function SpeakUpPage() {
   const params = useSearchParams();
   const replace = useWorkspaceReplace();
   const filter = (["open", "resolved", "all"] as const).find((f) => f === params.get("show")) ?? "open";
-  if (!list.data) return <><PageHead title="Speak up" /><Loading what="Speak up" error={list.error} onRetry={() => list.refetch()} /></>;
-  const all = [...list.data].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const head = <PageHead title="Speak up" eyebrow="Admin · Anonymous Inbox" sub="Urgent messages and reported Feed posts come first." />;
+  if (!list.data) return <>{head}<Loading what="Speak up" error={list.error} onRetry={() => list.refetch()} /></>;
+  const all = [...list.data].sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.createdAt.localeCompare(a.createdAt));
   const open = all.filter((g) => g.status !== "resolved").length;
   const shown = all.filter((g) => filter === "all" || (filter === "open" ? g.status !== "resolved" : g.status === "resolved"));
   const posts = reported.data ?? [];
   return (
     <>
-      <PageHead title="Speak up" />
+      {head}
       <div className="m3a-cols">
-        <div className="m3a-main" style={{ maxWidth: 760 }}>
+        <div className="m3a-main" style={posts.length ? undefined : { maxWidth: 820 }}>
           {reported.isError && (
             <div role="alert" className="m3a-card" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
               <span className="m3a-alert" style={{ margin: 0 }}>Couldn&apos;t load reported posts: {reported.error.message}</span>
               <button type="button" className="m3-btn m3-btn-outlined" onClick={() => reported.refetch()}>Try again</button>
             </div>
           )}
-          {posts.length > 0 && (
-            <section aria-label="Reported posts" className="m3a-card m3a-flush">
-              <h2 className="m3-title" style={{ padding: "16px 20px 8px" }}>Reported posts · {posts.length}</h2>
-              <ul className="m3a-list m3a-topline">{posts.map((p) => <Reported key={p.id} post={p} />)}</ul>
-            </section>
-          )}
           <Chips label="Filter messages" value={filter} onPick={(f: Filter) => replace(f === "open" ? "/admin/speak-up" : `/admin/speak-up?show=${f}`, { scroll: false })}
             options={[["open", `Open ${open}`], ["resolved", `Resolved ${all.length - open}`], ["all", `All ${all.length}`]]} />
           {shown.map((g) => <Message key={g.id} g={g} />)}
-          {shown.length === 0 && <div className="m3a-card"><p className="m3-body" style={{ margin: 0, color: "var(--m3-on-surface-variant)" }}>Nothing here.</p></div>}
+          {shown.length === 0 && (
+            <div className="m3a-card" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <span aria-hidden="true" className="m3-icon m3-tone-secondary"><ShieldCheck size={20} strokeWidth={1.9} /></span>
+              <p className="m3-body" style={{ margin: 0, color: "var(--m3-on-surface-variant)" }}>Nothing here.</p>
+            </div>
+          )}
         </div>
+        {posts.length > 0 && (
+          <aside className="m3a-rail m3a-rail-top" aria-label="Moderation queue">
+            <section aria-label="Reported posts" className="m3a-card m3a-flush" style={{ borderColor: "#F3D3CF" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "14px 20px", background: "#FFF5F4" }}>
+                <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 16, background: "#FFDAD6", color: "#410002", display: "grid", placeItems: "center" }}><Flag size={16} strokeWidth={2} /></span>
+                <h2 className="m3-title">Reported posts · {posts.length}</h2>
+              </div>
+              <ul className="m3a-list m3a-topline">{posts.map((p) => <Reported key={p.id} post={p} />)}</ul>
+            </section>
+          </aside>
+        )}
       </div>
     </>
   );
@@ -80,7 +91,7 @@ function Message({ g }: { g: Grievance }) {
   const [, label, bg, fg] = STATUS.find(([k]) => k === g.status)!;
   const unchanged = draft.trim() === saved;
   return (
-    <article className="m3a-card" aria-label={`${g.topic ?? "Message"} from ${day(g.createdAt)}`} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+    <article className="m3a-card" aria-label={`${g.topic ?? "Message"} from ${day(g.createdAt)}`} style={{ display: "flex", flexDirection: "column", gap: 14, borderColor: g.urgent ? "#F3B3AE" : undefined }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         {g.urgent && <span className="m3a-tag" style={{ background: "#FFDAD6", color: "#410002" }}>Urgent</span>}
         {g.topic && <span className="m3a-tag" style={{ border: "1px solid #71787E", color: "#181C20" }}>{g.topic}</span>}
@@ -102,10 +113,10 @@ function Message({ g }: { g: Grievance }) {
           ))}
         </div>
       </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-        <div className="m3a-fcol" style={{ flex: "1 1 240px" }}>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
+        <div className="m3a-fcol" style={{ flex: "1 1 260px" }}>
           <label htmlFor={`sn-${g.id}`} className="m3a-lbl">Note the sender sees</label>
-          <input id={`sn-${g.id}`} className="m3a-field" maxLength={1000} value={draft} placeholder="For example: Facilities are looking at it this week" onChange={(e) => setDraft(e.target.value)} />
+          <textarea id={`sn-${g.id}`} rows={2} className="m3a-field" maxLength={1000} style={{ height: "auto", minHeight: 72, padding: "10px 14px", lineHeight: "20px", resize: "vertical" }} value={draft} placeholder="For example: Facilities are looking at it this week" onChange={(e) => setDraft(e.target.value)} />
         </div>
         <button type="button" className="m3-btn m3-btn-outlined" style={{ height: 44, flex: "none" }} disabled={unchanged || set.isPending}
           onClick={() => set.mutate({ id: g.id, reply: draft.trim() || null }, { onSuccess: () => snack(draft.trim() ? "Note saved" : "Note removed"), onError: (e) => snack(e.message) })}>Save note</button>

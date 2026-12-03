@@ -35,7 +35,7 @@ function stateText(day: Day) {
 }
 
 function cellStyle(day: Day, today: boolean): CSSProperties {
-  const base: CSSProperties = { width: 36, height: 36, borderRadius: 18, display: "grid", placeItems: "center", padding: 0, border: 0, background: "transparent", fontSize: 14, fontFamily: "inherit", color: "var(--m3-on-surface)", outline: today ? "2px solid var(--m3-on-surface)" : "none", outlineOffset: 2 };
+  const base: CSSProperties = { outline: today ? "2px solid var(--m3-on-surface)" : "none", outlineOffset: 2 };
   if (day.mode === "office") return { ...base, background: "var(--m3-primary)", color: "var(--m3-on-primary)", fontWeight: 600 };
   if (day.mode === "remote") return { ...base, background: "#D3E5F5", color: "#0C1D29", border: "1.5px solid #6BA2C8", fontWeight: 600 };
   if (day.leave === "approved") return { ...base, background: "#EBDCFF", color: "#20142F", fontWeight: 600 };
@@ -69,20 +69,22 @@ export function Calendar({ view, onPick }: { view: DaysView; onPick: (day: Day, 
   const source = bal.source;
 
   return (
-    <section aria-labelledby="days-month" className="m3-card" style={{ padding: "16px 12px", display: "flex", flexDirection: "column", gap: 12 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "0 2px" }}>
-        <button type="button" className="m3-btn m3-btn-text" style={{ width: 44, padding: 0 }} aria-label="Previous month" disabled={month <= view.fixableFrom.slice(0, 7)} onClick={() => go(-1)}><ChevronLeft size={20} aria-hidden="true" /></button>
-        <h2 id="days-month" className="m3-title" style={{ flex: 1, textAlign: "center" }}>{month.slice(0, 4) === today.slice(0, 4) ? monthName(month) : monthTitle(month)}</h2>
-        <button type="button" className="m3-btn m3-btn-text" style={{ width: 44, padding: 0 }} aria-label="Next month" disabled={month >= addMonths(today.slice(0, 7), PLAN_MONTHS_AHEAD)} onClick={() => go(1)}><ChevronRight size={20} aria-hidden="true" /></button>
+    <section aria-labelledby="days-month" className="m3-card td-cal-card">
+      <div className="td-cal-head">
+        <div className="td-cal-nav">
+          <button type="button" className="m3-btn m3-btn-text" style={{ width: 40, padding: 0 }} aria-label="Previous month" disabled={month <= view.fixableFrom.slice(0, 7)} onClick={() => go(-1)}><ChevronLeft size={20} aria-hidden="true" /></button>
+          <h2 id="days-month" className="m3-title" style={{ flex: 1, textAlign: "center", fontSize: 18 }}>{month.slice(0, 4) === today.slice(0, 4) ? monthName(month) : monthTitle(month)}</h2>
+          <button type="button" className="m3-btn m3-btn-text" style={{ width: 40, padding: 0 }} aria-label="Next month" disabled={month >= addMonths(today.slice(0, 7), PLAN_MONTHS_AHEAD)} onClick={() => go(1)}><ChevronRight size={20} aria-hidden="true" /></button>
+        </div>
+        <div className="td-cal-pace"><StatusChip tone={PACE_TONE[pace.tone]}>{pace.short}</StatusChip></div>
       </div>
-      <div style={{ display: "flex", justifyContent: "center" }}><StatusChip tone={PACE_TONE[pace.tone]}>{pace.short}</StatusChip></div>
       {balances.isError ? (
-        <p role="alert" className="m3-small" style={{ margin: "0 6px", color: "var(--m3-error)" }}>Couldn&apos;t load leave balances.</p>
+        <p role="alert" className="m3-small" style={{ margin: "0 4px", color: "var(--m3-error)" }}>Couldn&apos;t load leave balances.</p>
       ) : ledger.length > 0 && (
-        <div role="group" aria-label="Leave left" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", padding: "0 6px" }}>
+        <div role="group" aria-label="Leave left" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", background: "#F6F8FC", borderRadius: 14, padding: "10px 12px" }}>
           <span className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>Leave left</span>
           {ledger.map((l) => (
-            <span key={l.type} style={{ height: 28, padding: "0 10px", borderRadius: 8, background: "#F1F4FA", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}>
+            <span key={l.type} style={{ height: 28, padding: "0 10px", borderRadius: 8, background: "#FFFFFF", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}>
               {LEAVE_NAMES[l.type]} <b style={{ fontVariantNumeric: "tabular-nums", color: l.type === "fl" ? "#8A5300" : "var(--m3-primary)" }}>{l.remaining ?? "—"}</b>
             </span>
           ))}
@@ -90,7 +92,7 @@ export function Calendar({ view, onPick }: { view: DaysView; onPick: (day: Day, 
         </div>
       )}
       {pace.state === "short" && month === today.slice(0, 7) && (
-        <p className="m3-small" style={{ margin: "0 6px", color: "var(--m3-on-warn-container)" }}>{left} weekdays left in {monthName(month)}, including today. Tap a date to plan it.</p>
+        <p className="m3-small" style={{ margin: "0 4px", color: "var(--m3-on-warn-container)" }}>{left} weekdays left in {monthName(month)}, including today. Tap a date to plan it.</p>
       )}
       <div role="group" aria-label={`Your days in ${monthTitle(month)}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: 6, textAlign: "center" }}>
         {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} aria-hidden="true" style={{ fontSize: 12, fontWeight: 600, color: "var(--m3-on-surface-variant)" }}>{d}</span>)}
@@ -101,17 +103,17 @@ export function Calendar({ view, onPick }: { view: DaysView; onPick: (day: Day, 
           const state = stateText(day);
           const label = `${longDay(day.date)}${isToday ? ", today" : ""}${state ? `, ${state}` : ""}`;
           return (
-            <div key={day.date} style={{ display: "grid", placeItems: "center", height: 40 }}>
+            <div key={day.date} className="td-cal-slot">
               {action ? (
-                <button type="button" aria-label={`${label}. ${ACTION_TEXT[action]}`} aria-current={isToday ? "date" : undefined} style={{ ...cellStyle(day, isToday), cursor: "pointer" }} onClick={() => onPick(day, action)}>{dayNumber(day.date)}</button>
+                <button type="button" className="td-cal-cell" aria-label={`${label}. ${ACTION_TEXT[action]}`} aria-current={isToday ? "date" : undefined} style={{ ...cellStyle(day, isToday), cursor: "pointer" }} onClick={() => onPick(day, action)}>{dayNumber(day.date)}</button>
               ) : (
-                <span style={cellStyle(day, isToday)} aria-current={isToday ? "date" : undefined}><span aria-hidden="true">{dayNumber(day.date)}</span><span className="sr-only">{label}</span></span>
+                <span className="td-cal-cell" style={cellStyle(day, isToday)} aria-current={isToday ? "date" : undefined}><span aria-hidden="true">{dayNumber(day.date)}</span><span className="sr-only">{label}</span></span>
               )}
             </div>
           );
         })}
       </div>
-      <div data-legend="" aria-hidden="true" style={{ display: "flex", flexWrap: "wrap", gap: 14, padding: "0 6px", fontSize: 12, color: "var(--m3-on-surface-variant)" }}>
+      <div data-legend="" aria-hidden="true" style={{ display: "flex", flexWrap: "wrap", gap: 14, padding: "0 4px", fontSize: 12, color: "var(--m3-on-surface-variant)" }}>
         {LEGEND.map(([name, swatch]) => (
           <span key={name} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 6, boxSizing: "border-box", ...swatch }} />{name}</span>
         ))}

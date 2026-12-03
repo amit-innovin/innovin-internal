@@ -1,7 +1,8 @@
 "use client";
 // Shared pieces of the admin app (prototype: docs/design/m3/M3AdminApp.dc.html).
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
+import { AdminAccountMenu, useAdminActor } from "./shell";
 
 const IST = "Asia/Kolkata";
 export const todayIST = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
@@ -17,11 +18,18 @@ export const fmtTime = (t: string) => {
 };
 // "12:00" → "12:00", "09:30" → "9:30".
 export const hm = (t: string) => (t ? `${Number(t.split(":")[0])}:${t.split(":")[1]}` : "");
-// Wall-clock "11:42" in office time for an ISO instant.
+// Wall-clock "11:42" or "9:32 am" in office time for an ISO instant.
 export const clockIST = (iso: string) => {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: IST, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(iso));
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
   return `${Number(get("hour"))}:${get("minute")}`;
+};
+export const timeAMPM = (iso: string) =>
+  new Intl.DateTimeFormat("en-IN", { timeZone: IST, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+export const hhmmIST = (iso: string) => {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: IST, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
+  return `${get("hour")}:${get("minute")}`;
 };
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -45,11 +53,21 @@ export function SnackProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function PageHead({ title, sub }: { title: string; sub?: string }) {
+// Mirrors Member Today's header: eyebrow + bold H1 on left; action on web, Member app pill + avatar menu on phones.
+export function PageHead({ title, sub, eyebrow = "Admin", action }: { title: string; sub?: string; eyebrow?: string; action?: ReactNode }) {
+  const actor = useAdminActor();
   return (
-    <header style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <h1 className="m3a-h1">{title}</h1>
-      {sub && <span className="m3-body" style={{ fontSize: 14, lineHeight: "20px", color: "var(--m3-on-surface-variant)" }}>{sub}</span>}
+    <header className="td-title" style={{ alignItems: "flex-start" }}>
+      <div className="td-title-text">
+        <span className="td-eyebrow">{eyebrow}</span>
+        <h1 className="m3a-h1">{title}</h1>
+        {sub && <span className="m3-body" style={{ fontSize: 14, lineHeight: "20px", color: "var(--m3-on-surface-variant)", marginTop: 2 }}>{sub}</span>}
+      </div>
+      {action && <div className="td-checkin-lg">{action}</div>}
+      <div className="td-title-end td-phone-only" style={{ gap: 8, flexShrink: 0 }}>
+        <a href="/" className="m3a-mobile-member"><ExternalLink size={14} strokeWidth={2} aria-hidden="true" />Member app</a>
+        {actor.name && <AdminAccountMenu name={actor.name} email={actor.email} size={36} />}
+      </div>
     </header>
   );
 }
@@ -80,7 +98,13 @@ export function Tabs<T extends string>({ label, value, options, onPick, style }:
 }
 
 export function Loading({ what, error, onRetry }: { what: string; error?: Error | null; onRetry: () => void }) {
-  if (!error) return <div aria-busy="true" aria-label={`Loading ${what}`} className="m3a-card m3a-narrow" style={{ height: 160 }} />;
+  if (!error) return (
+    <div aria-busy="true" aria-label={`Loading ${what}`} className="m3a-card m3a-narrow" style={{ display: "flex", flexDirection: "column", gap: 14, padding: 20 }}>
+      <div className="m3-skeleton" style={{ width: 140, height: 18, borderRadius: 9 }} />
+      <div className="m3-skeleton" style={{ width: "100%", height: 48, borderRadius: 14 }} />
+      <div className="m3-skeleton" style={{ width: "78%", height: 48, borderRadius: 14 }} />
+    </div>
+  );
   return (
     <div role="alert" className="m3a-card m3a-narrow" style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-start" }}>
       <span className="m3-title">Couldn&apos;t load {what}</span>

@@ -40,7 +40,7 @@ export function CatchUp({ items, index, onIndex, seenAt, onWish }: { items: Card
   if (!item) return null;
 
   return (
-    <section aria-label="New posts" className="m3-stack" style={{ gap: 12, overflowX: "clip" }}>
+    <section aria-label="New posts" className="m3-stack" style={{ gap: 12, width: "100%", maxWidth: 640, margin: "0 auto", overflowX: "clip" }}>
       <div aria-hidden="true" style={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))`, gap: 4 }}>
         {items.map((it, i) => <span key={it.id} style={{ height: 4, borderRadius: 2, background: i < index ? "var(--m3-primary)" : i === index ? "#7FB3D5" : "#DFE3E8" }} />)}
       </div>

@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { useEffect, useRef, useState } from "react";
+import { CalendarOff, Coffee, Cookie } from "lucide-react";
 import {
   useAddClosedDay, useClosedDays, useRemoveClosedDay, useSetSnackTimes, useSnacks, useSnackTimes, useSnackWrite, useTea,
   type Snacks, type SnackTimes,
@@ -17,7 +18,7 @@ export function OfficePage() {
   const tab: Tab = (["closed", "tea", "shelf"] as const).find((t) => t === params.get("tab")) ?? "closed";
   return (
     <>
-      <PageHead title="Office" />
+      <PageHead title="Office" eyebrow="Admin · Operations" sub="Closed days, tea round timings, and daily snack orders." />
       <Tabs label="Office settings" value={tab} onPick={(t) => replace(t === "closed" ? "/admin/office" : `/admin/office?tab=${t}`, { scroll: false })}
         options={[["closed", "Closed days"], ["tea", "Tea & snack times"], ["shelf", "Snack shelf"]]} />
       {tab === "closed" && <ClosedDays />}
@@ -68,7 +69,12 @@ function ClosedDays() {
             ))}
           </ul>
         )}
-        {list.data && rows.length === 0 && <p className="m3-body" style={{ margin: 0, padding: "12px 20px 20px", color: "var(--m3-on-surface-variant)" }}>No closed days coming up.</p>}
+        {list.data && rows.length === 0 && (
+          <div className="m3a-topline" style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 20px", color: "var(--m3-on-surface-variant)" }}>
+            <CalendarOff size={18} aria-hidden="true" />
+            <p className="m3-body" style={{ margin: 0 }}>No closed days coming up.</p>
+          </div>
+        )}
       </section>
     </div>
   );
@@ -108,7 +114,10 @@ function TeaTimes() {
   return (
     <div className="m3a-cols">
       <section aria-labelledby="times-h" className="m3a-half m3a-card">
-        <h2 id="times-h" className="m3-title">Times</h2>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+          <h2 id="times-h" className="m3-title">Times</h2>
+          <span className="m3-small">Office time (IST)</span>
+        </div>
         {TIME_ROWS.map(([at, label, close]) => {
           const bad = at === "amAt" ? amBad : pmBad;
           return (
@@ -120,7 +129,10 @@ function TeaTimes() {
         })}
         {amPmBad && <p role="alert" className="m3a-alert">Morning tea must be before afternoon answers close.</p>}
         <div style={{ maxWidth: 320 }}>{field("orderAt", "Snack order goes in", "t-order")}</div>
-        <div><button type="button" className="m3-btn m3-btn-filled" disabled={cant} onClick={() => save.mutate(draft, { onSuccess: () => snack("Times saved"), onError: (e) => snack(e.message) })}>Save times</button></div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <button type="button" className="m3-btn m3-btn-filled" disabled={cant} onClick={() => save.mutate(draft, { onSuccess: () => snack("Times saved"), onError: (e) => snack(e.message) })}>Save times</button>
+          {changed && <button type="button" className="m3-btn m3-btn-text" onClick={() => setDraft(saved.data)}>Reset</button>}
+        </div>
       </section>
       <section aria-labelledby="ttoday-h" className="m3a-half m3a-card m3a-flush" style={{ gap: 0 }}>
         <h2 id="ttoday-h" className="m3-title" style={{ padding: "16px 20px 8px" }}>Today</h2>
@@ -128,8 +140,9 @@ function TeaTimes() {
         <ul className="m3a-list m3a-topline">
           {rounds.map(({ r, label, at, n, names }) => (
             <li key={r} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "12px 20px" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap", minHeight: 40 }}>
-                <div style={{ flex: 1, minWidth: 180, fontWeight: 600 }}>{label} at {fmtTime(at)}: {n} having tea</div>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", minHeight: 40 }}>
+                <span aria-hidden="true" className="m3-icon m3-tone-tertiary" style={{ width: 32, height: 32, borderRadius: 16 }}><Coffee size={16} strokeWidth={2} /></span>
+                <div style={{ flex: 1, minWidth: 160, fontWeight: 600 }}>{label} at {fmtTime(at)}: {n} having tea</div>
                 {n > 0 && <button type="button" className="m3-btn m3-btn-text" aria-expanded={open[r]} aria-controls={`names-${r}`} onClick={() => setOpen({ ...open, [r]: !open[r] })}>{open[r] ? "Hide names" : "Show names"}</button>}
               </div>
               {open[r] && n > 0 && <p id={`names-${r}`} className="m3-body" style={{ margin: 0, color: "var(--m3-on-surface-variant)" }}>{names.join(", ")}</p>}
@@ -155,26 +168,46 @@ function Shelf() {
   if (!snacks.data) return <Loading what="the snack shelf" error={snacks.error} onRetry={() => snacks.refetch()} />;
   const data: Snacks = snacks.data;
   const picks = data.shelf.map((s) => ({ name: s.name, n: data.today.picks?.find((p) => p.itemId === s.id)?.count ?? 0 })).filter((p) => p.n > 0).sort((a, b) => b.n - a.n);
+  const maxPick = Math.max(1, picks[0]?.n ?? 1);
   const ordered = data.today.ordered;
   const newName = name.trim();
   const dup = !!newName && data.shelf.some((s) => s.name.toLowerCase() === newName.toLowerCase());
   const run = (a: ShelfAction, ok: string) => act.mutate(a, { onSuccess: () => snack(ok), onError: (e) => snack(e.message) });
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, maxWidth: 640, width: "100%" }}>
-      <section aria-labelledby="ord-h" className="m3a-card" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div className="m3a-cols">
+      <section aria-labelledby="ord-h" className="m3a-half m3a-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <h2 id="ord-h" className="m3-title">Today&apos;s order</h2>
           {ordered
             ? <span className="m3a-tag" style={{ background: "#CDEBD6", color: "#0B3D1F" }}>Ordered{data.today.orderedAt ? ` at ${clockIST(data.today.orderedAt)}` : ""}</span>
             : <span className="m3a-tag" style={{ background: "#FFDDB0", color: "#4A2800" }}>Goes in at {hm(data.today.orderAt)}</span>}
         </div>
-        {picks.length > 0 && <ul className="m3a-list">{picks.map((p) => <li key={p.name} style={{ padding: "10px 0", fontSize: 16 }}>{p.name} · {p.n}</li>)}</ul>}
+        {picks.length > 0 ? (
+          <ul className="m3a-list">
+            {picks.map((p) => (
+              <li key={p.name} style={{ padding: "10px 0", display: "flex", flexDirection: "column", gap: 6 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 15, fontWeight: 600 }}>
+                  <span>{p.name}</span>
+                  <span>{p.n}</span>
+                </div>
+                <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: "#E8EDF4", overflow: "hidden" }}>
+                  <div className="m3-bar-fill" style={{ width: `${Math.round((p.n / maxPick) * 100)}%`, height: "100%", borderRadius: 3, background: "var(--m3-primary)" }} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 0", color: "var(--m3-on-surface-variant)" }}>
+            <Cookie size={18} aria-hidden="true" />
+            <span className="m3-small">No snack picks today yet.</span>
+          </div>
+        )}
         <div style={{ display: "flex", gap: 8 }}>
           {!ordered && <button type="button" className="m3-btn m3-btn-filled" disabled={order.isPending} onClick={() => order.mutate({ action: "order-placed" }, { onError: (e) => snack(e.message) })}>Mark ordered</button>}
           {data.today.canUndo && <button type="button" className="m3-btn m3-btn-text" disabled={order.isPending} onClick={() => order.mutate({ action: "order-undo" }, { onSuccess: () => snack("Order mark removed"), onError: (e) => snack(e.message) })}>Undo</button>}
         </div>
       </section>
-      <section aria-label="Suggestions and shelf" className="m3a-card m3a-flush">
+      <section aria-label="Suggestions and shelf" className="m3a-half m3a-card m3a-flush" style={{ gap: 0 }}>
         <Tabs label="Suggestions and shelf" value={tab} onPick={setTab} style={{ padding: "0 8px" }} options={[["ideas", `Suggestions · ${data.suggestions.length}`], ["shelf", `Shelf · ${data.shelf.length}`]]} />
         {tab === "ideas" ? (
           <div role="tabpanel" aria-label="Suggestions">

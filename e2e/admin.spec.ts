@@ -35,12 +35,12 @@ test.describe("Admin: closed days and today", () => {
     await expect(closed).not.toContainText("Building maintenance");
   });
 
-  test("today names who's in, who's remote, and who's on leave: no counts", async ({ page }) => {
+  test("today names who's in office, remote, and on leave with live counts", async ({ page }) => {
     await signInEmployee(page, ADMIN_EMAIL, "/admin");
     const today = page.getByRole("region", { name: "Today in the office" });
     await expect(today).toContainText("In office");
     await expect(today).toContainText("Remote");
     await expect(today).toContainText("On leave");
-    await expect(today).not.toContainText(/Not in office/i);
+    await expect(page.getByRole("region", { name: "Attendance summary" })).toBeVisible();
   });
 });

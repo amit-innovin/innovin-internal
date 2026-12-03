@@ -50,7 +50,7 @@ export function useDays(month?: string) {
 export class MarkDayError extends Error {
   constructor(message: string, public code?: string, public distanceM?: number) { super(message); }
 }
-export type MarkDayInput = { mode: "office" | "remote" | "none"; date?: string; lat?: number; lng?: number; accuracyM?: number };
+export type MarkDayInput = { mode: "office" | "remote" | "out" | "none"; date?: string; lat?: number; lng?: number; accuracyM?: number };
 
 export function useMarkDay() {
   const client = useQueryClient();
@@ -63,8 +63,8 @@ export function useMarkDay() {
       }
       return (await res.json()) as DaysView;
     },
-    // Every screen that shows days (Home, Days, any month) refetches.
-    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: queryKeys.days() }), client.invalidateQueries({ queryKey: ["notifications"] })]),
+    // Every screen that shows days (Home, Days, any month, notifications, and Admin views) refetches.
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: queryKeys.days() }), client.invalidateQueries({ queryKey: ["notifications"] }), client.invalidateQueries({ queryKey: ["admin"] })]),
   });
 }
 
@@ -286,13 +286,16 @@ export type FeedEvent = { id: string; title: string; body: string; category: str
 export const useEvent = (id: string) => useQuery({ queryKey: ["event", id], queryFn: () => fetchJSON<FeedEvent[]>(`/api/events?event=${encodeURIComponent(id)}`) });
 
 // ---- admin ----
-export type { AdminOverview, PersonMonth, PersonRow } from "@/lib/admin-view";
+export type { AdminOverview, PersonMonth, PersonRow, TeamMonth } from "@/lib/admin-view";
 export type AdminData = import("@/lib/admin-view").AdminOverview & { needsYou: import("@/lib/admin-queue").NeedsYou[] };
 export const useAdminOverview = () => useQuery({ queryKey: ["admin", "overview"], queryFn: () => fetchJSON<AdminData>("/api/admin/overview") });
-export type TeamMonth = { month: string; today: string; days: { date: string; closed: boolean; future: boolean }[]; people: { email: string; name: string; role: "admin" | "member"; exempt: boolean; left: boolean; marks: Record<string, "office" | "remote" | "leave"> }[] };
-export const useTeamMonth = (month: string) => useQuery({ queryKey: ["admin", "team", month], queryFn: () => fetchJSON<TeamMonth>(`/api/admin/team?month=${month}`) });
+export const useTeamMonth = (month: string) => useQuery({ queryKey: ["admin", "team", month], queryFn: () => fetchJSON<import("@/lib/admin-view").TeamMonth>(`/api/admin/team?month=${month}`) });
 export const useAdminPerson = (email: string | null, month: string) =>
   useQuery({ queryKey: ["admin", "person", email, month], enabled: !!email, queryFn: () => fetchJSON<import("@/lib/admin-view").PersonMonth>(`/api/admin/person?email=${encodeURIComponent(email ?? "")}&month=${month}`) });
+export type LeaveOverviewData = { year: number } & Awaited<ReturnType<typeof import("@/lib/leave-data").leaveOverview>>;
+export const useLeaveOverview = () => useQuery({ queryKey: ["admin", "leave-overview"], queryFn: () => fetchJSON<LeaveOverviewData>("/api/leave?scope=overview") });
+export type AwayRequest = Omit<import("@/lib/types").AwayRow, "submitterRef">;
+export const useAllAway = () => useQuery({ queryKey: ["admin", "away"], queryFn: () => fetchJSON<AwayRequest[]>("/api/away") });
 export type Grievance = { id: string; body: string; displayName: string | null; image: string | null; urgent: boolean; status: "open" | "in_progress" | "resolved"; createdAt: string; topic?: string | null; reply?: string | null };
 export const useAllGrievances = () => useQuery({ queryKey: ["admin", "grievances"], queryFn: () => fetchJSON<Grievance[]>("/api/grievances") });
 
@@ -310,9 +313,11 @@ function useAdminWrite<T>(url: string, method: "POST" | "PATCH" | "DELETE", keys
   });
 }
 export const useSetGrievance = () => useAdminWrite<{ id: string; status?: Grievance["status"]; reply?: string | null }>("/api/grievances", "PATCH", [["admin", "grievances"]]);
-// One person: exempt from the 8 days, admin or member, or their birthday ("MM-DD" or null).
-export const useSetPerson = () => useAdminWrite<{ email: string; left?: boolean; officeExempt?: boolean; role?: "admin" | "member"; birthday?: string | null; showBirthday?: boolean }>("/api/people", "PATCH", [["admin"]]);
-export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none" }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
+// One person: exempt from the 8 days, admin or member, birthday, left, joining date, steps offset or office days.
+export const useSetPerson = () => useAdminWrite<{ email: string; left?: boolean; officeExempt?: boolean; role?: "admin" | "member"; birthday?: string | null; showBirthday?: boolean; joinedOn?: string | null; stepsOffset?: number; officeDays?: number[] }>("/api/people", "PATCH", [["admin"], queryKeys.days()]);
+export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none"; checkInTime?: string; checkOutTime?: string }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
+export const useDecideAway = () => useAdminWrite<{ id: string; status: "approved" | "rejected" | "cancelled" }>("/api/away", "PATCH", [["admin"], ["leave"], ["away"], queryKeys.days()]);
+export const useSetLeaveBalance = () => useAdminWrite<{ email: string; available: Partial<Record<"cl" | "sl" | "el" | "fl", number>>; reconciledRequestIds?: string[] }>("/api/leave", "PATCH", [["admin"], ["leave"], queryKeys.days()]);
 
 export type ReportedPost = { id: string; kind: string; title: string; body: string; image: string | null; authorName: string | null; createdAt: string; reports: number };
 export const useReported = () => useQuery({ queryKey: ["admin", "reported"], queryFn: () => fetchJSON<ReportedPost[]>("/api/admin/reported") });

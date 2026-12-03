@@ -8,7 +8,7 @@ const dir = mkdtempSync(path.join(tmpdir(), "markday-"));
 vi.stubEnv("DATA_FILE", path.join(dir, "store.json"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-describe("markDay on a closed day", () => {
+describe("markDay remote & check-out", () => {
   it("refuses an office fix for a past day the office was closed", async () => {
     const { markDay } = await import("@/lib/days");
     const { store } = await import("@/lib/store");
@@ -29,9 +29,22 @@ describe("markDay on a closed day", () => {
     const res = await markDay({ email: "remote@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null });
     expect(res).toEqual({ ok: true });
     const view = await daysView("remote@innovinlabs.com", today.slice(0, 7));
-    expect(view.me).toMatchObject({ mode: "remote", source: "self" });
+    expect(view.me).toMatchObject({ mode: "remote", source: "self", checkOutAt: null });
     expect(view.days.find((d) => d.date === today)?.mode).toBe("remote");
     expect(view.summary.done).toBe(0);
     expect(view.around.inToday.names).toEqual([]);
+  });
+
+  it("lets a member check in remotely and check out once", async () => {
+    const { daysView, markDay } = await import("@/lib/days");
+    const { todayIST } = await import("@/lib/time");
+    const today = todayIST();
+    expect(await markDay({ email: "r@innovinlabs.com", date: today, mode: "out", lat: null, lng: null, accuracyM: null })).toMatchObject({ ok: false, status: 409, code: "not-checked-in" });
+    expect(await markDay({ email: "r@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null })).toEqual({ ok: true });
+    expect(await markDay({ email: "r@innovinlabs.com", date: today, mode: "out", lat: null, lng: null, accuracyM: null })).toEqual({ ok: true });
+    expect(await markDay({ email: "r@innovinlabs.com", date: today, mode: "out", lat: null, lng: null, accuracyM: null })).toMatchObject({ ok: false, status: 409, code: "already-checked-out" });
+    const view = await daysView("r@innovinlabs.com", today.slice(0, 7));
+    expect(view.me?.mode).toBe("remote");
+    expect(view.me?.checkOutAt).toBeTruthy();
   });
 });

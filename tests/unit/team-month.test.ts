@@ -37,23 +37,23 @@ describe("teamMonth", () => {
     expect(t.days.find((d) => d.date === "2026-11-19")).toMatchObject({ future: false });
   });
 
-  it("marks each person's office, remote and leave days, and nothing after today", async () => {
+  it("marks each person's office, remote and leave days with counts and times, and nothing after today", async () => {
     await person("a@innovinlabs.com", "Anita Rao");
     await person("b@innovinlabs.com", "Arjun Kumar", { exempt: true });
     await inOffice("a@innovinlabs.com", "2026-11-02");
-    await remoteDay("a@innovinlabs.com", "2026-11-04");
+    await store.markDay({ id: "a@innovinlabs.com-2026-11-03", email: "a@innovinlabs.com", date: "2026-11-03", checkInAt: "2026-11-03T04:00:00.000Z", checkOutAt: null, lat: null, lng: null, accuracyM: null, declaredMode: "remote", source: "self" });
     await inOffice("a@innovinlabs.com", "2026-11-19");
     await inOffice("a@innovinlabs.com", "2026-11-20"); // after "today": not shown
     await store.addAway({ id: "l1", email: "b@innovinlabs.com", type: "leave", leaveType: "cl", halfDay: false, days: 2, startDate: "2026-11-09", endDate: "2026-11-10", reason: "", status: "approved", submitterRef: "x", decidedBy: null, decidedAt: null, createdAt: "" });
     await store.addAway({ id: "l2", email: "b@innovinlabs.com", type: "leave", leaveType: "cl", halfDay: false, days: 1, startDate: "2026-11-24", endDate: "2026-11-24", reason: "", status: "approved", submitterRef: "x", decidedBy: null, decidedAt: null, createdAt: "" }); // upcoming: blank, as drawn
     const t = await teamMonth("2026-11", "2026-11-19");
     const anita = t.people.find((p) => p.email === "a@innovinlabs.com")!;
-    expect(anita.marks).toEqual({ "2026-11-02": "office", "2026-11-04": "remote", "2026-11-19": "office" });
+    expect(anita.marks).toEqual({ "2026-11-02": "office", "2026-11-03": "remote", "2026-11-19": "office" });
+    expect(anita).toMatchObject({ office: 2, remote: 1, leave: 0, target: 8 });
+    expect(anita.times["2026-11-02"]).toMatchObject({ checkInAt: "2026-11-02T04:00:00.000Z", checkOutAt: null, source: "admin" });
     const arjun = t.people.find((p) => p.email === "b@innovinlabs.com")!;
-    expect(arjun).toMatchObject({ name: "Arjun Kumar", exempt: true, left: false });
+    expect(arjun).toMatchObject({ name: "Arjun Kumar", exempt: true, left: false, office: 0, remote: 0, leave: 2, target: null });
     expect(arjun.marks).toEqual({ "2026-11-09": "leave", "2026-11-10": "leave" });
-    // No counts or verdicts anywhere in what the grid gets.
-    expect(JSON.stringify(t)).not.toMatch(/"(done|target|status|behind|count)"/);
   });
 
   it("keeps people marked as left, flagged, for the Left filter", async () => {

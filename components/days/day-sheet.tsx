@@ -10,7 +10,7 @@ import type { Day } from "./calendar";
 import { fullDay, shortDay } from "./format";
 
 // Tap a future date: plan it in or out, or apply for leave. Today (before check-in): check in
-// remotely or apply for leave. Leave is applied in Zoho People (canvas: day sheet).
+// remotely or apply for leave. Leave is applied in Zoho People, where each person's approver decides.
 export function DaySheet({ day, leaveOnly, onClose }: { view: DaysView; day: Day; leaveOnly: boolean; onClose: () => void }) {
   const plan = usePlanDay();
   const mark = useMarkDay();

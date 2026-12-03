@@ -17,11 +17,9 @@ const position = () => new Promise<GeolocationPosition>((resolve, reject) => {
   navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 });
 });
 
-// "Check in" from the prototype's Home. The location is read once, on the tap, and checked by the
-// server against the office geofence. Once the day is marked, the card plays its confirmation and
-// disappears; the header chip takes over (no check-out). When away from the office or without
+// "Check in" from Home. Location is checked once on tap; away from the office or without
 // location access, the alert offers "Check in remotely" alongside "Try again".
-// The check-in flow, shared by the Check in card and Today's title button and phone FAB.
+// Once checked in, Title shows the status chip plus "Check out" and "Change".
 export function useCheckIn() {
   const mark = useMarkDay();
   const [step, setStep] = useState<Step>("idle");
@@ -85,7 +83,7 @@ export function CheckIn({ days }: { days: DaysView }) {
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.8} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" className="m3-draw" /></svg>
           </span>
           <span>
-            <span style={{ display: "block", fontSize: 20, lineHeight: "26px", fontWeight: 600, color: "var(--m3-on-success-container)" }}>You're in</span>
+            <span style={{ display: "block", fontSize: 20, lineHeight: "26px", fontWeight: 600, color: "var(--m3-on-success-container)" }}>You&apos;re in</span>
             <span className="m3-small" style={{ color: "var(--m3-on-success-container)" }}>Checked in{days.me ? ` at ${timeIST(days.me.at)}` : ""} · location confirmed</span>
           </span>
         </div>
@@ -93,7 +91,7 @@ export function CheckIn({ days }: { days: DaysView }) {
         <div role="status" style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <span>
             <span style={{ display: "block", fontSize: 20, lineHeight: "26px", fontWeight: 600, color: "#0C1D29" }}>Working remotely</span>
-            <span className="m3-small" style={{ color: "#0C1D29" }}>Marked remote{days.me ? ` at ${timeIST(days.me.at)}` : ""} for today</span>
+            <span className="m3-small" style={{ color: "#0C1D29" }}>Checked in remotely{days.me ? ` at ${timeIST(days.me.at)}` : ""}</span>
           </span>
         </div>
       ) : (
@@ -107,7 +105,7 @@ export function CheckIn({ days }: { days: DaysView }) {
               <span className="m3-body">{problem.body}</span>
             </div>
           ) : (
-            <span className="m3-small" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><MapPin size={18} aria-hidden="true" style={{ flex: "none", marginTop: 1 }} />We check your location once, when you tap Check in. It isn't tracked.</span>
+            <span className="m3-small" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}><MapPin size={18} aria-hidden="true" style={{ flex: "none", marginTop: 1 }} />We check your location once, when you tap Check in. It isn&apos;t tracked.</span>
           )}
           {canRemote ? (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

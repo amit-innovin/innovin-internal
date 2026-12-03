@@ -33,3 +33,25 @@ export function PageHero({ page, time = "morning", title, subtitle, actions, bac
     </header>
   );
 }
+
+// Open Stage-10 header matching Today (eyebrow + bold 44px H1 on web + right action directly on the ground).
+export function PageHead({ eyebrow, title, subtitle, actions, back }: {
+  eyebrow: string; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: string;
+}) {
+  return (
+    <header className="td-title">
+      {back && (
+        <Link href={back} className="m3-btn m3-btn-text m3-back" aria-label="Back to home"
+          style={{ width: 44, padding: 0, marginLeft: -10, marginTop: 10, color: "var(--m3-on-surface)", flexShrink: 0 }}>
+          <ArrowLeft size={24} aria-hidden="true" />
+        </Link>
+      )}
+      <div className="td-title-text">
+        <span className="td-eyebrow">{eyebrow}</span>
+        <h1 className="td-h1">{title}</h1>
+        {subtitle && <span className="td-sub">{subtitle}</span>}
+      </div>
+      {actions && <div className="td-title-end" style={{ flexShrink: 0 }}>{actions}</div>}
+    </header>
+  );
+}

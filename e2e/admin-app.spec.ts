@@ -58,13 +58,13 @@ test.describe("Admin app", () => {
     await expect(fixAgain).toHaveCount(0);
   });
 
-  test("People: a month grid of who was in on which day, with no counts or verdicts", async ({ page, browser }) => {
+  test("People: a month grid and live Today view show full office, remote, and leave visibility", async ({ page, browser }) => {
     const someone = await member(browser, `grid${Date.now().toString(36)}`);
     const name = someone.email.split("@")[0].split(".")[0].replace(/^./, (c) => c.toUpperCase());
     await someone.close();
     const remoteCtx = await browser.newContext();
     const remotePage = await remoteCtx.newPage();
-    const remoteEmail = uniqueEmail(`rem${Date.now().toString(36)}`);
+    const remoteEmail = uniqueEmail(`rmt${Date.now().toString(36)}`);
     const remoteName = remoteEmail.split("@")[0].split(".")[0].replace(/^./, (c) => c.toUpperCase());
     await signInEmployee(remotePage, remoteEmail, "/");
     expect((await remotePage.request.post("/api/days", { data: { mode: "remote" } })).ok()).toBe(true);
@@ -78,20 +78,19 @@ test.describe("Admin app", () => {
     const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" }).format(new Date()).replace(",", "");
     await expect(row.getByText(`${today}: In office`)).toHaveCount(1);
     await expect(remoteRow.getByText(`${today}: Remote`)).toHaveCount(1);
-    await expect(page.getByText(/\b\d+\/\d+\b|\bBehind\b|On track|of 8 office days/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Everyone", exact: true })).toBeVisible();
-    // The grid scrolls inside its card; the page itself never gets wider than the screen.
-    // (Compared with the screen: on phones an overflowing page also widens the window itself.)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= screen.width)).toBe(true);
     await grid.getByRole("button", { name }).click();
-    await expect(page.getByRole("region", { name })).toBeVisible();
+    const panel = page.getByRole("region", { name });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("region", { name: "Leaves and balances" })).toBeVisible();
+    await expect(panel.getByRole("region", { name: "Check-in and check-out log" })).toBeVisible();
 
     await page.goto("/admin");
+    await expect(page.getByRole("region", { name: "Attendance summary" })).toBeVisible();
     const todayCard = page.getByRole("region", { name: "Today in the office" });
     await expect(todayCard).toContainText(name);
     await expect(todayCard).toContainText(remoteName);
-    await expect(todayCard.getByText(/^\d+$/)).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Needs you" })).not.toContainText("behind");
   });
 
   test("People: a month that doesn't exist in the address shows this month, not an endless load", async ({ page }) => {

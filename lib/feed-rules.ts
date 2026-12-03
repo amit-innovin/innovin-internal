@@ -114,3 +114,16 @@ export function upNextAnnouncements<T extends { id: string; type: string; at: st
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, limit);
 }
+
+// Kind filters for the Feed (?filter=event etc.). Links already use them: the kudos push opens
+// /feed?filter=kudos and the retired /events page redirects to /feed?filter=event.
+export const FEED_FILTERS = { announcement: "Announcements", event: "Events", poll: "Polls", kudos: "Kudos", post: "Posts" } as const;
+export type FeedFilter = keyof typeof FEED_FILTERS;
+export function parseFeedFilter(value: string | null | undefined): FeedFilter | null {
+  const v = (value ?? "").trim().toLowerCase();
+  return Object.hasOwn(FEED_FILTERS, v) ? (v as FeedFilter) : null;
+}
+export function matchesFilter(post: { type: string }, filter: FeedFilter | null): boolean {
+  if (!filter) return true;
+  return filter === "post" ? post.type === "quote" || post.type === "feedback" : post.type === filter;
+}

@@ -1,5 +1,6 @@
 "use client";
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
 import type { FeedPost } from "@/lib/feed";
@@ -63,18 +64,36 @@ export function PollOptions({ post, compact }: { post: Extract<FeedPost, { type:
 }
 
 // "Report": quietly tells admins a post may be inappropriate. They see a count, never who.
-function ReportPost({ id }: { id: string }) {
-  const [asking, setAsking] = useState(false);
+// It sits behind the card's ⋯ button so it never competes with the card's own action.
+type ReportState = "idle" | "menu" | "asking" | "done";
+
+function ReportMenu({ state, setState }: { state: ReportState; setState: (s: ReportState) => void }) {
+  return (
+    <span style={{ marginLeft: "auto", position: "relative" }}>
+      <button type="button" aria-label="More options for this post" aria-haspopup="menu" aria-expanded={state === "menu"}
+        onClick={() => setState(state === "menu" ? "idle" : "menu")}
+        style={{ width: 36, height: 36, borderRadius: 18, border: 0, background: "transparent", color: "var(--m3-on-surface-variant)", display: "grid", placeItems: "center", cursor: "pointer" }}>
+        <MoreHorizontal size={20} aria-hidden="true" />
+      </button>
+      {state === "menu" && (
+        <span role="menu" style={{ position: "absolute", right: 0, top: 40, zIndex: 5, minWidth: 150, background: "var(--m3-surface)", borderRadius: 12, boxShadow: "0 4px 16px rgba(0,0,0,.16)", padding: 4, display: "flex", flexDirection: "column" }}>
+          <button type="button" role="menuitem" className="m3-btn m3-btn-text" style={{ justifyContent: "flex-start", height: 40, padding: "0 12px", color: "var(--m3-on-surface)" }} onClick={() => setState("asking")}>Report</button>
+        </span>
+      )}
+    </span>
+  );
+}
+
+function ReportConfirm({ id, state, setState }: { id: string; state: ReportState; setState: (s: ReportState) => void }) {
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
-  if (done) return <span className="m3-small">Reported</span>;
-  if (!asking) return <button type="button" className="m3-btn m3-btn-text" style={{ alignSelf: "flex-start", height: 28, padding: 0, fontSize: 13, color: "var(--m3-on-surface-variant)" }} onClick={() => setAsking(true)}>Report</button>;
+  if (state === "done") return <span className="m3-small">Reported</span>;
+  if (state !== "asking") return null;
   const report = async () => {
     setBusy(true);
     try {
       const res = await send("/api/notices/report", { method: "POST", json: { id } });
       if (!res.ok && res.status !== 409) return toast.error(await readError(res));
-      setDone(true);
+      setState("done");
       toast.success("Reported. An admin will take a look.");
     } finally {
       setBusy(false);
@@ -85,7 +104,7 @@ function ReportPost({ id }: { id: string }) {
       <span className="m3-small" style={{ color: "var(--m3-on-surface)" }}>Report this post to admins? They&apos;ll see it was reported, not by whom.</span>
       <span style={{ display: "flex", gap: 8 }}>
         <button type="button" className="m3-btn m3-btn-filled" disabled={busy} style={{ height: 32, padding: "0 14px", fontSize: 13 }} onClick={report}>Report post</button>
-        <button type="button" className="m3-btn m3-btn-text" disabled={busy} style={{ height: 32, padding: "0 10px", fontSize: 13 }} onClick={() => setAsking(false)}>Cancel</button>
+        <button type="button" className="m3-btn m3-btn-text" disabled={busy} style={{ height: 32, padding: "0 10px", fontSize: 13 }} onClick={() => setState("idle")}>Cancel</button>
       </span>
     </div>
   );
@@ -93,6 +112,8 @@ function ReportPost({ id }: { id: string }) {
 
 export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSProperties; footer?: ReactNode }) {
   const kind = KIND[item.type];
+  const [report, setReport] = useState<ReportState>("idle");
+  const canReport = "reactions" in item && !item.mine;
   let author: ReactNode = null, title = "", body = "", meta = "", action: ReactNode = null, avatar: ReactNode = null;
   switch (item.type) {
     case "announcement":
@@ -105,7 +126,7 @@ export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSP
       author = item.authorName ?? "Someone"; title = item.question; action = <PollOptions post={item} />; avatar = <Avatar name={item.authorName ?? "?"} />;
       break;
     case "kudos":
-      author = item.fromName ?? "Someone"; title = `Kudos to ${item.toName ?? "someone"}`; body = item.body; meta = `From ${item.fromName ?? "someone"}`; action = <Appreciate post={item} />; avatar = <Avatar name={item.fromName ?? "?"} />;
+      author = item.fromName ?? "Someone"; title = `Kudos to ${item.toName ?? "someone"}`; body = item.body; action = <Appreciate post={item} />; avatar = <Avatar name={item.fromName ?? "?"} />;
       break;
     case "quote":
     case "feedback":
@@ -118,6 +139,7 @@ export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSP
     <article style={{ background: `radial-gradient(circle at 100% 0, ${kind.tint} 0 92px, ${kind.card} 93px)`, borderRadius: 28, padding: 20, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 2px 6px rgba(0,0,0,0.08)", ...style }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span style={{ height: 26, padding: "0 10px", borderRadius: 8, background: kind.bg, color: kind.color, fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center" }}>{kind.label}</span>
+        {canReport && report !== "done" && <ReportMenu state={report} setState={setReport} />}
       </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         {avatar}
@@ -129,7 +151,7 @@ export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSP
       <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
         {action}
         {meta && <span className="m3-small">{meta}</span>}
-        {"reactions" in item && !item.mine && <ReportPost id={item.id} />}
+        {canReport && <ReportConfirm id={item.id} state={report} setState={setReport} />}
         {footer}
       </div>
     </article>

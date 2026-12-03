@@ -8,7 +8,7 @@ import { PageHead } from "@/components/m3/hero";
 import { Sheet } from "@/components/m3/sheet";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import type { FeedPost } from "@/lib/feed";
-import { inEarlier, matchesTeam, myPostLine, normalizeTeam, teamHighlights } from "@/lib/feed-rules";
+import { FEED_FILTERS, inEarlier, matchesFilter, matchesTeam, myPostLine, normalizeTeam, parseFeedFilter, teamHighlights, type FeedFilter } from "@/lib/feed-rules";
 import { useFeed, useMarkFeedSeen, useRsvp } from "@/lib/queries";
 import { CatchUp } from "./catch-up";
 import { Composer, type Kind } from "./composer";
@@ -92,6 +92,38 @@ function Earlier({ posts }: { posts: FeedPost[] }) {
         <Sheet open onClose={() => setOpenId(null)} label="Post">
           <PostCard item={open} style={{ boxShadow: "none" }} />
         </Sheet>
+      )}
+    </section>
+  );
+}
+
+// All / Announcements / Events / Polls / Kudos / Posts, kept in the URL (?filter=). Only kinds
+// that have posts get a chip, plus the one that's selected.
+function KindChips({ posts, selected, onSelect }: { posts: FeedPost[]; selected: FeedFilter | null; onSelect: (f: FeedFilter | null) => void }) {
+  const kinds = (Object.keys(FEED_FILTERS) as FeedFilter[]).filter((k) => k === selected || posts.some((p) => matchesFilter(p, k)));
+  if (kinds.length < 2 && !selected) return null;
+  return (
+    <div role="group" aria-label="Filter by kind" style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
+      <button type="button" className="m3a-chip" aria-pressed={!selected} style={{ minHeight: 40, padding: "0 14px", flex: "none" }} onClick={() => onSelect(null)}>All</button>
+      {kinds.map((k) => (
+        <button key={k} type="button" className="m3a-chip" aria-pressed={selected === k} style={{ minHeight: 40, padding: "0 14px", flex: "none" }}
+          onClick={() => onSelect(selected === k ? null : k)}>{FEED_FILTERS[k]}</button>
+      ))}
+    </div>
+  );
+}
+
+// A kind is picked: every matching post as a card, newest first. Browsing like this doesn't move
+// the seen watermark; the catch-up stack comes back when the filter is cleared.
+function FilteredPosts({ filter, posts }: { filter: FeedFilter; posts: FeedPost[] }) {
+  return (
+    <section aria-label={FEED_FILTERS[filter]} className="td-sec">
+      {posts.length === 0 ? (
+        <Card><span className="m3-title">No {FEED_FILTERS[filter].toLowerCase()} yet</span></Card>
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 340px), 1fr))", gap: 16, alignItems: "start" }}>
+          {posts.map((p) => <PostCard key={p.id} item={p} style={{ boxShadow: "none" }} />)}
+        </div>
       )}
     </section>
   );
@@ -207,6 +239,16 @@ export function FeedPage() {
     ? data.posts.filter((p) => matchesTeam(p as { team?: string | null }, selectedTeam))
     : [];
   const showTeams = data.teams.length > 0;
+  const filter = parseFeedFilter(searchParams.get("filter"));
+  const selectFilter = (next: FeedFilter | null) => {
+    const qp = new URLSearchParams(searchParams.toString());
+    if (next) qp.set("filter", next);
+    else qp.delete("filter");
+    const qs = qp.toString();
+    setIndex(0);
+    replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+  const filtered = filter ? data.posts.filter((p) => matchesFilter(p, filter) && (!selectedTeam || matchesTeam(p as { team?: string | null }, selectedTeam))) : [];
   // Birthdays today stay pinned at the top all day (board: M3TeamsBirthdays, frames 1 and 2).
   const birthdays = data.celebrations.filter((c) => c.today && c.type === "birthday");
 
@@ -214,17 +256,20 @@ export function FeedPage() {
   const open = data.open.map((id) => data.posts.find((p) => p.id === id)).filter((p): p is FeedPost => !!p);
   const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
   const earlier = data.posts.filter((p) => inEarlier(p, stackIds, today));
-  const inStack = !wide && index < stack.length;
+  const inStack = !filter && !wide && index < stack.length;
+  const newOnScreen = !filter && wide && stack.length > 0;
   const waiting = open.length;
   const wish = (email: string) => setCompose({ kind: "kudos", to: email });
 
   return (
     <div className="m3 m3-page m3-today m3-stack">
       <PageHead eyebrow="Team updates" title="Feed"
-        subtitle={inStack ? `${index + 1} of ${stack.length} new since yesterday` : wide && stack.length ? "New posts first, then everything else" : "Nothing new since yesterday"}
+        subtitle={filter ? undefined : inStack ? `${index + 1} of ${stack.length} new since yesterday` : newOnScreen ? `${stack.length} new since yesterday` : "Nothing new since yesterday"}
         actions={<Button onClick={() => setCompose({})}><Plus size={18} aria-hidden="true" />Post</Button>} />
       {birthdays.length > 0 && <BirthdayCard people={birthdays} onWish={wish} />}
-      {selectedTeam && showTeams && (
+      <KindChips posts={data.posts} selected={filter} onSelect={selectFilter} />
+      {filter && <FilteredPosts filter={filter} posts={filtered} />}
+      {!filter && selectedTeam && showTeams && (
         <TeamHighlights
           teams={data.teams}
           highlights={highlights}
@@ -235,19 +280,16 @@ export function FeedPage() {
         />
       )}
       {inStack && <CatchUp items={stack} index={index} onIndex={setIndex} seenAt={data.seenAt} />}
-      {wide && stack.length > 0 && (
+      {newOnScreen && (
         <section aria-label="New posts" className="td-sec">
-          <div className="td-sech">
-            <h2>New since yesterday</h2>
-            <span className="m3-small" style={{ fontWeight: 700, letterSpacing: ".06em" }}>NEW SINCE YESTERDAY · {stack.length}</span>
-          </div>
+          <div className="td-sech"><h2>New since yesterday</h2></div>
           <div className="td-team">
             {stack.map((item) => <PostCard key={item.id} item={item} style={{ height: "100%", boxShadow: "none" }} />)}
           </div>
           <WideSeen at={stack[stack.length - 1].at} seenAt={data.seenAt} />
         </section>
       )}
-      {inStack ? (
+      {filter ? null : inStack ? (
         <>
           {!selectedTeam && showTeams && (
             <TeamHighlights teams={data.teams} highlights={highlights} selected={null} matching={[]} onSelect={selectTeam} onShare={() => setCompose({})} />
@@ -257,21 +299,22 @@ export function FeedPage() {
       ) : (
         <div className="td-two">
           <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
-            <Card className="m3-stack td-caughtup">
+            {/* On a laptop the new posts are right above, so "caught up" would only repeat them. */}
+            {!newOnScreen && <Card className="m3-stack td-caughtup">
               <span aria-hidden="true" style={{ flex: "none", width: wide ? 44 : 56, height: wide ? 44 : 56, borderRadius: 28, background: "var(--m3-success-container)", color: "var(--m3-on-success-container)", display: "grid", placeItems: "center" }}><Check size={wide ? 22 : 28} /></span>
               <div className="m3-stack" style={{ gap: 4, alignItems: wide ? "flex-start" : "center" }}>
                 <h2 className="m3-title" style={{ fontSize: wide ? 18 : 22, lineHeight: wide ? "24px" : "28px" }}>You&apos;re all caught up</h2>
                 <p className="m3-body" style={{ margin: 0 }}>{waiting ? `You've seen everything new. ${waiting === 1 ? "1 thing is" : `${waiting} things are`} still waiting for an answer.` : "You've seen and answered everything new. Older posts are below."}</p>
               </div>
               {!wide && stack.length > 0 && <Button variant="outlined" onClick={() => setIndex(0)}>Start over</Button>}
-            </Card>
+            </Card>}
             {!selectedTeam && showTeams && (
               <TeamHighlights teams={data.teams} highlights={highlights} selected={null} matching={[]} onSelect={selectTeam} onShare={() => setCompose({})} />
             )}
             <Earlier posts={earlier} />
           </div>
           <div className="td-rail-first" style={{ minWidth: 0 }}>
-            <StillOpen posts={open} />
+            <StillOpen posts={newOnScreen ? open.filter((p) => !stackIds.has(p.id)) : open} />
           </div>
         </div>
       )}

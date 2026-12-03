@@ -42,7 +42,7 @@ describe("admin day fixes", () => {
     expect((await POST(req("/api/admin/days", "POST", { email: "p@innovinlabs.com", date: day, mode: "none" }))).status).toBe(200);
   });
 
-  it("lets admins mark remote with check-in and check-out times and logs the change", async () => {
+  it("lets admins mark remote with check-in time and never logs a check-out time", async () => {
     const { store } = await import("@/lib/store");
     const { todayIST } = await import("@/lib/time");
     const { addDays } = await import("@/lib/office-days");
@@ -52,10 +52,44 @@ describe("admin day fixes", () => {
     const res = await POST(req("/api/admin/days", "POST", { email: "q@innovinlabs.com", date: day, mode: "remote", checkInTime: "09:30", checkOutTime: "18:15" }));
     expect(res.status).toBe(200);
     const saved = await store.getAttendance("q@innovinlabs.com", day);
-    expect(saved).toMatchObject({ declaredMode: "remote", source: "admin" });
-    expect(saved?.checkOutAt).toBeTruthy();
+    expect(saved).toMatchObject({ declaredMode: "remote", source: "admin", checkOutAt: null, checkedOut: false });
     const changes = await store.listAttendanceChanges("q@innovinlabs.com", 10);
     expect(changes[0]).toMatchObject({ date: day, to: "remote", kind: "admin" });
+  });
+});
+
+describe("tea and snacks check-in gating", () => {
+  it("allows remote check-in without office location to answer tea and pick today's snack", async () => {
+    const { store } = await import("@/lib/store");
+    const { todayIST } = await import("@/lib/time");
+    const { markDay } = await import("@/lib/days");
+    const { PATCH: patchSnacks } = await import("@/app/api/snacks/route");
+    const { POST: postTea } = await import("@/app/api/tea/route");
+    const today = todayIST();
+    await store.addSnack({ id: "cookie", name: "Cookie", note: "", status: "shelf", orderedAt: null, createdAt: new Date().toISOString() });
+    await store.setSetting("snackTea", { amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" });
+    try {
+      const deniedSnack = await patchSnacks(req("/api/snacks", "PATCH", { id: "cookie", action: "pick" }));
+      expect(deniedSnack.status).toBe(403);
+      expect(await deniedSnack.json()).toMatchObject({ code: "not-checked-in" });
+
+      const deniedTea = await postTea(req("/api/tea", "POST", { round: "am", going: true }));
+      expect(deniedTea.status).toBe(403);
+      expect(await deniedTea.json()).toMatchObject({ code: "not-checked-in" });
+
+      expect(await markDay({ email: ADMIN.email, date: today, mode: "remote", lat: null, lng: null, accuracyM: null })).toEqual({ ok: true });
+
+      const okTea = await postTea(req("/api/tea", "POST", { round: "am", going: true }));
+      expect(okTea.status).toBe(200);
+      expect(await okTea.json()).toMatchObject({ mine: true });
+
+      const okSnack = await patchSnacks(req("/api/snacks", "PATCH", { id: "cookie", action: "pick" }));
+      expect(okSnack.status).toBe(200);
+      expect((await okSnack.json()).today.mine).toBe("cookie");
+    } finally {
+      await store.setSnackStatus("cookie", "dismissed", null);
+      await store.setSetting("snackTea", { amAt: "11:00", amClose: "10:45", pmAt: "16:00", pmClose: "15:30", orderAt: "12:00" });
+    }
   });
 });
 

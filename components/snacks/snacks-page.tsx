@@ -9,14 +9,14 @@ import { useDays, useSnacks, useSnackWrite, useTea, type SnackRow, type Snacks }
 import { clock, TeaCard } from "./tea";
 import { SnackImagesSheet, SnackThumb } from "./snack-images";
 
-// Tea & snacks from the Material 3 prototype. Tea and today's snack are for people checked in at
-// the office; suggestions are for everyone. Everything here is anonymous except tea.
+// Tea & snacks from the Material 3 prototype. Tea and today's snack are for anyone who checked
+// in today (office or remote); suggestions are for everyone. Everything here is anonymous except tea.
 
 function Gate() {
   return (
     <section aria-labelledby="gate-h" className="m3-card m3-stack" style={{ gap: 10 }}>
-      <h2 id="gate-h" className="m3-title" style={{ fontSize: 18 }}>Tea &amp; snacks are for people in the office today</h2>
-      <p className="m3-body" style={{ margin: 0 }}>Check in on Home to book tea and pick a snack.</p>
+      <h2 id="gate-h" className="m3-title" style={{ fontSize: 18 }}>Check in first for tea &amp; snacks</h2>
+      <p className="m3-body" style={{ margin: 0 }}>Check in on Home (at the office or remotely) to book tea and pick a snack.</p>
       <Link href="/" className="m3-btn m3-btn-filled" style={{ alignSelf: "flex-end", height: 44, padding: "0 24px" }}>Check in</Link>
     </section>
   );
@@ -112,7 +112,7 @@ export function SnacksPage() {
   const days = useDays();
   const tea = useTea();
   const snacks = useSnacks();
-  const inOffice = days.data?.me?.mode === "office";
+  const checkedIn = !!days.data?.me;
   const ready = days.data && snacks.data;
   return (
     <div className="m3 m3-page m3-today m3-stack">
@@ -120,9 +120,9 @@ export function SnacksPage() {
       {!ready ? <QueryState error={days.error ?? snacks.error} onRetry={() => { days.refetch(); snacks.refetch(); }} what="tea & snacks" /> : (
         <div className="td-two">
           <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
-            {!inOffice && <Gate />}
-            {inOffice && (tea.data ? <TeaCard tea={tea.data} /> : tea.isError && <p role="alert" className="m3-small" style={{ margin: "0 4px", color: "var(--m3-error)" }}>{tea.error.message}</p>)}
-            {inOffice && <TodaysSnacks snacks={snacks.data} />}
+            {!checkedIn && <Gate />}
+            {checkedIn && (tea.data ? <TeaCard tea={tea.data} /> : tea.isError && <p role="alert" className="m3-small" style={{ margin: "0 4px", color: "var(--m3-error)" }}>{tea.error.message}</p>)}
+            {checkedIn && <TodaysSnacks snacks={snacks.data} />}
           </div>
           <div style={{ minWidth: 0 }}>
             <Suggestions list={snacks.data.suggestions} />

@@ -84,7 +84,7 @@ test.describe("Admin app", () => {
     const panel = page.getByRole("region", { name });
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("region", { name: "Leaves and balances" })).toBeVisible();
-    await expect(panel.getByRole("region", { name: "Check-in and check-out log" })).toBeVisible();
+    await expect(panel.getByRole("region", { name: "Check-in log" })).toBeVisible();
 
     await page.goto("/admin");
     await expect(page.getByRole("region", { name: "Attendance summary" })).toBeVisible();

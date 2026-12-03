@@ -19,12 +19,31 @@ async function asAdmin(browser: Browser) {
 test.describe("Tea & snacks", () => {
   test("before checking in: one card that sends you to Home, and suggestions", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("snacks-gate"), "/snacks");
-    const gate = page.getByRole("region", { name: "Tea & snacks are for people in the office today" });
-    await expect(gate).toContainText("Check in on Home to book tea and pick a snack.");
+    const gate = page.getByRole("region", { name: "Check in first for tea & snacks" });
+    await expect(gate).toContainText("Check in on Home (at the office or remotely) to book tea and pick a snack.");
     await expect(page.getByRole("heading", { name: "Today's snacks" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Suggestions for coming days" })).toBeVisible();
     await gate.getByRole("link", { name: "Check in" }).click();
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("checked in remotely (without office location): unlocks tea & snacks", async ({ page, browser }) => {
+    const admin = await asAdmin(browser);
+    const item = uniqueText("Makhana");
+    try {
+      expect((await admin.times({ amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" })).status()).toBe(200);
+      await admin.shelf(item);
+      await signInEmployee(page, uniqueEmail("snacks-remote"), "/");
+      expect((await page.request.post("/api/days", { data: { mode: "remote" } })).status()).toBe(200);
+      await page.goto("/snacks");
+      await expect(page.getByRole("button", { name: "Yes, I'll have tea" })).toBeVisible();
+      const today = page.getByRole("region", { name: "Today's snacks" });
+      await today.locator("div").filter({ hasText: item }).getByRole("button", { name: "Pick this" }).last().click();
+      await expect(today.locator("div").filter({ hasText: item }).getByRole("button", { name: "Your pick" })).toBeVisible();
+    } finally {
+      await admin.times({});
+      await admin.close();
+    }
   });
 
   test("checked in: answer the tea round, pick one snack and switch it", async ({ page, browser }) => {

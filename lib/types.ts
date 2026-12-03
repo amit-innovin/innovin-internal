@@ -85,6 +85,7 @@ export type AttendanceRow = {
   date: string;
   checkInAt: string;
   checkOutAt: string | null;
+  checkedOut?: boolean;
   // Where the check-in happened, if the device shared it.
   lat: number | null;
   lng: number | null;
@@ -271,8 +272,8 @@ export interface Store {
   saveWorkspaceProfile(email: string, patch: Partial<Omit<WorkspaceProfile, "email">>): Promise<WorkspaceProfile>;
   // Returns the open session if one exists, otherwise inserts a new one.
   checkIn(row: AttendanceRow): Promise<AttendanceRow>;
-  // Closes the open session; null when there isn't one.
-  checkOut(email: string, date: string, at: string): Promise<AttendanceRow | null>;
+  // Closes the open session (without logging a time when at is null/omitted); null when there isn't one.
+  checkOut(email: string, date: string, at?: string | null): Promise<AttendanceRow | null>;
   votePoll(noticeId: string, email: string, option: number | null): Promise<boolean>;
   listPollVotes(noticeIds: string[]): Promise<PollVote[]>;
   setTea(date: string, email: string, going: boolean): Promise<void>;

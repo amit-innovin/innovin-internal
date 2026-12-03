@@ -1,7 +1,7 @@
 import { boardHref,eventHref,leaveHref } from "./journey";
 import { fmtShortDate } from "./format";
 import { LEAVE_LABELS } from "./leave";
-import { inOfficeToday, snackTimes } from "./snack-times";
+import { checkedInToday, snackTimes } from "./snack-times";
 import { hiReplyTitle, hiTitle, INVITES } from "./hi";
 import { currentRound } from "./snacks-rules";
 import { store } from "./store";
@@ -82,7 +82,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   }
 
   // Only things that involve you: kudos you received (never kudos between other people), and the
-  // tea round while it's open, you're in the office, and you haven't answered.
+  // tea round while it's open, you're checked in today, and you haven't answered.
   if (opts.email) {
     const email = opts.email;
     const notices = await store.listNotices(100);
@@ -101,7 +101,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
     }
     const times = await snackTimes();
     const round = currentRound(new Date(opts.now), times);
-    if (round?.open && (await inOfficeToday(email, today))) {
+    if (round?.open && (await checkedInToday(email, today))) {
       const answered = (await store.listTeaAnswers(today)).some((a) => a.round === round.id && a.email === email);
       if (!answered) {
         // Dated from when it became relevant to you: the later of the round starting and your

@@ -8,7 +8,14 @@ export async function snackTimes(): Promise<SnackTimes> {
   return validTimes(merged) ? merged : DEFAULT_SNACK_TIMES;
 }
 
-// Tea and today's snack are for people checked in at the office today.
+// Today's tea rounds and snacks are for anyone who has checked in today (office or remote).
+export async function checkedInToday(email: string, today: string) {
+  const row = await store.getAttendance(email, today);
+  const { dayMode } = await import("./days");
+  return dayMode(row) !== null;
+}
+
+// Physical office features (Say hi waves, office Wi-Fi reports) require an office check-in today.
 export async function inOfficeToday(email: string, today: string) {
   const row = await store.getAttendance(email, today);
   const { dayMode } = await import("./days");

@@ -1,4 +1,4 @@
-import { attendanceLocation } from "@/lib/presence";
+import { attendanceLocation, isCheckedOut } from "@/lib/presence";
 // The shapes behind home's three action cards — shared between the API routes and the
 // server-rendered home page, so first paint already carries the data instead of the client
 // fetching it again after hydration.
@@ -21,9 +21,9 @@ export async function attendanceStatus(email: string | null, ip: string | null) 
     office: officeLocation(),
     me: day
       ? {
-          checkedIn: !day.checkOutAt,
+          checkedIn: !isCheckedOut(day),
+          checkedOut: isCheckedOut(day),
           checkInAt: day.checkInAt,
-          checkOutAt: day.checkOutAt,
           location: attendanceLocation(day),
         }
       : null,

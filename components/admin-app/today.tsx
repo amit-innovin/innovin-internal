@@ -2,7 +2,7 @@
 // Admin › Today: prioritized Admin dashboard mirroring Member Today's clarity:
 // 1) Needs you (urgent/actionable items first)
 // 2) Attendance KPI strip (In office · Remote · On leave · Not checked in)
-// 3) Live Team Roster (with check-in/out times, mode, source, leave details -> links to People)
+// 3) Live Team Roster (with check-in times, status, mode, source, leave details -> links to People)
 // 4) Tea & Snacks + Quick operations
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
@@ -40,9 +40,9 @@ function statusCopy(p: PersonRow) {
   if (p.today === "office" || p.today === "remote") {
     const mode = p.today === "office" ? "In office" : "Remote";
     const inTime = p.markedAt ? timeAMPM(p.markedAt) : "";
-    const outTime = p.checkOutAt ? ` – Out ${timeAMPM(p.checkOutAt)}` : " · Active";
+    const status = p.checkedOut ? " · Checked out" : " · Active";
     const src = p.source ? SOURCE_LABEL[p.source] ?? p.source : "";
-    return { badge: mode, detail: `${inTime}${outTime}${src ? ` · ${src}` : ""}` };
+    return { badge: mode, detail: `${inTime}${status}${src ? ` · ${src}` : ""}` };
   }
   if (p.today === "leave") {
     const what = p.leaveType ? p.leaveType.toUpperCase() : "Leave";
@@ -137,7 +137,7 @@ export function TodayPage() {
     remote: remote.length,
     leave: onLeave.length,
     notMarked: notMarked.length,
-    checkedOut: active.filter((p) => !!p.checkOutAt).length,
+    checkedOut: active.filter((p) => p.checkedOut).length,
     pendingLeaves: 0,
   };
 
@@ -149,8 +149,8 @@ export function TodayPage() {
   ];
 
   const pins: { key: Exclude<RosterFilter, "all">; label: string; color: string; count: number; sub: string; icon: LucideIcon }[] = [
-    { key: "office", label: "In office", color: "var(--m3-primary)", count: counts.office, sub: `${inOffice.filter((p) => !!p.checkOutAt).length} checked out`, icon: Building2 },
-    { key: "remote", label: "Remote", color: "#0C1D29", count: counts.remote, sub: `${remote.filter((p) => !!p.checkOutAt).length} checked out`, icon: Laptop },
+    { key: "office", label: "In office", color: "var(--m3-primary)", count: counts.office, sub: `${inOffice.filter((p) => p.checkedOut).length} checked out`, icon: Building2 },
+    { key: "remote", label: "Remote", color: "#0C1D29", count: counts.remote, sub: `${remote.filter((p) => p.checkedOut).length} checked out`, icon: Laptop },
     { key: "leave", label: "On leave", color: "var(--m3-tertiary)", count: counts.leave, sub: counts.pendingLeaves ? `${counts.pendingLeaves} pending approval` : "Approved & pending", icon: Palmtree },
     { key: "out", label: "Not checked in", color: "var(--m3-on-surface-variant)", count: counts.notMarked, sub: `of ${counts.active} active`, icon: Clock },
   ];

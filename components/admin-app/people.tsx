@@ -77,7 +77,7 @@ function OfficeDays({
                       const kind = d.closed ? "closed" : d.future ? null : p.marks[d.date] ?? "out";
                       const [fill, border, label] = kind ? MARK[kind] : ["transparent", "0", ""];
                       const tm = p.times?.[d.date];
-                      const tip = tm ? `${dayLabel(d.date)}: ${label} (${timeAMPM(tm.checkInAt)}${tm.checkOutAt ? ` – ${timeAMPM(tm.checkOutAt)}` : ""})` : label ? `${dayLabel(d.date)}: ${label}` : undefined;
+                      const tip = tm ? `${dayLabel(d.date)}: ${label} (${timeAMPM(tm.checkInAt)}${tm.checkedOut ? " · Checked out" : ""})` : label ? `${dayLabel(d.date)}: ${label}` : undefined;
                       return (
                         <td key={d.date} style={{ textAlign: "center", padding: 0 }} title={tip}>
                           <span aria-hidden="true" style={{ display: "inline-block", width: 14, height: 14, borderRadius: 7, boxSizing: "border-box", background: fill, border }} />

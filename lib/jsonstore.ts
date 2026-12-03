@@ -168,13 +168,15 @@ export const jsonStore: Store = {
     mutate((db) => {
       const existing = db.attendance.find((r) => r.email === row.email && r.date === row.date);
       if (existing) {
-        if (!existing.checkOutAt) {
+        const closed = Boolean(existing.checkedOut || existing.checkOutAt);
+        if (!closed) {
           if (row.declaredMode !== undefined) existing.declaredMode = row.declaredMode;
           return { result: existing, changed: row.declaredMode !== undefined };
         }
         Object.assign(existing, {
           checkInAt: row.checkInAt,
           checkOutAt: null,
+          checkedOut: false,
           lat: row.lat,
           lng: row.lng,
           accuracyM: row.accuracyM,
@@ -182,7 +184,7 @@ export const jsonStore: Store = {
         });
         return { result: existing, changed: true };
       }
-      const normalized = { ...row, declaredMode: row.declaredMode ?? null };
+      const normalized = { ...row, declaredMode: row.declaredMode ?? null, checkedOut: Boolean(row.checkedOut || row.checkOutAt) };
       db.attendance.unshift(normalized);
       return { result: normalized, changed: true };
     }),
@@ -280,7 +282,16 @@ export const jsonStore: Store = {
     }),
   markDay: (row) =>
     mutate((db) => {
-      const next = { checkInAt: row.checkInAt, checkOutAt: null, lat: row.lat, lng: row.lng, accuracyM: row.accuracyM, declaredMode: row.declaredMode ?? null, source: row.source ?? null };
+      const next = {
+        checkInAt: row.checkInAt,
+        checkOutAt: null,
+        checkedOut: Boolean(row.checkedOut),
+        lat: row.lat,
+        lng: row.lng,
+        accuracyM: row.accuracyM,
+        declaredMode: row.declaredMode ?? null,
+        source: row.source ?? null,
+      };
       const existing = db.attendance.find((r) => r.email === row.email && r.date === row.date);
       if (existing) {
         Object.assign(existing, next);
@@ -337,27 +348,39 @@ export const jsonStore: Store = {
       if (row) row.officeDays = [...days].sort((a, b) => a - b);
       return { result: !!row, changed: !!row };
     }),
-  checkOut: (email, date, at) =>
+  checkOut: (email, date, at = null) =>
     mutate((db) => {
-      const open = db.attendance.find((r) => r.email === email && r.date === date && !r.checkOutAt);
-      if (open) open.checkOutAt = at;
+      const open = db.attendance.find((r) => r.email === email && r.date === date && !r.checkedOut && !r.checkOutAt);
+      if (open) {
+        open.checkedOut = true;
+        open.checkOutAt = at ?? null;
+      }
       return { result: open ?? null, changed: !!open };
     }),
   getAttendance: (email, date) =>
     query(
-      (db) =>
-        db.attendance
-          .filter((r) => r.email === email && r.date === date)
-          .sort((a, b) => Number(!a.checkOutAt) - Number(!b.checkOutAt) || b.checkInAt.localeCompare(a.checkInAt))[0] ?? null,
+      (db) => {
+        const row =
+          db.attendance
+            .filter((r) => r.email === email && r.date === date)
+            .sort((a, b) => Number(!a.checkedOut && !a.checkOutAt) - Number(!b.checkedOut && !b.checkOutAt) || b.checkInAt.localeCompare(a.checkInAt))[0] ?? null;
+        return row ? { ...row, checkedOut: Boolean(row.checkedOut || row.checkOutAt) } : null;
+      },
     ),
   listAttendanceRange: (email, fromDate, toDate) =>
     query((db) =>
       db.attendance
         .filter((r) => r.email === email && r.date >= fromDate && r.date <= toDate)
-        .sort((a, b) => a.date.localeCompare(b.date) || a.checkInAt.localeCompare(b.checkInAt)),
+        .sort((a, b) => a.date.localeCompare(b.date) || a.checkInAt.localeCompare(b.checkInAt))
+        .map((r) => ({ ...r, checkedOut: Boolean(r.checkedOut || r.checkOutAt) })),
     ),
   listAttendance: (date) =>
-    query((db) => db.attendance.filter((r) => r.date === date).sort((a, b) => a.checkInAt.localeCompare(b.checkInAt))),
+    query((db) =>
+      db.attendance
+        .filter((r) => r.date === date)
+        .sort((a, b) => a.checkInAt.localeCompare(b.checkInAt))
+        .map((r) => ({ ...r, checkedOut: Boolean(r.checkedOut || r.checkOutAt) })),
+    ),
 
   addGrievance: (row) =>
     mutate((db) => {

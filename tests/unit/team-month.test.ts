@@ -50,7 +50,7 @@ describe("teamMonth", () => {
     const anita = t.people.find((p) => p.email === "a@innovinlabs.com")!;
     expect(anita.marks).toEqual({ "2026-11-02": "office", "2026-11-03": "remote", "2026-11-19": "office" });
     expect(anita).toMatchObject({ office: 2, remote: 1, leave: 0, target: 8 });
-    expect(anita.times["2026-11-02"]).toMatchObject({ checkInAt: "2026-11-02T04:00:00.000Z", checkOutAt: null, source: "admin" });
+    expect(anita.times["2026-11-02"]).toMatchObject({ checkInAt: "2026-11-02T04:00:00.000Z", checkedOut: false, source: "admin" });
     const arjun = t.people.find((p) => p.email === "b@innovinlabs.com")!;
     expect(arjun).toMatchObject({ name: "Arjun Kumar", exempt: true, left: false, office: 0, remote: 0, leave: 2, target: null });
     expect(arjun.marks).toEqual({ "2026-11-09": "leave", "2026-11-10": "leave" });
@@ -63,16 +63,49 @@ describe("teamMonth", () => {
     expect(t.people.find((p) => p.email === "gone@innovinlabs.com")?.left).toBe(true);
   });
 
-  it("includes remote days in personMonth and adminOverview", async () => {
+  it("includes remote days and status-only check-out in personMonth and adminOverview", async () => {
     const { adminOverview, personMonth } = await import("@/lib/admin-view");
     const { todayIST } = await import("@/lib/time");
     const today = todayIST();
     await person("r@innovinlabs.com", "Remote Dev");
     await remoteDay("r@innovinlabs.com", today);
+    await store.checkOut("r@innovinlabs.com", today, null);
     const [ov, pm] = await Promise.all([adminOverview(), personMonth("r@innovinlabs.com", today.slice(0, 7))]);
-    expect(ov.people.find((p) => p.email === "r@innovinlabs.com")?.today).toBe("remote");
-    expect(pm.days.find((d) => d.date === today)?.mode).toBe("remote");
+    expect(ov.people.find((p) => p.email === "r@innovinlabs.com")).toMatchObject({ today: "remote", checkedOut: true });
+    expect(ov.counts.checkedOut).toBe(1);
+    const todayCell = pm.days.find((d) => d.date === today);
+    expect(todayCell).toMatchObject({ mode: "remote", checkedOut: true });
+    expect(todayCell).not.toHaveProperty("checkOutAt");
   });
+});
+
+it("strips Zoho check-out times and total hours from personMonth", async () => {
+  const email = "zohoatt@innovinlabs.com";
+  await person(email, "Zoho Dev");
+  vi.stubEnv("ZOHO_CLIENT_ID", "test-id");
+  vi.stubEnv("ZOHO_CLIENT_SECRET", "test-secret");
+  vi.stubEnv("ZOHO_REFRESH_TOKEN", "test-refresh");
+  vi.stubEnv("ZOHO_DATE_FORMAT", "dd-MMM-yyyy");
+  vi.stubEnv("ZOHO_EMPLOYEE_IDS", JSON.stringify({ [email]: "43" }));
+  vi.stubGlobal("fetch", async (input: string | URL) => {
+    const url = new URL(input.toString());
+    if (url.hostname.startsWith("accounts.")) return Response.json({ access_token: "mock-token", expires_in: 3600 });
+    if (url.pathname.includes("/attendance/getUserReport")) {
+      return Response.json({ "02-Nov-2026": { FirstIn: "09:42", LastOut: "18:10", TotalHours: "08:28", Status: "Present" } });
+    }
+    if (url.pathname.endsWith("bookedAndBalance")) return Response.json({ report: { "43": {} } });
+    return Response.json({ records: {} });
+  });
+  try {
+    const { personMonth } = await import("@/lib/admin-view");
+    const pm = await personMonth(email, "2026-11");
+    expect(pm.zohoAttendance).toEqual([{ date: "2026-11-02", status: "Present", checkIn: "09:42" }]);
+    expect(JSON.stringify(pm)).not.toContain("18:10");
+    expect(JSON.stringify(pm)).not.toContain("08:28");
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  }
 });
 
 it("shows Zoho approvals for the mapped employee in both Days and the admin grid", async () => {

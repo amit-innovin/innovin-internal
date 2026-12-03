@@ -387,6 +387,16 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect((await store.getAttendance("a@innovinlabs.com", "2026-09-23"))?.checkOutAt).toBe(iso(3_600_000));
       });
 
+      it("supports status-only checkOut without recording a check-out time", async () => {
+        await store.checkIn(attendance({ email: "notime@innovinlabs.com" }));
+        const out = await store.checkOut("notime@innovinlabs.com", "2026-09-23", null);
+        expect(out).toMatchObject({ checkedOut: true, checkOutAt: null });
+        expect(await store.checkOut("notime@innovinlabs.com", "2026-09-23", null)).toBeNull();
+        expect(await store.getAttendance("notime@innovinlabs.com", "2026-09-23")).toMatchObject({ checkedOut: true, checkOutAt: null });
+        const reopened = await store.checkIn(attendance({ email: "notime@innovinlabs.com", checkInAt: iso(5_000) }));
+        expect(reopened).toMatchObject({ checkedOut: false, checkOutAt: null, checkInAt: iso(5_000) });
+      });
+
       it("round-trips the check-in location, defaulting to null", async () => {
         await store.checkIn(attendance({ email: "loc@innovinlabs.com", lat: 12.935, lng: 77.624, accuracyM: 18 }));
         await store.checkIn(attendance({ email: "noloc@innovinlabs.com" }));

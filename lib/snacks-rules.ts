@@ -33,5 +33,5 @@ export function pickCounts(picks: { itemId: string; voterRef?: string }[], itemI
   return Object.fromEntries(itemIds.map((id) => [id, picks.filter((p) => p.itemId === id).length]));
 }
 
-// Home's tea row: only while a round is still on today, and only for people in the office.
-export const teaToShow = (tea: { round: unknown } | null | undefined, inOffice: boolean) => inOffice && !!tea?.round;
+// Home's tea row: only while a round is still on today, and only once you've checked in.
+export const teaToShow = (tea: { round: unknown } | null | undefined, checkedIn: boolean) => checkedIn && !!tea?.round;

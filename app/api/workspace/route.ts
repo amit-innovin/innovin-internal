@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
   if (mode !== "office" && mode !== "remote" && mode !== "out") return badRequest("Choose office or remote");
   const today = todayIST();
   if (mode === "out") {
-    await store.checkOut(user.email, today, new Date().toISOString());
+    await store.checkOut(user.email, today, null);
     return NextResponse.json({ ok: true });
   }
   const lat = num(body?.lat), lng = num(body?.lng), accuracyM = num(body?.accuracyM);

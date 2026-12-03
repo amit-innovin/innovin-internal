@@ -5,7 +5,7 @@ import { type Closed, holidaysFor, isWorkingDay, nonWorkingReason } from "./leav
 import { countOfficeDays, fixableFrom, monthBounds, officeDaysSummary, officeDayTarget, weekdayIndex } from "./office-days";
 import { sentLabel } from "./hi";
 import { isPlanned, plannedOn } from "./plan";
-import { attendanceLocation } from "./presence";
+import { attendanceLocation, isCheckedOut } from "./presence";
 import { id, store } from "./store";
 import { todayIST } from "./time";
 import { approvedZohoLeaveOn, pendingZohoLeaveOn, zohoLeave } from "./zoho-people";
@@ -70,7 +70,7 @@ export async function daysView(email: string, month: string) {
       date,
       mode: dayMode(row),
       checkInAt: row?.checkInAt ?? null,
-      checkOutAt: row?.checkOutAt ?? null,
+      checkedOut: isCheckedOut(row),
       source: row?.source ?? null,
       // Added after the day itself, by the person or an admin.
       late: row?.source === "late" || row?.source === "admin",
@@ -108,7 +108,7 @@ export async function daysView(email: string, month: string) {
     office: officeLocation(),
     canAutoCheckInToday: isWorkingDay(today, closed, effTodayHolidays) && !closed.has(today) && !todayLeave,
     summary: officeDaysSummary({ done, target, month, today, closed, holidays: zHolidays }),
-    me: mine && myMode ? { mode: myMode, source: mine.source ?? null, at: mine.checkInAt, checkOutAt: mine.checkOutAt ?? null } : null,
+    me: mine && myMode ? { mode: myMode, source: mine.source ?? null, at: mine.checkInAt, checkedOut: isCheckedOut(mine) } : null,
     // Your usual days plus single dates planned in or out ahead of time.
     sayHi: !!me?.sayHi,
     sent: Object.fromEntries(sentToday.map((h) => [h.to, sentLabel(h)])),
@@ -143,8 +143,8 @@ export async function markDay(input: { email: string; date: string; mode: DayMod
     if (input.mode === "out") {
       const existing = await store.getAttendance(input.email, today);
       if (!existing) return { ok: false, status: 409, code: "not-checked-in", error: "Check in first before checking out" };
-      if (existing.checkOutAt) return { ok: false, status: 409, code: "already-checked-out", error: "You have already checked out today" };
-      await store.checkOut(input.email, today, now);
+      if (isCheckedOut(existing)) return { ok: false, status: 409, code: "already-checked-out", error: "You have already checked out today" };
+      await store.checkOut(input.email, today, null);
       return { ok: true };
     }
     let source: AttendanceRow["source"] = "self";
@@ -159,7 +159,7 @@ export async function markDay(input: { email: string; date: string; mode: DayMod
       source = check.source;
       if (check.source === "location") position = { lat: input.lat, lng: input.lng, accuracyM: input.accuracyM };
     }
-    await store.markDay({ id: id(), email: input.email, date: today, checkInAt: now, checkOutAt: null, ...position, declaredMode: input.mode, source });
+    await store.markDay({ id: id(), email: input.email, date: today, checkInAt: now, checkOutAt: null, checkedOut: false, ...position, declaredMode: input.mode, source });
     return { ok: true };
   }
 

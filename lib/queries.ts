@@ -337,7 +337,7 @@ function useAdminWrite<T>(url: string, method: "POST" | "PATCH" | "DELETE", keys
 export const useSetGrievance = () => useAdminWrite<{ id: string; status?: Grievance["status"]; reply?: string | null }>("/api/grievances", "PATCH", [["admin", "grievances"]]);
 // One person: exempt from the 8 days, admin or member, birthday, left, joining date, steps offset or office days.
 export const useSetPerson = () => useAdminWrite<{ email: string; left?: boolean; officeExempt?: boolean; role?: "admin" | "member"; birthday?: string | null; hideBirthday?: boolean; joinedOn?: string | null; stepsOffset?: number; officeDays?: number[] }>("/api/people", "PATCH", [["admin"], queryKeys.days()]);
-export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none"; checkInTime?: string; checkOutTime?: string }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
+export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none"; checkInTime?: string }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
 export const useDecideAway = () => useAdminWrite<{ id: string; status: "approved" | "rejected" | "cancelled" }>("/api/away", "PATCH", [["admin"], ["leave"], ["away"], queryKeys.days()]);
 export const useSetLeaveBalance = () => useAdminWrite<{ email: string; available: Partial<Record<"cl" | "sl" | "el" | "fl", number>>; reconciledRequestIds?: string[] }>("/api/leave", "PATCH", [["admin"], ["leave"], queryKeys.days()]);
 

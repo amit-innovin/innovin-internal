@@ -11,6 +11,8 @@ import { sevenDays } from "@/lib/steps-rules";
 
 const GOAL = 10_000;
 const fmt = (n: number) => n.toLocaleString("en-IN");
+// "4.2k" under a chart bar: seven columns don't fit "10,000" on a phone.
+const short = (n: number) => (n === 0 ? "–" : n < 1000 ? String(n) : `${(n / 1000).toFixed(n % 1000 < 50 || n >= 100_000 ? 0 : 1)}k`);
 const weekday = (date: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
 function useStepsWrite<T>(url: string) {
@@ -86,7 +88,10 @@ export function StepsPage() {
                 {days.map((d, i) => <span key={d.date} style={{ height: `${Math.max(3, (100 * d.steps) / top)}%`, borderRadius: 6, background: d.steps >= GOAL ? "var(--m3-primary)" : i === 6 ? "#4F9BCB" : "#B8D8EE" }} />)}
               </div>
               <div aria-hidden="true" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 8, textAlign: "center", fontSize: 12 }}>
-                {days.map((d, i) => <span key={d.date} style={{ fontWeight: i === 6 ? 700 : 500 }}>{i === 6 ? "Today" : weekday(d.date)}</span>)}
+                {days.map((d, i) => <span key={d.date} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", color: d.steps >= GOAL ? "var(--m3-primary)" : "var(--m3-on-surface)" }}>{short(d.steps)}</span>
+                  <span style={{ fontWeight: i === 6 ? 700 : 500, color: "var(--m3-on-surface-variant)" }}>{i === 6 ? "Today" : weekday(d.date)}</span>
+                </span>)}
               </div>
             </div>}
           </section>
@@ -98,7 +103,7 @@ export function StepsPage() {
               <div className="td-sech" style={{ flexWrap: "wrap" }}>
                 <h2 id="steps-league">Step league</h2>
                 <div role="group" aria-label="Period" style={{ display: "flex", gap: 6 }}>
-                  {(["week", "today"] as const).map((p) => <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)} className={`m3-btn ${period === p ? "m3-btn-tonal" : "m3-btn-text"}`} style={{ height: 32, padding: "0 12px", fontSize: 13 }}>{p === "week" ? "Last 7 days" : "Today"}</button>)}
+                  {(["week", "today"] as const).map((p) => <button key={p} type="button" aria-pressed={period === p} onClick={() => setPeriod(p)} className={`m3-btn ${period === p ? "m3-btn-tonal" : "m3-btn-text"}`} style={{ height: 32, padding: "0 12px", fontSize: 13 }}>{p === "week" ? "This week" : "Today"}</button>)}
                 </div>
               </div>
               <div className="td-card">
@@ -112,6 +117,15 @@ export function StepsPage() {
                       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                         <span style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span style={{ fontWeight: r.me ? 700 : 500 }}>{r.me ? `${r.name} (you)` : r.name}</span><span className="m3-small">{fmt(r.steps)}</span></span>
                         <span aria-hidden="true" style={{ height: 6, borderRadius: 3, background: "#EEF0F3" }}><span style={{ display: "block", height: 6, borderRadius: 3, width: `${(100 * r.steps) / leaderSteps}%`, background: r.me ? "var(--m3-primary)" : "#9CCAE8" }} /></span>
+                        {r.me && period === "week" && data.league && (
+                          <span role="list" aria-label="Your steps each day this week" style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                            {days.filter((d) => d.date >= data.league!.weekFrom).map((d) => (
+                              <span role="listitem" key={d.date} className="m3-small" style={{ padding: "2px 8px", borderRadius: 8, background: d.steps >= GOAL ? "var(--m3-primary-container)" : "#F1F3F7", fontVariantNumeric: "tabular-nums" }}>
+                                {d.date === data.today ? "Today" : weekday(d.date)} {fmt(d.steps)}
+                              </span>
+                            ))}
+                          </span>
+                        )}
                       </span>
                       {!r.me && (
                         <button type="button" aria-pressed={nudged} aria-label={nudged ? `Nudged ${r.name}` : `Nudge ${r.name}`} disabled={nudged || nudge.isPending}

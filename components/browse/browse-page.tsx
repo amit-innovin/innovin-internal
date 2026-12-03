@@ -40,7 +40,7 @@ export function BrowsePage({ isAdmin }: { isAdmin: boolean }) {
   );
   const you = (
     <Group title="You" items={[
-      { href: "/account", title: "Account & settings", subtitle: "Say hi, notifications and sign out", icon: <Settings size={size} aria-hidden="true" />, tone: "neutral" },
+      { href: "/account", title: "Account & settings", subtitle: "Birthday, notifications, Say hi and sign out", icon: <Settings size={size} aria-hidden="true" />, tone: "neutral" },
       { href: "/help", title: "How inhouse works", subtitle: "Install guide, office days, leave, tea rounds and privacy", icon: <CircleHelp size={size} aria-hidden="true" />, tone: "neutral" },
     ]} />
   );

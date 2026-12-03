@@ -526,7 +526,7 @@ export function WifiPage() {
 
       <section className="m3-card m3-stack" style={{ gap: 12 }}>
         <p className="m3-body" style={{ margin: 0 }}>
-          Tests download, upload and delay. Results below {WIFI_SLOW_DOWN_MBPS} Mbps at the office are reported automatically, or you can report an issue directly.
+          About 8 seconds. Below {WIFI_SLOW_DOWN_MBPS} Mbps at the office, admins get it automatically.
         </p>
         {state !== "running" && (
           <>

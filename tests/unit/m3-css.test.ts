@@ -22,6 +22,12 @@ describe("m3.css class integrity", () => {
     expect(css).toMatch(/\.m3\s+\.vh\b[\s\S]*?clip-path:\s*inset\(50%\)/);
   });
 
+  it("hides scrollbars cleanly across the shell and modals while defining .td-hscroll", () => {
+    expect(css).toContain("scrollbar-width: none;");
+    expect(css).toContain("@supports not (scrollbar-width: none)");
+    expect(css).toContain(".m3 .td-hscroll");
+  });
+
   it("defines every static m3a-*, td-*, and vh class referenced in TSX", () => {
     const defined = new Set([...css.matchAll(/\.([A-Za-z_][A-Za-z0-9_-]*)/g)].map((m) => m[1]));
     const missing: string[] = [];

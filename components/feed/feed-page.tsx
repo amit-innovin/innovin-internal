@@ -9,7 +9,7 @@ import { Sheet } from "@/components/m3/sheet";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import type { FeedPost } from "@/lib/feed";
 import { inEarlier, matchesTeam, myPostLine, normalizeTeam, teamHighlights } from "@/lib/feed-rules";
-import { useFeed, useMarkFeedSeen, useRemoveNotice, useRsvp } from "@/lib/queries";
+import { useFeed, useMarkFeedSeen, useRsvp } from "@/lib/queries";
 import { CatchUp } from "./catch-up";
 import { Composer, type Kind } from "./composer";
 import { BirthdayCard } from "./birthday-card";
@@ -64,7 +64,7 @@ function StillOpen({ posts }: { posts: FeedPost[] }) {
   );
 }
 
-function Earlier({ posts, canModerate }: { posts: FeedPost[]; canModerate: boolean }) {
+function Earlier({ posts }: { posts: FeedPost[] }) {
   const [openId, setOpenId] = useState<string | null>(null);
   useEffect(() => {
     const hash = window.location.hash;
@@ -73,8 +73,6 @@ function Earlier({ posts, canModerate }: { posts: FeedPost[]; canModerate: boole
     if (posts.some((p) => p.id === id)) setOpenId(id);
   }, [posts]);
   const open = openId ? posts.find((p) => p.id === openId) ?? null : null;
-  const remove = useRemoveNotice();
-  const removable = open && open.type !== "announcement" && open.type !== "event" && canModerate;
   return (
     <section aria-labelledby="feed-earlier" className="td-sec">
       <div className="td-sech"><h2 id="feed-earlier">Earlier</h2></div>
@@ -92,8 +90,7 @@ function Earlier({ posts, canModerate }: { posts: FeedPost[]; canModerate: boole
       </div>
       {open && (
         <Sheet open onClose={() => setOpenId(null)} label="Post">
-          <PostCard item={open} style={{ boxShadow: "none" }}
-            footer={removable ? <Button variant="text" style={{ alignSelf: "flex-start" }} disabled={remove.isPending} onClick={() => remove.mutate({ id: open.id }, { onSuccess: () => { toast.success("Post removed"); setOpenId(null); }, onError: (e) => toast.error(e.message) })}>Remove post</Button> : null} />
+          <PostCard item={open} style={{ boxShadow: "none" }} />
         </Sheet>
       )}
     </section>
@@ -255,7 +252,7 @@ export function FeedPage() {
           {!selectedTeam && showTeams && (
             <TeamHighlights teams={data.teams} highlights={highlights} selected={null} matching={[]} onSelect={selectTeam} onShare={() => setCompose({})} />
           )}
-          <Earlier posts={earlier} canModerate={data.canModerate} />
+          <Earlier posts={earlier} />
         </>
       ) : (
         <div className="td-two">
@@ -271,7 +268,7 @@ export function FeedPage() {
             {!selectedTeam && showTeams && (
               <TeamHighlights teams={data.teams} highlights={highlights} selected={null} matching={[]} onSelect={selectTeam} onShare={() => setCompose({})} />
             )}
-            <Earlier posts={earlier} canModerate={data.canModerate} />
+            <Earlier posts={earlier} />
           </div>
           <div className="td-rail-first" style={{ minWidth: 0 }}>
             <StillOpen posts={open} />

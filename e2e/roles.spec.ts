@@ -60,19 +60,23 @@ test.describe("Roles & access", () => {
     await admin.ctx.close();
   });
 
-  test("the Admin app entry appears only for admins, and works", async ({ browser }) => {
+  test("the Admin app switch appears only for admins, and admin tools stay out of the member app", async ({ browser }) => {
     const email = `nav.${Date.now().toString(36)}@innovinlabs.com`;
     const member = await signInAs(browser, email);
-    // Every screen size: the Admin group on Browse (the server still guards /admin).
-    const entry = async () => {
-      await member.page.goto("/browse");
-      return member.page.getByRole("region", { name: "Admin" }).getByRole("link", { name: /^Today/ });
-    };
-    await expect(await entry()).toHaveCount(0);
+    const adminSwitch = () => member.page.getByRole("link", { name: "Admin app" }).filter({ visible: true }).first();
+    await expect(adminSwitch()).toHaveCount(0);
+    await member.page.goto("/browse");
+    await expect(adminSwitch()).toHaveCount(0);
+    await expect(member.page.getByRole("region", { name: "Admin" })).toHaveCount(0);
+
     await setAdmin(browser, email, true);
-    const link = await entry();
-    await expect(link).toHaveCount(1);
-    await link.click();
+    await member.page.goto("/");
+    await expect(member.page.getByRole("region", { name: "Needs you" })).toHaveCount(0);
+    await expect(adminSwitch()).toBeVisible();
+    await member.page.goto("/browse");
+    await expect(member.page.getByRole("region", { name: "Admin" })).toHaveCount(0);
+    await member.page.goto("/");
+    await adminSwitch().click();
     await expect(todayHeading(member.page)).toBeVisible();
     await member.ctx.close();
   });

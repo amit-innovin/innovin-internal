@@ -97,7 +97,7 @@ export function InOfficeToday({ days }: { days: DaysView }) {
   return (
     <section aria-label="In office today" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <h2 className="m3-title" style={{ padding: "0 4px" }}>In office today</h2>
-      <div style={{ display: "flex", gap: 8, overflowX: "auto", margin: "0 -18px", padding: "0 18px" }}>
+      <div className="td-hscroll" style={{ display: "flex", gap: 8, margin: "0 -18px", padding: "0 18px" }}>
         {people.map((p, i) => {
           const sent = days.sent[p.email];
           const canWave = days.sayHi && inOffice && p.sayHi;

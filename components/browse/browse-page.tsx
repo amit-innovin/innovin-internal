@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
-import { Bell, CircleHelp, Footprints, LayoutDashboard, Megaphone, Settings, ShieldCheck, Store, Users, Wifi } from "lucide-react";
+import { Bell, CircleHelp, ExternalLink, Footprints, Settings, Wifi } from "lucide-react";
 import { ListRow } from "@/components/m3";
 import { PageHead } from "@/components/m3/hero";
 import { SpeakUpIcon } from "@/components/m3/icons";
 
 // Browse (design "Today"): everything that doesn't have a tab of its own, in one list, like
-// Apple Health's Browse. Admins also get their tools here; the server still guards every page.
+// Apple Health's Browse. Admin tools live in the Admin app rather than inside member screens.
 
-type Item = { href: string; title: string; subtitle: string; icon: ReactNode; tone: string; badge?: number };
+type Item = { href: string; title: string; subtitle: string; icon: ReactNode; tone: string };
 
 const Icon = ({ tone, children }: { tone: string; children: ReactNode }) => <span className={`m3-icon m3-tone-${tone}`}>{children}</span>;
 
@@ -17,15 +17,14 @@ function Group({ title, items }: { title: string; items: Item[] }) {
       <div className="td-sech"><h2>{title}</h2></div>
       <div className="m3-card" style={{ padding: "4px 0" }}>
         {items.map((i) => (
-          <ListRow key={i.href} href={i.href} chevron leading={<Icon tone={i.tone}>{i.icon}</Icon>} title={i.title} subtitle={i.subtitle}
-            trailing={i.badge ? <span className="m3-subbadge" aria-label={`${i.badge} open`}>{i.badge}</span> : undefined} />
+          <ListRow key={i.href} href={i.href} chevron leading={<Icon tone={i.tone}>{i.icon}</Icon>} title={i.title} subtitle={i.subtitle} />
         ))}
       </div>
     </section>
   );
 }
 
-export function BrowsePage({ isAdmin, openReports }: { isAdmin: boolean; openReports: number }) {
+export function BrowsePage({ isAdmin }: { isAdmin: boolean }) {
   const size = 20;
   const around = (
     <Group title="Around the office" items={[
@@ -45,33 +44,25 @@ export function BrowsePage({ isAdmin, openReports }: { isAdmin: boolean; openRep
       { href: "/help", title: "How inhouse works", subtitle: "Office days, leave, tea rounds and privacy", icon: <CircleHelp size={size} aria-hidden="true" />, tone: "neutral" },
     ]} />
   );
-  const admin = isAdmin ? (
-    <Group title="Admin" items={[
-      { href: "/admin", title: "Today", subtitle: "Needs you, who's in, tea", icon: <LayoutDashboard size={size} aria-hidden="true" />, tone: "tertiary" },
-      { href: "/admin/people", title: "People", subtitle: "Who was in on which day", icon: <Users size={size} aria-hidden="true" />, tone: "tertiary" },
-      { href: "/admin/speak-up", title: "Speak up inbox", subtitle: "Messages and reported posts", icon: <ShieldCheck size={size} aria-hidden="true" />, tone: "tertiary", badge: openReports },
-      { href: "/admin/publish", title: "Publish", subtitle: "Announcements, events and invites", icon: <Megaphone size={size} aria-hidden="true" />, tone: "tertiary" },
-      { href: "/admin/office", title: "Office", subtitle: "Closed days, tea times and the snack shelf", icon: <Store size={size} aria-hidden="true" />, tone: "tertiary" },
-      { href: "/admin/wifi", title: "Wi-Fi reports", subtitle: "What people reported, and where", icon: <Wifi size={size} aria-hidden="true" />, tone: "tertiary" },
-    ]} />
-  ) : null;
 
   return (
     <div className="m3 m3-page m3-today m3-stack">
-      <PageHead eyebrow="Everything in inhouse" title="Browse" />
+      <PageHead
+        eyebrow="Everything in inhouse"
+        title="Browse"
+        actions={isAdmin ? (
+          <a href="/admin" className="m3a-mobile-member td-phone-only">
+            <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />Admin app
+          </a>
+        ) : undefined}
+      />
       <div className="td-foot" style={{ alignItems: "start", gap: 22 }}>
         <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
           {around}
-          {isAdmin && say}
-          {isAdmin && you}
         </div>
         <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
-          {isAdmin ? admin : (
-            <>
-              {say}
-              {you}
-            </>
-          )}
+          {say}
+          {you}
         </div>
       </div>
     </div>

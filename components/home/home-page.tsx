@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronRight, CircleHelp, Cookie, Footprints, LoaderCircle, MapPin, Palmtree, ShieldCheck, Wifi } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleHelp, ExternalLink, Footprints, LoaderCircle, MapPin, Palmtree, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, QueryState } from "@/components/m3";
 import { SpeakUpIcon } from "@/components/m3/icons";
@@ -16,7 +16,7 @@ import { boardHref } from "@/lib/journey";
 import { displayBalances } from "@/lib/leave";
 import { paceVerdict, plannedCount, timeOfDayIST, weekStrip, type WeekDay } from "@/lib/pace";
 import { teaToShow } from "@/lib/snacks-rules";
-import { useAdminOverview, useDays, useFeed, useLeaveBalances, useMarkDay, usePlanDay, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
+import { useDays, useFeed, useLeaveBalances, useMarkDay, usePlanDay, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { readError, send } from "@/lib/fetcher";
 
@@ -44,7 +44,7 @@ function Section({ title, label, end, children, tone }: { title: ReactNode; labe
 
 // ---- Large title + check-in ----
 
-function Title({ firstName, name, days, check }: { firstName: string; name: string; days: DaysView; check: ReturnType<typeof useCheckIn> }) {
+function Title({ firstName, name, isAdmin, days, check }: { firstName: string; name: string; isAdmin: boolean; days: DaysView; check: ReturnType<typeof useCheckIn> }) {
   const mark = useMarkDay();
   const me = days.me;
   const showManualRow = !me && check.step !== "success" && check.step !== "remote" && check.step !== "closed" && !check.problem;
@@ -72,9 +72,14 @@ function Title({ firstName, name, days, check }: { firstName: string; name: stri
             </Button>
           </div>
         )}
-        <div className="td-title-end td-phone-only">
+        <div className="td-title-end td-phone-only" style={{ gap: 8 }}>
+          {isAdmin && (
+            <a href="/admin" className="m3a-mobile-member">
+              <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />Admin app
+            </a>
+          )}
           <NotificationsBell />
-          <AccountButton name={name} />
+          <AccountButton name={name} isAdmin={isAdmin} />
         </div>
       </header>
       {showManualRow && (
@@ -202,38 +207,6 @@ function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snac
         )}
       </div>
     </section>
-  );
-}
-
-// ---- Needs you (admins) ----
-
-function NeedsYou({ snacks }: { snacks?: Snacks }) {
-  const overview = useAdminOverview();
-  const order = useSnackWrite<{ action: "order-placed" | "order-undo" }>("PATCH");
-  const items = overview.data?.needsYou ?? [];
-  const showOrder = !!snacks?.canManage && (snacks.today.open || (snacks.today.ordered && snacks.today.canUndo));
-  if (!overview.data || (!items.length && !showOrder)) return null;
-  return (
-    <Section title="Needs you" label="Needs you" tone="var(--m3-tertiary)" end={<Link href="/admin" className="m3-btn m3-btn-text">Admin tools</Link>}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
-        {showOrder && snacks && (
-          <div className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <span className="m3-icon m3-tone-success"><Cookie size={20} aria-hidden="true" /></span>
-            <span className="td-grow"><b>{snacks.today.ordered ? "Snacks marked ordered" : `Snack order at ${clock(snacks.today.orderAt)}`}</b><span className="m3-small">{snacks.today.ordered ? "You can undo this for a while" : "Picks are on the Office page"}</span></span>
-            {snacks.today.ordered
-              ? <Button variant="text" disabled={order.isPending} onClick={() => order.mutate({ action: "order-undo" }, { onError: (e) => toast.error(e.message) })}>Undo</Button>
-              : <Button disabled={order.isPending} onClick={() => order.mutate({ action: "order-placed" }, { onError: (e) => toast.error(e.message) })}>Mark ordered</Button>}
-          </div>
-        )}
-        {items.slice(0, showOrder ? 5 : 6).map((n) => (
-          <Link key={n.id} href={n.href} className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <span className={`m3-icon ${n.urgent ? "m3-tone-warn" : "m3-tone-tertiary"}`}><ShieldCheck size={20} aria-hidden="true" /></span>
-            <span className="td-grow"><b>{n.title}</b>{n.sub && <span className="m3-small">{n.sub}</span>}</span>
-            <Chevron />
-          </Link>
-        ))}
-      </div>
-    </Section>
   );
 }
 
@@ -517,9 +490,8 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
   const d = days.data;
   return (
     <div className="m3 m3-page m3-today m3-stack">
-      <Title firstName={firstName} name={name} days={d} check={check} />
+      <Title firstName={firstName} name={name} isAdmin={isAdmin} days={d} check={check} />
       <YourDay days={d} tea={tea} snacks={snacks} posts={posts} />
-      {isAdmin && <NeedsYou snacks={snacks} />}
       <Section title="Pinned" label="Pinned">
         <div className="td-pins">
           <OfficeDaysPin days={d} />

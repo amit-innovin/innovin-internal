@@ -111,7 +111,8 @@ test.describe("Navigation", () => {
     }
     await expect(page.getByRole("link", { name: /pantry|plans|people|reading/i, includeHidden: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Admin", exact: true, includeHidden: true })).toHaveCount(0);
-    await expect(page.getByRole("menuitem", { name: "Admin", includeHidden: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Admin app", exact: true, includeHidden: true })).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: /Admin/, includeHidden: true })).toHaveCount(0);
   });
 
   test("signed-in pages never overflow horizontally", async ({ page }) => {

@@ -80,6 +80,23 @@ test.describe("Days", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
+  test("usual days show the month's needed, done and planned counts, and they follow your picks", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("days-count"), "/days");
+    expect((await page.request.patch("/api/days", { data: { officeDays: [] } })).ok()).toBe(true);
+    // Next month: nothing done yet, so Planned is all usual days and added dates.
+    const ist = new Date(Date.now() + 5.5 * 3600_000);
+    const month = new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth() + 1, 1)).toISOString().slice(0, 7);
+    await page.goto(`/days?month=${month}`);
+    const counts = page.getByRole("group", { name: /office days$/ });
+    await expect(counts.getByLabel("Planned: 0")).toBeVisible();
+    await expect(counts.getByLabel("Done: 0")).toBeVisible();
+    await page.getByRole("button", { name: "Monday" }).click();
+    const view = await (await page.request.get(`/api/days?month=${month}`)).json() as { today: string; days: { date: string; planned: boolean; leave: unknown }[] };
+    const planned = view.days.filter((d) => d.date > view.today && d.planned && !d.leave).length;
+    expect(planned).toBeGreaterThan(0);
+    await expect(counts.getByLabel(`Planned: ${planned}`)).toBeVisible();
+  });
+
   test("a month with an office-closed day explains it in the legend", async ({ page, browser }) => {
     const admin = await browser.newContext();
     const adminPage = await admin.newPage();

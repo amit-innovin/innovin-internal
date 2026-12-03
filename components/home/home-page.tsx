@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronRight, CircleHelp, ExternalLink, Footprints, LoaderCircle, MapPin, Palmtree, Wifi } from "lucide-react";
+import { CalendarDays, ChevronRight, ExternalLink, Footprints, LoaderCircle, MapPin, Palmtree, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, QueryState } from "@/components/m3";
 import { SpeakUpIcon } from "@/components/m3/icons";
@@ -106,7 +106,7 @@ function Title({ firstName, name, isAdmin, days, check }: { firstName: string; n
         </div>
       )}
       {check.step === "checking" && <div role="status" className="td-status m3-small"><LoaderCircle size={18} className="m3-spin" aria-hidden="true" />Checking your office location…</div>}
-      {check.step === "success" && <div role="status" className="td-status"><span className="m3-chip m3-chip-success">You&apos;re in{check.autoCheckedIn ? " · automatic check-in" : ""}</span></div>}
+      {check.step === "success" && !me && <div role="status" className="td-status"><span className="m3-chip m3-chip-success">You&apos;re in{check.autoCheckedIn ? " · automatic check-in" : ""}</span></div>}
       {check.step === "remote" && !me && <div role="status" className="td-status"><span className="m3-chip" style={{ background: "#D3E5F5", color: "#0C1D29" }}>Working remotely</span></div>}
       {check.problem && (
         <div role={check.step === "closed" ? "status" : "alert"} className="td-card" style={{ background: check.step === "closed" ? "var(--m3-surface)" : "var(--m3-warn-container)", color: check.step === "closed" ? "var(--m3-on-surface)" : "var(--m3-on-warn-container)", gap: 10 }}>
@@ -150,15 +150,6 @@ function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snac
   const checkedIn = !!days.me;
   const pins: Pin[] = [];
   const open: [string, string] = ["#FFF3CC", "#5C4300"], green: [string, string] = ["#CDEBD6", "#0B3D1F"], muted: [string, string] = ["#EBEEF4", "#41474D"];
-  if (days.me) {
-    pins.push({
-      key: "in",
-      hours: istHours(days.me.at),
-      label: days.me.mode === "remote" ? `Remote ${timeIST(days.me.at)}` : `Checked in ${timeIST(days.me.at)}`,
-      done: true,
-      tone: days.me.mode === "remote" ? ["#D3E5F5", "#0C1D29"] : green,
-    });
-  }
   if (snacks && (snacks.today.open || snacks.today.ordered)) {
     const mine = snacks.shelf.find((s) => s.id === snacks.today.mine)?.name;
     pins.push({ key: "snack", hours: hhmmHours(snacks.today.orderAt), label: mine ? `Snack: ${mine}` : `Snack order ${clock(snacks.today.orderAt)}`, done: !!mine || !snacks.today.open, tone: mine ? green : checkedIn && snacks.today.open ? open : muted });
@@ -176,11 +167,12 @@ function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snac
       pins.push({ key: p.id, hours: istHours(p.startsAt), label: `${p.title} ${at(p.startsAt, { hour: "numeric", minute: "2-digit" })}`, done: p.mine, tone: p.mine ? green : ["#D3E5F5", "#0C1D29"] });
     }
   }
+  // Nothing due today: the empty ribbon would only repeat the status chip above it.
+  if (pins.length === 0) return null;
   pins.sort((a, b) => a.hours - b.hours);
-  const left = pins.filter((p) => !p.done && p.key !== "in").length;
+  const left = pins.filter((p) => !p.done).length;
   const nowH = now === null ? null : istHours(new Date(now).toISOString());
   const note = !checkedIn && pins.some((p) => p.key === "tea" || p.key === "snack") ? "Check in to join tea and pick a snack"
-    : pins.length === 0 ? (days.me?.mode === "remote" ? "Working remotely" : "Nothing scheduled today")
     : left === 0 ? (days.me?.mode === "remote" ? "Working remotely" : "All done for today")
     : `${left} thing${left === 1 ? "" : "s"} left today`;
   return (
@@ -331,7 +323,7 @@ function WifiPin() {
       <PinHead href="/wifi" color="var(--m3-primary)" icon={<Wifi size={16} strokeWidth={2.2} aria-hidden="true" />} label="Office Wi-Fi" when="Check" />
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
         <span style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, flex: "1 1 110px" }}>
-          <span className="m3-small">Slow? An 8-second test tells the admins where and how slow.</span>
+          <span className="m3-small">Slow? Run a quick check.</span>
           <Link href="/wifi?check=1" className="m3-btn m3-btn-tonal" style={{ alignSelf: "flex-start", height: 34, padding: "0 14px", fontSize: 13 }}>Check now</Link>
         </span>
         <svg aria-hidden="true" width="56" height="48" viewBox="0 0 64 56" style={{ flex: "none" }}><rect x="2" y="40" width="10" height="14" rx="3" fill="#9CCBEA" /><rect x="18" y="30" width="10" height="24" rx="3" fill="#9CCBEA" /><rect x="34" y="18" width="10" height="36" rx="3" fill="#DDE7F0" /><rect x="50" y="4" width="10" height="50" rx="3" fill="#DDE7F0" /></svg>
@@ -342,14 +334,19 @@ function WifiPin() {
 
 // ---- Up next ----
 
-function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPost[] }) {
-  const rsvp = useRsvp();
-  const now = Date.now();
-  const showTea = teaToShow(tea, !!days.me) && tea && teaCopy(tea);
-  const announcements = upNextAnnouncements(posts, days.today, now);
+// What Up next lists; From the team leaves these out so a post doesn't show twice on Home.
+function upNextItems(posts: FeedPost[], today: string, now: number) {
+  const announcements = upNextAnnouncements(posts, today, now);
   const polls = posts.filter((p): p is Extract<FeedPost, { type: "poll" }> => p.type === "poll" && !p.closed && !p.options.some((o) => o.mine)).slice(0, 2);
   const events = posts.filter((p): p is Extract<FeedPost, { type: "event" }> => p.type === "event" && !p.cancelled && Date.parse(p.startsAt) > now)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 2);
+  return { announcements, polls, events };
+}
+
+function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPost[] }) {
+  const rsvp = useRsvp();
+  const showTea = teaToShow(tea, !!days.me) && tea && teaCopy(tea);
+  const { announcements, polls, events } = upNextItems(posts, days.today, Date.now());
   const copy = showTea && tea ? teaCopy(tea) : null;
   return (
     <Section title="Up next" label="Up next" end={<Link href="/feed" className="m3-btn m3-btn-text">Feed</Link>}>
@@ -394,7 +391,7 @@ function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPo
           </div>
         ))}
         {!copy && !announcements.length && !polls.length && !events.length && (
-          <div className="td-row"><span className="td-grow"><b>Nothing coming up</b><span className="m3-small">Announcements, events, polls and tea rounds show here as they come.</span></span></div>
+          <div className="td-row"><span className="td-grow"><b>Nothing coming up</b></span></div>
         )}
       </div>
     </Section>
@@ -443,7 +440,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
             <div style={{ height: 1, background: "#E6E9EE" }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
               <Link href="/snacks" style={{ fontWeight: 700, fontSize: 15, display: "inline-flex", alignItems: "center" }}>Today&apos;s snack<Chevron /></Link>
-              <span className="m3-small">{snacks.today.open ? `Order goes in at ${clock(snacks.today.orderAt)}` : "Order placed"}</span>
+              <span className="m3-small">{snacks.today.open ? `Order goes in at ${clock(snacks.today.orderAt)}` : snacks.today.ordered ? "Order placed" : "Picks closed"}</span>
             </div>
             <div className="td-snacks" role="group" aria-label="Pick today's snack">
               {snacks.shelf.map((s) => {
@@ -458,7 +455,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
                 );
               })}
             </div>
-            <span className="m3-small">{!checkedIn ? "Check in to pick. Nobody sees who picked what." : !snacks.today.open ? "Today's order is in." : snacks.today.mine ? `You can switch until ${clock(snacks.today.orderAt)}. Nobody sees who picked what.` : "Pick one. Nobody sees who picked what."}</span>
+            <span className="m3-small">{!checkedIn ? "Check in to pick. Nobody sees who picked what." : !snacks.today.open ? (snacks.today.ordered ? "Today's order is in." : "Picks are closed for today.") : snacks.today.mine ? `You can switch until ${clock(snacks.today.orderAt)}. Nobody sees who picked what.` : "Pick one. Nobody sees who picked what."}</span>
           </>
         )}
       </div>
@@ -469,9 +466,10 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
 
 // ---- From the team ----
 
-function FromTheTeam({ posts, newIds }: { posts: FeedPost[]; newIds: string[] }) {
-  const fresh = posts.filter((p) => newIds.includes(p.id));
-  const show = (fresh.length ? fresh : posts).slice(0, 3);
+function FromTheTeam({ posts, newIds, skip }: { posts: FeedPost[]; newIds: string[]; skip: Set<string> }) {
+  const rest = posts.filter((p) => !skip.has(p.id));
+  const fresh = rest.filter((p) => newIds.includes(p.id));
+  const show = (fresh.length ? fresh : rest).slice(0, 3);
   if (!show.length) return null;
   return (
     <Section label="From the team" title={<>From the team{fresh.length > 0 && <span className="m3-chip" style={{ background: "var(--m3-primary-container)", color: "var(--m3-on-primary-container)" }}>{fresh.length} new</span>}</>}
@@ -494,35 +492,32 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
     return <div className="m3 m3-page m3-today m3-stack"><QueryState error={days.error} onRetry={() => days.refetch()} what="your day" /></div>;
   }
   const d = days.data;
+  const next = upNextItems(posts, d.today, Date.now());
+  const shownUpNext = new Set([...next.announcements, ...next.polls, ...next.events].map((p) => p.id));
   return (
     <div className="m3 m3-page m3-today m3-stack">
       <Title firstName={firstName} name={name} isAdmin={isAdmin} days={d} check={check} />
       <YourDay days={d} tea={tea} snacks={snacks} posts={posts} />
-      <Section title="Pinned" label="Pinned">
-        <div className="td-pins">
-          <OfficeDaysPin days={d} />
-          <StepsPin />
-          <LeavePin />
-          <WifiPin />
-        </div>
-      </Section>
+      {/* Priority order: what's due today (tea, polls, events, today's snack pick), who's in, then the
+          shortcuts, then team posts. Help lives in Browse and Account, so it isn't repeated here. */}
       <div className="td-two">
         <UpNext days={d} tea={tea} posts={posts} />
         <InTheOffice days={d} snacks={snacks} />
       </div>
-      <FromTheTeam posts={posts} newIds={feed?.newIds ?? []} />
-      <div className="td-foot">
-        <Link href="/grievances" className="td-speak">
-          <span className="m3-icon" style={{ background: "#3A374A", color: "#FFFFFF" }}><SpeakUpIcon size={20} /></span>
-          <span className="td-grow"><b style={{ fontSize: 16 }}>Speak up anonymously</b><span style={{ fontSize: 13, color: "#C9C6D6" }}>Admins see the day it was sent, never who sent it.</span></span>
-          <Chevron />
-        </Link>
-        <Link href="/help" className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-          <span className="m3-icon m3-tone-neutral"><CircleHelp size={20} aria-hidden="true" /></span>
-          <span className="td-grow"><b style={{ fontSize: 16 }}>How inhouse works</b><span className="m3-small">Install guide, office days, leave, tea rounds and privacy</span></span>
-          <Chevron />
-        </Link>
-      </div>
+      <Section title="Pinned" label="Pinned">
+        <div className="td-pins">
+          <OfficeDaysPin days={d} />
+          <LeavePin />
+          <WifiPin />
+          <StepsPin />
+        </div>
+      </Section>
+      <FromTheTeam posts={posts} newIds={feed?.newIds ?? []} skip={shownUpNext} />
+      <Link href="/grievances" className="td-speak">
+        <span className="m3-icon" style={{ background: "#3A374A", color: "#FFFFFF" }}><SpeakUpIcon size={20} /></span>
+        <span className="td-grow"><b style={{ fontSize: 16 }}>Speak up anonymously</b><span style={{ fontSize: 13, color: "#C9C6D6" }}>Admins see the day it was sent, never who sent it.</span></span>
+        <Chevron />
+      </Link>
     </div>
   );
 }

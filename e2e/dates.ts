@@ -17,3 +17,20 @@ export function futureWorkday(weeks = 2): string {
     day = shift(day, 1);
   }
 }
+
+// A working day `weeks` ahead whose next calendar day is also a working day, for tests that book
+// leave over two consecutive days (e.g. not 24 Dec, whose next day is Christmas).
+export function futureWorkdayBeforeWorkday(weeks = 2): string {
+  let day = futureWorkday(weeks);
+  while (nonWorkingReason(shift(day, 1))) day = nextWorkday(day);
+  return day;
+}
+
+function nextWorkday(from: string): string {
+  let day = shift(from, 1);
+  for (;;) {
+    const dow = new Date(`${day}T00:00:00Z`).getUTCDay();
+    if (dow >= 1 && dow <= 4 && !nonWorkingReason(day)) return day;
+    day = shift(day, 1);
+  }
+}

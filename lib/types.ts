@@ -235,6 +235,8 @@ export type NoticeRow = {
   createdAt: string;
   // A photo on a note (compressed data URL).
   image?: string | null;
+  // Optional project tag so Feed updates roll up into project highlights.
+  project?: string | null;
   // Kudos: who it is for.
   toEmail?: string | null;
   toName?: string | null;

@@ -2,13 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMarkFeedSeen } from "@/lib/queries";
-import { PostCard, type CardItem } from "./post-card";
+import type { FeedPost } from "@/lib/feed";
+import { PostCard } from "./post-card";
 
 const SWIPE_PX = 110;
 
 // One card at a time, oldest first: Back/Next buttons and a horizontal swipe. Showing a card
 // moves the seen watermark up to it. Taps on the card's own buttons never swipe.
-export function CatchUp({ items, index, onIndex, seenAt, onWish }: { items: CardItem[]; index: number; onIndex: (i: number) => void; seenAt: string; onWish: (email: string) => void }) {
+export function CatchUp({ items, index, onIndex, seenAt }: { items: FeedPost[]; index: number; onIndex: (i: number) => void; seenAt: string }) {
   const markSeen = useMarkFeedSeen();
   const markRef = useRef(markSeen);
   markRef.current = markSeen;
@@ -49,7 +50,7 @@ export function CatchUp({ items, index, onIndex, seenAt, onWish }: { items: Card
         {index + 1 < items.length && <div aria-hidden="true" style={{ position: "absolute", left: 10, right: 10, top: 12, bottom: -6, borderRadius: 28, background: "#E9EDF3" }} />}
         <div aria-live="polite" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
           style={{ position: "relative", minHeight: 340, display: "flex", touchAction: "pan-y", userSelect: "none", transform: `translateX(${dx}px) rotate(${dx / 40}deg)`, transition: start.current === null ? "transform .25s ease" : "none" }}>
-          <PostCard key={item.id} item={item} onWish={onWish} style={{ flex: 1 }} />
+          <PostCard key={item.id} item={item} style={{ flex: 1 }} />
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingTop: 4 }}>

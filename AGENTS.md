@@ -76,6 +76,10 @@ smoke-test production, and delete any test rows created by the smoke test.
   snapshots in (`leave_balances`); only requests created after a snapshot's `asOf` count on top.
 - `data/` is gitignored. Never put data the app reads at runtime there: `vercel deploy` uploads
   the working directory, so it would ship to production while being absent from git and CI.
+- Teams and birthdays come from Zoho People (`zohoPeople()` in `lib/zoho-people.ts`) and are derived on read:
+  a person's team is their Zoho department, a post's team is its author's, and birthdays (day and month only,
+  never a year) show on the Feed unless the person hid theirs (`hideBirthday`). An admin-entered birthday is
+  only a fallback when Zoho has none. Don't add a teams table or store birthday posts.
 - Notifications are derived in `lib/notifications.ts` — don't add a notifications table. Push
   lives in `lib/push.ts` and must never send grievance updates; that would require storing a
   grievance→subscription link, which is the join anonymity removed.

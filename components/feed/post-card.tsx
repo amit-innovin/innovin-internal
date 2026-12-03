@@ -1,9 +1,7 @@
 "use client";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { FolderKanban } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
-import { Lappy } from "@/components/m3/lappy";
 import type { FeedPost } from "@/lib/feed";
 import type { Celebration } from "@/lib/member-features";
 import { readError, send } from "@/lib/fetcher";
@@ -11,8 +9,6 @@ import { useReact, useRsvp, useVote } from "@/lib/queries";
 
 // One Feed card from the prototype: kind chip, who and when, title, body, and one action.
 // Counts only (going, votes, appreciations): never who.
-export type BirthdayItem = { type: "birthday"; id: string; name: string; email: string; at: string };
-export type CardItem = FeedPost | BirthdayItem;
 
 const KIND: Record<string, { label: string; bg: string; color: string; card: string; tint: string }> = {
   announcement: { label: "Announcement", bg: "#CAE6FF", color: "#001E30", card: "#F2F8FD", tint: "#CAE6FF" },
@@ -21,7 +17,6 @@ const KIND: Record<string, { label: string; bg: string; color: string; card: str
   kudos: { label: "Kudos", bg: "#FFD9E2", color: "#5C1130", card: "#FFF4F6", tint: "#FFD9E2" },
   quote: { label: "Quote", bg: "#EBDCFF", color: "#20142F", card: "#F8F4FF", tint: "#EBDCFF" },
   feedback: { label: "Feedback", bg: "#CDEBD6", color: "#0B3D1F", card: "#F2FAF4", tint: "#CDEBD6" },
-  birthday: { label: "Birthday", bg: "#FFE08A", color: "#3D2E00", card: "#FFFAEB", tint: "#FFE08A" },
 };
 
 const APPRECIATE = "👍";
@@ -96,7 +91,7 @@ function ReportPost({ id }: { id: string }) {
   );
 }
 
-export function PostCard({ item, onWish, style, footer }: { item: CardItem; onWish?: (email: string) => void; style?: CSSProperties; footer?: ReactNode }) {
+export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSProperties; footer?: ReactNode }) {
   const kind = KIND[item.type];
   let author: ReactNode = null, title = "", body = "", meta = "", action: ReactNode = null, avatar: ReactNode = null;
   switch (item.type) {
@@ -116,27 +111,17 @@ export function PostCard({ item, onWish, style, footer }: { item: CardItem; onWi
     case "feedback":
       author = item.authorName ?? "Anonymous"; title = item.title; body = item.body; meta = item.type === "quote" && item.attribution ? `— ${item.attribution}` : ""; action = <Appreciate post={item} />; avatar = <Avatar name={item.authorName ?? "?"} />;
       break;
-    case "birthday":
-      author = "inhouse"; title = `It's ${item.name}'s birthday`; body = "Say happy birthday with a kudos."; avatar = <Lappy />;
-      action = onWish ? <button type="button" style={actionStyle(false)} onClick={() => onWish(item.email)}>Send a wish</button> : null;
-      break;
   }
   const image = (item.type === "quote" || item.type === "feedback") ? item.image : null;
-  const project = "project" in item ? item.project : null;
+  const team = "team" in item ? item.team : null;
   return (
     <article style={{ background: `radial-gradient(circle at 100% 0, ${kind.tint} 0 92px, ${kind.card} 93px)`, borderRadius: 28, padding: 20, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 2px 6px rgba(0,0,0,0.08)", ...style }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
         <span style={{ height: 26, padding: "0 10px", borderRadius: 8, background: kind.bg, color: kind.color, fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center" }}>{kind.label}</span>
-        {project && (
-          <span className="m3-chip" style={{ height: 26, padding: "0 10px", borderRadius: 8, background: "rgba(255,255,255,.85)", color: "var(--m3-on-surface)", border: "1px solid #D5DCE4", fontSize: 12, fontWeight: 600 }}>
-            <FolderKanban size={13} aria-hidden="true" />
-            {project}
-          </span>
-        )}
       </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         {avatar}
-        <div><div style={{ fontSize: 15, fontWeight: 600 }}>{author}</div>{item.type !== "event" && <div className="m3-small">{when(item.at)}</div>}</div>
+        <div><div style={{ fontSize: 15, fontWeight: 600 }}>{author}</div>{item.type !== "event" && <div className="m3-small">{team ? `${team} · ` : ""}{when(item.at)}</div>}</div>
       </div>
       {title && <h2 style={{ margin: 0, fontSize: 21, lineHeight: "28px", fontWeight: 600, overflowWrap: "anywhere" }}>{title}</h2>}
       {body && <p style={{ margin: 0, fontSize: 16, lineHeight: "24px", color: "#2B3036", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{body}</p>}

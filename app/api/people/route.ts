@@ -59,12 +59,19 @@ export async function PATCH(req: NextRequest) {
   const target = await store.getEmployee(email);
   if (!target) return NextResponse.json({ error: "Person not found" }, { status: 404 });
 
-  // Birthdays are entered by admins: day and month only, and whether to show it in the Feed.
-  if (body?.birthday !== undefined) {
-    const birthday = body.birthday === null ? null : str(body.birthday);
-    const valid = birthday === null || (/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(birthday) && new Date(`2024-${birthday}T00:00:00Z`).toISOString().slice(5, 10) === birthday);
-    if (!valid || typeof body.showBirthday !== "boolean") return badRequest("Give the birthday as day and month");
-    await store.setBirthday(email, birthday, body.showBirthday);
+  // Birthdays: an admin-entered date (day and month only) is the fallback when Zoho People has
+  // none, and whether it shows on the Feed (it does unless hidden).
+  if (body?.birthday !== undefined || body?.hideBirthday !== undefined) {
+    if (body.birthday !== undefined) {
+      const birthday = body.birthday === null ? null : str(body.birthday);
+      const valid = birthday === null || (/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(birthday) && new Date(`2024-${birthday}T00:00:00Z`).toISOString().slice(5, 10) === birthday);
+      if (!valid) return badRequest("Give the birthday as day and month");
+      await store.setBirthday(email, birthday);
+    }
+    if (body.hideBirthday !== undefined) {
+      if (typeof body.hideBirthday !== "boolean") return badRequest("Say whether to show the birthday");
+      await store.setBirthdayHidden(email, body.hideBirthday);
+    }
     return NextResponse.json({ ok: true });
   }
 

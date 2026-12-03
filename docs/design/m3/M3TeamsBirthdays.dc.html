@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Teams and birthdays</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #006493;outline-offset:2px}
+.board{display:flex;gap:56px;padding:40px;background:#E6E9F0;font-family:Figtree,system-ui,sans-serif;color:#181C20;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:14px;width:390px;flex:none}
+.cap{margin:0;font-size:15px;line-height:22px;color:#41474D;max-width:390px}
+.cap b{color:#181C20;font-size:17px;display:block;margin-bottom:2px}
+.phone{width:390px;height:844px;overflow:hidden;box-sizing:border-box;background:#F7F9FF;border-radius:44px;box-shadow:0 0 0 1px #C1C7CE;padding:8px 18px 32px;display:flex;flex-direction:column;gap:16px;font-size:15px;line-height:22px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:14px 4px 0}
+.top h1{margin:0;font-size:28px;line-height:36px;font-weight:600;letter-spacing:-.01em}
+.tabs{display:flex;gap:6px;overflow:hidden}
+.tab{height:36px;padding:0 14px;border-radius:18px;border:0;background:transparent;font-size:14px;font-weight:600;color:#41474D;white-space:nowrap}
+.tab.on{background:#CDE5FF;color:#001D32}
+.sm{font-size:13px;line-height:18px;color:#41474D}
+.card{background:#FFFFFF;border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.post{background:#FFFFFF;border-radius:24px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.kind{align-self:flex-start;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:700;display:inline-flex;align-items:center}
+.who{display:flex;align-items:center;gap:10px}
+.av{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none}
+.bday{position:relative;overflow:hidden;border-radius:28px;background:#FFE08A;color:#3D2E00;padding:18px 18px 16px;display:flex;flex-direction:column;gap:12px}
+.bday h2{margin:0;font-size:24px;line-height:30px;font-weight:700;letter-spacing:-.01em}
+.bday .team{font-size:14px;font-weight:600;opacity:.85}
+.fill{height:44px;padding:0 22px;border-radius:22px;border:0;background:#3D2E00;color:#FFE08A;font-size:15px;font-weight:600;align-self:flex-start;display:inline-flex;align-items:center;gap:8px}
+.mini{display:flex;align-items:center;gap:12px;background:#FFFAEB;border-radius:20px;padding:12px 14px;color:#3D2E00}
+.mini .name{flex:1;font-weight:700;font-size:16px}
+.mini .t{font-size:13px;font-weight:500;display:block}
+.tonal{height:36px;padding:0 14px;border-radius:18px;border:0;background:#FFE08A;color:#3D2E00;font-size:13px;font-weight:700;flex:none}
+.sec{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.sec h2{margin:0;font-size:18px;line-height:24px;font-weight:600}
+.text{height:36px;padding:0 8px;border:0;background:transparent;color:#006493;font-size:14px;font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:36px;padding:0 14px;border-radius:8px;border:1px solid #71787E;background:transparent;font-size:14px;font-weight:600;color:#41474D}
+.chip.on{background:#CDE5FF;border-color:#CDE5FF;color:#001D32}
+.hl{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #E0E3E8}
+.hl:first-of-type{border-top:0}
+.row{display:flex;align-items:center;gap:12px;min-height:56px}
+.sw{width:52px;height:32px;border-radius:16px;background:#006493;position:relative;flex:none;border:0;padding:0}
+.sw::after{content:"";position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:12px;background:#FFFFFF}
+.ro{font-size:13px;color:#41474D;display:flex;align-items:center;gap:6px}
+.note{background:#FFF8E1;border:1px dashed #C9A227;border-radius:16px;padding:10px 12px;font-size:13px;line-height:18px;color:#5C4300}
+</style>
+</helmet>
+
+<div class="board">
+
+<!-- 1. One birthday today -->
+<div class="col">
+<p class="cap"><b>1 · Birthday today</b>Comes from Zoho People automatically. Pinned at the top of Feed from 00:00 to midnight IST, not only in the catch-up stack. Hidden from the person themself.</p>
+<div class="phone">
+<div class="top"><h1>Feed</h1></div>
+<div class="tabs"><button class="tab on">All</button><button class="tab">Announcements</button><button class="tab">Kudos</button><button class="tab">Events</button></div>
+
+<section class="bday" aria-label="Asha's birthday">
+<svg aria-hidden="true" viewBox="0 0 354 120" style="position:absolute;inset:0 0 auto;width:100%;height:120px">
+<g fill="#E8467C"><rect x="232" y="14" width="7" height="12" rx="2" transform="rotate(25 235 20)"/><rect x="318" y="62" width="7" height="12" rx="2" transform="rotate(-20 321 68)"/></g>
+<g fill="#006493"><rect x="266" y="44" width="7" height="12" rx="2" transform="rotate(-35 269 50)"/><circle cx="214" cy="52" r="4"/></g>
+<g fill="#FFFFFF"><circle cx="300" cy="20" r="4"/><circle cx="246" cy="86" r="3"/><rect x="330" y="30" width="7" height="12" rx="2" transform="rotate(40 333 36)"/></g>
+</svg>
+<div style="display:flex;align-items:flex-end;gap:14px;position:relative">
+<svg role="img" aria-label="Lappy in a party hat" width="92" height="92" viewBox="0 0 64 64" style="flex:none">
+<path d="M28 2 L40 18 H16 Z" fill="#E8467C"/><circle cx="28" cy="2" r="3" fill="#FFFFFF"/><path d="M20 14 h16" stroke="#FFFFFF" stroke-width="2"/>
+<rect x="6" y="16" width="44" height="30" rx="7" fill="#A5A7C3"/><rect x="10" y="20" width="36" height="22" rx="4" fill="#4B4E6C"/>
+<path d="M18 30q4-5 8 0M30 30q4-5 8 0" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M22 35q6 5 12 0" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M2 46h52l-4 9H6z" fill="#B6B8CF"/>
+</svg>
+<div style="display:flex;flex-direction:column;gap:2px;padding-bottom:6px">
+<span style="font-size:13px;font-weight:600">Today · 3 December</span>
+<h2>Happy birthday, Asha</h2>
+<span class="team">Engineering</span>
+</div>
+</div>
+<button class="fill"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v9H4v-9"/><path d="M2 7h20v5H2z"/><path d="M12 21V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>Send a wish</button>
+</section>
+
+<article class="post">
+<span class="kind" style="background:#CDE5FF;color:#001D32">Announcement</span>
+<b style="font-size:16px">Office closed on 25 December</b>
+<span class="sm">Admin team · 2h</span>
+</article>
+<article class="post">
+<span class="kind" style="background:#D7F0E4;color:#0B3D1F">Kudos</span>
+<span>Thanks for staying late on the release, Ravi.</span>
+<span class="sm">From Meera · Engineering · 5h</span>
+</article>
+</div>
+<p class="note">Send a wish opens the composer as a kudos to Asha. No year or age, anywhere. Sample names.</p>
+</div>
+
+<!-- 2. Several birthdays -->
+<div class="col">
+<p class="cap"><b>2 · Several birthdays on one day</b>The first gets the full card; the rest are compact rows inside it, each with its own wish button. Feb 29 birthdays show on Feb 28 in other years.</p>
+<div class="phone">
+<div class="top"><h1>Feed</h1></div>
+<div class="tabs"><button class="tab on">All</button><button class="tab">Announcements</button><button class="tab">Kudos</button><button class="tab">Events</button></div>
+
+<section class="bday" aria-label="Three birthdays today">
+<div style="display:flex;align-items:center;gap:12px">
+<svg role="img" aria-label="Lappy in a party hat" width="64" height="64" viewBox="0 0 64 64" style="flex:none">
+<path d="M28 2 L40 18 H16 Z" fill="#E8467C"/><circle cx="28" cy="2" r="3" fill="#FFFFFF"/>
+<rect x="6" y="16" width="44" height="30" rx="7" fill="#A5A7C3"/><rect x="10" y="20" width="36" height="22" rx="4" fill="#4B4E6C"/>
+<path d="M18 30q4-5 8 0M30 30q4-5 8 0" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M22 35q6 5 12 0" stroke="#FFFFFF" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+<path d="M2 46h52l-4 9H6z" fill="#B6B8CF"/>
+</svg>
+<div><span style="font-size:13px;font-weight:600">Today · 3 December</span><h2 style="font-size:22px;line-height:28px">Three birthdays today</h2></div>
+</div>
+<div class="mini"><span class="av" style="background:#FFD9E2;color:#3E001D">AK</span><span class="name">Asha<span class="t">Engineering</span></span><button class="tonal">Send a wish</button></div>
+<div class="mini"><span class="av" style="background:#CDE5FF;color:#001D32">RN</span><span class="name">Rohan<span class="t">Design</span></span><button class="tonal">Send a wish</button></div>
+<div class="mini"><span class="av" style="background:#D7F0E4;color:#0B3D1F">FS</span><span class="name">Fatima<span class="t">Operations</span></span><button class="tonal">Send a wish</button></div>
+</section>
+
+<article class="post">
+<span class="kind" style="background:#CDE5FF;color:#001D32">Announcement</span>
+<b style="font-size:16px">Office closed on 25 December</b>
+<span class="sm">Admin team · 2h</span>
+</article>
+</div>
+<p class="note">Wishes you've already sent change to "Wish sent" (flat, not tappable).</p>
+</div>
+
+<!-- 3. Team highlights -->
+<div class="col">
+<p class="cap"><b>3 · Team highlights</b>Replaces Project highlights. A post's team is its author's Zoho department, shown on the post. No picker in the composer. Hidden when Zoho isn't connected.</p>
+<div class="phone">
+<div class="top"><h1>Feed</h1></div>
+<div class="sec"><h2>Team highlights</h2><button class="text">Share update</button></div>
+<div class="chips" role="group" aria-label="Filter by team">
+<button class="chip">All teams</button><button class="chip on" aria-pressed="true">Engineering</button><button class="chip">Design</button><button class="chip">Operations</button>
+</div>
+<section class="card" style="gap:0">
+<div class="hl"><span class="av" style="background:#D7F0E4;color:#0B3D1F">MK</span><span style="flex:1;min-width:0"><b>Kudos to Ravi</b><span class="sm" style="display:block">Meera · 5h</span></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></div>
+<div class="hl"><span class="av" style="background:#FFD9E2;color:#3E001D">AK</span><span style="flex:1;min-width:0"><b>Poll: release day standup time?</b><span class="sm" style="display:block">Asha · Yesterday</span></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></div>
+<div class="hl"><span class="av" style="background:#CDE5FF;color:#001D32">VP</span><span style="flex:1;min-width:0"><b>Note: new staging is live</b><span class="sm" style="display:block">Vikram · Mon</span></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></div>
+</section>
+<div class="sec"><h2>Earlier</h2></div>
+<article class="post">
+<span class="kind" style="background:#D7F0E4;color:#0B3D1F">Kudos</span>
+<span>Thanks for staying late on the release, Ravi.</span>
+<span class="sm">From Meera · Engineering · 5h</span>
+</article>
+</div>
+<p class="note">Anonymous notes never show a team. Chips list only teams that have posts.</p>
+</div>
+
+<!-- 4. Account switch -->
+<div class="col">
+<p class="cap"><b>4 · Account: show my birthday</b>On by default. The date comes from Zoho and is read-only. Turning it off hides the card for everyone.</p>
+<div class="phone">
+<div class="top"><h1>Account</h1></div>
+<section class="card">
+<div class="row">
+<span style="flex:1"><b>Show my birthday on the Feed</b><span class="sm" style="display:block">Day and month only. Never the year.</span></span>
+<button class="sw" role="switch" aria-checked="true" aria-label="Show my birthday on the Feed"></button>
+</div>
+<div class="ro"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>14 March · from Zoho People</div>
+</section>
+<section class="card">
+<div class="row">
+<span style="flex:1"><b>Show my birthday on the Feed</b><span class="sm" style="display:block">Zoho People has no birthday for you. Ask HR to add it.</span></span>
+<button class="sw" role="switch" aria-checked="false" aria-label="Show my birthday on the Feed" style="background:#C1C7CE"></button>
+</div>
+</section>
+<p class="sm" style="margin:0 4px">Second card: the state when Zoho has no date (switch off and disabled).</p>
+</div>
+<p class="note">Admin person panel: same switch, with the Zoho date read-only. Admins can enter a date only when Zoho has none.</p>
+</div>
+
+</div>
+</x-dc>
+</body>
+</html>

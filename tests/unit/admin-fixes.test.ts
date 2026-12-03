@@ -96,24 +96,12 @@ describe("notices validation", () => {
     expect(res.status).toBe(400);
   });
 
-  it("rejects non-string or over-length optional project names and stores valid project tags", async () => {
+  it("ignores a project field on notes: teams come from Zoho, not from posts", async () => {
     const { store } = await import("@/lib/store");
     const { POST } = await import("@/app/api/notices/route");
-    const badType = await POST(req("/api/notices", "POST", { kind: "quote", body: "Shipped", color: "purple", anonymous: false, project: 42 }));
-    expect(badType.status).toBe(400);
-
-    const tooLong = await POST(req("/api/notices", "POST", { kind: "quote", body: "Shipped", color: "purple", anonymous: false, project: "x".repeat(121) }));
-    expect(tooLong.status).toBe(400);
-
-    const ok = await POST(req("/api/notices", "POST", { kind: "quote", body: "Shipped checkout v2", color: "purple", anonymous: false, project: "  Checkout v2  " }));
+    const ok = await POST(req("/api/notices", "POST", { kind: "quote", body: "Shipped checkout v2", color: "purple", anonymous: false, project: 42 }));
     expect(ok.status).toBe(201);
     const saved = (await store.listNotices(10)).find((n) => n.body === "Shipped checkout v2");
-    expect(saved?.project).toBe("Checkout v2");
-
-    const { feedFor } = await import("@/lib/feed");
-    await store.saveWorkspaceProfile(ADMIN.email, { project: "Ops Console" });
-    const feed = await feedFor(ADMIN.email);
-    expect(feed.myProject).toBe("Ops Console");
-    expect(feed.projects).toEqual(["Checkout v2", "Ops Console"]);
+    expect(saved?.project ?? null).toBeNull();
   });
 });

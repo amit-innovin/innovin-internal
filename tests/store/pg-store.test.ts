@@ -50,4 +50,29 @@ if (!url) {
     } finally { await client.end(); }
   });
 
+  it("keeps a birthday someone chose not to show hidden, once, when birthdays become shown by default", async () => {
+    const initial = await import("@/lib/pgstore");
+    await initial.pgStore.listWifi(1);
+    const client = new Client({ connectionString: url });
+    await client.connect();
+    try {
+      const add = (email: string, birthday: string, show: boolean) => client.query(
+        `INSERT INTO employees (email, name, picture, role, steps_offset, created_at, last_seen_at, birthday, show_birthday, hide_birthday)
+         VALUES ($1, 'X', '', 'member', 0, now(), now(), $2, $3, false)
+         ON CONFLICT (email) DO UPDATE SET birthday = $2, show_birthday = $3, hide_birthday = false`, [email, birthday, show]);
+      await add("chose-hide@innovinlabs.com", "05-01", false);
+      await add("chose-show@innovinlabs.com", "05-02", true);
+      await client.query(`DELETE FROM settings WHERE key = 'migrated:hide_birthday'`);
+      vi.resetModules();
+      const { pgStore: upgraded } = await import("@/lib/pgstore");
+      expect(await upgraded.getEmployee("chose-hide@innovinlabs.com")).toMatchObject({ hideBirthday: true });
+      expect(await upgraded.getEmployee("chose-show@innovinlabs.com")).toMatchObject({ hideBirthday: false });
+      // Runs once: a later choice to show it again sticks across restarts.
+      await upgraded.setBirthdayHidden("chose-hide@innovinlabs.com", false);
+      vi.resetModules();
+      const { pgStore: restarted } = await import("@/lib/pgstore");
+      expect(await restarted.getEmployee("chose-hide@innovinlabs.com")).toMatchObject({ hideBirthday: false });
+    } finally { await client.end(); }
+  });
+
 }

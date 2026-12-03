@@ -196,3 +196,49 @@ test.describe("Reporting a post", () => {
     await expect(target.getByText("Reported", { exact: true })).toBeVisible();
   });
 });
+
+test.describe("Birthdays", () => {
+  const todayMMDD = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(5, 10);
+  // A name nobody else in the shared test database has, so the card can be found among others.
+  const birthdayPerson = () => { const tag = `Bday${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`; return { email: `${tag.toLowerCase()}@innovinlabs.com`, name: tag }; };
+
+  test("a birthday today is pinned at the top all day, and a wish turns into Wish sent", async ({ page, browser }) => {
+    const b = birthdayPerson();
+    const them = await person(browser, b.email);
+    await them.close();
+    const admin = await person(browser, ADMIN_EMAIL);
+    expect((await admin.page.request.patch("/api/people", { data: { email: b.email, birthday: todayMMDD() } })).status()).toBe(200);
+    await admin.close();
+
+    await signInEmployee(page, uniqueEmail("wisher"), "/");
+    await seenNow(page);
+    await page.goto("/feed");
+    const card = page.getByRole("region", { name: /birthday/i }).filter({ hasText: b.name });
+    await expect(card).toBeVisible();
+    // Still there once you've caught up: it isn't part of the catch-up stack.
+    await page.reload();
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: `Send ${b.name} a wish` }).or(card.getByRole("button", { name: "Send a wish" })).click();
+    const composer = page.getByRole("dialog");
+    await composer.getByLabel("What did they do?").fill("Happy birthday!");
+    await composer.getByRole("button", { name: "Post" }).click();
+    await expect(card.getByRole("button", { name: `Send ${b.name} a wish` }).or(card.getByRole("button", { name: "Send a wish" }))).toHaveCount(0);
+    await expect(card.getByText("Wish sent").first()).toBeVisible();
+  });
+
+  test("someone who hid their birthday gets no card", async ({ page, browser }) => {
+    const b = birthdayPerson();
+    const them = await person(browser, b.email);
+    expect((await them.page.request.patch("/api/account", { data: { hideBirthday: true } })).status()).toBe(200);
+    await them.close();
+    const admin = await person(browser, ADMIN_EMAIL);
+    expect((await admin.page.request.patch("/api/people", { data: { email: b.email, birthday: todayMMDD() } })).status()).toBe(200);
+    await admin.close();
+
+    await signInEmployee(page, uniqueEmail("nowish"), "/");
+    await page.goto("/feed");
+    await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
+    await expect(page.getByText(b.name)).toHaveCount(0);
+  });
+});
+

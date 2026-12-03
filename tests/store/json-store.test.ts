@@ -27,6 +27,23 @@ describe("JSON store safety", () => {
     expect(await jsonStore.getAttendance(row.email, row.date)).toMatchObject({ declaredMode: null });
   });
 
+  it("keeps a birthday someone chose not to show hidden, and shows the rest by default", async () => {
+    await fs.mkdir(dir, { recursive: true });
+    const base = { name: "X", picture: "", role: "member", joinedOn: null, stepsOffset: 0, createdAt: "2026-01-01T00:00:00Z", lastSeenAt: "2026-01-01T00:00:00Z" };
+    await fs.writeFile(file, JSON.stringify({ employees: [
+      { ...base, email: "hid@innovinlabs.com", birthday: "05-01", showBirthday: false },
+      { ...base, email: "showed@innovinlabs.com", birthday: "05-02", showBirthday: true },
+      { ...base, email: "never@innovinlabs.com", birthday: null, showBirthday: false },
+    ] }));
+    expect(await jsonStore.getEmployee("hid@innovinlabs.com")).toMatchObject({ hideBirthday: true });
+    expect(await jsonStore.getEmployee("showed@innovinlabs.com")).toMatchObject({ hideBirthday: false });
+    expect(await jsonStore.getEmployee("never@innovinlabs.com")).toMatchObject({ hideBirthday: false });
+    // An admin giving a date later doesn't un-hide it.
+    await jsonStore.setBirthday("hid@innovinlabs.com", "06-01");
+    expect(await jsonStore.getEmployee("hid@innovinlabs.com")).toMatchObject({ birthday: "06-01", hideBirthday: true });
+    expect(await jsonStore.getEmployee("hid@innovinlabs.com")).not.toHaveProperty("showBirthday");
+  });
+
   it("still loads an old data file that holds removed planner data", async () => {
     await fs.mkdir(dir, { recursive: true });
     await fs.writeFile(file, JSON.stringify({ plannerDays: [{ email: "a@innovinlabs.com", date: "2026-10-15", kind: "office" }], announcements: [{ id: "k", title: "Kept", body: "", tag: "Office", createdAt: "2026-10-01T00:00:00Z" }] }));

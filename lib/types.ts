@@ -20,9 +20,10 @@ export type EmployeeRow = {
   officeDays?: number[];
   // Exempt from the 8-office-days target (e.g. fully remote). Admin-set.
   officeExempt?: boolean;
-  // Day and month only ("MM-DD"), and shown to colleagues only when the person opts in.
+  // Day and month only ("MM-DD"), entered by an admin. Zoho People's date wins when it has one.
   birthday?: string | null;
-  showBirthday?: boolean;
+  // Birthdays show on the Feed by default; this is the person's (or an admin's) opt-out.
+  hideBirthday?: boolean;
   createdAt: string;
   lastSeenAt: string;
   // Feed: everything created up to this moment has been seen. Only ever moves forward.
@@ -297,7 +298,8 @@ export interface Store {
   setReading(row: ReadingRow): Promise<ReadingRow>;
   clearReading(email: string, bookId: string): Promise<void>;
   listReadings(): Promise<ReadingRow[]>;
-  setBirthday(email: string, birthday: string | null, show: boolean): Promise<boolean>;
+  setBirthday(email: string, birthday: string | null): Promise<boolean>;
+  setBirthdayHidden(email: string, hidden: boolean): Promise<boolean>;
   // One tap = the day's mark. Creates or replaces that person's row for the date (mode, source,
   // position, time) and clears any old check-out.
   markDay(row: AttendanceRow): Promise<AttendanceRow>;

@@ -1,18 +1,19 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Check, FolderKanban, Plus } from "lucide-react";
+import { Check, Plus, Users } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, Card, IconCircle, ListRow, QueryState } from "@/components/m3";
 import { PageHead } from "@/components/m3/hero";
 import { Sheet } from "@/components/m3/sheet";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import type { FeedPost } from "@/lib/feed";
-import { collectProjects, inEarlier, matchesProject, myPostLine, normalizeProject, projectHighlights } from "@/lib/feed-rules";
+import { inEarlier, matchesTeam, myPostLine, normalizeTeam, teamHighlights } from "@/lib/feed-rules";
 import { useFeed, useMarkFeedSeen, useRemoveNotice, useRsvp } from "@/lib/queries";
 import { CatchUp } from "./catch-up";
 import { Composer, type Kind } from "./composer";
-import { PollOptions, PostCard, when, type BirthdayItem, type CardItem } from "./post-card";
+import { BirthdayCard } from "./birthday-card";
+import { PollOptions, PostCard, when } from "./post-card";
 
 const KIND_WORD: Record<FeedPost["type"], string> = { announcement: "Announcement", event: "Event", poll: "Poll", kudos: "Kudos", quote: "Quote", feedback: "Feedback" };
 
@@ -23,7 +24,7 @@ function rowText(post: FeedPost): { title: string; sub: string } {
     : post.type === "poll" ? post.question
     : post.type === "kudos" ? `Kudos to ${post.toName ?? "someone"} from ${post.fromName ?? "someone"}`
     : post.image ? `${post.authorName ?? "Someone"} posted a photo` : post.title || post.body.slice(0, 80));
-  const tag = "project" in post && post.project ? ` · ${post.project}` : "";
+  const tag = "team" in post && post.team ? ` · ${post.team}` : "";
   const sub = post.type === "announcement" && post.important && post.acked
     ? `Important${post.pinnedUntil ? ` · pinned until ${when(`${post.pinnedUntil}T12:00:00+05:30`)}` : ""} · you've seen it`
     : `${KIND_WORD[post.type]}${tag} · ${when(post.at)}`;
@@ -52,7 +53,7 @@ function StillOpen({ posts }: { posts: FeedPost[] }) {
           <div key={p.id} className="m3-row" style={{ flexWrap: "wrap" }}>
             <span style={{ flex: 1, minWidth: 160, display: "flex", flexDirection: "column" }}>
               <span>{p.type === "poll" ? p.question : p.type === "event" ? p.title : ""}</span>
-              <span className="m3-small">{p.type === "event" ? `Starts ${when(p.startsAt)}` : p.type === "poll" && p.closesAt ? `Closes ${when(p.closesAt)}${p.project ? ` · ${p.project}` : ""}` : p.type === "poll" && p.project ? p.project : ""}</span>
+              <span className="m3-small">{p.type === "event" ? `Starts ${when(p.startsAt)}` : p.type === "poll" && p.closesAt ? `Closes ${when(p.closesAt)}${p.team ? ` · ${p.team}` : ""}` : p.type === "poll" && p.team ? p.team : ""}</span>
             </span>
             {p.type === "event" && <Button variant="outlined" disabled={rsvp.isPending} onClick={() => rsvp.mutate({ eventId: p.id, going: true }, { onError: (e) => toast.error(e.message) })}>I&apos;m in</Button>}
             {p.type === "poll" && <PollOptions post={p} compact />}
@@ -63,7 +64,7 @@ function StillOpen({ posts }: { posts: FeedPost[] }) {
   );
 }
 
-function Earlier({ posts, canModerate, onWish }: { posts: FeedPost[]; canModerate: boolean; onWish: (email: string) => void }) {
+function Earlier({ posts, canModerate }: { posts: FeedPost[]; canModerate: boolean }) {
   const [openId, setOpenId] = useState<string | null>(null);
   useEffect(() => {
     const hash = window.location.hash;
@@ -91,7 +92,7 @@ function Earlier({ posts, canModerate, onWish }: { posts: FeedPost[]; canModerat
       </div>
       {open && (
         <Sheet open onClose={() => setOpenId(null)} label="Post">
-          <PostCard item={open} onWish={onWish} style={{ boxShadow: "none" }}
+          <PostCard item={open} style={{ boxShadow: "none" }}
             footer={removable ? <Button variant="text" style={{ alignSelf: "flex-start" }} disabled={remove.isPending} onClick={() => remove.mutate({ id: open.id }, { onSuccess: () => { toast.success("Post removed"); setOpenId(null); }, onError: (e) => toast.error(e.message) })}>Remove post</Button> : null} />
         </Sheet>
       )}
@@ -99,76 +100,57 @@ function Earlier({ posts, canModerate, onWish }: { posts: FeedPost[]; canModerat
   );
 }
 
-type ProjectHighlightGroup = { project: string; latest: FeedPost; updates: FeedPost[] };
+type TeamHighlightGroup = { team: string; latest: FeedPost; updates: FeedPost[] };
 
-function ProjectHighlights({
-  projects,
-  highlights,
-  selected,
-  matching,
-  onSelect,
-  onShare,
-  onWish,
-}: {
-  projects: string[];
-  highlights: ProjectHighlightGroup[];
+// Team highlights (board: M3TeamsBirthdays, frame 3). A post's team is its author's Zoho
+// department, so there's nothing to tag; the section is hidden when no post has a team.
+function TeamHighlights({ teams, highlights, selected, matching, onSelect, onShare }: {
+  teams: string[];
+  highlights: TeamHighlightGroup[];
   selected: string | null;
   matching: FeedPost[];
-  onSelect: (project: string | null) => void;
-  onShare: (project?: string) => void;
-  onWish: (email: string) => void;
+  onSelect: (team: string | null) => void;
+  onShare: () => void;
 }) {
   return (
     <section aria-labelledby="feed-highlights" className="td-sec">
       <div className="td-sech">
-        <h2 id="feed-highlights">{selected ? `Project: ${selected}` : "Project highlights"}</h2>
-        <Button variant="text" onClick={() => onShare(selected ?? undefined)}>
-          {selected ? "Share update" : "Share progress"}
-        </Button>
+        <h2 id="feed-highlights">{selected ? `Team: ${selected}` : "Team highlights"}</h2>
+        <Button variant="text" onClick={onShare}>Share update</Button>
       </div>
-      {projects.length > 0 && (
-        <div role="group" aria-label="Filter by project" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" className="m3a-chip" aria-pressed={!selected} style={{ minHeight: 40, padding: "0 14px" }} onClick={() => onSelect(null)}>
-            All projects
-          </button>
-          {projects.map((p) => {
-            const active = !!selected && selected.toLowerCase() === p.toLowerCase();
-            return (
-              <button key={p} type="button" className="m3a-chip" aria-pressed={active} style={{ minHeight: 40, padding: "0 14px" }}
-                onClick={() => onSelect(active ? null : p)}>
-                {p}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <div role="group" aria-label="Filter by team" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button type="button" className="m3a-chip" aria-pressed={!selected} style={{ minHeight: 40, padding: "0 14px" }} onClick={() => onSelect(null)}>
+          All teams
+        </button>
+        {teams.map((t) => {
+          const active = !!selected && selected.toLowerCase() === t.toLowerCase();
+          return (
+            <button key={t} type="button" className="m3a-chip" aria-pressed={active} style={{ minHeight: 40, padding: "0 14px" }}
+              onClick={() => onSelect(active ? null : t)}>
+              {t}
+            </button>
+          );
+        })}
+      </div>
       {selected ? (
         matching.length === 0 ? (
           <Card className="m3-stack" style={{ alignItems: "flex-start" }}>
-            <span className="m3-title">No progress highlights for {selected} yet</span>
-            <span className="m3-small">Share a feedback note, quote, kudos, or poll tagged with this project to start the log.</span>
-            <Button variant="tonal" onClick={() => onShare(selected)}>Share an update</Button>
+            <span className="m3-title">Nothing from {selected} yet</span>
           </Card>
         ) : (
           <div className="m3-stack">
-            {matching.map((item) => <PostCard key={item.id} item={item} onWish={onWish} style={{ boxShadow: "none" }} />)}
+            {matching.map((item) => <PostCard key={item.id} item={item} style={{ boxShadow: "none" }} />)}
           </div>
         )
-      ) : highlights.length === 0 ? (
-        <Card className="m3-stack" style={{ alignItems: "flex-start" }}>
-          <span className="m3-title">No project updates tagged yet</span>
-          <span className="m3-small">Pick a project when you post to collect team progress highlights here.</span>
-          <Button variant="tonal" onClick={() => onShare()}>Share progress</Button>
-        </Card>
       ) : (
         <div className="m3-card" style={{ padding: 0, overflow: "hidden" }}>
           {highlights.map((h) => (
             <ListRow
-              key={h.project}
+              key={h.team}
               chevron
-              onClick={() => onSelect(h.project)}
-              leading={<IconCircle tone="primary"><FolderKanban size={18} /></IconCircle>}
-              title={h.project}
+              onClick={() => onSelect(h.team)}
+              leading={<IconCircle tone="primary"><Users size={18} /></IconCircle>}
+              title={h.team}
               subtitle={rowText(h.latest).title}
               trailing={<span className="m3-small">{when(h.latest.at)}</span>}
             />
@@ -189,51 +171,47 @@ export function FeedPage() {
   const replace = useWorkspaceReplace();
   const wide = useWide();
   const [index, setIndex] = useState(0);
-  const [compose, setCompose] = useState<{ kind?: Kind; to?: string; project?: string } | null>(null);
+  const [compose, setCompose] = useState<{ kind?: Kind; to?: string } | null>(null);
   const data = feed.data;
 
   // Which cards are in the stack, and their order, is fixed when the page first loads, so answering
   // a card (which refetches) or the watermark moving never reshuffles what the person is reading.
   // Each card still shows the latest data for its post.
-  const [frozen, setFrozen] = useState<{ ids: string[]; birthdays: BirthdayItem[] } | null>(null);
+  const [frozen, setFrozen] = useState<{ ids: string[] } | null>(null);
   useEffect(() => {
     if (!data || frozen || !feed.isFetchedAfterMount) return;
-    const birthdays: BirthdayItem[] = data.celebrations.filter((c) => c.today && c.type === "birthday").map((c): BirthdayItem => ({ type: "birthday", id: `bday-${c.id}`, name: c.name, email: c.email, at: new Date(`${c.date.slice(0, 10)}T00:00:00+05:30`).toISOString() })).filter((b) => b.at > data.seenAt);
-    setFrozen({ ids: data.newIds, birthdays });
+    setFrozen({ ids: data.newIds });
   }, [data, frozen, feed.isFetchedAfterMount]);
-  const stack = useMemo<CardItem[]>(() => {
+  const stack = useMemo<FeedPost[]>(() => {
     if (!data || !frozen) return [];
     const byId = new Map(data.posts.map((p) => [p.id, p]));
-    const posts = frozen.ids.map((id) => byId.get(id)).filter((p): p is FeedPost => !!p);
-    return [...posts, ...frozen.birthdays].sort((a, b) => a.at.localeCompare(b.at));
+    return frozen.ids.map((id) => byId.get(id)).filter((p): p is FeedPost => !!p).sort((a, b) => a.at.localeCompare(b.at));
   }, [data, frozen]);
 
-  const allProjects = useMemo(
-    () => (data ? collectProjects([data.myProject, ...data.projects]) : []),
-    [data],
-  );
   const highlights = useMemo(
-    () => (data ? projectHighlights(data.posts as (FeedPost & { project?: string | null })[], allProjects) : []),
-    [data, allProjects],
+    () => (data ? teamHighlights(data.posts as (FeedPost & { team?: string | null })[]) : []),
+    [data],
   );
 
   if (!data || !frozen) return <div className="m3 m3-page m3-today m3-stack"><PageHead eyebrow="Team updates" title="Feed" /><QueryState error={feed.error} onRetry={() => feed.refetch()} what="the feed" /></div>;
 
-  const rawProject = normalizeProject(searchParams.get("project"));
-  const selectedProject = rawProject
-    ? allProjects.find((p) => p.toLowerCase() === rawProject.toLowerCase()) ?? rawProject
+  const rawTeam = normalizeTeam(searchParams.get("team"));
+  const selectedTeam = rawTeam
+    ? data.teams.find((t) => t.toLowerCase() === rawTeam.toLowerCase()) ?? rawTeam
     : null;
-  const selectProject = (next: string | null) => {
+  const selectTeam = (next: string | null) => {
     const qp = new URLSearchParams(searchParams.toString());
-    if (next) qp.set("project", next);
-    else qp.delete("project");
+    if (next) qp.set("team", next);
+    else qp.delete("team");
     const qs = qp.toString();
     replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
-  const matchingHighlights = selectedProject
-    ? data.posts.filter((p) => matchesProject(p as { project?: string | null }, selectedProject))
+  const matchingHighlights = selectedTeam
+    ? data.posts.filter((p) => matchesTeam(p as { team?: string | null }, selectedTeam))
     : [];
-  const showProjects = highlights.length > 0 || allProjects.length > 0 || !!selectedProject;
+  const showTeams = data.teams.length > 0;
+  // Birthdays today stay pinned at the top all day (board: M3TeamsBirthdays, frames 1 and 2).
+  const birthdays = data.celebrations.filter((c) => c.today && c.type === "birthday");
 
   const stackIds = new Set(stack.map((s) => s.id));
   const open = data.open.map((id) => data.posts.find((p) => p.id === id)).filter((p): p is FeedPost => !!p);
@@ -247,19 +225,19 @@ export function FeedPage() {
     <div className="m3 m3-page m3-today m3-stack">
       <PageHead eyebrow="Team updates" title="Feed"
         subtitle={inStack ? `${index + 1} of ${stack.length} new since yesterday` : wide && stack.length ? "New posts first, then everything else" : "Nothing new since yesterday"}
-        actions={<Button onClick={() => setCompose(selectedProject ? { project: selectedProject } : {})}><Plus size={18} aria-hidden="true" />Post</Button>} />
-      {selectedProject && showProjects && (
-        <ProjectHighlights
-          projects={allProjects}
+        actions={<Button onClick={() => setCompose({})}><Plus size={18} aria-hidden="true" />Post</Button>} />
+      {birthdays.length > 0 && <BirthdayCard people={birthdays} onWish={wish} />}
+      {selectedTeam && showTeams && (
+        <TeamHighlights
+          teams={data.teams}
           highlights={highlights}
-          selected={selectedProject}
+          selected={selectedTeam}
           matching={matchingHighlights}
-          onSelect={selectProject}
-          onShare={(project) => setCompose(project ? { project } : {})}
-          onWish={wish}
+          onSelect={selectTeam}
+          onShare={() => setCompose({})}
         />
       )}
-      {inStack && <CatchUp items={stack} index={index} onIndex={setIndex} seenAt={data.seenAt} onWish={wish} />}
+      {inStack && <CatchUp items={stack} index={index} onIndex={setIndex} seenAt={data.seenAt} />}
       {wide && stack.length > 0 && (
         <section aria-label="New posts" className="td-sec">
           <div className="td-sech">
@@ -267,25 +245,17 @@ export function FeedPage() {
             <span className="m3-small" style={{ fontWeight: 700, letterSpacing: ".06em" }}>NEW SINCE YESTERDAY · {stack.length}</span>
           </div>
           <div className="td-team">
-            {stack.map((item) => <PostCard key={item.id} item={item} onWish={wish} style={{ height: "100%", boxShadow: "none" }} />)}
+            {stack.map((item) => <PostCard key={item.id} item={item} style={{ height: "100%", boxShadow: "none" }} />)}
           </div>
           <WideSeen at={stack[stack.length - 1].at} seenAt={data.seenAt} />
         </section>
       )}
       {inStack ? (
         <>
-          {!selectedProject && showProjects && (
-            <ProjectHighlights
-              projects={allProjects}
-              highlights={highlights}
-              selected={null}
-              matching={[]}
-              onSelect={selectProject}
-              onShare={(project) => setCompose(project ? { project } : {})}
-              onWish={wish}
-            />
+          {!selectedTeam && showTeams && (
+            <TeamHighlights teams={data.teams} highlights={highlights} selected={null} matching={[]} onSelect={selectTeam} onShare={() => setCompose({})} />
           )}
-          <Earlier posts={earlier} canModerate={data.canModerate} onWish={wish} />
+          <Earlier posts={earlier} canModerate={data.canModerate} />
         </>
       ) : (
         <div className="td-two">
@@ -298,18 +268,10 @@ export function FeedPage() {
               </div>
               {!wide && stack.length > 0 && <Button variant="outlined" onClick={() => setIndex(0)}>Start over</Button>}
             </Card>
-            {!selectedProject && showProjects && (
-              <ProjectHighlights
-                projects={allProjects}
-                highlights={highlights}
-                selected={null}
-                matching={[]}
-                onSelect={selectProject}
-                onShare={(project) => setCompose(project ? { project } : {})}
-                onWish={wish}
-              />
+            {!selectedTeam && showTeams && (
+              <TeamHighlights teams={data.teams} highlights={highlights} selected={null} matching={[]} onSelect={selectTeam} onShare={() => setCompose({})} />
             )}
-            <Earlier posts={earlier} canModerate={data.canModerate} onWish={wish} />
+            <Earlier posts={earlier} canModerate={data.canModerate} />
           </div>
           <div className="td-rail-first" style={{ minWidth: 0 }}>
             <StillOpen posts={open} />
@@ -319,9 +281,7 @@ export function FeedPage() {
       {compose && (
         <Composer
           people={data.people}
-          projects={data.projects}
-          myProject={data.myProject}
-          start={compose.kind || compose.to || compose.project ? compose : undefined}
+          start={compose.kind || compose.to ? compose : undefined}
           onClose={() => setCompose(null)}
         />
       )}

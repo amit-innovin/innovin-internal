@@ -100,6 +100,7 @@ it("auto-discovers employees, joining dates, all leave types, and pending/approv
                   Department: "Engineering",
                   Designation: "Founder",
                   Dateofjoining: "01-Sep-2025",
+                  Date_of_birth: "14-Mar-1990",
                   Employeestatus: "Active",
                 },
               ],
@@ -174,12 +175,14 @@ it("auto-discovers employees, joining dates, all leave types, and pending/approv
 
   const { zohoDirectory, zohoLeave, zohoTeamSummary } = await import("@/lib/zoho-people");
   const dir = await zohoDirectory();
+  expect(JSON.stringify(dir.employees.get("amit.jaison@innovinlabs.com"))).not.toContain("1990");
   expect(dir.state).toBe("ready");
   expect(dir.employees.get("amit.jaison@innovinlabs.com")).toMatchObject({
     erecno: bigId,
     joinedOn: "2025-09-01",
     employeeCode: "INV-01",
     department: "Engineering",
+    birthday: "03-14",
     designation: "Founder",
   });
   expect(dir.employees.has("dup@innovinlabs.com")).toBe(false);
@@ -278,4 +281,12 @@ it("discovers Zoho holidays (v3 + v2 fallback), keeps restricted separate, and r
   expect(att.entries).toEqual([
     { date: "2026-12-03", status: "Present", checkIn: "09:42", checkOut: "18:10", totalHours: "08:28" },
   ]);
+});
+
+it("birthdayFromZoho keeps day and month only, in every supported format", async () => {
+  const { birthdayFromZoho } = await import("@/lib/zoho-people");
+  expect(birthdayFromZoho("14-Mar-1990", "dd-MMM-yyyy")).toBe("03-14");
+  expect(birthdayFromZoho("1990-03-14", "yyyy-MM-dd")).toBe("03-14");
+  expect(birthdayFromZoho("14-03-1990", "dd-MM-yyyy")).toBe("03-14");
+  for (const v of [undefined, null, "", "-", "31-Feb-1990"]) expect(birthdayFromZoho(v, "dd-MMM-yyyy")).toBeNull();
 });

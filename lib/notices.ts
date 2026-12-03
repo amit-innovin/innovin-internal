@@ -2,11 +2,14 @@ import { store } from "./store";
 
 // ❤️ Love, 💡 Brilliant, 😂 Haha on the Feed. 👍 stays valid so older reactions still count.
 export const NOTICE_REACTIONS = ["❤️", "💡", "😂", "👍"] as const;
-export async function noticeBoard(email: string) {
+// teamOf maps an author to their team (Zoho department). The team is worked out here, before the
+// author's email is dropped, and an anonymous note never gets one.
+export async function noticeBoard(email: string, teamOf: (authorEmail: string) => string | null = () => null) {
   const rows = await store.listNotices(100);
   const reactions = await store.listNoticeReactions(rows.map(n => n.id));
-  return rows.map(({ authorEmail, ...row }) => ({
+  return rows.map(({ authorEmail, project: _project, ...row }) => ({
     ...row,
+    team: !row.anonymous && authorEmail ? teamOf(authorEmail) : null,
     // Whether the viewer wrote it. The author's email itself never leaves the server.
     mine: !!authorEmail && authorEmail === email,
     reactions: NOTICE_REACTIONS.map(emoji => ({

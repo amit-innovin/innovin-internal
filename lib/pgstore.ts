@@ -345,6 +345,7 @@ CREATE TABLE IF NOT EXISTS readings (
 );
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS birthday text;
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS show_birthday boolean NOT NULL DEFAULT false;
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS hide_birthday boolean NOT NULL DEFAULT false;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS updated_at timestamptz;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;
 CREATE INDEX IF NOT EXISTS events_starts_idx ON events (starts_at);
@@ -434,7 +435,7 @@ const employee = (r: any): EmployeeRow => ({
   officeDays: Array.isArray(r.office_days) ? r.office_days : [],
   officeExempt: r.office_exempt ?? false,
   birthday: r.birthday ?? null,
-  showBirthday: r.show_birthday ?? false,
+  hideBirthday: r.hide_birthday ?? false,
   createdAt: r.created_at?.toISOString?.() ?? r.created_at,
   lastSeenAt: r.last_seen_at?.toISOString?.() ?? r.last_seen_at,
   feedSeenAt: r.feed_seen_at ? r.feed_seen_at.toISOString?.() ?? r.feed_seen_at : null,
@@ -588,6 +589,12 @@ class PgStore implements Store {
         if (!copied.rowCount) {
           await client.query(`INSERT INTO tea_answers (date, round, email, going, created_at) SELECT date, 'pm', email, true, created_at FROM tea_rounds ON CONFLICT DO NOTHING`);
           await client.query(`INSERT INTO settings (key, value) VALUES ('migrated:tea_answers', 'true'::jsonb) ON CONFLICT DO NOTHING`);
+        }
+        // Birthdays now show by default. Once: a birthday someone chose not to show stays hidden.
+        const hidden = await client.query(`SELECT 1 FROM settings WHERE key = 'migrated:hide_birthday'`);
+        if (!hidden.rowCount) {
+          await client.query(`UPDATE employees SET hide_birthday = true WHERE birthday IS NOT NULL AND show_birthday = false`);
+          await client.query(`INSERT INTO settings (key, value) VALUES ('migrated:hide_birthday', 'true'::jsonb) ON CONFLICT DO NOTHING`);
         }
         const folded = await client.query(`SELECT 1 FROM settings WHERE key = 'migrated:attendance_daily'`);
         if (!folded.rowCount) {
@@ -803,8 +810,12 @@ class PgStore implements Store {
     const res = await this.q(`SELECT * FROM readings`);
     return res.rows.map((r) => ({ email: r.email, bookId: r.book_id, status: r.status, page: r.page, pages: r.pages, updatedAt: r.updated_at?.toISOString?.() ?? r.updated_at }));
   }
-  async setBirthday(email: string, birthday: string | null, show: boolean) {
-    const res = await this.q(`UPDATE employees SET birthday = $2, show_birthday = $3 WHERE email = $1`, [email, birthday, show]);
+  async setBirthday(email: string, birthday: string | null) {
+    const res = await this.q(`UPDATE employees SET birthday = $2 WHERE email = $1`, [email, birthday]);
+    return (res.rowCount ?? 0) > 0;
+  }
+  async setBirthdayHidden(email: string, hidden: boolean) {
+    const res = await this.q(`UPDATE employees SET hide_birthday = $2 WHERE email = $1`, [email, hidden]);
     return (res.rowCount ?? 0) > 0;
   }
   async markDay(row: AttendanceRow) {

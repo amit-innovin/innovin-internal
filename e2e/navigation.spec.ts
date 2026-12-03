@@ -41,8 +41,8 @@ test.describe("Navigation", () => {
   test("an admin reaches the admin app from Account, and anyone reaches Help from Account", async ({ page }) => {
     await signInEmployee(page, ADMIN_EMAIL, "/account");
     await page.getByRole("link", { name: /^Admin/ }).filter({ visible: true }).first().click();
-    // The admin app opens on Today, with Needs you first.
-    await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+    // The admin app opens on Today, greeting like member Home.
+    await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     await page.goto("/account");
     await page.getByRole("link", { name: "Help" }).filter({ visible: true }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();

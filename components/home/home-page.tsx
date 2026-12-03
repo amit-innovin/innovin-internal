@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronRight, CircleHelp, ExternalLink, Footprints, LoaderCircle, MapPin, Palmtree, Wifi } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleHelp, Footprints, LoaderCircle, MapPin, Palmtree, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, QueryState } from "@/components/m3";
 import { SpeakUpIcon } from "@/components/m3/icons";
@@ -75,11 +75,6 @@ function Title({ firstName, name, isAdmin, days, check }: { firstName: string; n
           </div>
         )}
         <div className="td-title-end td-phone-only" style={{ gap: 8 }}>
-          {isAdmin && (
-            <a href="/admin" className="m3a-mobile-member">
-              <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />Admin app
-            </a>
-          )}
           <NotificationsBell />
           <AccountButton name={name} isAdmin={isAdmin} />
         </div>

@@ -42,6 +42,7 @@ export function BrowsePage({ isAdmin }: { isAdmin: boolean }) {
     <Group title="You" items={[
       { href: "/account", title: "Account & settings", subtitle: "Birthday, notifications, Say hi and sign out", icon: <Settings size={size} aria-hidden="true" />, tone: "neutral" },
       { href: "/help", title: "How inhouse works", subtitle: "Install guide, office days, leave, tea rounds and privacy", icon: <CircleHelp size={size} aria-hidden="true" />, tone: "neutral" },
+      ...(isAdmin ? [{ href: "/admin", title: "Admin app", subtitle: "Switch to the admin app", icon: <ExternalLink size={size} aria-hidden="true" />, tone: "primary" }] : []),
     ]} />
   );
 
@@ -50,11 +51,6 @@ export function BrowsePage({ isAdmin }: { isAdmin: boolean }) {
       <PageHead
         eyebrow="Everything in inhouse"
         title="Browse"
-        actions={isAdmin ? (
-          <a href="/admin" className="m3a-mobile-member td-phone-only">
-            <ExternalLink size={14} strokeWidth={2} aria-hidden="true" />Admin app
-          </a>
-        ) : undefined}
       />
       <div className="td-foot" style={{ alignItems: "start", gap: 22 }}>
         <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>

@@ -1,7 +1,7 @@
 "use client";
 // Shared pieces of the admin app (prototype: docs/design/m3/M3AdminApp.dc.html).
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ExternalLink } from "lucide-react";
+import { Check } from "lucide-react";
 import { AdminAccountMenu, useAdminActor } from "./shell";
 
 const IST = "Asia/Kolkata";
@@ -53,7 +53,8 @@ export function SnackProvider({ children }: { children: ReactNode }) {
   );
 }
 
-// Mirrors Member Today's header: eyebrow + bold H1 on left; action on web, Member app pill + avatar menu on phones.
+// Mirrors Member Today's header: eyebrow + bold H1 on left; action on web, avatar menu on phones
+// (the switch to the member app is in that menu and in More, not on top of every page).
 export function PageHead({ title, sub, eyebrow = "Admin", action }: { title: string; sub?: string; eyebrow?: string; action?: ReactNode }) {
   const actor = useAdminActor();
   return (
@@ -65,7 +66,6 @@ export function PageHead({ title, sub, eyebrow = "Admin", action }: { title: str
       </div>
       {action && <div className="td-checkin-lg">{action}</div>}
       <div className="td-title-end td-phone-only" style={{ gap: 8, flexShrink: 0 }}>
-        <a href="/" className="m3a-mobile-member"><ExternalLink size={14} strokeWidth={2} aria-hidden="true" />Member app</a>
         {actor.name && <AdminAccountMenu name={actor.name} email={actor.email} size={36} />}
       </div>
     </header>

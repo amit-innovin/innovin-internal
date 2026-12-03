@@ -10,7 +10,7 @@ async function signInAs(browser: Browser, email: string, next = "/") {
   await signInEmployee(page, email, next);
   return { ctx, page };
 }
-const todayHeading = (page: import("@playwright/test").Page) => page.getByRole("heading", { level: 1, name: "Today" });
+const todayHeading = (page: import("@playwright/test").Page) => page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), / });
 const firstName = (email: string) => email.split("@")[0].split(".")[0].replace(/^./, (c) => c.toUpperCase());
 
 async function setAdmin(browser: Browser, email: string, on: boolean) {
@@ -72,10 +72,11 @@ test.describe("Roles & access", () => {
     await setAdmin(browser, email, true);
     await member.page.goto("/");
     await expect(member.page.getByRole("region", { name: "Needs you" })).toHaveCount(0);
-    await expect(adminSwitch()).toBeVisible();
+    // Not on top of Home on phones any more: it's a row in Browse (and in Account).
+    if (member.page.viewportSize()!.width < 768) await expect(adminSwitch()).toHaveCount(0);
     await member.page.goto("/browse");
     await expect(member.page.getByRole("region", { name: "Admin" })).toHaveCount(0);
-    await member.page.goto("/");
+    await expect(adminSwitch()).toBeVisible();
     await adminSwitch().click();
     await expect(todayHeading(member.page)).toBeVisible();
     await member.ctx.close();

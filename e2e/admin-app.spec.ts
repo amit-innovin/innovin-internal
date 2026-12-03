@@ -17,13 +17,18 @@ async function member(browser: Browser, prefix: string) {
 test.describe("Admin app", () => {
   test("its own shell, Needs you first, and a way back to the member app", async ({ page }) => {
     await admin(page);
-    await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     const needs = page.getByRole("region", { name: "Needs you" });
     await expect(needs).toBeVisible();
     // Needs you comes before the day's numbers.
     const order = await page.locator("[aria-label='Needs you'], [aria-label='Today in the office']").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
     expect(order[0]).toBe("Needs you");
     await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0); // no member navigation in here
+    // The way back: the desktop top bar, or on phones the More menu (not a pill on every page).
+    if (page.viewportSize()!.width < 768) {
+      await expect(page.getByRole("link", { name: /member app/i }).filter({ visible: true })).toHaveCount(0);
+      await page.getByRole("button", { name: "More" }).click();
+    }
     await expect(page.getByRole("link", { name: /member app/i }).filter({ visible: true }).first()).toHaveAttribute("href", "/");
     await page.screenshot({ path: `output/playwright/admin-today-${test.info().project.name}.png`, fullPage: true });
   });

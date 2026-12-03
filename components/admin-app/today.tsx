@@ -5,6 +5,8 @@
 // 3) Live Team Roster (with check-in times, status, mode, source, leave details -> links to People)
 // 4) Tea & Snacks + Quick operations
 import { snackNeed } from "@/lib/snack-need";
+import { timeOfDayIST } from "@/lib/pace";
+import { useAdminActor } from "./shell";
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
 import {
@@ -110,8 +112,10 @@ export function TodayPage() {
   const [names, setNames] = useState(false);
   const [filter, setFilter] = useState<RosterFilter>("all");
 
+  const actor = useAdminActor();
   const today = todayIST();
-  const head = <PageHead title="Today" eyebrow={dayLabel(today, { weekday: "long", day: "numeric", month: "long" }).toUpperCase()} />;
+  // Greets like member Home: the date above, "Good evening, Amit" as the title.
+  const head = <PageHead title={`Good ${timeOfDayIST(new Date())}, ${(actor.name || "there").split(/\s+/)[0]}`} eyebrow={dayLabel(today, { weekday: "long", day: "numeric", month: "long" }).toUpperCase()} />;
   const data = overview.data;
   if (!data) return <>{head}<Loading what="today" error={overview.error} onRetry={() => overview.refetch()} /></>;
 

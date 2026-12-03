@@ -6,7 +6,7 @@ test.describe("Admin session", () => {
   test("persists across reloads, and signing out locks the admin app", async ({ page }) => {
     await signInEmployee(page, ADMIN_EMAIL, "/admin");
     await page.reload();
-    await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     await page.request.post("/api/auth/logout");
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fadmin/);

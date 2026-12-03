@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSeenAt, hideUnvoted, inEarlier, myPostLine, newPostIds, openItems } from "@/lib/feed-rules";
+import { defaultSeenAt, hideUnvoted, inEarlier, myPostLine, newPostIds, openItems, upNextAnnouncements } from "@/lib/feed-rules";
 
 const NOW = Date.parse("2026-11-18T06:00:00Z");
 const at = (h: number) => new Date(NOW - h * 3600_000).toISOString();
@@ -67,5 +67,22 @@ describe("inEarlier", () => {
     expect(inEarlier(imp({ acked: true }), new Set(), "2026-11-18")).toBe(true);
     // Its pin date passed before this person saw it: it must still be findable.
     expect(inEarlier(imp({ pinnedUntil: "2026-11-17" }), new Set(), "2026-11-18")).toBe(true);
+  });
+});
+
+describe("upNextAnnouncements", () => {
+  it("shows active announcements newest first and excludes kudos, quotes, feedback, polls, and events", () => {
+    const posts = [
+      { id: "kudos-1", type: "kudos", at: at(1) },
+      { id: "quote-1", type: "quote", at: at(1) },
+      { id: "feedback-1", type: "feedback", at: at(1) },
+      { id: "poll-1", type: "poll", at: at(1) },
+      { id: "event-1", type: "event", at: at(1) },
+      { id: "ann-expired", type: "announcement", at: at(2), pinnedUntil: "2026-11-17" },
+      { id: "ann-stale", type: "announcement", at: at(15 * 24), pinned: false, pinnedUntil: null },
+      { id: "ann-pinned", type: "announcement", at: at(48), pinned: true, pinnedUntil: "2026-11-20" },
+      { id: "ann-recent", type: "announcement", at: at(3), important: true, pinnedUntil: null },
+    ];
+    expect(upNextAnnouncements(posts, "2026-11-18", NOW).map((p) => p.id)).toEqual(["ann-recent", "ann-pinned"]);
   });
 });

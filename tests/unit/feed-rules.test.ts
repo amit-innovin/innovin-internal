@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSeenAt, hideUnvoted, inEarlier, myPostLine, newPostIds, openItems } from "@/lib/feed-rules";
+import { collectProjects, defaultSeenAt, hideUnvoted, inEarlier, matchesProject, myPostLine, newPostIds, openItems, projectHighlights } from "@/lib/feed-rules";
 
 const NOW = Date.parse("2026-11-18T06:00:00Z");
 const at = (h: number) => new Date(NOW - h * 3600_000).toISOString();
@@ -67,5 +67,39 @@ describe("inEarlier", () => {
     expect(inEarlier(imp({ acked: true }), new Set(), "2026-11-18")).toBe(true);
     // Its pin date passed before this person saw it: it must still be findable.
     expect(inEarlier(imp({ pinnedUntil: "2026-11-17" }), new Set(), "2026-11-18")).toBe(true);
+  });
+});
+
+describe("project highlights and filtering", () => {
+  it("deduplicates project names case-insensitively and sorts them cleanly", () => {
+    expect(collectProjects(["  Inhouse Mobile  ", "ops portal", "inhouse mobile", "", null, "Docs"])).toEqual([
+      "Docs",
+      "Inhouse Mobile",
+      "ops portal",
+    ]);
+  });
+
+  it("matches selected project filters case-insensitively", () => {
+    expect(matchesProject({ project: "Inhouse Mobile" }, null)).toBe(true);
+    expect(matchesProject({ project: "Inhouse Mobile" }, "inhouse mobile")).toBe(true);
+    expect(matchesProject({ project: "Ops Portal" }, "Inhouse Mobile")).toBe(false);
+    expect(matchesProject({}, "Inhouse Mobile")).toBe(false);
+  });
+
+  it("groups tagged updates by project, newest-updated project first", () => {
+    const posts = [
+      { id: "old", at: at(10), project: "ops portal" },
+      { id: "mid", at: at(3), project: "inhouse mobile" },
+      { id: "none", at: at(0), project: null },
+      { id: "latest", at: at(1), project: "Inhouse Mobile" },
+    ];
+    expect(projectHighlights(posts, ["Ops Portal", "Inhouse Mobile"]).map((h) => ({
+      project: h.project,
+      latestId: h.latest.id,
+      ids: h.updates.map((u) => u.id),
+    }))).toEqual([
+      { project: "Inhouse Mobile", latestId: "latest", ids: ["latest", "mid"] },
+      { project: "Ops Portal", latestId: "old", ids: ["old"] },
+    ]);
   });
 });

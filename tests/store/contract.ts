@@ -570,14 +570,14 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       const notice = (p: Partial<import("@/lib/types").NoticeRow> = {}) => ({ id: uid(), kind: "quote" as const, title: "", body: "Hello", attribution: "", color: "yellow" as const, anonymous: false, authorEmail: "a@innovinlabs.com", authorName: "Asha", createdAt: iso(), ...p });
 
       it("stores kudos, polls and photo notes as notices, keeping their extra fields", async () => {
-        await store.addNotice(notice({ kind: "kudos", toEmail: "b@innovinlabs.com", toName: "Bala" }));
+        await store.addNotice(notice({ kind: "kudos", toEmail: "b@innovinlabs.com", toName: "Bala", project: "Inhouse Mobile" }));
         await store.addNotice(notice({ kind: "poll", options: ["Biryani", "Pizza"], closesAt: iso(86_400_000), createdAt: iso(1000) }));
-        await store.addNotice(notice({ image: "data:image/jpeg;base64,AAAA", createdAt: iso(2000) }));
+        await store.addNotice(notice({ image: "data:image/jpeg;base64,AAAA", project: "Ops Portal", createdAt: iso(2000) }));
         const rows = await store.listNotices(10);
         expect(rows.map((r) => r.kind)).toEqual(["quote", "poll", "kudos"]);
-        expect(rows[0].image).toBe("data:image/jpeg;base64,AAAA");
+        expect(rows[0]).toMatchObject({ image: "data:image/jpeg;base64,AAAA", project: "Ops Portal" });
         expect(rows[1]).toMatchObject({ options: ["Biryani", "Pizza"], closesAt: iso(86_400_000) });
-        expect(rows[2]).toMatchObject({ toEmail: "b@innovinlabs.com", toName: "Bala" });
+        expect(rows[2]).toMatchObject({ toEmail: "b@innovinlabs.com", toName: "Bala", project: "Inhouse Mobile" });
       });
 
       it("one poll vote per person: a new vote replaces the old one, null takes it back", async () => {

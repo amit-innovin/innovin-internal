@@ -56,3 +56,48 @@ export function inEarlier(post: { id: string; type: string; important?: boolean;
   const sheetDue = post.type === "announcement" && post.important && !post.acked && !!post.pinnedUntil && post.pinnedUntil >= today;
   return !sheetDue;
 }
+
+export function normalizeProject(project?: string | null): string | null {
+  const trimmed = typeof project === "string" ? project.trim() : "";
+  return trimmed || null;
+}
+
+// Unique non-empty project names, preserving the earliest canonical casing (e.g. team profiles
+// before individual post overrides) and sorted alphabetically for consistent pickers.
+export function collectProjects(names: (string | null | undefined)[]): string[] {
+  const seen = new Map<string, string>();
+  for (const raw of names) {
+    const clean = normalizeProject(raw);
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (!seen.has(key)) seen.set(key, clean);
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+}
+
+export function matchesProject(post: { project?: string | null }, selected?: string | null): boolean {
+  const needle = normalizeProject(selected);
+  if (!needle) return true;
+  return normalizeProject(post.project)?.toLowerCase() === needle.toLowerCase();
+}
+
+// Latest progress highlights per tagged project, newest-updated project first.
+export function projectHighlights<T extends { at: string; project?: string | null }>(
+  posts: T[],
+  canonicalNames: string[] = [],
+): { project: string; latest: T; updates: T[] }[] {
+  const canonical = new Map<string, string>(
+    canonicalNames.map((n) => [n.trim().toLowerCase(), n.trim()] as const).filter(([k]) => !!k),
+  );
+  const grouped = new Map<string, { project: string; updates: T[] }>();
+  const sorted = [...posts].sort((a, b) => b.at.localeCompare(a.at));
+  for (const post of sorted) {
+    const tag = normalizeProject(post.project);
+    if (!tag) continue;
+    const key = tag.toLowerCase();
+    const bucket = grouped.get(key);
+    if (bucket) bucket.updates.push(post);
+    else grouped.set(key, { project: canonical.get(key) ?? tag, updates: [post] });
+  }
+  return [...grouped.values()].map((g) => ({ project: g.project, latest: g.updates[0], updates: g.updates }));
+}

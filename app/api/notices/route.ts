@@ -30,7 +30,14 @@ export async function POST(req: NextRequest) {
   if (!body) return badRequest();
   const kind = str(body.kind) as NoticeRow["kind"];
   const text = typeof body.body === "string" ? body.body.trim() : "";
-  const base: NoticeRow = { id: id(), kind, title: "", body: text, attribution: "", color: "purple", anonymous: false, authorEmail: user.email, authorName: user.name, createdAt: new Date().toISOString() };
+  let project: string | null = null;
+  if (body.project !== undefined && body.project !== null) {
+    if (typeof body.project !== "string") return badRequest("Project name must be text");
+    const trimmed = body.project.trim();
+    if (trimmed.length > 120) return badRequest("Keep project names under 120 characters");
+    project = trimmed || null;
+  }
+  const base: NoticeRow = { id: id(), kind, title: "", body: text, attribution: "", color: "purple", anonymous: false, authorEmail: user.email, authorName: user.name, createdAt: new Date().toISOString(), project };
 
   if (kind === "quote" || kind === "feedback") {
     if (!text || text.length > 2000) return badRequest("Choose a note type and write a note under 2,000 characters");

@@ -1,5 +1,6 @@
 "use client";
 import { useState, type CSSProperties, type ReactNode } from "react";
+import { FolderKanban } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
 import { Lappy } from "@/components/m3/lappy";
@@ -121,9 +122,18 @@ export function PostCard({ item, onWish, style, footer }: { item: CardItem; onWi
       break;
   }
   const image = (item.type === "quote" || item.type === "feedback") ? item.image : null;
+  const project = "project" in item ? item.project : null;
   return (
     <article style={{ background: `radial-gradient(circle at 100% 0, ${kind.tint} 0 92px, ${kind.card} 93px)`, borderRadius: 28, padding: 20, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 2px 6px rgba(0,0,0,0.08)", ...style }}>
-      <span style={{ alignSelf: "flex-start", height: 26, padding: "0 10px", borderRadius: 8, background: kind.bg, color: kind.color, fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center" }}>{kind.label}</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <span style={{ height: 26, padding: "0 10px", borderRadius: 8, background: kind.bg, color: kind.color, fontSize: 12, fontWeight: 700, display: "inline-flex", alignItems: "center" }}>{kind.label}</span>
+        {project && (
+          <span className="m3-chip" style={{ height: 26, padding: "0 10px", borderRadius: 8, background: "rgba(255,255,255,.85)", color: "var(--m3-on-surface)", border: "1px solid #D5DCE4", fontSize: 12, fontWeight: 600 }}>
+            <FolderKanban size={13} aria-hidden="true" />
+            {project}
+          </span>
+        )}
+      </div>
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         {avatar}
         <div><div style={{ fontSize: 15, fontWeight: 600 }}>{author}</div>{item.type !== "event" && <div className="m3-small">{when(item.at)}</div>}</div>

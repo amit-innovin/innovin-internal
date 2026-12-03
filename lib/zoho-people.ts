@@ -46,6 +46,8 @@ export type ZohoEmployeeProfile = {
   designation: string | null;
   joinedOn: string | null;
   exitDate: string | null;
+  // Day and month only ("MM-DD"). The year is dropped as soon as it is read.
+  birthday: string | null;
   status: string | null;
 };
 
@@ -288,6 +290,11 @@ function normalizeDate(value: unknown, format: string): string | null {
   return normalized;
 }
 
+/** A Zoho date of birth as "MM-DD": the birth year never leaves this function. */
+export function birthdayFromZoho(value: unknown, format: string): string | null {
+  return normalizeDate(value, format)?.slice(5) ?? null;
+}
+
 function date(value: unknown, format: string) {
   const normalized = normalizeDate(value, format);
   if (!normalized) throw new Error("Invalid Zoho date");
@@ -345,6 +352,7 @@ function parseEmployeeRecord(erecno: string, rec: Record<string, unknown>, forma
       designation: textOf(rec.Designation ?? rec.Title),
       joinedOn,
       exitDate,
+      birthday: birthdayFromZoho(rec.Date_of_birth ?? rec.DateOfBirth ?? rec.Dateofbirth ?? rec.Birth_Date, format),
       status: textOf(rec.Employeestatus ?? rec.Employee_Status ?? rec.Status),
     },
     emails,

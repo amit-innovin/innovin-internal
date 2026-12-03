@@ -12,9 +12,9 @@ const db = process.env.E2E_DATABASE_URL;
 const serverEnv = (name: string) => ({
   ADMIN_PASSCODE: "1704",
   ALLOWED_EMAIL_DOMAINS: "innovinlabs.com",
-  // Never reach out to fast.com from tests — the speed test falls back to our own payload,
-  // and the fast.com path is exercised with a stubbed target instead.
+  // Never reach out to fast.com or public image APIs from tests — offline mode keeps e2e deterministic.
   SPEEDTEST_PROVIDER: "self",
+  SNACK_IMAGE_PROVIDER: "off",
   // Bootstrap admin for the role tests (e2e/access.spec.ts, e2e/roles.spec.ts).
   ADMIN_EMAILS: "admin@innovinlabs.com",
   OFFICE_LAT: "12.935",

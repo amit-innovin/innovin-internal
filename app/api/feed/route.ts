@@ -8,9 +8,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const actor = await requestActor(req);
   if (!actor) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
-  const admin = actor.role === "admin";
   const feed = await feedFor(actor.email);
-  // Members don't get going counts (a number that changes nothing for them); admins plan with it.
-  const posts = admin ? feed.posts : feed.posts.map((p) => (p.type === "event" ? (({ going: _g, ...rest }) => rest)(p) : p));
-  return NextResponse.json({ ...feed, posts, canModerate: admin });
+  // Headcounts belong in the Admin app; never include them in the member Feed.
+  const posts = feed.posts.map((p) => (p.type === "event" ? (({ going: _g, ...rest }) => rest)(p) : p));
+  return NextResponse.json({ ...feed, posts });
 }

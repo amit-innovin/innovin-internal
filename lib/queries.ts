@@ -164,7 +164,6 @@ export const usePostNotice = () => useFeedWrite<Record<string, unknown>>("/api/n
 export const useReact = () => useFeedWrite<{ id: string; emoji: string }>("/api/notices", "PATCH");
 export const useVote = () => useFeedWrite<{ id: string; vote: number | null }>("/api/notices", "PATCH");
 export const useRsvp = () => useFeedWrite<{ eventId: string; going: boolean }>("/api/events", "PATCH", [["event"], ["events"]]);
-export const useRemoveNotice = () => useFeedWrite<{ id: string }>("/api/notices", "DELETE");
 
 // Seeing a card moves the watermark forward. The cache is patched in place (no refetch per card),
 // so the stack the person is reading doesn't reshuffle under them.

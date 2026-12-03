@@ -68,8 +68,7 @@ export async function openReports() {
   return (await store.listGrievances()).filter((g) => g.status === "open").length;
 }
 
-// Shell props for a signed-in person: admins also get the open-report badge.
+// Shell props for a signed-in member: the Admin app button shows when role is admin.
 export async function shellProps(actor: { name: string; email: string; role: "admin" | "member" }) {
-  const isAdmin = actor.role === "admin";
-  return { name: actor.name || actor.email, isAdmin, openReports: isAdmin ? await openReports() : 0 };
+  return { name: actor.name || actor.email, isAdmin: actor.role === "admin" };
 }

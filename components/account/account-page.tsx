@@ -104,7 +104,7 @@ export function AccountPage() {
       <div className="m3-card" style={{ padding: 0, overflow: "hidden" }}>
         <ListRow onClick={() => setSettings(true)} title="Notification settings" subtitle="Tea round, events, kudos" chevron />
         <ListRow href="/help" title="Help" chevron />
-        {a.role === "admin" && <ListRow href="/admin" title="Admin" subtitle="Opens the admin app" chevron />}
+        {a.role === "admin" && <ListRow href="/admin" title="Admin app" subtitle="Switch to the admin app" chevron />}
         <button type="button" className="m3-row" disabled={signingOut} onClick={async () => { setSigningOut(true); if (!(await signOut())) setSigningOut(false); }} style={{ color: "var(--m3-error)", fontWeight: 600 }}>Sign out</button>
       </div>
       {settings && <NotificationSettings sayHi={a.sayHi} onClose={() => setSettings(false)} />}

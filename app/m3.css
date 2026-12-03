@@ -1,5 +1,15 @@
 /* Material 3 design (canvas: docs/design/m3/). Tokens are available across the shell (.m3-app);
    the font, colours and microinteractions apply inside .m3: the shell's own bars and every page. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
 .m3, .m3-app {
   --m3-primary: #006493;
   --m3-on-primary: #FFFFFF;
@@ -391,6 +401,68 @@
 @media (min-width: 768px) {
   .m3 .td-coming { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); overflow: visible; }
   .m3 .td-coming > li { width: auto; }
+}
+
+/* Seamless scrolling across mobile and desktop: keep wheel/touch/keyboard scrolling intact
+   while hiding native scrollbars everywhere inside the app shell, modals, and horizontal rows. */
+.m3, .m3 *, .m3-app, .m3-app *, .m3-sheet-wrap, .m3-sheet-wrap * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+@supports not (scrollbar-width: none) {
+  .m3::-webkit-scrollbar, .m3 *::-webkit-scrollbar,
+  .m3-app::-webkit-scrollbar, .m3-app *::-webkit-scrollbar,
+  .m3-sheet-wrap::-webkit-scrollbar, .m3-sheet-wrap *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+@keyframes m3-reveal-fade-start {
+  to { --fade-start: var(--fade-size); }
+}
+@keyframes m3-hide-fade-end {
+  from { --fade-end: var(--fade-size); }
+}
+.m3 .td-hscroll { overflow-x: auto; }
+@supports (animation-timeline: scroll()) {
+  .m3 .td-people, .m3 .m3a-tabs {
+    --fade-size: 20px;
+    scroll-padding-inline: 20px;
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+    animation: m3-reveal-fade-start linear both, m3-hide-fade-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
+  @media (max-width: 1099px) {
+    .m3 .td-team {
+      --fade-size: 20px;
+      scroll-padding-inline: 20px;
+      mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+        linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+      animation: m3-reveal-fade-start linear both, m3-hide-fade-end linear both;
+      animation-timeline: scroll(self inline);
+      animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+    }
+  }
+  @media (max-width: 767px) {
+    .m3 .td-coming {
+      --fade-size: 20px;
+      scroll-padding-inline: 20px;
+      mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+        linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+      animation: m3-reveal-fade-start linear both, m3-hide-fade-end linear both;
+      animation-timeline: scroll(self inline);
+      animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+    }
+  }
 }
 
 .m3 .td-cal-card { padding: 16px 14px; display: flex; flex-direction: column; gap: 12px; }

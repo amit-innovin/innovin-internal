@@ -5,7 +5,7 @@ import { useFeed, useNotifications } from "@/lib/queries";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bell, CalendarDays, CircleHelp, Coffee, LayoutGrid, LogOut, Newspaper, Settings, Sun, type LucideIcon } from "lucide-react";
+import { Bell, CalendarDays, CircleHelp, Coffee, ExternalLink, LayoutGrid, LogOut, Newspaper, Settings, Sun, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
 import { InhouseMark } from "@/components/m3/icons";
@@ -25,8 +25,8 @@ async function signOut() {
   return true;
 }
 
-// The avatar menu: Settings, Help and Sign out. Used in the top bar and on Today's title on phones.
-export function AccountButton({ name, size = 40, align = "right" }: { name: string; size?: number; align?: "right" | "left" }) {
+// The avatar menu: Admin app switch (for admins), Settings, Help and Sign out. Used in the top bar and on Today's title on phones.
+export function AccountButton({ name, isAdmin = false, size = 40, align = "right" }: { name: string; isAdmin?: boolean; size?: number; align?: "right" | "left" }) {
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -48,6 +48,7 @@ export function AccountButton({ name, size = 40, align = "right" }: { name: stri
       {open && (
         <div className="m3-menu m3-menu-down" role="menu" aria-label="Account" style={align === "right" ? { right: 0 } : { left: 0 }}>
           <span className="m3-menu-name">{name}</span>
+          {isAdmin && <a href="/admin" role="menuitem" className="m3-menuitem" onClick={() => setOpen(false)}><ExternalLink size={18} strokeWidth={1.9} aria-hidden="true" />Admin app</a>}
           {ACCOUNT_MENU().map((item) => {
             const Icon = MENU_ICON[item.icon];
             return <Link key={item.href} href={item.href} role="menuitem" className="m3-menuitem" onClick={() => setOpen(false)}><Icon size={18} strokeWidth={1.9} aria-hidden="true" />{item.label}</Link>;
@@ -70,16 +71,15 @@ export function NotificationsBell({ className = "m3-icon-btn" }: { className?: s
 }
 
 // The app frame (design: "Today", no sidebar). From 768px: a top bar with the wordmark, the five
-// destinations as a floating tab bar in the middle, and the bell and avatar on the right. Phones:
+// destinations as a floating tab bar in the middle, and the Admin app switch (for admins), bell and avatar on the right. Phones:
 // the Material bottom bar with the same five. Pure CSS switches between them (app/m3.css).
-// `openReports` is the open Speak up count, shown on Browse for admins.
-export function AppShell({ name, isAdmin, openReports = 0, children }: { name: string; isAdmin: boolean; openReports?: number; children: ReactNode }) {
+export function AppShell({ name, isAdmin, children }: { name: string; isAdmin: boolean; children: ReactNode }) {
   const pathname = usePathname();
   const feed = useFeed();
   const fresh = feed.data?.newIds.length ?? 0;
   const active = activeNav(pathname);
-  const badge = (id: NavIcon) => (id === "feed" ? fresh : id === "browse" && isAdmin ? openReports : 0);
-  const label = (id: NavIcon, text: string) => (badge(id) ? `${text}, ${badge(id)} ${id === "feed" ? "new" : "open"}` : text);
+  const badge = (id: NavIcon) => (id === "feed" ? fresh : 0);
+  const label = (id: NavIcon, text: string) => (badge(id) ? `${text}, ${badge(id)} new` : text);
 
   return (
     <div className="m3-app">
@@ -97,8 +97,13 @@ export function AppShell({ name, isAdmin, openReports = 0, children }: { name: s
           })}
         </nav>
         <div className="m3-top-end">
+          {isAdmin && (
+            <a href="/admin" className="m3-btn m3-btn-outlined" style={{ height: 38, padding: "0 14px", fontSize: 13 }}>
+              <ExternalLink size={16} strokeWidth={1.9} aria-hidden="true" />Admin app
+            </a>
+          )}
           <NotificationsBell />
-          <AccountButton name={name} />
+          <AccountButton name={name} isAdmin={isAdmin} />
         </div>
       </header>
 

@@ -25,6 +25,10 @@ test.describe("Home", () => {
     await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Check in remotely" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "In office today" })).toBeVisible();
+    // Your day lists the check-in with its time, on a midnight-to-midnight track.
+    const day = page.getByRole("region", { name: "Your day" });
+    await expect(day.getByRole("listitem").filter({ hasText: "Checked in" })).toContainText(/\d{1,2}:\d{2} (am|pm)\s*Checked in\s*At the office/);
+    await expect(day).toContainText("12 am");
     await page.screenshot({ path: `output/playwright/m3-home-${test.info().project.name}.png`, fullPage: true });
 
     await page.getByRole("button", { name: "Check out", exact: true }).click();
@@ -70,7 +74,7 @@ test.describe("Home", () => {
     const snacks = await (await page.request.get("/api/snacks")).json();
     const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
     const ist = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3600_000).toISOString().slice(0, 10);
-    const due = !!tea.round || snacks.today.open || snacks.today.ordered || feed.posts.some((p: { type: string; closesAt?: string; startsAt?: string; closed?: boolean; cancelled?: boolean }) =>
+    const due = !!tea.round || (snacks.shelf.length > 0 && (snacks.today.open || snacks.today.ordered)) || feed.posts.some((p: { type: string; closesAt?: string; startsAt?: string; closed?: boolean; cancelled?: boolean }) =>
       (p.type === "poll" && !p.closed && p.closesAt && ist(p.closesAt) === today) || (p.type === "event" && !p.cancelled && p.startsAt && ist(p.startsAt) === today));
     await expect(page.getByRole("region", { name: "Your day" })).toHaveCount(due ? 1 : 0);
     await expect(page.getByRole("region", { name: "Pinned" })).toBeVisible();

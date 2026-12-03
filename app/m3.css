@@ -243,7 +243,7 @@
 .m3 .m3a-trow[data-selected="true"] td, .m3 .m3a-trow[data-selected="true"] th { background: #E8F1FA !important; }
 .m3 .m3a-sticky { position: sticky; left: 0; z-index: 1; border-right: 1px solid #E6E9EE; }
 .m3 .m3a-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
-.m3 .m3a-cell { width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center; font: 600 14px var(--m3-font); padding: 0; border: 0; background: transparent; color: var(--m3-on-surface); transition: transform .12s ease, box-shadow .15s ease; }
+.m3 .m3a-cell { position: relative; width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center; font: 600 14px var(--m3-font); padding: 0; border: 0; background: transparent; color: var(--m3-on-surface); transition: transform .12s ease, box-shadow .15s ease; }
 .m3 button.m3a-cell { cursor: pointer; }
 .m3 button.m3a-cell:hover { box-shadow: inset 0 0 0 2px var(--m3-primary); }
 .m3 .m3a-cell[data-k="in"] { background: var(--m3-primary); color: #FFFFFF; }
@@ -259,9 +259,11 @@
 .m3 .m3a-wrow:not(.m3a-whead):hover { background: #F5F8FC; }
 .m3 .m3a-whead { font-size: 12px; font-weight: 600; color: var(--m3-on-surface-variant); padding-top: 8px; padding-bottom: 8px; }
 .m3 .m3a-roster { display: flex; flex-direction: column; }
+.m3 button.m3a-roster-row { width: 100%; border: 0; background: transparent; text-align: left; font: inherit; cursor: pointer; }
 .m3 .m3a-roster-row { display: flex; align-items: center; gap: 12px; padding: 12px 18px; min-height: 62px; text-decoration: none; color: inherit; transition: background-color .15s ease; }
 .m3 .m3a-roster-row + .m3a-roster-row { border-top: 1px solid #E6E9EE; }
-.m3 a.m3a-roster-row:hover { background: #F5F8FC; }
+.m3 a.m3a-roster-row:hover, .m3 button.m3a-roster-row:hover { background: #F5F8FC; }
+.m3 .vh:where(:not(:focus-within)) { position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; border: 0 !important; white-space: nowrap !important; }
 .m3 .td-pin-btn { text-align: left; border: 1px solid #E4E9F0; cursor: pointer; font: inherit; transition: box-shadow .18s ease, border-color .18s ease, background-color .18s ease; }
 .m3 .td-pin-btn:hover { border-color: #B4C6D8; box-shadow: 0 2px 8px rgba(0, 100, 147, .07); }
 .m3 .td-pin-btn[aria-pressed="true"] { border-color: var(--m3-primary); background: #F4F9FE; }

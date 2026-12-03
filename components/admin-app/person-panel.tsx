@@ -133,7 +133,7 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
             {person.left && <span className="m3a-tag" style={{ background: "#FFDAD6", color: "#410002" }}>Left</span>}
           </div>
           <span className="m3-small" style={{ overflowWrap: "anywhere", display: "block" }}>{person.email}</span>
-          <span className="m3-small" style={{ display: "block" }}>{usual(person).replace(/^Usually/, "Usually")} · {person.joinedOn ? `Joined ${dayLabel(person.joinedOn)}` : "Joining date not set"}</span>
+          <span className="m3-small" style={{ display: "block" }}>{usual(person)} · {person.joinedOn ? `Joined ${dayLabel(person.joinedOn)}` : "Joining date not set"}</span>
         </div>
         <button type="button" onClick={onClose} aria-label={`Close ${person.name}`} style={{ flex: "none", width: 44, height: 44, borderRadius: 22, border: 0, background: "transparent", color: "#41474D", display: "grid", placeItems: "center", padding: 0, cursor: "pointer" }}><X size={22} strokeWidth={2} aria-hidden="true" /></button>
       </div>

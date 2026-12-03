@@ -170,11 +170,11 @@ function dayItems(days: DaysView, tea: Tea | undefined, snacks: Snacks | undefin
 }
 
 const DAY_DOT: Record<DayItem["tone"], React.CSSProperties> = {
-  done: { background: "var(--m3-success)" },
+  done: { background: "var(--m3-primary)" },
   open: { background: "#FFFFFF", border: "3px solid var(--m3-primary)" },
   info: { background: "#FFFFFF", border: "3px solid #9AA0A6" },
 };
-const CHIP: Record<DayItem["tone"], [string, string]> = { done: ["#CDEBD6", "#0B3D1F"], open: ["#FFF3CC", "#5C4300"], info: ["#EBEEF4", "#41474D"] };
+const CHIP: Record<DayItem["tone"], [string, string]> = { done: ["#CAE6FF", "#001E30"], open: ["#FFF3CC", "#5C4300"], info: ["#EBEEF4", "#41474D"] };
 const ROW_H = 26, MAX_ROWS = 3;
 
 function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snacks?: Snacks; posts: FeedPost[] }) {

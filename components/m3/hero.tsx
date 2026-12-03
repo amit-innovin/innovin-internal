@@ -1,7 +1,7 @@
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
-import { HomeScene, PageArt } from "@/components/m3/art";
+import { HomeScene, PageArt, type ArtPage } from "@/components/m3/art";
 import type { TimeOfDay } from "@/lib/pace";
 
 export type HeroPage = "home" | "feed" | "days" | "snacks" | "account" | "steps";
@@ -35,9 +35,27 @@ export function PageHero({ page, time = "morning", title, subtitle, actions, bac
 }
 
 // Open Stage-10 header matching Today (eyebrow + bold 44px H1 on web + right action directly on the ground).
-export function PageHead({ eyebrow, title, subtitle, actions, back }: {
-  eyebrow: string; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: string;
+// With `art`, the same header sits in the page's tinted band with its illustration (the
+// Material 3 page art: docs/design/m3/), title on the left, never over the art.
+export function PageHead({ eyebrow, title, subtitle, actions, back, art }: {
+  eyebrow: string; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; back?: string; art?: ArtPage;
 }) {
+  if (art) return (
+    <header className="m3-hero" style={{ background: TINT[art] }}>
+      <PageArt page={art} />
+      {(back || actions) && (
+        <div className="m3-hero-actions" style={back ? { justifyContent: "space-between" } : undefined}>
+          {back && <Link href={back} className="m3-hero-btn m3-back" aria-label="Back to home"><ArrowLeft size={22} aria-hidden="true" /></Link>}
+          {actions && <span style={{ display: "flex", gap: 4, marginLeft: "auto" }}>{actions}</span>}
+        </div>
+      )}
+      <div className="m3-hero-text" style={{ marginTop: "auto" }}>
+        <span className="td-eyebrow">{eyebrow}</span>
+        <h1 className="m3-h1">{title}</h1>
+        {subtitle && <span className="m3-hero-sub">{subtitle}</span>}
+      </div>
+    </header>
+  );
   return (
     <header className="td-title">
       {back && (

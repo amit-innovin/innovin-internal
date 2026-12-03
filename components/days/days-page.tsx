@@ -24,7 +24,7 @@ export function DaysPage() {
 
   return (
     <div className="m3 m3-page m3-today m3-stack">
-      <PageHead eyebrow={days.data ? monthTitle(days.data.month) : "Attendance & leave"} title="Days" subtitle="Tap a date to plan a day in, or to apply for leave" />
+      <PageHead eyebrow={days.data ? monthTitle(days.data.month) : "Attendance & leave"} title="Days" subtitle="Tap a date to plan a day in, or to apply for leave" art="days" />
       {!days.data ? <QueryState error={days.error} onRetry={() => days.refetch()} what="your days" /> : (
         <div className="td-two">
           <div style={{ minWidth: 0 }}>

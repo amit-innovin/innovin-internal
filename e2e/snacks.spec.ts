@@ -125,7 +125,7 @@ test.describe("Tea & snacks", () => {
     }
   });
 
-  test("possible images sheet fetches and previews candidate photos for shelf items", async ({ page, browser }) => {
+  test("members get photos without a picker; admins can browse possible photos for the shelf", async ({ page, browser }) => {
     const admin = await asAdmin(browser);
     const snackName = uniqueText("Makhana");
     const tinyPng = Buffer.from(
@@ -157,9 +157,16 @@ test.describe("Tea & snacks", () => {
         await route.fulfill({ status: 200, contentType: "image/png", body: tinyPng });
       });
 
+      // Members: today's snacks with their photos, and no photo picker.
       await page.goto("/snacks");
       const today = page.getByRole("region", { name: "Today's snacks" });
-      await today.getByRole("button", { name: "Photos" }).click();
+      await expect(today).toContainText(snackName);
+      await expect(page.getByRole("button", { name: "Photos" })).toHaveCount(0);
+
+      // Admins: the shelf's Images button opens the possible photos.
+      await signInEmployee(page, ADMIN_EMAIL, "/admin/office?tab=shelf");
+      await page.getByRole("tab", { name: /^Shelf/ }).click();
+      await page.getByRole("button", { name: `Fetch possible images for ${snackName}` }).click();
 
       const sheet = page.getByRole("dialog", { name: /Possible images for/ });
       await expect(sheet).toBeVisible();

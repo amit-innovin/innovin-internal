@@ -7,7 +7,7 @@ import { Button, QueryState, StatusChip } from "@/components/m3";
 import { PageHead } from "@/components/m3/hero";
 import { useDays, useSnacks, useSnackWrite, useTea, type SnackRow, type Snacks } from "@/lib/queries";
 import { clock, TeaCard } from "./tea";
-import { SnackImagesSheet, SnackThumb } from "./snack-images";
+import { SnackThumb } from "./snack-images";
 
 // Tea & snacks from the Material 3 prototype. Tea and today's snack are for anyone who checked
 // in today (office or remote); suggestions are for everyone. Picks and suggestions are anonymous; tea isn't.
@@ -25,8 +25,6 @@ function Gate() {
 function TodaysSnacks({ snacks }: { snacks: Snacks }) {
   const pick = useSnackWrite<{ id: string; action: "pick" | "unpick" }>("PATCH");
   const { today } = snacks;
-  const [pickedImages, setPickedImages] = useState<Record<string, { query: string; index: number }>>({});
-  const [browseItem, setBrowseItem] = useState<{ id: string; name: string } | null>(null);
   // "Order placed" only once an admin marked it ordered; after the cut-off until then, picks are just closed.
   const status = today.open
     ? { tone: "warn" as const, chip: `Order goes in at ${clock(today.orderAt)}`, line: `You can switch until ${clock(today.orderAt)}. Nobody sees who picked what.` }
@@ -38,23 +36,15 @@ function TodaysSnacks({ snacks }: { snacks: Snacks }) {
     <section aria-labelledby="today-h" className="td-sec">
       <div className="td-sech">
         <h2 id="today-h">Today&apos;s snacks</h2>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          {snacks.shelf.length > 0 && (
-            <button type="button" className="m3-btn m3-btn-text" style={{ height: 34, padding: "0 10px", fontSize: 13 }} onClick={() => setBrowseItem(snacks.shelf[0])}>
-              Photos
-            </button>
-          )}
-          {snacks.shelf.length > 0 && <StatusChip tone={status.tone}>{status.chip}</StatusChip>}
-        </div>
+        {snacks.shelf.length > 0 && <StatusChip tone={status.tone}>{status.chip}</StatusChip>}
       </div>
       <div className="td-card">
         <p className="m3-small" style={{ margin: 0 }}>{snacks.shelf.length === 0 ? "Nothing on today's list yet." : status.line}</p>
         {snacks.shelf.map((s) => {
           const mine = today.mine === s.id;
-          const preview = pickedImages[s.name.toLowerCase()];
           return (
             <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <SnackThumb name={preview?.query ?? s.name} index={preview?.index ?? 0} size={40} radius={20} />
+              <SnackThumb name={s.name} size={40} radius={20} />
               <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{s.name}</span>
               {today.open ? (
                 <button type="button" aria-pressed={mine} disabled={pick.isPending} onClick={() => choose(s.id, mine)}
@@ -66,18 +56,6 @@ function TodaysSnacks({ snacks }: { snacks: Snacks }) {
           );
         })}
       </div>
-      {browseItem && (
-        <SnackImagesSheet
-          itemName={browseItem.name}
-          shelfItems={snacks.shelf}
-          selected={pickedImages}
-          onPick={(index, query, itemName) => {
-            setPickedImages((prev) => ({ ...prev, [itemName.toLowerCase()]: { query, index } }));
-            toast.success(`Previewing image for ${itemName}`);
-          }}
-          onClose={() => setBrowseItem(null)}
-        />
-      )}
     </section>
   );
 }

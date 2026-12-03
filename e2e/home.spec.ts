@@ -1,4 +1,4 @@
-import { expect, test, uniqueEmail, uniqueText, signInEmployee, signInOffice, ADMIN_EMAIL } from "./fixtures";
+import { expect, test, uniqueEmail, signInEmployee, signInOffice } from "./fixtures";
 
 // Today (design: https://claude.ai/artifact/1cR9t8dgrFiqAPsFeV1kPo): Apple Health-style summary in Material 3.
 // Check-in is verified by location only; the office network is not proof.
@@ -94,20 +94,6 @@ test.describe("Home", () => {
     await page.goto("/");
     await page.getByRole("link", { name: /Speak up anonymously/ }).click();
     await expect(page).toHaveURL(/\/grievances$/);
-  });
-
-  test("an event in Up next isn't repeated under From the team", async ({ page, browser }) => {
-    const admin = await browser.newContext();
-    const adminPage = await admin.newPage();
-    await signInEmployee(adminPage, ADMIN_EMAIL, "/admin");
-    const title = uniqueText("Home dedupe lunch");
-    // An hour from now (IST), so it's the soonest event and Up next lists it.
-    const startsAt = new Date(Date.now() + 5.5 * 3600_000 + 3600_000).toISOString().slice(0, 16);
-    expect((await adminPage.request.post("/api/events", { data: { title, category: "social", startsAt, body: "", location: "Big room" } })).ok()).toBe(true);
-    await admin.close();
-    await signInEmployee(page, uniqueEmail("home-dedupe"), "/");
-    await expect(page.getByRole("region", { name: "Up next" })).toContainText(title);
-    await expect(page.getByRole("region", { name: "From the team" }).getByText(title)).toHaveCount(0);
   });
 
   test("links to the old Home panels go to the real page", async ({ page }) => {

@@ -9,6 +9,11 @@ test.describe("Wi-Fi check", () => {
     await expect(page).toHaveURL(/\/wifi$/);
     await expect(page.getByText("Testing download, upload and delay…")).toBeVisible();
     await expect(page.getByText("While you wait: catch the packets")).toBeVisible();
+    // Once it finishes, Home's card shows that result (kept on this device).
+    await expect(page.getByRole("heading", { name: /The connection (is slow right now|looks good)/ })).toBeVisible({ timeout: 30_000 });
+    await page.goto("/");
+    await expect(page.getByRole("status", { name: /^Last check \d[\d,]* Mbps, (slow|good), / })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Check again" })).toBeVisible();
   });
 
   test("not checked in: you get the verdict and numbers, but no report", async ({ page }) => {

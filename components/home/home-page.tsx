@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronRight, ExternalLink, Footprints, LoaderCircle, MapPin, Palmtree, Wifi } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleHelp, ExternalLink, Footprints, LoaderCircle, MapPin, Palmtree, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, QueryState } from "@/components/m3";
 import { SpeakUpIcon } from "@/components/m3/icons";
@@ -499,7 +499,7 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
       <Title firstName={firstName} name={name} isAdmin={isAdmin} days={d} check={check} />
       <YourDay days={d} tea={tea} snacks={snacks} posts={posts} />
       {/* Priority order: what's due today (tea, polls, events, today's snack pick), who's in, then the
-          shortcuts, then team posts. Help lives in Browse and Account, so it isn't repeated here. */}
+          shortcuts, then team posts, then Speak up and Help. */}
       <div className="td-two">
         <UpNext days={d} tea={tea} posts={posts} />
         <InTheOffice days={d} snacks={snacks} />
@@ -513,11 +513,18 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
         </div>
       </Section>
       <FromTheTeam posts={posts} newIds={feed?.newIds ?? []} skip={shownUpNext} />
-      <Link href="/grievances" className="td-speak">
-        <span className="m3-icon" style={{ background: "#3A374A", color: "#FFFFFF" }}><SpeakUpIcon size={20} /></span>
-        <span className="td-grow"><b style={{ fontSize: 16 }}>Speak up anonymously</b><span style={{ fontSize: 13, color: "#C9C6D6" }}>Admins see the day it was sent, never who sent it.</span></span>
-        <Chevron />
-      </Link>
+      <div className="td-foot">
+        <Link href="/grievances" className="td-speak">
+          <span className="m3-icon" style={{ background: "#3A374A", color: "#FFFFFF" }}><SpeakUpIcon size={20} /></span>
+          <span className="td-grow"><b style={{ fontSize: 16 }}>Speak up anonymously</b><span style={{ fontSize: 13, color: "#C9C6D6" }}>Admins see the day it was sent, never who sent it.</span></span>
+          <Chevron />
+        </Link>
+        <Link href="/help" className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <span className="m3-icon m3-tone-neutral"><CircleHelp size={20} aria-hidden="true" /></span>
+          <span className="td-grow"><b style={{ fontSize: 16 }}>How inhouse works</b><span className="m3-small">Install guide, office days, leave, tea rounds and privacy</span></span>
+          <Chevron />
+        </Link>
+      </div>
     </div>
   );
 }

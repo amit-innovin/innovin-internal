@@ -30,6 +30,7 @@ import type {
   PlanOverrideRow,
   SnackItem,
   BookRow,
+  CheckinNudgeRow,
   ReadingRow,
 } from "./types";
 
@@ -349,6 +350,13 @@ ALTER TABLE employees ADD COLUMN IF NOT EXISTS hide_birthday boolean NOT NULL DE
 ALTER TABLE events ADD COLUMN IF NOT EXISTS updated_at timestamptz;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;
 ALTER TABLE attendance ADD COLUMN IF NOT EXISTS checked_out boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS checkin_nudges (
+  date text NOT NULL,
+  email text NOT NULL,
+  nudged_by text NOT NULL,
+  at timestamptz NOT NULL,
+  PRIMARY KEY (date, email)
+);
 CREATE INDEX IF NOT EXISTS events_starts_idx ON events (starts_at);
 CREATE INDEX IF NOT EXISTS event_rsvps_ref_idx ON event_rsvps (submitter_ref);`;
 
@@ -388,6 +396,12 @@ const attendanceChange = (r: any): AttendanceChangeRow => ({
   to: r.to_mode ?? null,
   by: r.changed_by,
   kind: r.kind,
+  at: r.at?.toISOString?.() ?? r.at,
+});
+const checkinNudge = (r: any): CheckinNudgeRow => ({
+  date: r.date,
+  email: r.email,
+  by: r.nudged_by,
   at: r.at?.toISOString?.() ?? r.at,
 });
 const grievance = (r: any): GrievanceRow => ({
@@ -1028,6 +1042,21 @@ class PgStore implements Store {
   async listNudgesFrom(date: string, from: string) {
     const res = await this.q(`SELECT to_email FROM nudges WHERE date = $1 AND from_email = $2`, [date, from]);
     return res.rows.map((r: any) => r.to_email as string);
+  }
+  async addCheckinNudges(rows: CheckinNudgeRow[]) {
+    if (!rows.length) return [];
+    const res = await this.q(
+      `INSERT INTO checkin_nudges (date, email, nudged_by, at)
+       SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::timestamptz[])
+       ON CONFLICT (date, email) DO NOTHING
+       RETURNING *`,
+      [rows.map((r) => r.date), rows.map((r) => r.email), rows.map((r) => r.by), rows.map((r) => r.at)],
+    );
+    return res.rows.map(checkinNudge);
+  }
+  async listCheckinNudges(date: string) {
+    const res = await this.q(`SELECT * FROM checkin_nudges WHERE date = $1 ORDER BY email`, [date]);
+    return res.rows.map(checkinNudge);
   }
   async setFeedSeenAt(email: string, at: string) {
     await this.q(`UPDATE employees SET feed_seen_at = $2 WHERE email = $1 AND (feed_seen_at IS NULL OR feed_seen_at < $2)`, [email, at]);

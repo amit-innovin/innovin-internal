@@ -128,6 +128,27 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       expect(await store.listNudgesFrom("2026-11-18", "c@innovinlabs.com")).toEqual([]);
     });
 
+    it("records admin check-in nudges once per person per day", async () => {
+      const t1 = iso();
+      const t2 = iso(60_000);
+      const first = await store.addCheckinNudges([
+        { date: "2026-12-03", email: "b@innovinlabs.com", by: "admin@innovinlabs.com", at: t1 },
+        { date: "2026-12-03", email: "a@innovinlabs.com", by: "admin@innovinlabs.com", at: t1 },
+      ]);
+      expect(first).toHaveLength(2);
+      const retry = await store.addCheckinNudges([
+        { date: "2026-12-03", email: "a@innovinlabs.com", by: "admin@innovinlabs.com", at: t2 },
+        { date: "2026-12-03", email: "c@innovinlabs.com", by: "admin@innovinlabs.com", at: t2 },
+      ]);
+      expect(retry).toEqual([{ date: "2026-12-03", email: "c@innovinlabs.com", by: "admin@innovinlabs.com", at: t2 }]);
+      expect((await store.listCheckinNudges("2026-12-03")).map((r) => r.email)).toEqual([
+        "a@innovinlabs.com",
+        "b@innovinlabs.com",
+        "c@innovinlabs.com",
+      ]);
+      expect(await store.addCheckinNudges([{ date: "2026-12-04", email: "a@innovinlabs.com", by: "admin@innovinlabs.com", at: t2 }])).toHaveLength(1);
+    });
+
     it("adds steps to today's total in one step, capped, and decides the 10K", async () => {
       expect(await store.addSteps("a@innovinlabs.com", "2026-11-18", 6000)).toEqual({ steps: 6000, hit: false });
       const [x, y] = await Promise.all([store.addSteps("a@innovinlabs.com", "2026-11-18", 3000), store.addSteps("a@innovinlabs.com", "2026-11-18", 4000)]);

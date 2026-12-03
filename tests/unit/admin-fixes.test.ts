@@ -139,3 +139,51 @@ describe("notices validation", () => {
     expect(saved?.project ?? null).toBeNull();
   });
 });
+
+describe("admin check-in nudge", () => {
+  it("nudges everyone not checked in once per day and clears their reminder once they check in", async () => {
+    const { store } = await import("@/lib/store");
+    const { todayIST } = await import("@/lib/time");
+    const { markDay } = await import("@/lib/days");
+    const { adminOverview } = await import("@/lib/admin-view");
+    const { feedFor } = await import("@/lib/notifications");
+    const { POST } = await import("@/app/api/admin/nudge-checkin/route");
+
+    const today = todayIST();
+    const emp = (email: string, name: string) =>
+      store.upsertEmployee({ email, name, picture: "", role: "member", joinedOn: null, stepsOffset: 0, createdAt: new Date().toISOString(), lastSeenAt: "" });
+    await emp("admin@innovinlabs.com", "Admin User");
+    await emp("notin@innovinlabs.com", "Not In");
+    await emp("checkedin@innovinlabs.com", "Checked In");
+    await emp("onleave@innovinlabs.com", "On Leave");
+    await emp("former@innovinlabs.com", "Former");
+    await store.setLeftOn("former@innovinlabs.com", "2026-11-01");
+    await store.addAway({ id: "leave-nudge", email: "onleave@innovinlabs.com", type: "leave", leaveType: "cl", halfDay: false, days: 1, startDate: today, endDate: today, reason: "", status: "approved", submitterRef: "anon", decidedBy: ADMIN.email, decidedAt: new Date().toISOString(), createdAt: new Date().toISOString() });
+    await markDay({ email: "admin@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null });
+    await markDay({ email: "checkedin@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null });
+
+    // Earlier tests in this file added p@ and q@ with only past-day marks, so notin@, p@, and q@ are unchecked in today.
+    const first = await POST(req("/api/admin/nudge-checkin", "POST", {}));
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual({ nudged: 3, already: 0, total: 3, pushed: 0 });
+
+    // Second click doesn't re-nudge anyone already nudged today.
+    const second = await POST(req("/api/admin/nudge-checkin", "POST", {}));
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual({ nudged: 0, already: 3, total: 3, pushed: 0 });
+
+    const ov = await adminOverview();
+    expect(ov.people.find((p) => p.email === "notin@innovinlabs.com")?.checkinNudged).toBe(true);
+    expect(ov.people.find((p) => p.email === "checkedin@innovinlabs.com")?.checkinNudged).toBe(false);
+    expect(ov.people.find((p) => p.email === "onleave@innovinlabs.com")?.checkinNudged).toBe(false);
+    expect(ov.people.find((p) => p.email === "former@innovinlabs.com")?.checkinNudged).toBe(false);
+
+    // Unchecked-in recipient sees the reminder notification until they check in.
+    const before = await feedFor({ email: "notin@innovinlabs.com", grievances: [], now: Date.now() });
+    expect(before.some((n) => n.kind === "checkin" && n.title === "Reminder to check in" && n.href === "/")).toBe(true);
+
+    await markDay({ email: "notin@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null });
+    const after = await feedFor({ email: "notin@innovinlabs.com", grievances: [], now: Date.now() });
+    expect(after.some((n) => n.kind === "checkin")).toBe(false);
+  });
+});

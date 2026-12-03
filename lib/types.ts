@@ -211,6 +211,13 @@ export type AnnouncementRow = {
   pinnedUntil?: string | null;
 };
 
+export type CheckinNudgeRow = {
+  date: string;
+  email: string;
+  by: string;
+  at: string;
+};
+
 export type WorkspaceProfile = {
   email: string;
   designation: string;
@@ -358,6 +365,9 @@ export interface Store {
   setStepsLeague(email: string, on: boolean): Promise<boolean>;
   // One nudge per sender, recipient and day; false when it was already sent.
   addNudge(date: string, from: string, to: string): Promise<boolean>;
+  // Admin check-in nudges: at most once per recipient per day; returns newly added rows.
+  addCheckinNudges(rows: CheckinNudgeRow[]): Promise<CheckinNudgeRow[]>;
+  listCheckinNudges(date: string): Promise<CheckinNudgeRow[]>;
   setSayHi(email: string, on: boolean): Promise<boolean>;
   // Adds it only while the sender is under `limit` today and hasn't sent to this person today;
   // null otherwise. Checked and written together, so sends at the same moment can't beat it.

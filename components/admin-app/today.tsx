@@ -7,12 +7,12 @@
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
 import {
-  Building2, CalendarOff, CalendarX, CheckCircle2, ChevronRight, Clock, Coffee,
+  BellRing, Building2, CalendarOff, CalendarX, CheckCircle2, ChevronRight, Clock, Coffee,
   Cookie, Flag, Laptop, Megaphone, Palmtree, ShieldCheck, Wifi, type LucideIcon,
 } from "lucide-react";
 import { Avatar } from "@/components/m3";
 import {
-  useAdminOverview, useSnacks, useSnackWrite, useTea, type AdminData, type PersonRow,
+  useAdminOverview, useNudgeCheckin, useSnacks, useSnackWrite, useTea, type AdminData, type PersonRow,
 } from "@/lib/queries";
 import { Chips, Loading, PageHead, dayLabel, fmtTime, hm, timeAMPM, todayIST, useSnack } from "./ui";
 
@@ -49,7 +49,8 @@ function statusCopy(p: PersonRow) {
     const st = p.leaveStatus === "pending" ? "Pending" : "Approved";
     return { badge: "On leave", detail: `${what} · ${st}` };
   }
-  return { badge: "Not checked in", detail: p.schedule === "Not set" ? "Schedule not set" : p.schedule };
+  const sched = p.schedule === "Not set" ? "Schedule not set" : p.schedule;
+  return { badge: "Not checked in", detail: p.checkinNudged ? `${sched} · Nudged today` : sched };
 }
 
 function RosterList({ people }: { people: PersonRow[] }) {
@@ -103,6 +104,7 @@ export function TodayPage() {
   const snacks = useSnacks();
   const tea = useTea();
   const order = useSnackWrite<{ action: "order-placed" | "order-undo" }>("PATCH");
+  const nudgeCheckin = useNudgeCheckin();
   const snack = useSnack();
   const [names, setNames] = useState(false);
   const [filter, setFilter] = useState<RosterFilter>("all");
@@ -156,6 +158,32 @@ export function TodayPage() {
   ];
 
   const snackPicksTotal = snacks.data?.today.picks?.reduce((s, x) => s + x.count, 0) ?? 0;
+  const pendingNudge = notMarked.filter((p) => !p.checkinNudged);
+  const sendCheckinNudge = () =>
+    nudgeCheckin.mutate(
+      {},
+      {
+        onSuccess: (res) =>
+          snack(
+            res.nudged > 0
+              ? `Nudged ${res.nudged} ${res.nudged === 1 ? "person" : "people"} who haven't checked in`
+              : "Everyone not checked in was already nudged today",
+          ),
+        onError: (e) => snack(e.message),
+      },
+    );
+  const nudgeControl = notMarked.length > 0 && (
+    <button
+      type="button"
+      className={`m3-btn ${pendingNudge.length > 0 ? "m3-btn-tonal" : "m3-btn-outlined"}`}
+      style={{ height: 32, padding: "0 12px", fontSize: 12, gap: 6 }}
+      disabled={pendingNudge.length === 0 || nudgeCheckin.isPending}
+      onClick={sendCheckinNudge}
+    >
+      <BellRing size={14} aria-hidden="true" />
+      {nudgeCheckin.isPending ? "Nudging…" : pendingNudge.length > 0 ? `Nudge all (${pendingNudge.length})` : "Nudged all"}
+    </button>
+  );
 
   return (
     <>
@@ -221,11 +249,14 @@ export function TodayPage() {
             {filter === "all" ? (
               groups.map((g, gi) => (
                 <div key={g.key} className={gi > 0 ? "m3a-topline" : undefined}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 18px", background: "#F8FAFD" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "12px 18px", background: "#F8FAFD" }}>
                     <span className="m3-small" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontWeight: 700, color: "var(--m3-on-surface)" }}>
                       <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 5, background: g.dot }} />{g.label}
                     </span>
-                    <span className="m3-small" style={{ fontWeight: 600 }}>{g.people.length}</span>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      {g.key === "out" && nudgeControl}
+                      <span className="m3-small" style={{ fontWeight: 600 }}>{g.people.length}</span>
+                    </div>
                   </div>
                   <div className="m3a-topline">
                     {g.people.length > 0 ? <RosterList people={g.people} /> : <p className="m3-small" style={{ margin: 0, padding: "12px 18px" }}>{g.empty}</p>}
@@ -233,7 +264,15 @@ export function TodayPage() {
                 </div>
               ))
             ) : (
-              <RosterList people={groups.find((g) => g.key === filter)?.people ?? []} />
+              <>
+                {filter === "out" && notMarked.length > 0 && (
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "12px 18px", background: "#F8FAFD", borderBottom: "1px solid #EEF1F4" }}>
+                    <span className="m3-small" style={{ fontWeight: 700, color: "var(--m3-on-surface)" }}>Not checked in · {notMarked.length}</span>
+                    {nudgeControl}
+                  </div>
+                )}
+                <RosterList people={groups.find((g) => g.key === filter)?.people ?? []} />
+              </>
             )}
           </div>
         </section>

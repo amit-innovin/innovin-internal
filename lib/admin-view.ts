@@ -20,7 +20,7 @@ export type TodayState = "office" | "remote" | "leave" | null;
 export type PersonRow = {
   email: string; name: string; role: "admin" | "member"; schedule: string; officeDays: number[]; exempt: boolean;
   joinedOn: string | null; lastSeenAt: string;
-  today: TodayState; markedAt: string | null; checkedOut: boolean; source: AttendanceSource | null;
+  today: TodayState; markedAt: string | null; checkedOut: boolean; checkinNudged: boolean; source: AttendanceSource | null;
   leaveType: string | null; leaveStatus: "approved" | "pending" | null;
   monthOfficeDays: number; monthRemoteDays: number; monthTarget: number | null; pendingLeaveCount: number;
   stepsOffset: number; stepsTotalDays: number; stepsStreak: number; stepsToday: number | null; stepsHit: boolean;
@@ -42,6 +42,7 @@ function personRow(
   month: string,
   zoho?: ZohoLeaveRecord[],
   zohoHolidays: Record<string, string> = {},
+  checkinNudged = false,
 ): PersonRow {
   const leave = onLeave(away, e.email, today);
   const approved = approvedZohoLeaveOn(zoho, today);
@@ -60,6 +61,7 @@ function personRow(
     today: mode ?? (approved || leave ? "leave" : null),
     markedAt: mode ? todayRow?.checkInAt ?? null : null,
     checkedOut: mode ? isCheckedOut(todayRow) : false,
+    checkinNudged: !mode && !approved && !leave && checkinNudged,
     source: mode ? todayRow?.source ?? null : null,
     leaveType: approved?.type ?? leave?.leaveType ?? null,
     leaveStatus: approved ? "approved" : leave ? (leave.status as "approved" | "pending") : null,
@@ -85,8 +87,8 @@ export async function adminOverview() {
   const today = todayIST();
   const month = today.slice(0, 7);
   const { first, last } = monthBounds(month);
-  const [rawEmployees, todayRows, away, tea, steps] = await Promise.all([
-    store.listEmployees(), store.listAttendance(today), store.listAway(500), store.listTeaAnswers(today), store.listSteps(),
+  const [rawEmployees, todayRows, away, tea, steps, checkinNudges] = await Promise.all([
+    store.listEmployees(), store.listAttendance(today), store.listAway(500), store.listTeaAnswers(today), store.listSteps(), store.listCheckinNudges(today),
   ]);
   const [monthAttendance, times, zoho, zohoHolidays, { employees }] = await Promise.all([
     Promise.all(rawEmployees.map((e) => store.listAttendanceRange(e.email, first, last))),
@@ -99,9 +101,10 @@ export async function adminOverview() {
   const teaGoing = tea.filter((t) => t.round === round.id && t.going);
   const stepsByEmail = new Map<string, { date: string; hit: boolean; steps: number | null }[]>();
   for (const s of steps) stepsByEmail.set(s.email, [...(stepsByEmail.get(s.email) ?? []), s]);
+  const nudgedToday = new Set(checkinNudges.map((n) => n.email));
 
   const people = employees
-    .map((e, i) => personRow(e, todayRows.find((r) => r.email === e.email), monthAttendance[i], away, stepsByEmail.get(e.email) ?? [], today, month, zoho.get(e.email), zohoHolidays))
+    .map((e, i) => personRow(e, todayRows.find((r) => r.email === e.email), monthAttendance[i], away, stepsByEmail.get(e.email) ?? [], today, month, zoho.get(e.email), zohoHolidays, nudgedToday.has(e.email)))
     .sort((a, b) => a.name.localeCompare(b.name));
   const active = people.filter((p) => !p.left);
   const counts = {

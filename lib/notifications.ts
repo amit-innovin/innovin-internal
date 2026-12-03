@@ -1,4 +1,5 @@
 import { boardHref,eventHref,leaveHref } from "./journey";
+import { dayMode } from "./days";
 import { fmtShortDate } from "./format";
 import { LEAVE_LABELS } from "./leave";
 import { checkedInToday, snackTimes } from "./snack-times";
@@ -21,7 +22,7 @@ import type { GrievanceRow } from "./types";
 
 export type Notification = {
   id: string;
-  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi";
+  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin";
   // Say hi invites you received: answer inline. yes/no once answered.
   hi?: { id: string; invite: boolean; reply: "yes" | "no" | null; from: string };
   title: string;
@@ -99,7 +100,22 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
       // Dated when they answered, so the answer counts as unread for you.
       if (h.reply) items.push({ id: `hi-reply-${h.id}`, kind: "hi", title: hiReplyTitle(h, first(h.to)), body: "", at: h.repliedAt ?? h.createdAt, href: "/" });
     }
-    const times = await snackTimes();
+    const [times, checkinNudges, todayAttendance] = await Promise.all([
+      snackTimes(),
+      store.listCheckinNudges(today),
+      store.getAttendance(email, today),
+    ]);
+    const myNudge = checkinNudges.find((n) => n.email === email);
+    if (myNudge && !dayMode(todayAttendance)) {
+      items.push({
+        id: `checkin-${today}-${myNudge.at}`,
+        kind: "checkin",
+        title: "Reminder to check in",
+        body: `${first(myNudge.by)} nudged everyone who hasn’t checked in today`,
+        at: myNudge.at,
+        href: "/",
+      });
+    }
     const round = currentRound(new Date(opts.now), times);
     if (round?.open && (await checkedInToday(email, today))) {
       const answered = (await store.listTeaAnswers(today)).some((a) => a.round === round.id && a.email === email);
@@ -107,7 +123,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
         // Dated from when it became relevant to you: the later of the round starting and your
         // check-in. That makes it unread once (not on every check), even if you looked earlier.
         const roundStart = new Date(`${today}T${round.id === "am" ? "00:00" : times.amAt}:00+05:30`).toISOString();
-        const checkIn = (await store.getAttendance(email, today))?.checkInAt ?? roundStart;
+        const checkIn = todayAttendance?.checkInAt ?? roundStart;
         items.push({ id: `tea-${today}-${round.id}`, kind: "tea", title: `Tea round closes at ${clock(round.closesAt)}`, body: `Answer by ${clock(round.closesAt)} for the ${clock(round.at)} round`, at: checkIn > roundStart ? checkIn : roundStart, href: "/snacks" });
       }
     }

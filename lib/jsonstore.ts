@@ -19,7 +19,7 @@ import type {
   Store,
   WifiRow,
   WorkspaceProfile,
- AttendanceChangeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
+ AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
 
 // Local/dev persistence: a flat JSON file. Used only when DATABASE_URL is unset — never on
 // serverless (see store.ts). DATA_FILE lets tests point at an isolated file.
@@ -53,6 +53,7 @@ type DB = {
   snackPicks: { date: string; voterRef: string; itemId: string }[];
   settings: Record<string, unknown>;
   nudges: { date: string; from: string; to: string }[];
+  checkinNudges: CheckinNudgeRow[];
   noticeReports: { noticeId: string; reporterRef: string; at: string }[];
   hi: HiRow[];
   calendarTokens: CalendarTokenRow[];
@@ -64,7 +65,7 @@ type DB = {
 type LegacyEmployee = EmployeeRow & { showBirthday?: boolean };
 const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -495,6 +496,18 @@ export const jsonStore: Store = {
       return { result: true, changed: true };
     }),
   listNudgesFrom: (date, from) => query((db) => db.nudges.filter((n) => n.date === date && n.from === from).map((n) => n.to)),
+  addCheckinNudges: (rows) =>
+    mutate((db) => {
+      const added: CheckinNudgeRow[] = [];
+      for (const row of rows) {
+        if (db.checkinNudges.some((n) => n.date === row.date && n.email === row.email)) continue;
+        db.checkinNudges.push(row);
+        added.push(row);
+      }
+      return { result: added, changed: added.length > 0 };
+    }),
+  listCheckinNudges: (date) =>
+    query((db) => db.checkinNudges.filter((n) => n.date === date).sort((a, b) => a.email.localeCompare(b.email))),
   setFeedSeenAt: (email, at) =>
     mutate((db) => {
       const row = db.employees.find((e) => e.email === email);

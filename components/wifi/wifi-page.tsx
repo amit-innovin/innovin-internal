@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { saveLastCheck } from "@/lib/wifi-last";
 import { ArrowLeft, CheckCircle2, LoaderCircle, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { useCheckIn } from "@/components/home/check-in";
@@ -453,6 +454,7 @@ export function WifiPage() {
       delayMs: delayRes.status === "fulfilled" ? delayRes.value : null,
     };
     setResult(measured);
+    saveLastCheck({ ...measured, down: capMeasuredMbps(measured.down) });
     setState("done");
   };
 

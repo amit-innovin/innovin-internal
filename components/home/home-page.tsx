@@ -17,6 +17,8 @@ import { boardHref } from "@/lib/journey";
 import { displayBalances } from "@/lib/leave";
 import { paceVerdict, plannedCount, timeOfDayIST, weekStrip, type WeekDay } from "@/lib/pace";
 import { teaToShow } from "@/lib/snacks-rules";
+import { useLastCheck } from "@/lib/wifi-last";
+import { wifiVerdict } from "@/lib/wifi-rules";
 import { useDays, useFeed, useLeaveBalances, useMarkDay, usePlanDay, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { readError, send } from "@/lib/fetcher";
@@ -318,13 +320,21 @@ function LeavePin() {
 }
 
 function WifiPin() {
+  const last = useLastCheck();
+  const slow = last ? wifiVerdict({ down: last.down, up: last.up ?? 0, delayMs: last.delayMs ?? 0 }) === "slow" : false;
+  const checkedAt = last ? (istDate(last.at) === istDate(new Date().toISOString()) ? at(last.at, { hour: "numeric", minute: "2-digit" }) : at(last.at, { day: "numeric", month: "short" })) : "";
   return (
     <div className="td-pin">
       <PinHead href="/wifi" color="var(--m3-primary)" icon={<Wifi size={16} strokeWidth={2.2} aria-hidden="true" />} label="Office Wi-Fi" when="Check" />
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
         <span style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, flex: "1 1 110px" }}>
-          <span className="m3-small">Slow? Run a quick check.</span>
-          <Link href="/wifi?check=1" className="m3-btn m3-btn-tonal" style={{ alignSelf: "flex-start", height: 34, padding: "0 14px", fontSize: 13 }}>Check now</Link>
+          {last ? (
+            <span role="status" aria-label={`Last check ${fmt(Math.round(last.down))} Mbps, ${slow ? "slow" : "good"}, ${checkedAt}`}>
+              <span><span className="td-big">{fmt(Math.round(last.down))}</span> <span className="td-unit">Mbps</span></span>
+              <span className="m3-small" style={{ display: "block", color: slow ? "var(--m3-on-warn-container)" : undefined }}>{slow ? "Slow" : "Good"} · {checkedAt}</span>
+            </span>
+          ) : <span className="m3-small">Slow? Run a quick check.</span>}
+          <Link href="/wifi?check=1" className="m3-btn m3-btn-tonal" style={{ alignSelf: "flex-start", height: 34, padding: "0 14px", fontSize: 13 }}>{last ? "Check again" : "Check now"}</Link>
         </span>
         <svg aria-hidden="true" width="56" height="48" viewBox="0 0 64 56" style={{ flex: "none" }}><rect x="2" y="40" width="10" height="14" rx="3" fill="#9CCBEA" /><rect x="18" y="30" width="10" height="24" rx="3" fill="#9CCBEA" /><rect x="34" y="18" width="10" height="36" rx="3" fill="#DDE7F0" /><rect x="50" y="4" width="10" height="50" rx="3" fill="#DDE7F0" /></svg>
       </div>
@@ -334,7 +344,6 @@ function WifiPin() {
 
 // ---- Up next ----
 
-// What Up next lists; From the team leaves these out so a post doesn't show twice on Home.
 function upNextItems(posts: FeedPost[], today: string, now: number) {
   const announcements = upNextAnnouncements(posts, today, now);
   const polls = posts.filter((p): p is Extract<FeedPost, { type: "poll" }> => p.type === "poll" && !p.closed && !p.options.some((o) => o.mine)).slice(0, 2);
@@ -466,10 +475,9 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
 
 // ---- From the team ----
 
-function FromTheTeam({ posts, newIds, skip }: { posts: FeedPost[]; newIds: string[]; skip: Set<string> }) {
-  const rest = posts.filter((p) => !skip.has(p.id));
-  const fresh = rest.filter((p) => newIds.includes(p.id));
-  const show = (fresh.length ? fresh : rest).slice(0, 3);
+function FromTheTeam({ posts, newIds }: { posts: FeedPost[]; newIds: string[] }) {
+  const fresh = posts.filter((p) => newIds.includes(p.id));
+  const show = (fresh.length ? fresh : posts).slice(0, 3);
   if (!show.length) return null;
   return (
     <Section label="From the team" title={<>From the team{fresh.length > 0 && <span className="m3-chip" style={{ background: "var(--m3-primary-container)", color: "var(--m3-on-primary-container)" }}>{fresh.length} new</span>}</>}
@@ -492,8 +500,6 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
     return <div className="m3 m3-page m3-today m3-stack"><QueryState error={days.error} onRetry={() => days.refetch()} what="your day" /></div>;
   }
   const d = days.data;
-  const next = upNextItems(posts, d.today, Date.now());
-  const shownUpNext = new Set([...next.announcements, ...next.polls, ...next.events].map((p) => p.id));
   return (
     <div className="m3 m3-page m3-today m3-stack">
       <Title firstName={firstName} name={name} isAdmin={isAdmin} days={d} check={check} />
@@ -512,7 +518,7 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
           <StepsPin />
         </div>
       </Section>
-      <FromTheTeam posts={posts} newIds={feed?.newIds ?? []} skip={shownUpNext} />
+      <FromTheTeam posts={posts} newIds={feed?.newIds ?? []} />
       <div className="td-foot">
         <Link href="/grievances" className="td-speak">
           <span className="m3-icon" style={{ background: "#3A374A", color: "#FFFFFF" }}><SpeakUpIcon size={20} /></span>

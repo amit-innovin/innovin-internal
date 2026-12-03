@@ -123,6 +123,7 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
 
   return (
     <section aria-labelledby="pp-h" className="m3a-panel">
+      <div className="m3a-panel-body">
       {/* Header */}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         <Avatar name={person.name} size={48} />
@@ -408,6 +409,8 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
           {(bdD || bdM) && <button type="button" className="m3-btn m3-btn-text" onClick={() => { setBdD(""); setBdM(""); }}>Clear</button>}
         </div>
       </section>
+
+      </div>
 
       {fix && <FixDay person={person} days={days} start={fix} onClose={() => setFix(null)} />}
     </section>

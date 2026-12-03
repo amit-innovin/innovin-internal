@@ -7,6 +7,7 @@ import { enforce } from "@/lib/guard";
 import { clientIp } from "@/lib/http";
 import { exchangeCode, googleConfigured, verifyIdToken } from "@/lib/google";
 import { store } from "@/lib/store";
+import { syncEmployeeJoinedOn } from "@/lib/zoho-sync";
 
 const fail = (req: NextRequest, reason: string) => {
   const url = new URL("/sign-in", req.nextUrl.origin);
@@ -59,6 +60,8 @@ export async function GET(req: NextRequest) {
   if (bootstrapAdmin) await store.setRole(identity.email, "admin");
   // A first sign-in joins upcoming Google Calendar invites (quietly; it still lands in their calendar).
   if (isNew) after(() => refreshGuests().catch(() => {}));
+  // Auto-discover joining date from Zoho People on sign-in when still empty.
+  if (!existing?.joinedOn) after(() => syncEmployeeJoinedOn({ email: identity.email, joinedOn: null }).catch(() => {}));
 
   const res = NextResponse.redirect(new URL(next, req.nextUrl.origin));
   const token = createUserSession({ email: identity.email, name: identity.name });

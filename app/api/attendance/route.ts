@@ -12,6 +12,7 @@ import { holidaysFor, isWorkingDay, nonWorkingReason, workingDaysInMonth } from 
 import { id, store } from "@/lib/store";
 import { attendanceStatus } from "@/lib/today";
 import { todayIST } from "@/lib/time";
+import { zohoYearHolidays } from "@/lib/zoho-sync";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -42,14 +43,18 @@ async function monthView(month: string, email: string | null, verified: boolean,
   const from = `${month}-01`;
   const to = `${month}-${String(lastDay).padStart(2, "0")}`;
 
+  const todayYear = Number(today.slice(0, 4));
   // Leave is only trustworthy for a verified identity — an unsigned device could type any email.
-  const [rows, leave, closed] = await Promise.all([
+  const [rows, leave, closed, zohoHolidays, todayZHolidays] = await Promise.all([
     email ? store.listAttendanceRange(email, from, to) : Promise.resolve([]),
     verified && email ? store.listAwayByEmail(email, 200) : Promise.resolve([]),
     closedMap(from, to),
+    zohoYearHolidays(year),
+    todayYear === year ? Promise.resolve<Record<string, string>>({}) : zohoYearHolidays(todayYear),
   ]);
 
-  const holidays = holidaysFor(year);
+  const holidays = holidaysFor(year, zohoHolidays);
+  const upcomingMap = holidaysFor(todayYear, todayYear === year ? zohoHolidays : todayZHolidays);
   const days = Array.from({ length: lastDay }, (_, i) => {
     const date = `${month}-${String(i + 1).padStart(2, "0")}`;
     const day = rows.find((r) => r.date === date);
@@ -63,8 +68,8 @@ async function monthView(month: string, email: string | null, verified: boolean,
       checkInAt: day?.checkInAt ?? null,
       checkOutAt: day?.checkOutAt ?? null,
       holiday: holidays[date] ?? null,
-      working: isWorkingDay(date, closed),
-      off: nonWorkingReason(date, closed),
+      working: isWorkingDay(date, closed, zohoHolidays),
+      off: nonWorkingReason(date, closed, zohoHolidays),
       leave: away ? { type: away.leaveType, kind: away.type, status: away.status, halfDay: away.halfDay } : null,
     };
   });
@@ -74,10 +79,10 @@ async function monthView(month: string, email: string | null, verified: boolean,
     today,
     email,
     verified,
-    workingDays: workingDaysInMonth(year, mon, closed),
+    workingDays: workingDaysInMonth(year, mon, closed, zohoHolidays),
     days,
     // Relative to today, not the month being browsed — these stay useful while paging back.
-    upcomingHolidays: Object.entries(holidaysFor(Number(today.slice(0, 4))))
+    upcomingHolidays: Object.entries(upcomingMap)
       .filter(([d]) => d >= today)
       .map(([date, name]) => ({ date, name }))
       .sort((a, b) => a.date.localeCompare(b.date)),

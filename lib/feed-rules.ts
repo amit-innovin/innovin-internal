@@ -101,6 +101,8 @@ export function projectHighlights<T extends { at: string; project?: string | nul
     else grouped.set(key, { project: canonical.get(key) ?? tag, updates: [post] });
   }
   return [...grouped.values()].map((g) => ({ project: g.project, latest: g.updates[0], updates: g.updates }));
+}
+
 // Active admin announcements for Home's "Up next": only announcements (never kudos,
 // congratulations, birthdays, quotes, or feedback), newest first.
 export function upNextAnnouncements<T extends { id: string; type: string; at: string; pinned?: boolean; pinnedUntil?: string | null }>(

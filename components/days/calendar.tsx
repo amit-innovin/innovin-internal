@@ -65,6 +65,7 @@ export function Calendar({ view, onPick }: { view: DaysView; onPick: (day: Day, 
   const left = view.days.filter((d) => d.date >= today && d.working).length;
   const bal = displayBalances(balances.data);
   const ledger = bal.rows.filter((l) => l.type in LEAVE_NAMES);
+  const extraBalances = (balances.data?.zoho?.data?.extraBalances ?? []).filter((e) => e.remaining !== null);
   const checkedAt = bal.at;
   const source = bal.source;
 
@@ -86,6 +87,11 @@ export function Calendar({ view, onPick }: { view: DaysView; onPick: (day: Day, 
           {ledger.map((l) => (
             <span key={l.type} style={{ height: 28, padding: "0 10px", borderRadius: 8, background: "#FFFFFF", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}>
               {LEAVE_NAMES[l.type]} <b style={{ fontVariantNumeric: "tabular-nums", color: l.type === "fl" ? "#8A5300" : "var(--m3-primary)" }}>{l.remaining ?? "—"}</b>
+            </span>
+          ))}
+          {extraBalances.map((l) => (
+            <span key={l.id} style={{ height: 28, padding: "0 10px", borderRadius: 8, background: "#FFFFFF", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}>
+              {l.code ?? l.name} <b style={{ fontVariantNumeric: "tabular-nums", color: "var(--m3-primary)" }}>{l.remaining}</b>
             </span>
           ))}
           <span className="m3-small" style={{ flexBasis: "100%" }}>{source}{checkedAt ? ` · ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(checkedAt))}` : ""}</span>

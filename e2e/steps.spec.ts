@@ -39,6 +39,9 @@ test.describe("10K steps", () => {
     const league = page.getByRole("region", { name: "Step league" });
     await expect(league).toContainText("(you)");
     await expect(league).toContainText(/steps to pass|You're leading/);
+    // Your row lists each day of this week (Monday to today), and the chart prints the count.
+    await expect(league.getByRole("list", { name: "Your steps each day this week" }).getByRole("listitem").last()).toHaveText("Today 3,000");
+    await expect(page.getByRole("region", { name: "Last 7 days" })).toContainText("3k");
     await league.getByRole("button", { name: `Nudge ${other.name}` }).click();
     await expect(league.getByRole("button", { name: `Nudged ${other.name}` })).toBeDisabled();
     await league.getByRole("button", { name: "Leave the league" }).click();

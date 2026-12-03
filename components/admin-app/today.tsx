@@ -11,11 +11,11 @@ import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
 import {
   BellRing, Building2, CalendarOff, CalendarX, CheckCircle2, ChevronRight, Clock, Coffee,
-  Cookie, Flag, Laptop, Megaphone, Palmtree, ShieldCheck, Wifi, type LucideIcon,
+  Cookie, Flag, Laptop, Megaphone, Palmtree, ShieldCheck, Smartphone, Wifi, type LucideIcon,
 } from "lucide-react";
 import { Avatar } from "@/components/m3";
 import {
-  useAdminOverview, useNudgeCheckin, useSnacks, useSnackWrite, useTea, type AdminData, type PersonRow,
+  useAdminDevices, useAdminOverview, useNudgeCheckin, useSnacks, useSnackWrite, useTea, type AdminData, type PersonRow,
 } from "@/lib/queries";
 import { Chips, Loading, PageHead, dayLabel, fmtTime, hm, timeAMPM, todayIST, useSnack } from "./ui";
 
@@ -105,6 +105,7 @@ function RosterList({ people }: { people: PersonRow[] }) {
 export function TodayPage() {
   const overview = useAdminOverview();
   const snacks = useSnacks();
+  const devices = useAdminDevices();
   const tea = useTea();
   const order = useSnackWrite<{ action: "order-placed" | "order-undo" }>("PATCH");
   const nudgeCheckin = useNudgeCheckin();
@@ -127,6 +128,12 @@ export function TodayPage() {
     icon: KIND[n.kind][0],
     tone: KIND[n.kind][1],
   }));
+  // Devices: out for over a day, or reported damaged.
+  for (const d of devices.data?.devices ?? []) {
+    if (d.kind !== "company" || d.status === "retired") continue;
+    if (d.holder?.overdue) needs.push({ id: `dev-out-${d.id}`, title: `${d.name} out over a day · with ${d.holder.name}`, href: "/admin/devices", urgent: false, icon: Smartphone, tone: ["#CAE6FF", "#001E30"] });
+    if (d.status === "damaged" || d.status === "lost") needs.push({ id: `dev-st-${d.id}`, title: `${d.name} ${d.status === "lost" ? "marked lost" : "reported damaged"}`, href: "/admin/devices", urgent: d.status === "lost", icon: Smartphone, tone: ["#FFF3CC", "#5C4300"] });
+  }
   const orderNeed = snacks.data ? snackNeed(snacks.data.today, snacks.data.shelf.length, hm) : null;
   if (orderNeed) needs.push({ id: "order", title: orderNeed.title, href: "/admin/office?tab=shelf", urgent: orderNeed.urgent, icon: Cookie, tone: ["#CDEBD6", "#0B3D1F"] });
 

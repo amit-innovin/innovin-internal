@@ -23,7 +23,7 @@ import type { GrievanceRow } from "./types";
 
 export type Notification = {
   id: string;
-  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin";
+  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device";
   // Say hi invites you received: answer inline. yes/no once answered.
   hi?: { id: string; invite: boolean; reply: "yes" | "no" | null; from: string };
   title: string;
@@ -41,14 +41,21 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   // The bell is for things meant for you. New announcements and events are for everyone and
   // already count on the Feed badge, so they aren't repeated here; an event you said you'd go
   // to that then changes or is cancelled is yours, so that one rings (as its push does).
-  const [events, going, away, employees] = await Promise.all([
+  const [events, going, away, employees, devices] = await Promise.all([
     opts.email ? store.listEvents(new Date(opts.now).toISOString(), 500) : Promise.resolve([]),
     opts.email ? store.myRsvpEventIds(accountRef(`rsvp:${opts.email}`), opts.email) : Promise.resolve([] as string[]),
     opts.email ? store.listAwayByEmail(opts.email, 20) : Promise.resolve([]),
     opts.email ? store.listEmployees() : Promise.resolve([]),
+    opts.email ? store.listDevices() : Promise.resolve([]),
   ]);
 
   const items: Notification[] = [];
+
+  // A company device you've been made the owner of, until you accept it.
+  for (const d of devices) {
+    if (d.kind !== "company" || d.ownerAccepted || d.ownerEmail?.toLowerCase() !== opts.email?.toLowerCase()) continue;
+    items.push({ id: `dev-${d.id}-${d.updatedAt}`, kind: "device", title: `You're the owner of ${d.name}`, body: "Accept it to take responsibility for it", at: d.updatedAt, href: "/devices" });
+  }
 
   const mine = new Set(going);
   for (const e of events) {

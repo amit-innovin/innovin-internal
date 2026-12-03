@@ -57,6 +57,20 @@ export type HiRow = { id: string; date: string; from: string; to: string; kind: 
 export type PlanOverrideRow = { email: string; date: string; planned: boolean };
 export type ClosedDayRow = { date: string; reason: string; createdBy: string; createdAt: string };
 
+// Devices: company devices (often a shared team device) with one accountable owner who has
+// accepted, and a sign-out log of who had it when; personal devices are a person's own (BYOD).
+// "Who has it now" is derived from the log, never stored.
+export type DeviceKind = "company" | "personal";
+export type DeviceStatus = "ok" | "damaged" | "lost" | "retired";
+export type DeviceRow = {
+  id: string; kind: DeviceKind; name: string; model: string; serial: string; team: string;
+  ownerEmail: string | null; ownerAccepted: boolean; status: DeviceStatus; note: string;
+  createdBy: string; createdAt: string; updatedAt: string;
+};
+export type DevicePatch = Partial<Pick<DeviceRow, "name" | "model" | "serial" | "team" | "ownerEmail" | "ownerAccepted" | "status" | "note">>;
+export type DeviceLogAction = "added" | "owner-set" | "owner-accepted" | "taken" | "returned" | "reported" | "status";
+export type DeviceLogRow = { id: string; deviceId: string; email: string; action: DeviceLogAction; note: string; at: string };
+
 export type AttendanceChangeRow = {
   id: string;
   email: string;
@@ -324,6 +338,14 @@ export interface Store {
   listClosedDays(from: string, to: string): Promise<ClosedDayRow[]>;
   addClosedDay(row: ClosedDayRow): Promise<boolean>;
   removeClosedDay(date: string): Promise<boolean>;
+  // Devices and their append-only log (newest first). updateDevice is null when the id is unknown.
+  listDevices(): Promise<DeviceRow[]>;
+  getDevice(id: string): Promise<DeviceRow | null>;
+  addDevice(row: DeviceRow): Promise<void>;
+  updateDevice(id: string, patch: DevicePatch, updatedAt: string): Promise<DeviceRow | null>;
+  removeDevice(id: string): Promise<boolean>;
+  addDeviceLog(row: DeviceLogRow): Promise<void>;
+  listDeviceLog(deviceIds: string[] | null, limit: number): Promise<DeviceLogRow[]>;
   // Admin-set: no 8-office-day target for this person (e.g. fully remote).
   setOfficeExempt(email: string, exempt: boolean): Promise<boolean>;
   // The currently open session, or null.

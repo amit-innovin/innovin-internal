@@ -374,3 +374,23 @@ export function useResendInvite() {
 export const useEditEvent = () => useAdminWrite<{ action: "update"; id: string; expectedUpdatedAt: string; title: string; category: string; startsAt: string; body: string; location: string }>("/api/events", "PATCH", [["events"], ["feed"], ["admin", "calendar"]]);
 export const useCancelEvent = () => useAdminWrite<{ id: string; expectedUpdatedAt: string }>("/api/events", "DELETE", [["events"], ["feed"], ["admin", "calendar"]]);
 export const useDeleteEvent = () => useAdminWrite<{ action: "delete"; id: string }>("/api/events", "POST", [["events"], ["feed"]]);
+
+// Devices: company devices (owner, who has it now) and your personal ones (BYOD).
+export type DeviceView = import("@/lib/devices").DeviceView;
+export type Devices = { company: DeviceView[]; personal: { id: string; name: string; model: string; createdAt: string }[] };
+export const useDevices = () => useQuery({ queryKey: ["devices"], queryFn: () => fetchJSON<Devices>("/api/devices") });
+export function useDeviceAction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { action: string; id?: string; note?: string; name?: string; model?: string; agree?: boolean }) => {
+      const res = await send("/api/devices", { method: "POST", json: input });
+      if (!res.ok) throw new Error(await readError(res));
+      return (await res.json()) as Devices;
+    },
+    onSuccess: (data) => { client.setQueryData(["devices"], data); void client.invalidateQueries({ queryKey: ["notifications"] }); },
+  });
+}
+export type AdminDevice = DeviceView & { serial: string; createdAt: string; log: { id: string; name: string; action: string; note: string; at: string }[] };
+export type AdminDevices = { devices: AdminDevice[]; people: { email: string; name: string }[] };
+export const useAdminDevices = () => useQuery({ queryKey: ["admin", "devices"], queryFn: () => fetchJSON<AdminDevices>("/api/admin/devices") });
+export const useAdminDeviceAction = () => useAdminWrite<Record<string, unknown>>("/api/admin/devices", "POST", [["admin", "devices"], ["devices"]]);

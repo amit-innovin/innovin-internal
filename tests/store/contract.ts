@@ -279,6 +279,32 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       expect(await store.listClosedDays("2026-11-01", "2026-11-30")).toEqual([]);
     });
 
+    it("keeps devices with their accountable owner, updates them, and logs who had them, newest first", async () => {
+      const at = (m: number) => new Date(Date.UTC(2026, 11, 3, 9, m)).toISOString();
+      const phone = { id: "dev-1", kind: "company" as const, name: "iPhone 15 – QA", model: "iPhone 15", serial: "SN1", team: "QA", ownerEmail: "lead@innovinlabs.com", ownerAccepted: false, status: "ok" as const, note: "", createdBy: "admin@innovinlabs.com", createdAt: at(0), updatedAt: at(0) };
+      const laptop = { ...phone, id: "dev-2", kind: "personal" as const, name: "MacBook Air", model: "", serial: "", team: "", ownerEmail: "a@innovinlabs.com", ownerAccepted: true };
+      await store.addDevice(phone);
+      await store.addDevice(laptop);
+      expect((await store.listDevices()).map((d) => d.id)).toEqual(["dev-1", "dev-2"]);
+      expect(await store.getDevice("dev-1")).toEqual(phone);
+      expect(await store.getDevice("nope")).toBeNull();
+      const accepted = await store.updateDevice("dev-1", { ownerAccepted: true, note: "Charger in the box" }, at(5));
+      expect(accepted).toEqual({ ...phone, ownerAccepted: true, note: "Charger in the box", updatedAt: at(5) });
+      expect(await store.updateDevice("dev-1", { ownerEmail: null, status: "damaged" }, at(6))).toMatchObject({ ownerEmail: null, status: "damaged" });
+      expect(await store.updateDevice("nope", { note: "x" }, at(7))).toBeNull();
+
+      await store.addDeviceLog({ id: "l1", deviceId: "dev-1", email: "b@innovinlabs.com", action: "taken", note: "", at: at(10) });
+      await store.addDeviceLog({ id: "l2", deviceId: "dev-1", email: "b@innovinlabs.com", action: "returned", note: "Screen fine", at: at(20) });
+      await store.addDeviceLog({ id: "l3", deviceId: "dev-2", email: "a@innovinlabs.com", action: "added", note: "", at: at(15) });
+      expect((await store.listDeviceLog(["dev-1"], 10)).map((l) => l.id)).toEqual(["l2", "l1"]);
+      expect((await store.listDeviceLog(null, 2)).map((l) => l.id)).toEqual(["l2", "l3"]);
+      expect((await store.listDeviceLog(["dev-1"], 10))[0]).toEqual({ id: "l2", deviceId: "dev-1", email: "b@innovinlabs.com", action: "returned", note: "Screen fine", at: at(20) });
+
+      expect(await store.removeDevice("dev-2")).toBe(true);
+      expect(await store.removeDevice("dev-2")).toBe(false);
+      expect((await store.listDevices()).map((d) => d.id)).toEqual(["dev-1"]);
+    });
+
     it("persists public notes while discarding anonymous authors and toggling one reaction per employee", async () => {
       const note = await store.addNotice({ id: uid(), kind: "quote", title: "", body: "Make things that matter", attribution: "", color: "yellow", anonymous: true, authorEmail: "a@innovinlabs.com", authorName: "Asha", createdAt: iso() });
       expect(note.authorEmail).toBeNull();

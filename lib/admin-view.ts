@@ -1,7 +1,7 @@
 // What the admin area shows: today across the office & remote, leave balances/requests,
 // and full attendance + employee details (all gated behind isAdmin()).
 import { closedMap, dayMode } from "./days";
-import { holidaysFor, isWorkingDay } from "./leave";
+import { holidaysFor, isWorkingDay, NO_CLOSED } from "./leave";
 import { summarize } from "./leave-data";
 import { countOfficeDays, monthBounds, officeDayTarget, scheduleLabel } from "./office-days";
 import { isPlanned } from "./plan";
@@ -10,7 +10,8 @@ import { currentRound } from "./snacks-rules";
 import { STEP_GOAL, stepStreak } from "./steps";
 import { store } from "./store";
 import { todayIST } from "./time";
-import { approvedZohoLeaveOn, zohoLeave, zohoTeamLeave, type ZohoLeaveData } from "./zoho-people";
+import { approvedZohoLeaveOn, pendingZohoLeaveOn, zohoAttendance, zohoLeave, zohoTeamLeave, type ZohoLeaveRecord } from "./zoho-people";
+import { syncEmployeeJoinedOn, syncEmployeesWithZoho, zohoYearHolidays } from "./zoho-sync";
 import type { AttendanceRow, AttendanceSource, AwayRow, EmployeeRow } from "./types";
 
 // Anyone not marked in office or remote and not on leave reads as null ("not in office").
@@ -38,7 +39,8 @@ function personRow(
   stepsRows: { date: string; hit: boolean; steps: number | null }[],
   today: string,
   month: string,
-  zoho?: ZohoLeaveData["approved"],
+  zoho?: ZohoLeaveRecord[],
+  zohoHolidays: Record<string, string> = {},
 ): PersonRow {
   const leave = onLeave(away, e.email, today);
   const approved = approvedZohoLeaveOn(zoho, today);
@@ -62,7 +64,7 @@ function personRow(
     leaveStatus: approved ? "approved" : leave ? (leave.status as "approved" | "pending") : null,
     monthOfficeDays: countOfficeDays(monthRows.map((r) => ({ date: r.date, declaredMode: dayMode(r) }))),
     monthRemoteDays: new Set(monthRows.filter((r) => dayMode(r) === "remote").map((r) => r.date)).size,
-    monthTarget: officeDayTarget({ joinedOn: e.joinedOn ?? null, officeExempt: e.officeExempt ?? false }, month),
+    monthTarget: officeDayTarget({ joinedOn: e.joinedOn ?? null, officeExempt: e.officeExempt ?? false }, month, zohoHolidays),
     pendingLeaveCount: away.filter((a) => a.email === e.email && a.type === "leave" && a.status === "pending").length,
     stepsOffset: e.stepsOffset ?? 0,
     stepsTotalDays: (e.stepsOffset ?? 0) + hitDates.length,
@@ -82,13 +84,15 @@ export async function adminOverview() {
   const today = todayIST();
   const month = today.slice(0, 7);
   const { first, last } = monthBounds(month);
-  const [employees, todayRows, away, tea, steps] = await Promise.all([
+  const [rawEmployees, todayRows, away, tea, steps] = await Promise.all([
     store.listEmployees(), store.listAttendance(today), store.listAway(500), store.listTeaAnswers(today), store.listSteps(),
   ]);
-  const [monthAttendance, times, zoho] = await Promise.all([
-    Promise.all(employees.map((e) => store.listAttendanceRange(e.email, first, last))),
+  const [monthAttendance, times, zoho, zohoHolidays, { employees }] = await Promise.all([
+    Promise.all(rawEmployees.map((e) => store.listAttendanceRange(e.email, first, last))),
     snackTimes(),
-    zohoTeamLeave(employees.filter((e) => !e.leftOn).map((e) => e.email), Number(today.slice(0, 4))),
+    zohoTeamLeave(rawEmployees.filter((e) => !e.leftOn).map((e) => e.email), Number(today.slice(0, 4))),
+    zohoYearHolidays(Number(today.slice(0, 4))),
+    syncEmployeesWithZoho(rawEmployees),
   ]);
   const round = currentRound(new Date(), times) ?? { id: "pm" as const, at: times.pmAt, closesAt: times.pmClose, open: false, next: null };
   const teaGoing = tea.filter((t) => t.round === round.id && t.going);
@@ -96,7 +100,7 @@ export async function adminOverview() {
   for (const s of steps) stepsByEmail.set(s.email, [...(stepsByEmail.get(s.email) ?? []), s]);
 
   const people = employees
-    .map((e, i) => personRow(e, todayRows.find((r) => r.email === e.email), monthAttendance[i], away, stepsByEmail.get(e.email) ?? [], today, month, zoho.get(e.email)))
+    .map((e, i) => personRow(e, todayRows.find((r) => r.email === e.email), monthAttendance[i], away, stepsByEmail.get(e.email) ?? [], today, month, zoho.get(e.email), zohoHolidays))
     .sort((a, b) => a.name.localeCompare(b.name));
   const active = people.filter((p) => !p.left);
   const counts = {
@@ -125,7 +129,7 @@ export async function personMonth(email: string, month: string) {
   const today = todayIST();
   const year = Number(month.slice(0, 4));
   const { first, last } = monthBounds(month);
-  const [emp, closed, yearClosed, rows, away, changes, overrides, stepsRows, balances, zoho] = await Promise.all([
+  const [emp, closed, yearClosed, rows, away, changes, overrides, stepsRows, balances, zoho, zohoHolidays, zohoAtt] = await Promise.all([
     store.getEmployee(email),
     closedMap(first, last),
     closedMap(`${year}-01-01`, `${year}-12-31`),
@@ -136,19 +140,24 @@ export async function personMonth(email: string, month: string) {
     store.listSteps(),
     store.listLeaveBalances(year),
     zohoLeave(email, year),
+    zohoYearHolidays(year),
+    zohoAttendance(email, first, today < last ? today : last),
   ]);
   const officeDays = emp?.officeDays ?? [];
-  const holidays = holidaysFor(year);
+  const holidays = holidaysFor(year, zohoHolidays);
+  const { joinedOn, profile: zohoProfile } = await syncEmployeeJoinedOn(emp, zoho.data?.employee);
+  const zohoAttByDate = new Map(zohoAtt.entries.map((entry) => [entry.date, entry]));
   const days = Array.from({ length: Number(last.slice(8)) }, (_, i) => {
     const date = `${month}-${String(i + 1).padStart(2, "0")}`;
     const att = rows.find((r) => r.date === date);
     const attMode = dayMode(att);
     const zApproved = approvedZohoLeaveOn(zoho.data?.approved, date);
+    const zPending = pendingZohoLeaveOn(zoho.data?.pending, date);
     const aRow = onLeave(away, email, date);
-    const mode = attMode ?? (zApproved || aRow ? ("leave" as const) : null);
-    const working = isWorkingDay(date, closed);
+    const mode = attMode ?? (zApproved || zPending || aRow ? ("leave" as const) : null);
+    const working = isWorkingDay(date, closed, zohoHolidays);
     const override = overrides.find((o) => o.date === date)?.planned;
-    const planned = isPlanned({ date, today, officeDays, override, working, leave: !!(zApproved || aRow) });
+    const planned = isPlanned({ date, today, officeDays, override, working, leave: !!(zApproved || zPending || aRow) });
     return {
       date,
       working,
@@ -159,8 +168,9 @@ export async function personMonth(email: string, month: string) {
       checkInAt: att?.checkInAt ?? null,
       checkOutAt: att?.checkOutAt ?? null,
       source: att?.source ?? null,
-      leaveType: zApproved?.type ?? aRow?.leaveType ?? null,
-      leaveStatus: zApproved ? ("approved" as const) : aRow ? (aRow.status as "approved" | "pending") : null,
+      zohoPunch: zohoAttByDate.get(date) ?? null,
+      leaveType: zApproved?.type ?? zPending?.type ?? aRow?.leaveType ?? null,
+      leaveStatus: zApproved ? ("approved" as const) : zPending ? ("pending" as const) : aRow ? (aRow.status as "approved" | "pending") : null,
       leaveHalfDay: aRow?.halfDay ?? false,
     };
   });
@@ -169,10 +179,10 @@ export async function personMonth(email: string, month: string) {
   const remoteCount = new Set(rows.filter((r) => dayMode(r) === "remote").map((r) => r.date)).size;
   const leaveCount = days.filter((d) => d.mode === "leave" && d.date <= today).length;
   const plannedCount = days.filter((d) => d.date > today && d.planned && !d.leaveStatus).length;
-  const target = emp ? officeDayTarget({ joinedOn: emp.joinedOn ?? null, officeExempt: emp.officeExempt ?? false }, month) : null;
+  const target = emp ? officeDayTarget({ joinedOn, officeExempt: emp.officeExempt ?? false }, month, zohoHolidays) : null;
 
   const balance = balances.find((b) => b.email === email);
-  const leaveSummary = summarize({ name: emp?.name ?? email, joinedOn: emp?.joinedOn ?? null }, away, year, today, balance, yearClosed);
+  const leaveSummary = summarize({ name: emp?.name ?? email, joinedOn }, away, year, today, balance, yearClosed, zohoHolidays);
 
   const mySteps = stepsRows.filter((s) => s.email === email).sort((a, b) => b.date.localeCompare(a.date));
   const hitDates = mySteps.filter((s) => s.hit).map((s) => s.date);
@@ -183,12 +193,14 @@ export async function personMonth(email: string, month: string) {
     employee: emp
       ? {
           email: emp.email, name: emp.name || emp.email.split("@")[0], picture: emp.picture, role: emp.role,
-          joinedOn: emp.joinedOn ?? null, officeDays: emp.officeDays ?? [], exempt: emp.officeExempt ?? false,
+          joinedOn, officeDays: emp.officeDays ?? [], exempt: emp.officeExempt ?? false,
           stepsOffset: emp.stepsOffset ?? 0, stepsLeague: emp.stepsLeague ?? false, sayHi: emp.sayHi ?? false,
           birthday: emp.birthday ?? null, showBirthday: emp.showBirthday ?? false,
           left: !!emp.leftOn, leftOn: emp.leftOn ?? null, createdAt: emp.createdAt, lastSeenAt: emp.lastSeenAt,
         }
       : null,
+    zohoProfile: zohoProfile ?? null,
+    zohoAttendance: zohoAtt.entries,
     days,
     summary: { office: officeCount, remote: remoteCount, leave: leaveCount, planned: plannedCount, target },
     changes,
@@ -199,6 +211,7 @@ export async function personMonth(email: string, month: string) {
       reconciledRequestIds: balance?.reconciledRequestIds ?? [],
       appRequests: [...away].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(stripAway),
       zohoApproved: [...(zoho.data?.approved ?? [])].reverse(),
+      zohoPending: [...(zoho.data?.pending ?? [])].reverse(),
     },
     steps: {
       offset: emp?.stepsOffset ?? 0,
@@ -215,19 +228,20 @@ export type PersonMonth = Awaited<ReturnType<typeof personMonth>>;
 // The People grid: everyone's month across office, remote, leave and closed days, plus check-in/out times and totals.
 export async function teamMonth(month: string, today = todayIST()) {
   const { first, last } = monthBounds(month);
-  const closed = await closedMap(first, last);
-  const employees = await store.listEmployees();
+  const year = Number(month.slice(0, 4));
+  const [closed, rawEmployees, zohoHolidays] = await Promise.all([closedMap(first, last), store.listEmployees(), zohoYearHolidays(year)]);
+  const { employees } = await syncEmployeesWithZoho(rawEmployees);
   const days: { date: string; closed: boolean; future: boolean }[] = [];
   for (let d = 1; d <= Number(last.slice(8)); d++) {
     const date = `${month}-${String(d).padStart(2, "0")}`;
     const isClosed = closed.has(date);
-    if (isClosed || isWorkingDay(date)) days.push({ date, closed: isClosed, future: date > today });
+    if (isClosed || isWorkingDay(date, NO_CLOSED, zohoHolidays)) days.push({ date, closed: isClosed, future: date > today });
   }
   // Each person's own attendance and leave (all of it: a capped "newest N" list would drop old months).
   const [rows, allAway, zoho] = await Promise.all([
     Promise.all(employees.map((e) => store.listAttendanceRange(e.email, first, last))),
     store.listAway(2147483647),
-    zohoTeamLeave(employees.filter((e) => !e.leftOn).map((e) => e.email), Number(month.slice(0, 4))),
+    zohoTeamLeave(employees.filter((e) => !e.leftOn).map((e) => e.email), year),
   ]);
   const awayByEmail = new Map<string, AwayRow[]>();
   for (const a of allAway) {
@@ -254,7 +268,7 @@ export async function teamMonth(month: string, today = todayIST()) {
         leave++;
       }
     }
-    const target = officeDayTarget({ joinedOn: e.joinedOn ?? null, officeExempt: e.officeExempt ?? false }, month);
+    const target = officeDayTarget({ joinedOn: e.joinedOn ?? null, officeExempt: e.officeExempt ?? false }, month, zohoHolidays);
     return { email: e.email, name: e.name || e.email.split("@")[0], role: e.role, exempt: e.officeExempt ?? false, left: !!e.leftOn, marks, times, office, remote, leave, target };
   });
   return { month, today, days, people };

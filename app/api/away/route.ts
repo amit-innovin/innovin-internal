@@ -12,6 +12,7 @@ import { sendPush } from "@/lib/push";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { id, store } from "@/lib/store";
 import { setSubmitterCookie, submitterIdentity } from "@/lib/submitter";
+import { zohoYearHolidays } from "@/lib/zoho-sync";
 import type { AwayStatus, AwayType } from "@/lib/types";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -72,10 +73,17 @@ export async function POST(req: NextRequest) {
   }
 
   // Working days only: Sundays, 2nd/4th Saturdays and declared holidays cost nothing.
-  const closed = await closedMap(startDate, endDate);
-  const days = leaveCost(startDate, endDate, halfDay, closed);
+  const startYear = Number(startDate.slice(0, 4));
+  const endYear = Number(endDate.slice(0, 4));
+  const [closed, holStart, holEnd] = await Promise.all([
+    closedMap(startDate, endDate),
+    zohoYearHolidays(startYear),
+    endYear === startYear ? Promise.resolve<Record<string, string>>({}) : zohoYearHolidays(endYear),
+  ]);
+  const zohoHolidays = endYear === startYear ? holStart : { ...holStart, ...holEnd };
+  const days = leaveCost(startDate, endDate, halfDay, closed, zohoHolidays);
   if (days === 0) {
-    const reasonWhy = nonWorkingReason(startDate, closed);
+    const reasonWhy = nonWorkingReason(startDate, closed, zohoHolidays);
     return badRequest(reasonWhy ? `${fmtShortDate(`${startDate}T00:00:00`)} is a non-working day (${reasonWhy})` : "That range has no working days");
   }
 

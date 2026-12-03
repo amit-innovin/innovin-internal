@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 import { CheckCircle2, ChevronRight, Palmtree, Search } from "lucide-react";
 import { Avatar } from "@/components/m3";
+import { displayBalances } from "@/lib/leave";
 import { useAllAway, useDecideAway, useLeaveOverview, type PersonRow } from "@/lib/queries";
 import { Loading, dayLabel, useSnack } from "./ui";
 
@@ -28,17 +29,20 @@ export function LeavesTab({ people, onPick }: { people: PersonRow[]; onPick: (em
     if (meta?.left) return false;
     return !needle || p.name.toLowerCase().includes(needle) || p.email.includes(needle);
   });
+  const zohoPending = overview.data.people.flatMap((p) =>
+    (p.summary.zoho?.data?.pending ?? []).map((row) => ({ email: p.email, name: p.name, ...row })),
+  );
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
       {/* Priority 1: Pending leave requests */}
       <section aria-label="Pending leave requests" className="td-sec">
         <div className="td-sech">
-          <h2 style={{ color: pending.length ? "var(--m3-tertiary)" : "var(--m3-on-surface)" }}>
-            Pending approvals {pending.length > 0 && `· ${pending.length}`}
+          <h2 style={{ color: pending.length + zohoPending.length ? "var(--m3-tertiary)" : "var(--m3-on-surface)" }}>
+            Pending approvals {pending.length + zohoPending.length > 0 && `· ${pending.length + zohoPending.length}`}
           </h2>
         </div>
-        {pending.length > 0 ? (
+        {pending.length > 0 || zohoPending.length > 0 ? (
           <div className="m3a-card m3a-flush">
             <ul className="m3a-list">
               {pending.map((r) => {
@@ -63,6 +67,18 @@ export function LeavesTab({ people, onPick }: { people: PersonRow[]; onPick: (em
                   </li>
                 );
               })}
+              {zohoPending.map((r) => (
+                <li key={`zp-${r.email}-${r.id}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", flexWrap: "wrap" }}>
+                  <Avatar name={r.name} size={40} />
+                  <div style={{ flex: "1 1 220px", minWidth: 0 }}>
+                    <div style={{ fontWeight: 600 }}>{r.name} · {r.type}</div>
+                    <div className="m3-small">
+                      {r.from === r.to ? dayLabel(r.from) : `${dayLabel(r.from)} – ${dayLabel(r.to)}`} · {r.days} day{r.days === 1 ? "" : "s"} · Decides in Zoho People
+                    </div>
+                  </div>
+                  <span className="m3a-tag" style={{ background: "#FFDDB0", color: "#4A2800" }}>Zoho pending</span>
+                </li>
+              ))}
             </ul>
           </div>
         ) : (
@@ -84,27 +100,37 @@ export function LeavesTab({ people, onPick }: { people: PersonRow[]; onPick: (em
           </div>
         </div>
         <div className="m3a-card m3a-flush">
-          {filteredPeople.map((p, idx) => (
-            <button key={p.email} type="button" className={`m3a-roster-row${idx > 0 ? " m3a-topline" : ""}`}
-              style={{ border: 0, width: "100%", textAlign: "left", background: "transparent", cursor: "pointer", font: "inherit" }}
-              onClick={() => onPick(p.email)}>
-              <Avatar name={p.name} size={40} />
-              <div style={{ flex: "1 1 180px", minWidth: 0 }}>
-                <div style={{ fontWeight: 600 }}>{p.name}</div>
-                <div className="m3-small">
-                  {p.joinedOn ? `Joined ${dayLabel(p.joinedOn)}` : "Joining date missing"} · {p.summary.source === "zoho-snapshot" ? "Zoho snapshot" : "App estimate"}
+          {filteredPeople.map((p, idx) => {
+            const bal = displayBalances(p.summary);
+            const extra = (p.summary.zoho?.data?.extraBalances ?? []).filter((e) => e.remaining !== null);
+            const effectiveJoined = p.joinedOn ?? p.zohoProfile?.joinedOn ?? null;
+            return (
+              <button key={p.email} type="button" className={`m3a-roster-row${idx > 0 ? " m3a-topline" : ""}`}
+                style={{ border: 0, width: "100%", textAlign: "left", background: "transparent", cursor: "pointer", font: "inherit" }}
+                onClick={() => onPick(p.email)}>
+                <Avatar name={p.name} size={40} />
+                <div style={{ flex: "1 1 180px", minWidth: 0 }}>
+                  <div style={{ fontWeight: 600 }}>{p.name}</div>
+                  <div className="m3-small">
+                    {effectiveJoined ? `Joined ${dayLabel(effectiveJoined)}` : "Joining date missing"} · {bal.source}
+                  </div>
                 </div>
-              </div>
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                {p.summary.ledger.map((l) => (
-                  <span key={l.type} className="m3a-tag" style={{ background: "#F1F4FA", color: "#181C20" }}>
-                    {LEAVE_SHORT[l.type] ?? l.type.toUpperCase()}: <b style={{ marginLeft: 3 }}>{l.remaining}</b>
-                  </span>
-                ))}
-              </div>
-              <ChevronRight size={18} color="var(--m3-on-surface-variant)" aria-hidden="true" style={{ flex: "none" }} />
-            </button>
-          ))}
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  {bal.rows.map((l) => (
+                    <span key={l.type} className="m3a-tag" style={{ background: "#F1F4FA", color: "#181C20" }}>
+                      {LEAVE_SHORT[l.type] ?? l.type.toUpperCase()}: <b style={{ marginLeft: 3 }}>{l.remaining ?? "—"}</b>
+                    </span>
+                  ))}
+                  {extra.map((l) => (
+                    <span key={l.id} className="m3a-tag" style={{ background: "#F1F4FA", color: "#181C20" }}>
+                      {l.code ?? l.name}: <b style={{ marginLeft: 3 }}>{l.remaining}</b>
+                    </span>
+                  ))}
+                </div>
+                <ChevronRight size={18} color="var(--m3-on-surface-variant)" aria-hidden="true" style={{ flex: "none" }} />
+              </button>
+            );
+          })}
           {filteredPeople.length === 0 && (
             <div style={{ padding: "18px 20px", display: "flex", alignItems: "center", gap: 10, color: "var(--m3-on-surface-variant)" }}>
               <Palmtree size={18} aria-hidden="true" />

@@ -8,7 +8,8 @@ import { isPlanned, plannedOn } from "./plan";
 import { attendanceLocation } from "./presence";
 import { id, store } from "./store";
 import { todayIST } from "./time";
-import { approvedZohoLeaveOn, zohoLeave } from "./zoho-people";
+import { approvedZohoLeaveOn, pendingZohoLeaveOn, zohoLeave } from "./zoho-people";
+import { syncEmployeeJoinedOn, zohoYearHolidays } from "./zoho-sync";
 import type { AttendanceRow, DayMode } from "./types";
 
 // Rows from the old check-in flow have no declared mode; their position still classifies them.
@@ -29,7 +30,9 @@ export async function daysView(email: string, month: string) {
   const today = todayIST();
   const { first, last } = monthBounds(month);
   const closed = await closedMap(first < today ? first : today, last > today ? last : today);
-  const [me, rows, leave, todayRows, employees, overrides, todayOverride, zoho, todayZoho] = await Promise.all([
+  const monthYear = Number(month.slice(0, 4));
+  const todayYear = Number(today.slice(0, 4));
+  const [me, rows, leave, todayRows, employees, overrides, todayOverride, zoho, todayZoho, zHolidays, todayZHolidays] = await Promise.all([
     store.getEmployee(email),
     store.listAttendanceRange(email, first, last),
     store.listAwayByEmail(email, 200),
@@ -37,21 +40,30 @@ export async function daysView(email: string, month: string) {
     store.listEmployees(),
     store.listPlanOverrides(email, first, last),
     store.listPlanOverrides(email, today, today),
-    zohoLeave(email, Number(month.slice(0, 4))),
-    zohoLeave(email, Number(today.slice(0, 4))),
+    zohoLeave(email, monthYear),
+    zohoLeave(email, todayYear),
+    zohoYearHolidays(monthYear),
+    todayYear === monthYear ? Promise.resolve<Record<string, string>>({}) : zohoYearHolidays(todayYear),
   ]);
+  const effTodayHolidays = todayYear === monthYear ? zHolidays : todayZHolidays;
   const officeDays = me?.officeDays ?? [];
-  const holidays = holidaysFor(Number(month.slice(0, 4)));
+  const holidays = holidaysFor(monthYear, zHolidays);
   const from = fixableFrom(today);
+  const { joinedOn } = await syncEmployeeJoinedOn(me, zoho.data?.employee);
 
   const localLeaveOn = (date: string) => leave.find((row) => row.type === "leave" && (row.status === "pending" || row.status === "approved") && date >= row.startDate && date <= row.endDate);
-  const leaveStatus = (date: string, result: typeof zoho) => approvedZohoLeaveOn(result.data?.approved, date) ? "approved" as const : localLeaveOn(date)?.status ?? null;
+  const leaveStatus = (date: string, result: typeof zoho) =>
+    approvedZohoLeaveOn(result.data?.approved, date)
+      ? ("approved" as const)
+      : pendingZohoLeaveOn(result.data?.pending, date)
+        ? ("pending" as const)
+        : localLeaveOn(date)?.status ?? null;
 
   const days = Array.from({ length: Number(last.slice(8)) }, (_, i) => {
     const date = `${month}-${String(i + 1).padStart(2, "0")}`;
     const row = rows.find((r) => r.date === date);
     const leave = leaveStatus(date, zoho);
-    const working = isWorkingDay(date, closed);
+    const working = isWorkingDay(date, closed, zHolidays);
     const override = overrides.find((o) => o.date === date)?.planned;
     const planned = isPlanned({ date, today, officeDays, override, working, leave: !!leave });
     return {
@@ -63,7 +75,7 @@ export async function daysView(email: string, month: string) {
       // Added after the day itself, by the person or an admin.
       late: row?.source === "late" || row?.source === "admin",
       working,
-      off: closed.has(date) ? null : holidays[date] ?? nonWorkingReason(date),
+      off: closed.has(date) ? null : holidays[date] ?? nonWorkingReason(date, closed, zHolidays),
       // The reason, when an admin closed the office that day.
       closed: closed.get(date) ?? null,
       planned,
@@ -74,7 +86,7 @@ export async function daysView(email: string, month: string) {
     };
   });
 
-  const target = officeDayTarget({ joinedOn: me?.joinedOn ?? null, officeExempt: me?.officeExempt ?? false }, month);
+  const target = officeDayTarget({ joinedOn, officeExempt: me?.officeExempt ?? false }, month, zHolidays);
   const done = countOfficeDays(days.map((d) => ({ date: d.date, declaredMode: d.mode })));
   const mine = todayRows.find((r) => r.email === email);
   const byEmail = new Map(employees.map((e) => [e.email, e]));
@@ -92,12 +104,12 @@ export async function daysView(email: string, month: string) {
     month,
     fixableFrom: from,
     officeDays,
-    summary: officeDaysSummary({ done, target, month, today, closed }),
+    summary: officeDaysSummary({ done, target, month, today, closed, holidays: zHolidays }),
     me: mine && myMode ? { mode: myMode, source: mine.source ?? null, at: mine.checkInAt, checkOutAt: mine.checkOutAt ?? null } : null,
     // Your usual days plus single dates planned in or out ahead of time.
     sayHi: !!me?.sayHi,
     sent: Object.fromEntries(sentToday.map((h) => [h.to, sentLabel(h)])),
-    isOfficeDayToday: plannedOn({ date: today, officeDays, override: todayOverride[0]?.planned, working: isWorkingDay(today, closed), leave: !!leaveStatus(today, todayZoho) }),
+    isOfficeDayToday: plannedOn({ date: today, officeDays, override: todayOverride[0]?.planned, working: isWorkingDay(today, closed, effTodayHolidays), leave: !!leaveStatus(today, todayZoho) }),
     days,
     around: {
       // First names, never a headcount (welfare: no "N in today" pressure).

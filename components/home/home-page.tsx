@@ -260,11 +260,16 @@ function useAddSteps() {
 }
 
 function StepsPin() {
-  const steps = useSteps().data?.me;
+  const data = useSteps().data;
+  const steps = data?.me;
   const add = useAddSteps();
   const [value, setValue] = useState("");
   const today = steps?.today?.steps ?? 0;
   const pct = Math.min(1, today / 10_000);
+  // Today resets every morning, so the week's total shows what you've already logged
+  // (the same 7 days as the Steps page; a day marked "hit" without a count counts as 10,000).
+  const weekStart = data ? new Date(Date.parse(`${data.today}T00:00:00Z`) - 6 * 86_400_000).toISOString().slice(0, 10) : "";
+  const week = (steps?.recent ?? []).filter((r) => r.date >= weekStart).reduce((n, r) => n + (r.steps ?? (r.hit ? 10_000 : 0)), 0);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const clean = value.replace(/,/g, "").trim();
@@ -277,7 +282,10 @@ function StepsPin() {
       <PinHead href="/steps" color="var(--m3-success)" icon={<Footprints size={16} strokeWidth={2.2} aria-hidden="true" />} label="10K steps" when="Today" />
       <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8 }}>
         <span style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, flex: 1 }}>
-          <span><span className="td-big">{fmt(today)}</span> <span className="td-unit">steps</span></span>
+          <span style={{ display: "flex", flexDirection: "column" }}>
+            <span><span className="td-big">{fmt(today)}</span> <span className="td-unit">steps today</span></span>
+            {week > 0 && <span className="m3-small">{fmt(week)} this week</span>}
+          </span>
           <form onSubmit={submit} style={{ display: "flex", gap: 6 }}>
             <label className="sr-only" htmlFor="td-steps">Add steps from your phone&apos;s counter</label>
             <input id="td-steps" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} placeholder="Add steps"

@@ -13,6 +13,7 @@ import { useDays } from "@/lib/queries";
 import { measureDownload } from "@/lib/speedtest";
 import {
   WIFI_AREAS,
+  capMeasuredMbps,
   WIFI_ISSUES,
   WIFI_MAX_NOTE,
   WIFI_SLOW_DOWN_MBPS,
@@ -397,8 +398,8 @@ export function WifiPage() {
       method: "POST",
       json: {
         quality: "poor",
-        downMbps: measured.down,
-        upMbps: measured.up ?? 0,
+        downMbps: capMeasuredMbps(measured.down),
+        upMbps: capMeasuredMbps(measured.up ?? 0),
         area: areaRef.current,
         note: `Auto-reported: download below ${WIFI_SLOW_DOWN_MBPS} Mbps`,
       },
@@ -492,7 +493,7 @@ export function WifiPage() {
       return;
     }
 
-    const downVal = result ? result.down : validated.manualDownMbps;
+    const downVal = result ? capMeasuredMbps(result.down) : validated.manualDownMbps;
     const quality = result
       ? verdict === "slow" ? "poor" : "good"
       : "poor";
@@ -501,7 +502,7 @@ export function WifiPage() {
       json: {
         quality,
         ...(downVal !== null ? { downMbps: downVal } : {}),
-        ...(result?.up != null ? { upMbps: result.up } : {}),
+        ...(result?.up != null ? { upMbps: capMeasuredMbps(result.up) } : {}),
         area: validated.area,
         note: validated.note,
       },

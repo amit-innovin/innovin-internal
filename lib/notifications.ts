@@ -1,4 +1,5 @@
-import { boardHref,eventHref,leaveHref } from "./journey";
+import { eventHref, leaveHref } from "./journey";
+import { accountRef } from "./submitter";
 import { dayMode } from "./days";
 import { fmtShortDate } from "./format";
 import { LEAVE_LABELS } from "./leave";
@@ -37,25 +38,21 @@ const LOOKBACK_DAYS = 30;
 export async function feedFor(opts: { email: string | null; grievances: Omit<GrievanceRow, "submitterRef">[]; now: number }) {
   const since = new Date(opts.now - LOOKBACK_DAYS * 86_400_000).toISOString();
 
-  const [announcements, events, away, employees] = await Promise.all([
-    opts.email ? store.listAnnouncements(10) : Promise.resolve([]),
-    // Every upcoming event, not just the soonest few: a new event further out must still notify
-    // (the lookback filter below keeps only recently published or changed ones).
+  // The bell is for things meant for you. New announcements and events are for everyone and
+  // already count on the Feed badge, so they aren't repeated here; an event you said you'd go
+  // to that then changes or is cancelled is yours, so that one rings (as its push does).
+  const [events, going, away, employees] = await Promise.all([
     opts.email ? store.listEvents(new Date(opts.now).toISOString(), 500) : Promise.resolve([]),
+    opts.email ? store.myRsvpEventIds(accountRef(`rsvp:${opts.email}`), opts.email) : Promise.resolve([] as string[]),
     opts.email ? store.listAwayByEmail(opts.email, 20) : Promise.resolve([]),
     opts.email ? store.listEmployees() : Promise.resolve([]),
   ]);
 
   const items: Notification[] = [];
 
-  for (const a of announcements) {
-    if (a.createdAt < since) continue;
-    items.push({ id: `ann-${a.id}`, kind: "announcement", title: a.title, body: a.body, at: a.createdAt, href: boardHref(a.id) });
-  }
-
-  // Upcoming events are news until they happen, so they're keyed on publication time.
+  const mine = new Set(going);
   for (const e of events) {
-    if ((e.updatedAt??e.createdAt) < since) continue;
+    if (!e.updatedAt || e.updatedAt < since || !mine.has(e.id)) continue;
     items.push({
       id: `evt-${e.id}-${e.updatedAt??e.createdAt}`,
       kind: "event",

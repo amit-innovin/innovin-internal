@@ -30,7 +30,7 @@ export function BrowsePage({ isAdmin }: { isAdmin: boolean }) {
     <Group title="Around the office" items={[
       { href: "/steps", title: "10K steps", subtitle: "Your steps, your week and the league", icon: <Footprints size={size} aria-hidden="true" />, tone: "success" },
       { href: "/wifi", title: "Office Wi-Fi", subtitle: "Run a speed check or report slow Wi-Fi", icon: <Wifi size={size} aria-hidden="true" />, tone: "primary" },
-      { href: "/notifications", title: "Notifications", subtitle: "Waves, replies and new posts", icon: <Bell size={size} aria-hidden="true" />, tone: "secondary" },
+      { href: "/notifications", title: "Notifications", subtitle: "Waves, kudos and updates meant for you", icon: <Bell size={size} aria-hidden="true" />, tone: "secondary" },
     ]} />
   );
   const say = (

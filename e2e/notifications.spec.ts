@@ -40,22 +40,40 @@ test.describe("Notifications", () => {
     }
   });
 
-  test("a published event reaches Notifications and opens its page", async ({ page, browser }) => {
+  test("new events and announcements stay on the Feed; a change to an event you're going to rings the bell", async ({ page, browser }) => {
     const title = uniqueText("Town hall");
+    const notice = uniqueText("Lift maintenance");
     const admin = await browser.newContext();
     const a = await admin.newPage();
     await signInEmployee(a, ADMIN_EMAIL, "/admin");
     const soon = new Date(Date.now() + 5.5 * 3600_000 + 86_400_000).toISOString().slice(0, 10);
     const res = await a.request.post("/api/events", { data: { title, category: "company", startsAt: `${soon}T09:00`, body: "", location: "Big room" } });
     expect(res.status()).toBe(201);
-    const id = (await res.json()).event.id;
+    const event = (await res.json()).event as { id: string };
+    const row = (await (await a.request.get(`/api/events?event=${event.id}`)).json())[0] as { createdAt: string; updatedAt?: string | null };
+    expect((await a.request.post("/api/announcements", { form: { title: notice }, maxRedirects: 0 })).status()).toBe(303);
     try {
-      // (Home's Up next shows only the soonest event, which other specs' events can be.)
       await signInEmployee(page, undefined, "/notifications");
-      await page.getByRole("link").filter({ hasText: title }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Notifications" })).toBeVisible();
+      await expect(page.getByRole("link").filter({ hasText: title })).toHaveCount(0);
+      await expect(page.getByRole("link").filter({ hasText: notice })).toHaveCount(0);
+
+      expect((await page.request.patch("/api/events", { data: { eventId: event.id, going: true } })).ok()).toBe(true);
+      const moved = await a.request.patch("/api/events", { data: { action: "update", id: event.id, expectedUpdatedAt: row.updatedAt ?? row.createdAt, title, category: "company", startsAt: `${soon}T10:00`, body: "", location: "Terrace" } });
+      expect(moved.ok()).toBe(true);
+      // Clear any announcement pop-up (ours included) so it doesn't cover the list.
+      for (let i = 0; i < 10; i++) {
+        const next = (await (await page.request.get("/api/announcements/important")).json()).announcement;
+        if (!next) break;
+        await page.request.post("/api/announcements/ack", { data: { id: next.id } });
+      }
+      await page.reload();
+      await page.getByRole("link").filter({ hasText: `Updated: ${title}` }).click();
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     } finally {
-      await a.request.post("/api/events", { data: { action: "delete", id } });
+      await a.request.post("/api/events", { data: { action: "delete", id: event.id } });
+      const mine = (await (await a.request.get("/api/announcements")).json()).find((x: { title: string }) => x.title === notice);
+      if (mine) await a.request.post("/api/announcements", { form: { _action: "delete", id: mine.id }, maxRedirects: 0 });
       await admin.close();
     }
   });

@@ -3,7 +3,7 @@ import { isAdmin, requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { id, store } from "@/lib/store";
-import { inOfficeToday, snackTimes } from "@/lib/snack-times";
+import { checkedInToday, snackTimes } from "@/lib/snack-times";
 import { pickCounts, pickOpen, SNACK_ORDER_KEY } from "@/lib/snacks-rules";
 import { keyedRef } from "@/lib/submitter";
 import { todayIST } from "@/lib/time";
@@ -104,7 +104,7 @@ export async function PATCH(req: NextRequest) {
   if (!item || item.status === "dismissed") return NextResponse.json({ error: "That snack is no longer listed" }, { status: 404 });
   if (action === "pick" || action === "unpick") {
     const today = todayIST();
-    if (!(await inOfficeToday(session.email, today))) return NextResponse.json({ error: "Snacks are for people in the office today. Check in on Home first.", code: "not-in-office" }, { status: 403 });
+    if (!(await checkedInToday(session.email, today))) return NextResponse.json({ error: "Snacks are for people who checked in today. Check in on Home first.", code: "not-checked-in" }, { status: 403 });
     const items = await store.listSnacks();
     if (!pickOpen(new Date(), await snackTimes(), !!(await orderedAtToday(items.filter((i) => i.status === "shelf"), today)))) return NextResponse.json({ error: "Today's order is in. Picks open again tomorrow.", code: "closed" }, { status: 409 });
     if (action === "pick" && item.status !== "shelf") return NextResponse.json({ error: "That snack isn't on today's list" }, { status: 409 });

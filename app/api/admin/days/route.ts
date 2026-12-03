@@ -24,9 +24,7 @@ export async function POST(req: NextRequest) {
   const mode = body?.mode === "office" ? "office" : body?.mode === "remote" ? "remote" : body?.mode === "none" ? null : undefined;
   if (!email || !validDate(date) || mode === undefined) return badRequest("Pick a person, a day and in office, remote or not in office");
   const checkInTime = body?.checkInTime === undefined || body?.checkInTime === null || body?.checkInTime === "" ? null : str(body.checkInTime).trim();
-  const checkOutTime = body?.checkOutTime === undefined || body?.checkOutTime === null || body?.checkOutTime === "" ? null : str(body.checkOutTime).trim();
-  if ((checkInTime && !HHMM.test(checkInTime)) || (checkOutTime && !HHMM.test(checkOutTime))) return badRequest("Enter valid times as HH:MM");
-  if (checkInTime && checkOutTime && checkOutTime < checkInTime) return badRequest("Check-out time can't be before check-in time");
+  if (checkInTime && !HHMM.test(checkInTime)) return badRequest("Enter valid times as HH:MM");
   if (date > todayIST()) return NextResponse.json({ error: "You can't mark a day that hasn't happened yet" }, { status: 409 });
   if (!(await store.getEmployee(email))) return NextResponse.json({ error: "Person not found" }, { status: 404 });
   if (mode === "office") {
@@ -46,12 +44,9 @@ export async function POST(req: NextRequest) {
   const now = new Date().toISOString();
   const beforeRow = await store.getAttendance(email, date);
   const before = dayMode(beforeRow);
-  const inIso = checkInTime ? istIso(date, checkInTime) : checkOutTime && beforeRow ? beforeRow.checkInAt : now;
+  const inIso = checkInTime ? istIso(date, checkInTime) : now;
   if (mode === null) await store.clearDay(email, date);
-  else {
-    await store.markDay({ id: id(), email, date, checkInAt: inIso, checkOutAt: null, lat: null, lng: null, accuracyM: null, declaredMode: mode, source: "admin" });
-    if (checkOutTime) await store.checkOut(email, date, istIso(date, checkOutTime));
-  }
-  if (before !== mode || !!checkInTime || !!checkOutTime) await store.addAttendanceChange({ id: id(), email, date, from: before, to: mode, by: actor.email, kind: "admin", at: now });
+  else await store.markDay({ id: id(), email, date, checkInAt: inIso, checkOutAt: null, checkedOut: false, lat: null, lng: null, accuracyM: null, declaredMode: mode, source: "admin" });
+  if (before !== mode || !!checkInTime) await store.addAttendanceChange({ id: id(), email, date, from: before, to: mode, by: actor.email, kind: "admin", at: now });
   return NextResponse.json({ ok: true });
 }

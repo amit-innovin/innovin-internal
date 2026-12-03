@@ -42,7 +42,7 @@ describe("admin day fixes", () => {
     expect((await POST(req("/api/admin/days", "POST", { email: "p@innovinlabs.com", date: day, mode: "none" }))).status).toBe(200);
   });
 
-  it("lets admins mark remote with check-in and check-out times and logs the change", async () => {
+  it("lets admins mark remote with check-in time and never logs a check-out time", async () => {
     const { store } = await import("@/lib/store");
     const { todayIST } = await import("@/lib/time");
     const { addDays } = await import("@/lib/office-days");
@@ -52,10 +52,44 @@ describe("admin day fixes", () => {
     const res = await POST(req("/api/admin/days", "POST", { email: "q@innovinlabs.com", date: day, mode: "remote", checkInTime: "09:30", checkOutTime: "18:15" }));
     expect(res.status).toBe(200);
     const saved = await store.getAttendance("q@innovinlabs.com", day);
-    expect(saved).toMatchObject({ declaredMode: "remote", source: "admin" });
-    expect(saved?.checkOutAt).toBeTruthy();
+    expect(saved).toMatchObject({ declaredMode: "remote", source: "admin", checkOutAt: null, checkedOut: false });
     const changes = await store.listAttendanceChanges("q@innovinlabs.com", 10);
     expect(changes[0]).toMatchObject({ date: day, to: "remote", kind: "admin" });
+  });
+});
+
+describe("tea and snacks check-in gating", () => {
+  it("allows remote check-in without office location to answer tea and pick today's snack", async () => {
+    const { store } = await import("@/lib/store");
+    const { todayIST } = await import("@/lib/time");
+    const { markDay } = await import("@/lib/days");
+    const { PATCH: patchSnacks } = await import("@/app/api/snacks/route");
+    const { POST: postTea } = await import("@/app/api/tea/route");
+    const today = todayIST();
+    await store.addSnack({ id: "cookie", name: "Cookie", note: "", status: "shelf", orderedAt: null, createdAt: new Date().toISOString() });
+    await store.setSetting("snackTea", { amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" });
+    try {
+      const deniedSnack = await patchSnacks(req("/api/snacks", "PATCH", { id: "cookie", action: "pick" }));
+      expect(deniedSnack.status).toBe(403);
+      expect(await deniedSnack.json()).toMatchObject({ code: "not-checked-in" });
+
+      const deniedTea = await postTea(req("/api/tea", "POST", { round: "am", going: true }));
+      expect(deniedTea.status).toBe(403);
+      expect(await deniedTea.json()).toMatchObject({ code: "not-checked-in" });
+
+      expect(await markDay({ email: ADMIN.email, date: today, mode: "remote", lat: null, lng: null, accuracyM: null })).toEqual({ ok: true });
+
+      const okTea = await postTea(req("/api/tea", "POST", { round: "am", going: true }));
+      expect(okTea.status).toBe(200);
+      expect(await okTea.json()).toMatchObject({ mine: true });
+
+      const okSnack = await patchSnacks(req("/api/snacks", "PATCH", { id: "cookie", action: "pick" }));
+      expect(okSnack.status).toBe(200);
+      expect((await okSnack.json()).today.mine).toBe("cookie");
+    } finally {
+      await store.setSnackStatus("cookie", "dismissed", null);
+      await store.setSetting("snackTea", { amAt: "11:00", amClose: "10:45", pmAt: "16:00", pmClose: "15:30", orderAt: "12:00" });
+    }
   });
 });
 
@@ -103,6 +137,54 @@ describe("notices validation", () => {
     expect(ok.status).toBe(201);
     const saved = (await store.listNotices(10)).find((n) => n.body === "Shipped checkout v2");
     expect(saved?.project ?? null).toBeNull();
+  });
+});
+
+describe("admin check-in nudge", () => {
+  it("nudges everyone not checked in once per day and clears their reminder once they check in", async () => {
+    const { store } = await import("@/lib/store");
+    const { todayIST } = await import("@/lib/time");
+    const { markDay } = await import("@/lib/days");
+    const { adminOverview } = await import("@/lib/admin-view");
+    const { feedFor } = await import("@/lib/notifications");
+    const { POST } = await import("@/app/api/admin/nudge-checkin/route");
+
+    const today = todayIST();
+    const emp = (email: string, name: string) =>
+      store.upsertEmployee({ email, name, picture: "", role: "member", joinedOn: null, stepsOffset: 0, createdAt: new Date().toISOString(), lastSeenAt: "" });
+    await emp("admin@innovinlabs.com", "Admin User");
+    await emp("notin@innovinlabs.com", "Not In");
+    await emp("checkedin@innovinlabs.com", "Checked In");
+    await emp("onleave@innovinlabs.com", "On Leave");
+    await emp("former@innovinlabs.com", "Former");
+    await store.setLeftOn("former@innovinlabs.com", "2026-11-01");
+    await store.addAway({ id: "leave-nudge", email: "onleave@innovinlabs.com", type: "leave", leaveType: "cl", halfDay: false, days: 1, startDate: today, endDate: today, reason: "", status: "approved", submitterRef: "anon", decidedBy: ADMIN.email, decidedAt: new Date().toISOString(), createdAt: new Date().toISOString() });
+    await markDay({ email: "admin@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null });
+    await markDay({ email: "checkedin@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null });
+
+    // Earlier tests in this file added p@ and q@ with only past-day marks, so notin@, p@, and q@ are unchecked in today.
+    const first = await POST(req("/api/admin/nudge-checkin", "POST", {}));
+    expect(first.status).toBe(200);
+    expect(await first.json()).toEqual({ nudged: 3, already: 0, total: 3, pushed: 0 });
+
+    // Second click doesn't re-nudge anyone already nudged today.
+    const second = await POST(req("/api/admin/nudge-checkin", "POST", {}));
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual({ nudged: 0, already: 3, total: 3, pushed: 0 });
+
+    const ov = await adminOverview();
+    expect(ov.people.find((p) => p.email === "notin@innovinlabs.com")?.checkinNudged).toBe(true);
+    expect(ov.people.find((p) => p.email === "checkedin@innovinlabs.com")?.checkinNudged).toBe(false);
+    expect(ov.people.find((p) => p.email === "onleave@innovinlabs.com")?.checkinNudged).toBe(false);
+    expect(ov.people.find((p) => p.email === "former@innovinlabs.com")?.checkinNudged).toBe(false);
+
+    // Unchecked-in recipient sees the reminder notification until they check in.
+    const before = await feedFor({ email: "notin@innovinlabs.com", grievances: [], now: Date.now() });
+    expect(before.some((n) => n.kind === "checkin" && n.title === "Reminder to check in" && n.href === "/")).toBe(true);
+
+    await markDay({ email: "notin@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null });
+    const after = await feedFor({ email: "notin@innovinlabs.com", grievances: [], now: Date.now() });
+    expect(after.some((n) => n.kind === "checkin")).toBe(false);
   });
 });
 

@@ -46,7 +46,7 @@ describe("validTimes", () => {
 });
 
 describe("teaToShow", () => {
-  it("shows tea on Home only while there's a round today and you're in the office", () => {
+  it("shows tea on Home only while there's a round today and you're checked in", () => {
     expect(teaToShow({ round: { id: "am" } }, true)).toBe(true);
     expect(teaToShow({ round: null }, true)).toBe(false);
     expect(teaToShow({ round: { id: "pm" } }, false)).toBe(false);

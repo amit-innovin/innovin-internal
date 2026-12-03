@@ -85,6 +85,7 @@ export type AttendanceRow = {
   date: string;
   checkInAt: string;
   checkOutAt: string | null;
+  checkedOut?: boolean;
   // Where the check-in happened, if the device shared it.
   lat: number | null;
   lng: number | null;
@@ -210,6 +211,13 @@ export type AnnouncementRow = {
   pinnedUntil?: string | null;
 };
 
+export type CheckinNudgeRow = {
+  date: string;
+  email: string;
+  by: string;
+  at: string;
+};
+
 export type WorkspaceProfile = {
   email: string;
   designation: string;
@@ -271,8 +279,8 @@ export interface Store {
   saveWorkspaceProfile(email: string, patch: Partial<Omit<WorkspaceProfile, "email">>): Promise<WorkspaceProfile>;
   // Returns the open session if one exists, otherwise inserts a new one.
   checkIn(row: AttendanceRow): Promise<AttendanceRow>;
-  // Closes the open session; null when there isn't one.
-  checkOut(email: string, date: string, at: string): Promise<AttendanceRow | null>;
+  // Closes the open session (without logging a time when at is null/omitted); null when there isn't one.
+  checkOut(email: string, date: string, at?: string | null): Promise<AttendanceRow | null>;
   votePoll(noticeId: string, email: string, option: number | null): Promise<boolean>;
   listPollVotes(noticeIds: string[]): Promise<PollVote[]>;
   setTea(date: string, email: string, going: boolean): Promise<void>;
@@ -357,6 +365,9 @@ export interface Store {
   setStepsLeague(email: string, on: boolean): Promise<boolean>;
   // One nudge per sender, recipient and day; false when it was already sent.
   addNudge(date: string, from: string, to: string): Promise<boolean>;
+  // Admin check-in nudges: at most once per recipient per day; returns newly added rows.
+  addCheckinNudges(rows: CheckinNudgeRow[]): Promise<CheckinNudgeRow[]>;
+  listCheckinNudges(date: string): Promise<CheckinNudgeRow[]>;
   setSayHi(email: string, on: boolean): Promise<boolean>;
   // Adds it only while the sender is under `limit` today and hasn't sent to this person today;
   // null otherwise. Checked and written together, so sends at the same moment can't beat it.

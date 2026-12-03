@@ -96,17 +96,18 @@ test.describe("API: office days", () => {
     expect(await viaWifi.json()).toMatchObject({ code: "location-needed" });
   });
 
-  test("remote marks today without counting as an office day; office marks today, check-out closes it, and Change clears it", async () => {
+  test("remote marks today without counting as an office day; office marks today, check-out closes it without timing, and Change clears it", async () => {
     const ctx = await signedIn(email());
     const remote = await (await ctx.post("/api/days", { data: { mode: "remote" } })).json();
-    expect(remote.me).toMatchObject({ mode: "remote", source: "self", checkOutAt: null });
+    expect(remote.me).toMatchObject({ mode: "remote", source: "self", checkedOut: false });
     expect(remote.summary.done).toBe(0);
     expect(remote.days.find((d: { date: string; mode: string | null }) => d.date === remote.today)?.mode).toBe("remote");
     const office = await (await ctx.post("/api/days", { data: { mode: "office", lat: 12.9352, lng: 77.6241 } })).json();
     expect(office.me.mode).toBe("office");
     expect(office.days.filter((d: { mode: string | null }) => d.mode === "office").length).toBe(1);
     const out = await (await ctx.post("/api/days", { data: { mode: "out" } })).json();
-    expect(out.me.checkOutAt).toBeTruthy();
+    expect(out.me).toMatchObject({ mode: "office", checkedOut: true });
+    expect(out.me.checkOutAt).toBeUndefined();
     const cleared = await (await ctx.post("/api/days", { data: { mode: "none" } })).json();
     expect(cleared.me).toBeNull();
     expect(cleared.summary.done).toBe(0);
@@ -299,14 +300,15 @@ test.describe("API: behaviour", () => {
     expect(again.id).toBe(first.id);
     const out = await (await ctx.post("/api/attendance", { data: { email: who, action: "out" } })).json();
     expect(out.id).toBe(first.id);
-    expect(out.checkOutAt).toBeTruthy();
+    expect(out.checkedOut).toBe(true);
+    expect(out.checkOutAt).toBeNull();
     // Checked out now — a second checkout is refused, and checking in again reopens the day.
     expect((await ctx.post("/api/attendance", { data: { email: who, action: "out" } })).status()).toBe(404);
     const second = await (await ctx.post("/api/attendance", { data: { email: who, action: "in" } })).json();
     expect(second.id).toBe(first.id);
     const mine = await (await ctx.get("/api/attendance")).json();
     expect(mine.me.checkedIn).toBe(true);
-    expect(mine.me.checkOutAt).toBeNull();
+    expect(mine.me.checkedOut).toBe(false);
   });
 
   test("attendance GET exposes only the caller's own status: no headcount", async () => {
@@ -317,7 +319,7 @@ test.describe("API: behaviour", () => {
     expect(mine.email).toBe(who);
     expect(mine.me.checkedIn).toBe(true);
     expect(mine.me.checkInAt).toBeTruthy();
-    expect(mine.me.checkOutAt).toBeNull();
+    expect(mine.me.checkedOut).toBe(false);
     // `office` (the geofence) is exposed on purpose — the client needs it to decide auto
     // check-in. Everyone else's sessions stay hidden.
     expect(Object.keys(mine).sort()).toEqual(["email", "me", "office"]);
@@ -877,16 +879,30 @@ test.describe("Tea & snacks", () => {
   };
   const setTimes = async (adm: APIRequestContext, times: object) => adm.patch("/api/admin/snack-times", { data: { ...DEFAULTS, ...times } });
 
-  test("tea and snack picks are for people checked in at the office", async () => {
+  test("tea and snack picks need any check-in today (office or remote, not location)", async () => {
     const ctx = await signedIn(email());
     const tea = await ctx.post("/api/tea", { data: { round: "am", going: true } });
     expect(tea.status()).toBe(403);
-    expect(await tea.json()).toMatchObject({ code: "not-in-office" });
+    expect(await tea.json()).toMatchObject({ code: "not-checked-in" });
     const snacks = await (await ctx.get("/api/snacks")).json();
     const item = snacks.shelf[0];
     if (item) {
       const pick = await ctx.patch("/api/snacks", { data: { id: item.id, action: "pick" } });
       expect(pick.status()).toBe(403);
+      expect(await pick.json()).toMatchObject({ code: "not-checked-in" });
+    }
+    const adm = await admin();
+    try {
+      expect((await setTimes(adm, { amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" })).status()).toBe(200);
+      expect((await ctx.post("/api/days", { data: { mode: "remote" } })).status()).toBe(200);
+      const teaRemote = await ctx.post("/api/tea", { data: { round: "am", going: true } });
+      expect(teaRemote.status()).toBe(200);
+      if (item) {
+        const pickRemote = await ctx.patch("/api/snacks", { data: { id: item.id, action: "pick" } });
+        expect(pickRemote.status()).toBe(200);
+      }
+    } finally {
+      await setTimes(adm, {});
     }
   });
 

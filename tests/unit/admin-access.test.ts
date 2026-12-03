@@ -208,6 +208,7 @@ describe("admin-only APIs answer members with JSON errors", () => {
     ["PATCH /api/grievances", async () => (await import("@/app/api/grievances/route")).PATCH(req("/api/grievances", "PATCH", { id: "x", status: "resolved" }))],
     ["GET /api/away", async () => (await import("@/app/api/away/route")).GET(req("/api/away"))],
     ["PATCH /api/leave", async () => (await import("@/app/api/leave/route")).PATCH(req("/api/leave", "PATCH", {}))],
+    ["POST /api/admin/nudge-checkin", async () => (await import("@/app/api/admin/nudge-checkin/route")).POST(req("/api/admin/nudge-checkin", "POST", {}))],
     ["POST /api/announcements", async () => (await import("@/app/api/announcements/route")).POST(req("/api/announcements", "POST", { title: "t", body: "b" }))],
   ])("%s", async (_name, call) => {
     const res = (await call()) as Response;

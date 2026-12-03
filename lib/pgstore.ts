@@ -30,6 +30,7 @@ import type {
   PlanOverrideRow,
   SnackItem,
   BookRow,
+  CheckinNudgeRow,
   ReadingRow,
 } from "./types";
 
@@ -348,6 +349,14 @@ ALTER TABLE employees ADD COLUMN IF NOT EXISTS show_birthday boolean NOT NULL DE
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS hide_birthday boolean NOT NULL DEFAULT false;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS updated_at timestamptz;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;
+ALTER TABLE attendance ADD COLUMN IF NOT EXISTS checked_out boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS checkin_nudges (
+  date text NOT NULL,
+  email text NOT NULL,
+  nudged_by text NOT NULL,
+  at timestamptz NOT NULL,
+  PRIMARY KEY (date, email)
+);
 CREATE INDEX IF NOT EXISTS events_starts_idx ON events (starts_at);
 CREATE INDEX IF NOT EXISTS event_rsvps_ref_idx ON event_rsvps (submitter_ref);`;
 
@@ -361,6 +370,7 @@ const attendance = (r: any): AttendanceRow => ({
   date: r.date,
   checkInAt: r.check_in_at?.toISOString?.() ?? r.check_in_at,
   checkOutAt: r.check_out_at ? r.check_out_at.toISOString?.() ?? r.check_out_at : null,
+  checkedOut: Boolean(r.checked_out || r.check_out_at),
   lat: r.lat ?? null,
   lng: r.lng ?? null,
   declaredMode: r.declared_mode ?? null,
@@ -386,6 +396,12 @@ const attendanceChange = (r: any): AttendanceChangeRow => ({
   to: r.to_mode ?? null,
   by: r.changed_by,
   kind: r.kind,
+  at: r.at?.toISOString?.() ?? r.at,
+});
+const checkinNudge = (r: any): CheckinNudgeRow => ({
+  date: r.date,
+  email: r.email,
+  by: r.nudged_by,
   at: r.at?.toISOString?.() ?? r.at,
 });
 const grievance = (r: any): GrievanceRow => ({
@@ -652,15 +668,16 @@ class PgStore implements Store {
   // so the row's check_in_at is always the most recent arrival.
   async checkIn(row: AttendanceRow) {
     const res = await this.q(
-      `INSERT INTO attendance (id, email, date, check_in_at, lat, lng, accuracy_m, declared_mode)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+      `INSERT INTO attendance (id, email, date, check_in_at, lat, lng, accuracy_m, declared_mode, checked_out)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,false)
        ON CONFLICT (email, date) DO UPDATE
-       SET declared_mode = CASE WHEN attendance.check_out_at IS NOT NULL THEN EXCLUDED.declared_mode ELSE CASE WHEN $9 THEN EXCLUDED.declared_mode ELSE attendance.declared_mode END END,
-           check_in_at = CASE WHEN attendance.check_out_at IS NOT NULL THEN EXCLUDED.check_in_at ELSE attendance.check_in_at END,
-           lat = CASE WHEN attendance.check_out_at IS NOT NULL THEN EXCLUDED.lat ELSE attendance.lat END,
-           lng = CASE WHEN attendance.check_out_at IS NOT NULL THEN EXCLUDED.lng ELSE attendance.lng END,
-           accuracy_m = CASE WHEN attendance.check_out_at IS NOT NULL THEN EXCLUDED.accuracy_m ELSE attendance.accuracy_m END,
-           check_out_at = NULL
+       SET declared_mode = CASE WHEN (attendance.checked_out OR attendance.check_out_at IS NOT NULL) THEN EXCLUDED.declared_mode ELSE CASE WHEN $9 THEN EXCLUDED.declared_mode ELSE attendance.declared_mode END END,
+           check_in_at = CASE WHEN (attendance.checked_out OR attendance.check_out_at IS NOT NULL) THEN EXCLUDED.check_in_at ELSE attendance.check_in_at END,
+           lat = CASE WHEN (attendance.checked_out OR attendance.check_out_at IS NOT NULL) THEN EXCLUDED.lat ELSE attendance.lat END,
+           lng = CASE WHEN (attendance.checked_out OR attendance.check_out_at IS NOT NULL) THEN EXCLUDED.lng ELSE attendance.lng END,
+           accuracy_m = CASE WHEN (attendance.checked_out OR attendance.check_out_at IS NOT NULL) THEN EXCLUDED.accuracy_m ELSE attendance.accuracy_m END,
+           check_out_at = NULL,
+           checked_out = false
        RETURNING *`,
       [row.id, row.email, row.date, row.checkInAt, row.lat, row.lng, row.accuracyM, row.declaredMode ?? null, row.declaredMode !== undefined],
     );
@@ -820,13 +837,13 @@ class PgStore implements Store {
   }
   async markDay(row: AttendanceRow) {
     const res = await this.q(
-      `INSERT INTO attendance (id, email, date, check_in_at, lat, lng, accuracy_m, declared_mode, source)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+      `INSERT INTO attendance (id, email, date, check_in_at, lat, lng, accuracy_m, declared_mode, source, checked_out)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
        ON CONFLICT (email, date) DO UPDATE
-       SET check_in_at = EXCLUDED.check_in_at, check_out_at = NULL, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
+       SET check_in_at = EXCLUDED.check_in_at, check_out_at = NULL, checked_out = EXCLUDED.checked_out, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
            accuracy_m = EXCLUDED.accuracy_m, declared_mode = EXCLUDED.declared_mode, source = EXCLUDED.source
        RETURNING *`,
-      [row.id, row.email, row.date, row.checkInAt, row.lat, row.lng, row.accuracyM, row.declaredMode ?? null, row.source ?? null],
+      [row.id, row.email, row.date, row.checkInAt, row.lat, row.lng, row.accuracyM, row.declaredMode ?? null, row.source ?? null, Boolean(row.checkedOut)],
     );
     return attendance(res.rows[0]);
   }
@@ -874,10 +891,10 @@ class PgStore implements Store {
     const res = await this.q(`UPDATE employees SET office_days = $2::jsonb WHERE email = $1`, [email, JSON.stringify([...days].sort((a, b) => a - b))]);
     return (res.rowCount ?? 0) > 0;
   }
-  async checkOut(email: string, date: string, at: string) {
+  async checkOut(email: string, date: string, at: string | null = null) {
     const res = await this.q(
-      `UPDATE attendance SET check_out_at = $3 WHERE email = $1 AND date = $2 AND check_out_at IS NULL RETURNING *`,
-      [email, date, at],
+      `UPDATE attendance SET checked_out = true, check_out_at = $3 WHERE email = $1 AND date = $2 AND NOT checked_out AND check_out_at IS NULL RETURNING *`,
+      [email, date, at ?? null],
     );
     return res.rows[0] ? attendance(res.rows[0]) : null;
   }
@@ -1025,6 +1042,21 @@ class PgStore implements Store {
   async listNudgesFrom(date: string, from: string) {
     const res = await this.q(`SELECT to_email FROM nudges WHERE date = $1 AND from_email = $2`, [date, from]);
     return res.rows.map((r: any) => r.to_email as string);
+  }
+  async addCheckinNudges(rows: CheckinNudgeRow[]) {
+    if (!rows.length) return [];
+    const res = await this.q(
+      `INSERT INTO checkin_nudges (date, email, nudged_by, at)
+       SELECT * FROM UNNEST($1::text[], $2::text[], $3::text[], $4::timestamptz[])
+       ON CONFLICT (date, email) DO NOTHING
+       RETURNING *`,
+      [rows.map((r) => r.date), rows.map((r) => r.email), rows.map((r) => r.by), rows.map((r) => r.at)],
+    );
+    return res.rows.map(checkinNudge);
+  }
+  async listCheckinNudges(date: string) {
+    const res = await this.q(`SELECT * FROM checkin_nudges WHERE date = $1 ORDER BY email`, [date]);
+    return res.rows.map(checkinNudge);
   }
   async setFeedSeenAt(email: string, at: string) {
     await this.q(`UPDATE employees SET feed_seen_at = $2 WHERE email = $1 AND (feed_seen_at IS NULL OR feed_seen_at < $2)`, [email, at]);

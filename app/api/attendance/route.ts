@@ -1,4 +1,4 @@
-import { attendanceLocation } from "@/lib/presence";
+import { attendanceLocation, isCheckedOut } from "@/lib/presence";
 import { cookies } from "next/headers";
 import { pushSession, USER_COOKIE } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
@@ -63,10 +63,10 @@ async function monthView(month: string, email: string | null, verified: boolean,
       date,
       // Raw coordinates never leave the server — only the office/remote classification.
       present: !!day,
-      open: !!day && !day.checkOutAt,
+      open: !!day && !isCheckedOut(day),
       location: day ? attendanceLocation(day) : null,
       checkInAt: day?.checkInAt ?? null,
-      checkOutAt: day?.checkOutAt ?? null,
+      checkedOut: isCheckedOut(day),
       holiday: holidays[date] ?? null,
       working: isWorkingDay(date, closed, zohoHolidays),
       off: nonWorkingReason(date, closed, zohoHolidays),
@@ -121,11 +121,11 @@ export async function POST(req: NextRequest) {
 
   let row;
   if (action === "out") {
-    if (!day || day.checkOutAt) return NextResponse.json({ error: "Check in first" }, { status: 404 });
-    row = await store.checkOut(email, date, now);
+    if (!day || isCheckedOut(day)) return NextResponse.json({ error: "Check in first" }, { status: 404 });
+    row = await store.checkOut(email, date, null);
   } else {
     // Idempotent while checked in; after checkout the same day-row reopens.
-    row = day && !day.checkOutAt ? day : await store.checkIn({ id: id(), email, date, checkInAt: now, checkOutAt: null, lat, lng, accuracyM });
+    row = day && !isCheckedOut(day) ? day : await store.checkIn({ id: id(), email, date, checkInAt: now, checkOutAt: null, checkedOut: false, lat, lng, accuracyM });
   }
 
   const res = NextResponse.json(row);

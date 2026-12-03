@@ -1,5 +1,5 @@
 import { validDate } from "@/lib/time";
-import { attendanceLocation } from "@/lib/presence";
+import { attendanceLocation, isCheckedOut } from "@/lib/presence";
 import { NextRequest, NextResponse } from "next/server";
 import { USER_COOKIE, verifyUserSession } from "@/lib/auth";
 import { currentActor, isAdmin } from "@/lib/admin";
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 
   const present = new Map<string, { name: string; email?: string; since: string; where: string }>();
   for (const s of dayRows) {
-    if (s.checkOutAt || present.has(s.email)) continue;
+    if (isCheckedOut(s) || present.has(s.email)) continue;
     present.set(s.email, {
       name: byEmail.get(s.email)?.name || firstName(s.email) || s.email,
       // The email is attached only when it's already public via the directory — a check-in

@@ -50,7 +50,7 @@ function Title({ firstName, name, isAdmin, days, check }: { firstName: string; n
   const me = days.me;
   const showManualRow = !me && check.step !== "success" && check.step !== "remote" && check.step !== "closed" && !check.problem;
   const modeLabel = me?.mode === "remote" ? "Remote" : "In office";
-  const statusText = me?.checkOutAt ? `${modeLabel} · ${timeIST(me.at)} – ${timeIST(me.checkOutAt)}` : `${modeLabel} · ${me ? timeIST(me.at) : ""}`;
+  const statusText = me ? `${modeLabel} · ${timeIST(me.at)}${me.checkedOut ? " · Checked out" : ""}` : "";
   return (
     <>
       <header className="td-title">
@@ -97,7 +97,7 @@ function Title({ firstName, name, isAdmin, days, check }: { firstName: string; n
         <div className="td-status">
           <span className={`m3-chip ${me.mode === "office" ? "m3-chip-success" : "m3-chip-neutral"} m3-chip-enter`}
             style={me.mode === "remote" ? { background: "#D3E5F5", color: "#0C1D29" } : undefined}>{statusText}</span>
-          {!me.checkOutAt && (
+          {!me.checkedOut && (
             <Button variant="tonal" style={{ height: 36, padding: "0 14px" }} disabled={mark.isPending}
               onClick={() => mark.mutate({ mode: "out" }, { onSuccess: () => toast.success("Checked out"), onError: (e) => toast.error(e.message) })}>Check out</Button>
           )}
@@ -147,7 +147,7 @@ function useNow() {
 
 function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snacks?: Snacks; posts: FeedPost[] }) {
   const now = useNow();
-  const inOffice = days.me?.mode === "office";
+  const checkedIn = !!days.me;
   const pins: Pin[] = [];
   const open: [string, string] = ["#FFF3CC", "#5C4300"], green: [string, string] = ["#CDEBD6", "#0B3D1F"], muted: [string, string] = ["#EBEEF4", "#41474D"];
   if (days.me) {
@@ -158,17 +158,14 @@ function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snac
       done: true,
       tone: days.me.mode === "remote" ? ["#D3E5F5", "#0C1D29"] : green,
     });
-    if (days.me.checkOutAt) {
-      pins.push({ key: "out", hours: istHours(days.me.checkOutAt), label: `Checked out ${timeIST(days.me.checkOutAt)}`, done: true, tone: muted });
-    }
   }
   if (snacks && (snacks.today.open || snacks.today.ordered)) {
     const mine = snacks.shelf.find((s) => s.id === snacks.today.mine)?.name;
-    pins.push({ key: "snack", hours: hhmmHours(snacks.today.orderAt), label: mine ? `Snack: ${mine}` : `Snack order ${clock(snacks.today.orderAt)}`, done: !!mine || !snacks.today.open, tone: mine ? green : inOffice && snacks.today.open ? open : muted });
+    pins.push({ key: "snack", hours: hhmmHours(snacks.today.orderAt), label: mine ? `Snack: ${mine}` : `Snack order ${clock(snacks.today.orderAt)}`, done: !!mine || !snacks.today.open, tone: mine ? green : checkedIn && snacks.today.open ? open : muted });
   }
   if (tea?.round) {
     const answered = tea.mine !== null;
-    pins.push({ key: "tea", hours: hhmmHours(tea.round.at), label: tea.mine === true ? "Tea · you're in" : tea.mine === false ? "Tea · skipped" : `Tea ${clock(tea.round.at)}`, done: answered || !tea.round.open, tone: answered ? green : inOffice && tea.round.open ? open : muted });
+    pins.push({ key: "tea", hours: hhmmHours(tea.round.at), label: tea.mine === true ? "Tea · you're in" : tea.mine === false ? "Tea · skipped" : `Tea ${clock(tea.round.at)}`, done: answered || !tea.round.open, tone: answered ? green : checkedIn && tea.round.open ? open : muted });
   }
   for (const p of posts) {
     if (p.type === "poll" && !p.closed && p.closesAt && istDate(p.closesAt) === days.today) {
@@ -182,9 +179,10 @@ function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snac
   pins.sort((a, b) => a.hours - b.hours);
   const left = pins.filter((p) => !p.done && p.key !== "in").length;
   const nowH = now === null ? null : istHours(new Date(now).toISOString());
-  const note = days.me?.mode === "remote" ? "Working remotely"
-    : !inOffice && pins.some((p) => p.key === "tea" || p.key === "snack") ? "Check in to join tea and pick a snack"
-    : pins.length === 0 ? "Nothing scheduled today" : left === 0 ? "All done for today" : `${left} thing${left === 1 ? "" : "s"} left today`;
+  const note = !checkedIn && pins.some((p) => p.key === "tea" || p.key === "snack") ? "Check in to join tea and pick a snack"
+    : pins.length === 0 ? (days.me?.mode === "remote" ? "Working remotely" : "Nothing scheduled today")
+    : left === 0 ? (days.me?.mode === "remote" ? "Working remotely" : "All done for today")
+    : `${left} thing${left === 1 ? "" : "s"} left today`;
   return (
     <section aria-label="Your day" className="td-card" style={{ gap: 4 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
@@ -347,7 +345,7 @@ function WifiPin() {
 function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPost[] }) {
   const rsvp = useRsvp();
   const now = Date.now();
-  const showTea = teaToShow(tea, days.me?.mode === "office") && tea && teaCopy(tea);
+  const showTea = teaToShow(tea, !!days.me) && tea && teaCopy(tea);
   const announcements = upNextAnnouncements(posts, days.today, now);
   const polls = posts.filter((p): p is Extract<FeedPost, { type: "poll" }> => p.type === "poll" && !p.closed && !p.options.some((o) => o.mine)).slice(0, 2);
   const events = posts.filter((p): p is Extract<FeedPost, { type: "event" }> => p.type === "event" && !p.cancelled && Date.parse(p.startsAt) > now)
@@ -409,6 +407,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
   const turnOn = useSayHiSetting();
   const pick = useSnackWrite<{ id: string; action: "pick" | "unpick" }>("PATCH");
   const [hiFor, setHiFor] = useState<{ email: string; name: string } | null>(null);
+  const checkedIn = !!days.me;
   const inOffice = days.me?.mode === "office";
   const { inToday } = days.around;
   const people = inToday.people.length ? inToday.people : inToday.names.map((name) => ({ email: name, name, sayHi: false }));
@@ -450,7 +449,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
               {snacks.shelf.map((s) => {
                 const mine = snacks.today.mine === s.id;
                 return (
-                  <button key={s.id} type="button" className="td-snack" aria-pressed={mine} disabled={!inOffice || !snacks.today.open || pick.isPending}
+                  <button key={s.id} type="button" className="td-snack" aria-pressed={mine} disabled={!checkedIn || !snacks.today.open || pick.isPending}
                     style={{ display: "inline-flex", alignItems: "center" }}
                     onClick={() => pick.mutate({ id: s.id, action: mine ? "unpick" : "pick" }, { onError: (e) => toast.error(e.message) })}>
                     <SnackThumb name={s.name} size={22} radius={11} hideFallback />
@@ -459,7 +458,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
                 );
               })}
             </div>
-            <span className="m3-small">{!inOffice ? "Check in to pick. Nobody sees who picked what." : !snacks.today.open ? "Today's order is in." : snacks.today.mine ? `You can switch until ${clock(snacks.today.orderAt)}. Nobody sees who picked what.` : "Pick one. Nobody sees who picked what."}</span>
+            <span className="m3-small">{!checkedIn ? "Check in to pick. Nobody sees who picked what." : !snacks.today.open ? "Today's order is in." : snacks.today.mine ? `You can switch until ${clock(snacks.today.orderAt)}. Nobody sees who picked what.` : "Pick one. Nobody sees who picked what."}</span>
           </>
         )}
       </div>
@@ -520,7 +519,7 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
         </Link>
         <Link href="/help" className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
           <span className="m3-icon m3-tone-neutral"><CircleHelp size={20} aria-hidden="true" /></span>
-          <span className="td-grow"><b style={{ fontSize: 16 }}>How inhouse works</b><span className="m3-small">Office days, leave, tea rounds and privacy</span></span>
+          <span className="td-grow"><b style={{ fontSize: 16 }}>How inhouse works</b><span className="m3-small">Install guide, office days, leave, tea rounds and privacy</span></span>
           <Chevron />
         </Link>
       </div>

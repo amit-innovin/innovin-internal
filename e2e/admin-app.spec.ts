@@ -84,13 +84,26 @@ test.describe("Admin app", () => {
     const panel = page.getByRole("region", { name });
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("region", { name: "Leaves and balances" })).toBeVisible();
-    await expect(panel.getByRole("region", { name: "Check-in and check-out log" })).toBeVisible();
+    await expect(panel.getByRole("region", { name: "Check-in log" })).toBeVisible();
 
     await page.goto("/admin");
     await expect(page.getByRole("region", { name: "Attendance summary" })).toBeVisible();
     const todayCard = page.getByRole("region", { name: "Today in the office" });
     await expect(todayCard).toContainText(name);
     await expect(todayCard).toContainText(remoteName);
+
+    const lateCtx = await browser.newContext();
+    const latePage = await lateCtx.newPage();
+    const lateEmail = uniqueEmail("nudge-target");
+    await signInEmployee(latePage, lateEmail, "/");
+    await page.reload();
+    const nudgeBtn = todayCard.getByRole("button", { name: /^Nudge all/ });
+    await expect(nudgeBtn).toBeVisible();
+    await nudgeBtn.click();
+    await expect(todayCard.getByRole("button", { name: "Nudged all" })).toBeDisabled();
+    await latePage.goto("/notifications");
+    await expect(latePage.getByRole("link", { name: /Reminder to check in/ })).toHaveAttribute("href", "/");
+    await lateCtx.close();
   });
 
   test("People: a month that doesn't exist in the address shows this month, not an endless load", async ({ page }) => {

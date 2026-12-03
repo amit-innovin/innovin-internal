@@ -4,13 +4,14 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { readError, send } from "@/lib/fetcher";
-import { ArrowLeft, CalendarCheck, CalendarDays, Coffee, Hand, Heart, Megaphone, MessageSquare, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BellRing, CalendarCheck, CalendarDays, Coffee, Hand, Heart, Megaphone, MessageSquare, type LucideIcon } from "lucide-react";
 import { QueryState } from "@/components/m3";
 import { relativeTime } from "@/lib/format";
 import type { Notification } from "@/lib/notifications";
 import { useMarkNotificationsRead, useNotifications } from "@/lib/queries";
 
 const KIND: Record<Notification["kind"], { icon: LucideIcon; bg: string; color: string }> = {
+  checkin: { icon: BellRing, bg: "#FFF3CC", color: "#5C4300" },
   tea: { icon: Coffee, bg: "#EBDCFF", color: "#20142F" },
   hi: { icon: Hand, bg: "#FFE08A", color: "#3D2E00" },
   kudos: { icon: Heart, bg: "#FFD9E2", color: "#5C1130" },

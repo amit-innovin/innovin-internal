@@ -19,7 +19,7 @@ import type {
   Store,
   WifiRow,
   WorkspaceProfile,
- AttendanceChangeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
+ AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
 
 // Local/dev persistence: a flat JSON file. Used only when DATABASE_URL is unset — never on
 // serverless (see store.ts). DATA_FILE lets tests point at an isolated file.
@@ -53,6 +53,7 @@ type DB = {
   snackPicks: { date: string; voterRef: string; itemId: string }[];
   settings: Record<string, unknown>;
   nudges: { date: string; from: string; to: string }[];
+  checkinNudges: CheckinNudgeRow[];
   noticeReports: { noticeId: string; reporterRef: string; at: string }[];
   hi: HiRow[];
   calendarTokens: CalendarTokenRow[];
@@ -64,7 +65,7 @@ type DB = {
 type LegacyEmployee = EmployeeRow & { showBirthday?: boolean };
 const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -168,13 +169,15 @@ export const jsonStore: Store = {
     mutate((db) => {
       const existing = db.attendance.find((r) => r.email === row.email && r.date === row.date);
       if (existing) {
-        if (!existing.checkOutAt) {
+        const closed = Boolean(existing.checkedOut || existing.checkOutAt);
+        if (!closed) {
           if (row.declaredMode !== undefined) existing.declaredMode = row.declaredMode;
           return { result: existing, changed: row.declaredMode !== undefined };
         }
         Object.assign(existing, {
           checkInAt: row.checkInAt,
           checkOutAt: null,
+          checkedOut: false,
           lat: row.lat,
           lng: row.lng,
           accuracyM: row.accuracyM,
@@ -182,7 +185,7 @@ export const jsonStore: Store = {
         });
         return { result: existing, changed: true };
       }
-      const normalized = { ...row, declaredMode: row.declaredMode ?? null };
+      const normalized = { ...row, declaredMode: row.declaredMode ?? null, checkedOut: Boolean(row.checkedOut || row.checkOutAt) };
       db.attendance.unshift(normalized);
       return { result: normalized, changed: true };
     }),
@@ -280,7 +283,16 @@ export const jsonStore: Store = {
     }),
   markDay: (row) =>
     mutate((db) => {
-      const next = { checkInAt: row.checkInAt, checkOutAt: null, lat: row.lat, lng: row.lng, accuracyM: row.accuracyM, declaredMode: row.declaredMode ?? null, source: row.source ?? null };
+      const next = {
+        checkInAt: row.checkInAt,
+        checkOutAt: null,
+        checkedOut: Boolean(row.checkedOut),
+        lat: row.lat,
+        lng: row.lng,
+        accuracyM: row.accuracyM,
+        declaredMode: row.declaredMode ?? null,
+        source: row.source ?? null,
+      };
       const existing = db.attendance.find((r) => r.email === row.email && r.date === row.date);
       if (existing) {
         Object.assign(existing, next);
@@ -337,27 +349,39 @@ export const jsonStore: Store = {
       if (row) row.officeDays = [...days].sort((a, b) => a - b);
       return { result: !!row, changed: !!row };
     }),
-  checkOut: (email, date, at) =>
+  checkOut: (email, date, at = null) =>
     mutate((db) => {
-      const open = db.attendance.find((r) => r.email === email && r.date === date && !r.checkOutAt);
-      if (open) open.checkOutAt = at;
+      const open = db.attendance.find((r) => r.email === email && r.date === date && !r.checkedOut && !r.checkOutAt);
+      if (open) {
+        open.checkedOut = true;
+        open.checkOutAt = at ?? null;
+      }
       return { result: open ?? null, changed: !!open };
     }),
   getAttendance: (email, date) =>
     query(
-      (db) =>
-        db.attendance
-          .filter((r) => r.email === email && r.date === date)
-          .sort((a, b) => Number(!a.checkOutAt) - Number(!b.checkOutAt) || b.checkInAt.localeCompare(a.checkInAt))[0] ?? null,
+      (db) => {
+        const row =
+          db.attendance
+            .filter((r) => r.email === email && r.date === date)
+            .sort((a, b) => Number(!a.checkedOut && !a.checkOutAt) - Number(!b.checkedOut && !b.checkOutAt) || b.checkInAt.localeCompare(a.checkInAt))[0] ?? null;
+        return row ? { ...row, checkedOut: Boolean(row.checkedOut || row.checkOutAt) } : null;
+      },
     ),
   listAttendanceRange: (email, fromDate, toDate) =>
     query((db) =>
       db.attendance
         .filter((r) => r.email === email && r.date >= fromDate && r.date <= toDate)
-        .sort((a, b) => a.date.localeCompare(b.date) || a.checkInAt.localeCompare(b.checkInAt)),
+        .sort((a, b) => a.date.localeCompare(b.date) || a.checkInAt.localeCompare(b.checkInAt))
+        .map((r) => ({ ...r, checkedOut: Boolean(r.checkedOut || r.checkOutAt) })),
     ),
   listAttendance: (date) =>
-    query((db) => db.attendance.filter((r) => r.date === date).sort((a, b) => a.checkInAt.localeCompare(b.checkInAt))),
+    query((db) =>
+      db.attendance
+        .filter((r) => r.date === date)
+        .sort((a, b) => a.checkInAt.localeCompare(b.checkInAt))
+        .map((r) => ({ ...r, checkedOut: Boolean(r.checkedOut || r.checkOutAt) })),
+    ),
 
   addGrievance: (row) =>
     mutate((db) => {
@@ -472,6 +496,18 @@ export const jsonStore: Store = {
       return { result: true, changed: true };
     }),
   listNudgesFrom: (date, from) => query((db) => db.nudges.filter((n) => n.date === date && n.from === from).map((n) => n.to)),
+  addCheckinNudges: (rows) =>
+    mutate((db) => {
+      const added: CheckinNudgeRow[] = [];
+      for (const row of rows) {
+        if (db.checkinNudges.some((n) => n.date === row.date && n.email === row.email)) continue;
+        db.checkinNudges.push(row);
+        added.push(row);
+      }
+      return { result: added, changed: added.length > 0 };
+    }),
+  listCheckinNudges: (date) =>
+    query((db) => db.checkinNudges.filter((n) => n.date === date).sort((a, b) => a.email.localeCompare(b.email))),
   setFeedSeenAt: (email, at) =>
     mutate((db) => {
       const row = db.employees.find((e) => e.email === email);

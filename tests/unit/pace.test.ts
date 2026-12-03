@@ -56,8 +56,8 @@ function view(over: Partial<DaysView> = {}): DaysView {
 
 describe("planned days", () => {
   it("counts future planned days, plus today when not marked and it's an office day", () => expect(plannedCount(view())).toBe(3));
-  it("does not count today once it's marked", () => expect(plannedCount(view({ me: { mode: "office", source: "self", at: "2026-11-16T04:00:00Z", checkOutAt: null } }))).toBe(2));
-  it("does not count today when checked in remotely", () => expect(plannedCount(view({ me: { mode: "remote", source: "self", at: "2026-11-16T04:00:00Z", checkOutAt: null } }))).toBe(2));
+  it("does not count today once it's marked", () => expect(plannedCount(view({ me: { mode: "office", source: "self", at: "2026-11-16T04:00:00Z", checkedOut: false } }))).toBe(2));
+  it("does not count today when checked in remotely", () => expect(plannedCount(view({ me: { mode: "remote", source: "self", at: "2026-11-16T04:00:00Z", checkedOut: false } }))).toBe(2));
   it("does not count today in another month's view", () =>
     expect(plannedCount(view({ month: "2026-12", days: [day("2026-12-02", { planned: true })] }))).toBe(1));
   it("does not count today when it isn't an office day", () => expect(plannedCount(view({ isOfficeDayToday: false }))).toBe(2));
@@ -77,12 +77,12 @@ describe("this week strip", () => {
     expect(strip.filter((d) => d.today).map((d) => d.date)).toEqual(["2026-11-16"]);
   });
   it("shows today as done once checked in at the office", () => {
-    const v = view({ me: { mode: "office", source: "location", at: "2026-11-16T04:00:00Z", checkOutAt: null } });
+    const v = view({ me: { mode: "office", source: "location", at: "2026-11-16T04:00:00Z", checkedOut: false } });
     v.days[1] = { ...v.days[1], mode: "office" };
     expect(weekStrip(v)[0].state).toBe("done");
   });
   it("shows today as remote when marked remote", () => {
-    const v = view({ me: { mode: "remote", source: "self", at: "2026-11-16T04:00:00Z", checkOutAt: null } });
+    const v = view({ me: { mode: "remote", source: "self", at: "2026-11-16T04:00:00Z", checkedOut: false } });
     v.days[1] = { ...v.days[1], mode: "remote" };
     expect(weekStrip(v)[0].state).toBe("remote");
   });

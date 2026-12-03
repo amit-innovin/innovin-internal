@@ -29,7 +29,8 @@ test.describe("Home", () => {
     await page.screenshot({ path: `output/playwright/m3-home-${test.info().project.name}.png`, fullPage: true });
 
     await page.getByRole("button", { name: "Check out", exact: true }).click();
-    await expect(page.getByText(/^In office · \d{1,2}:\d{2} – \d{1,2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText(/^In office · \d{1,2}:\d{2} · Checked out$/)).toBeVisible();
+    await expect(page.getByText(/^Checked out \d{1,2}:\d{2}/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Check out", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Change today's status" }).click();
     await expect(page.getByRole("button", { name: "Check in remotely" }).first()).toBeVisible();

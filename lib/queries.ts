@@ -322,21 +322,23 @@ export const useAllGrievances = () => useQuery({ queryKey: ["admin", "grievances
 
 // Admin app writes (components/admin-app). Each refreshes what it changed, plus the admin
 // overview, whose "Needs you" list depends on most of them.
-function useAdminWrite<T>(url: string, method: "POST" | "PATCH" | "DELETE", keys: (readonly unknown[])[]) {
+function useAdminWrite<T, R = unknown>(url: string, method: "POST" | "PATCH" | "DELETE", keys: (readonly unknown[])[]) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (input: T) => {
       const res = await send(url, { method, json: input });
       if (!res.ok) throw new Error(await readError(res));
-      return (await res.json().catch(() => null)) as unknown;
+      return (await res.json().catch(() => null)) as R;
     },
     onSuccess: () => Promise.all([...keys, ["admin", "overview"]].map((queryKey) => client.invalidateQueries({ queryKey }))),
   });
 }
+export type NudgeCheckinResult = { nudged: number; already: number; total: number; pushed: number };
+export const useNudgeCheckin = () => useAdminWrite<Record<string, never>, NudgeCheckinResult>("/api/admin/nudge-checkin", "POST", [["admin"], ["notifications"]]);
 export const useSetGrievance = () => useAdminWrite<{ id: string; status?: Grievance["status"]; reply?: string | null }>("/api/grievances", "PATCH", [["admin", "grievances"]]);
 // One person: exempt from the 8 days, admin or member, birthday, left, joining date, steps offset or office days.
 export const useSetPerson = () => useAdminWrite<{ email: string; left?: boolean; officeExempt?: boolean; role?: "admin" | "member"; birthday?: string | null; hideBirthday?: boolean; joinedOn?: string | null; stepsOffset?: number; officeDays?: number[] }>("/api/people", "PATCH", [["admin"], queryKeys.days()]);
-export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none"; checkInTime?: string; checkOutTime?: string }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
+export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none"; checkInTime?: string }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
 export const useDecideAway = () => useAdminWrite<{ id: string; status: "approved" | "rejected" | "cancelled" }>("/api/away", "PATCH", [["admin"], ["leave"], ["away"], queryKeys.days()]);
 export const useSetLeaveBalance = () => useAdminWrite<{ email: string; available: Partial<Record<"cl" | "sl" | "el" | "fl", number>>; reconciledRequestIds?: string[] }>("/api/leave", "PATCH", [["admin"], ["leave"], queryKeys.days()]);
 

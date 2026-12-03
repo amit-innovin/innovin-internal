@@ -96,6 +96,17 @@ test.describe("Home", () => {
     await expect(page).toHaveURL(/\/grievances$/);
   });
 
+  test("the steps card shows what you've logged today and this week", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("home-steps"), "/");
+    const pinned = page.getByRole("region", { name: "Pinned" });
+    await expect(pinned).toContainText("0 steps today");
+    await expect(pinned).not.toContainText("this week");
+    expect((await page.request.post("/api/steps", { data: { add: 2500 } })).ok()).toBe(true);
+    await page.reload();
+    await expect(pinned).toContainText("2,500 steps today");
+    await expect(pinned).toContainText("2,500 this week");
+  });
+
   test("links to the old Home panels go to the real page", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("home-old"), "/?view=days");
     await expect(page).toHaveURL(/\/days$/);

@@ -844,7 +844,7 @@ test.describe("Feed catch-up", () => {
     const who = email();
     const ctx = await signedIn(who);
     const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(5, 10);
-    expect((await ctx.patch("/api/account", { data: { birthday: today, showBirthday: true } })).status()).toBe(200);
+    expect((await ctx.patch("/api/account", { data: { birthday: today } })).status()).toBe(200);
     const feed = await (await ctx.get("/api/feed")).json();
     expect(feed.celebrations.some((c: { email: string }) => c.email === who)).toBe(false);
   });
@@ -1245,9 +1245,25 @@ test.describe("Admin app (Stage 8a)", () => {
     const person = await signedIn(email());
     const who = (await (await person.get("/api/account")).json()).email;
     const adm = await admin();
-    expect((await adm.patch("/api/people", { data: { email: who, birthday: "02-30", showBirthday: true } })).status()).toBe(400);
-    expect((await adm.patch("/api/people", { data: { email: who, birthday: "11-18", showBirthday: true } })).status()).toBe(200);
-    expect(await (await person.get("/api/account")).json()).toMatchObject({ birthday: "11-18", showBirthday: true });
+    expect((await adm.patch("/api/people", { data: { email: who, birthday: "02-30" } })).status()).toBe(400);
+    expect((await adm.patch("/api/people", { data: { email: who, birthday: "11-18" } })).status()).toBe(200);
+    expect(await (await person.get("/api/account")).json()).toMatchObject({ birthday: "11-18", birthdaySource: "admin", hideBirthday: false });
+    expect((await adm.patch("/api/people", { data: { email: who, hideBirthday: "yes" } })).status()).toBe(400);
+    expect((await adm.patch("/api/people", { data: { email: who, hideBirthday: true } })).status()).toBe(200);
+    expect(await (await person.get("/api/account")).json()).toMatchObject({ hideBirthday: true });
+  });
+
+  test("you can hide your own birthday, and the account never carries a year", async () => {
+    const person = await signedIn(email());
+    const who = (await (await person.get("/api/account")).json()).email;
+    expect((await (await admin()).patch("/api/people", { data: { email: who, birthday: "03-14" } })).status()).toBe(200);
+    expect((await person.patch("/api/account", { data: { hideBirthday: "yes" } })).status()).toBe(400);
+    expect((await person.patch("/api/account", { data: {} })).status()).toBe(400);
+    const res = await person.patch("/api/account", { data: { hideBirthday: true } });
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ birthday: "03-14", hideBirthday: true });
+    expect(JSON.stringify(body)).not.toMatch(/\b(19|20)\d\d-03-14/);
   });
 
   test("every announcement reaches people once as a dialog, pinned or not", async () => {

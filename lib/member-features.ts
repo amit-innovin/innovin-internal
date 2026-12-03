@@ -2,6 +2,7 @@
 // celebrations. Server routes read the store and pass rows in.
 import { STEP_GOAL, stepStreak } from "./steps";
 import type { EmployeeRow, StepsRow } from "./types";
+import type { ZohoPerson } from "./zoho-people";
 
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const shift = (iso: string, days: number) => { const d = day(iso); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
@@ -54,26 +55,35 @@ export function pollResults(options: string[], votes: { email: string; option: n
   };
 }
 
-export type Celebration = { id: string; type: "birthday" | "anniversary"; email: string; name: string; date: string; today: boolean; years?: number };
+export type Celebration = { id: string; type: "birthday" | "anniversary"; email: string; name: string; date: string; today: boolean; team: string | null; years?: number };
 
-// Birthdays (only for people who chose to show them) and work anniversaries in the next 7 days.
-export function celebrationsFor(employees: EmployeeRow[], today: string, days = 7): Celebration[] {
+const leap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+// "MM-DD" in a given year; Feb 29 falls on Feb 28 in other years so nobody's day is skipped.
+const onYear = (mmdd: string, y: number) => `${y}-${mmdd === "02-29" && !leap(y) ? "02-28" : mmdd}`;
+
+// Birthdays (Zoho People's date first, then an admin-entered one; never for someone who hid it)
+// and work anniversaries in the next `days` days. Nobody who has left.
+export function celebrationsFor(employees: EmployeeRow[], today: string, zoho: Map<string, ZohoPerson> = new Map(), days = 7): Celebration[] {
   const year = Number(today.slice(0, 4));
   const next = (mmdd: string) => {
-    const thisYear = `${year}-${mmdd}`;
-    return thisYear >= today ? thisYear : `${year + 1}-${mmdd}`;
+    const thisYear = onYear(mmdd, year);
+    return thisYear >= today ? thisYear : onYear(mmdd, year + 1);
   };
   const until = shift(today, days - 1);
   const out: Celebration[] = [];
   for (const e of employees) {
-    if (e.showBirthday && e.birthday && /^\d{2}-\d{2}$/.test(e.birthday)) {
-      const date = next(e.birthday);
-      if (date <= until) out.push({ id: `birthday-${e.email}-${date}`, type: "birthday", email: e.email, name: firstName(e), date, today: date === today });
+    if (e.leftOn) continue;
+    const z = zoho.get(e.email.toLowerCase());
+    const team = z?.team ?? null;
+    const birthday = z?.birthday ?? e.birthday ?? null;
+    if (!e.hideBirthday && birthday && /^\d{2}-\d{2}$/.test(birthday)) {
+      const date = next(birthday);
+      if (date <= until) out.push({ id: `birthday-${e.email}-${date}`, type: "birthday", email: e.email, name: firstName(e), date, today: date === today, team });
     }
     if (e.joinedOn && /^\d{4}-\d{2}-\d{2}$/.test(e.joinedOn)) {
       const date = next(e.joinedOn.slice(5));
       const years = Number(date.slice(0, 4)) - Number(e.joinedOn.slice(0, 4));
-      if (years >= 1 && date <= until) out.push({ id: `anniversary-${e.email}-${date}`, type: "anniversary", email: e.email, name: firstName(e), date, today: date === today, years });
+      if (years >= 1 && date <= until) out.push({ id: `anniversary-${e.email}-${date}`, type: "anniversary", email: e.email, name: firstName(e), date, today: date === today, team, years });
     }
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));

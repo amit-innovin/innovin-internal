@@ -67,12 +67,13 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
   // Birthday state
   const [bdD, setBdD] = useState(person.birthday ? String(Number(person.birthday.slice(3))) : "");
   const [bdM, setBdM] = useState(person.birthday ? String(Number(person.birthday.slice(0, 2))) : "");
-  const [bdShow, setBdShow] = useState(person.birthday ? person.showBirthday : true);
+  // Birthdays show unless hidden. Zoho People's date wins; the admin date is only a fallback.
+  const zohoBirthday = zohoProfile?.birthday ?? null;
   const [confirmLeft, setConfirmLeft] = useState(false);
   const savedD = person.birthday ? String(Number(person.birthday.slice(3))) : "", savedM = person.birthday ? String(Number(person.birthday.slice(0, 2))) : "";
   const bdBad = !!bdD && !!bdM && Number(bdD) > MAX_DAY[Number(bdM) - 1];
   const bdHalf = !!bdD !== !!bdM;
-  const bdChanged = bdD !== savedD || bdM !== savedM || (!!bdD && bdShow !== person.showBirthday);
+  const bdChanged = bdD !== savedD || bdM !== savedM;
 
   // Joining date, usual office days, and steps offset
   const [joinedOn, setJoinedOn] = useState(person.joinedOn ?? "");
@@ -420,6 +421,9 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
       {/* Birthday */}
       <section aria-labelledby="bd-h" className="m3a-topline" style={{ display: "flex", flexDirection: "column", gap: 12, paddingTop: 18 }}>
         <h3 id="bd-h" className="m3-title">Birthday</h3>
+        {zohoBirthday ? (
+          <p className="m3-small" style={{ margin: 0 }}>{Number(zohoBirthday.slice(3))} {MONTHS[Number(zohoBirthday.slice(0, 2)) - 1]} · from Zoho People</p>
+        ) : (<>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <div className="m3a-fcol" style={{ flex: "1 1 100px" }}><label htmlFor="bd-d" className="m3a-lbl">Day</label>
             <select id="bd-d" aria-label="Birthday day" className="m3a-field" value={bdD} onChange={(e) => setBdD(e.target.value)}>
@@ -434,17 +438,18 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
             </select>
           </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}><span id="bd-s" style={{ flex: 1 }}>Show on their birthday in the Feed</span><Switch labelledBy="bd-s" on={bdShow} onToggle={() => setBdShow(!bdShow)} /></div>
         {bdBad && <p role="alert" className="m3a-alert">{MONTHS[Number(bdM) - 1]} doesn&apos;t have {bdD} days.</p>}
         {bdHalf && bdChanged && <p role="alert" className="m3a-alert">Pick both a day and a month, or clear both.</p>}
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           <button type="button" className="m3-btn m3-btn-filled" disabled={!bdChanged || bdBad || bdHalf || setPerson.isPending}
             onClick={() => {
               const birthday = bdD ? `${bdM.padStart(2, "0")}-${bdD.padStart(2, "0")}` : null;
-              act({ email: person.email, birthday, showBirthday: bdShow }, birthday ? "Birthday saved" : "Birthday removed");
+              act({ email: person.email, birthday }, birthday ? "Birthday saved" : "Birthday removed");
             }}>Save birthday</button>
           {(bdD || bdM) && <button type="button" className="m3-btn m3-btn-text" onClick={() => { setBdD(""); setBdM(""); }}>Clear</button>}
         </div>
+        </>)}
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}><span id="bd-s" style={{ flex: 1 }}>Show on their birthday in the Feed</span><Switch labelledBy="bd-s" on={!person.hideBirthday} disabled={setPerson.isPending} onToggle={() => act({ email: person.email, hideBirthday: !person.hideBirthday }, person.hideBirthday ? "Birthday will show" : "Birthday hidden")} /></div>
       </section>
 
       </div>

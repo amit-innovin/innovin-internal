@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { celebrationsFor, pollResults, stepLeague, weekStart } from "@/lib/member-features";
 import type { EmployeeRow, StepsRow } from "@/lib/types";
 
-const person = (email: string, p: Partial<EmployeeRow> = {}): EmployeeRow => ({ email, name: email.split("@")[0], picture: "", role: "member", joinedOn: null, stepsOffset: 0, officeDays: [], officeExempt: false, birthday: null, showBirthday: false, createdAt: "", lastSeenAt: "", stepsLeague: true, ...p });
+const person = (email: string, p: Partial<EmployeeRow> = {}): EmployeeRow => ({ email, name: email.split("@")[0], picture: "", role: "member", joinedOn: null, stepsOffset: 0, officeDays: [], officeExempt: false, birthday: null, hideBirthday: false, createdAt: "", lastSeenAt: "", stepsLeague: true, ...p });
 const steps = (email: string, date: string, n: number | null, hit = (n ?? 0) >= 10_000): StepsRow => ({ id: `${email}${date}`, email, date, hit, steps: n, createdAt: "" });
 
 describe("step league", () => {
@@ -53,13 +53,13 @@ describe("polls", () => {
 });
 
 describe("celebrations", () => {
-  it("shows opted-in birthdays and work anniversaries in the coming week, soonest first", () => {
+  it("shows birthdays (unless hidden) and work anniversaries in the coming week, soonest first", () => {
     const people = [
-      person("ravi@x.com", { name: "Ravi", birthday: "11-11", showBirthday: true }),
-      person("hidden@x.com", { name: "Hidden", birthday: "11-12", showBirthday: false }),
+      person("ravi@x.com", { name: "Ravi", birthday: "11-11" }),
+      person("hidden@x.com", { name: "Hidden", birthday: "11-12", hideBirthday: true }),
       person("ananya@x.com", { name: "Ananya", joinedOn: "2023-11-13" }),
       person("new@x.com", { name: "New", joinedOn: "2026-11-12" }), // joining day itself, not an anniversary
-      person("far@x.com", { name: "Far", birthday: "12-25", showBirthday: true }),
+      person("far@x.com", { name: "Far", birthday: "12-25" }),
     ];
     const list = celebrationsFor(people, "2026-11-11");
     expect(list.map((c) => [c.name, c.type, c.date, c.today])).toEqual([
@@ -70,7 +70,29 @@ describe("celebrations", () => {
   });
 
   it("wraps across the new year", () => {
-    const list = celebrationsFor([person("a@x.com", { name: "A", birthday: "01-02", showBirthday: true })], "2026-12-30");
+    const list = celebrationsFor([person("a@x.com", { name: "A", birthday: "01-02" })], "2026-12-30");
     expect(list[0]).toMatchObject({ date: "2027-01-02" });
+  });
+
+  it("a Zoho birthday wins over the admin date and carries the team", () => {
+    const zoho = new Map([["a@x.com", { team: "Engineering", birthday: "03-14" }]]);
+    expect(celebrationsFor([person("a@x.com", { name: "Asha K", birthday: "01-01" })], "2026-03-14", zoho)).toMatchObject([
+      { type: "birthday", date: "2026-03-14", today: true, team: "Engineering", name: "Asha" },
+    ]);
+  });
+
+  it("the admin date is the fallback when Zoho has none", () => {
+    expect(celebrationsFor([person("a@x.com", { birthday: "03-14" })], "2026-03-14", new Map([["a@x.com", { team: null, birthday: null }]]))).toHaveLength(1);
+  });
+
+  it("never shows people who hid their birthday or have left, even with a Zoho date", () => {
+    const zoho = new Map([["a@x.com", { team: null, birthday: "03-14" }]]);
+    expect(celebrationsFor([person("a@x.com", { hideBirthday: true })], "2026-03-14", zoho)).toEqual([]);
+    expect(celebrationsFor([person("a@x.com", { leftOn: "2026-01-31", joinedOn: "2020-03-15" })], "2026-03-14", zoho)).toEqual([]);
+  });
+
+  it("Feb 29 birthdays show on Feb 28 in other years", () => {
+    expect(celebrationsFor([person("a@x.com", { birthday: "02-29" })], "2027-02-28")[0]).toMatchObject({ date: "2027-02-28", today: true });
+    expect(celebrationsFor([person("a@x.com", { birthday: "02-29" })], "2028-02-29")[0]).toMatchObject({ date: "2028-02-29", today: true });
   });
 });

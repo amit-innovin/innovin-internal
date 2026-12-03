@@ -17,4 +17,29 @@ test.describe("Account", () => {
     await signInEmployee(page, ADMIN_EMAIL, "/account");
     await expect(page.getByRole("link", { name: /^Admin.*Opens the admin app/ })).toHaveAttribute("href", "/admin");
   });
+
+  test("your birthday shows by default, and you can turn it off", async ({ page, browser }) => {
+    const me = uniqueEmail("account-bday");
+    await signInEmployee(page, me, "/account");
+    const adminCtx = await browser.newContext();
+    const adminPage = await adminCtx.newPage();
+    await signInEmployee(adminPage, ADMIN_EMAIL, "/");
+    expect((await adminPage.request.patch("/api/people", { data: { email: me, birthday: "03-14" } })).status()).toBe(200);
+    await adminCtx.close();
+    await page.reload();
+    const show = page.getByRole("switch", { name: "Show my birthday on the Feed" });
+    await expect(show).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByText("14 March")).toBeVisible();
+    await show.click();
+    await expect(show).toHaveAttribute("aria-checked", "false");
+    await page.reload();
+    await expect(show).toHaveAttribute("aria-checked", "false");
+  });
+
+  test("with no birthday on file, the switch is off and says to ask HR", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("account-nobday"), "/account");
+    const show = page.getByRole("switch", { name: "Show my birthday on the Feed" });
+    await expect(show).toBeDisabled();
+    await expect(page.getByText("Zoho People has no birthday for you. Ask HR to add it.")).toBeVisible();
+  });
 });

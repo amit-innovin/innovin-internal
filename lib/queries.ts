@@ -273,8 +273,20 @@ export type Reading = {
   finishedThisYear: number;
 };
 
-export type Account = { email: string; name: string; role: "admin" | "member"; birthday: string | null; showBirthday: boolean; officeDays: number[]; sayHi: boolean };
+export type Account = { email: string; name: string; role: "admin" | "member"; birthday: string | null; birthdaySource: "zoho" | "admin" | null; hideBirthday: boolean; officeDays: number[]; sayHi: boolean };
 export const useAccount = () => useQuery({ queryKey: ["account"], queryFn: () => fetchJSON<Account>("/api/account") });
+// Show or hide your birthday on the Feed (it shows unless hidden).
+export function useHideBirthday() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (hide: boolean) => {
+      const res = await send("/api/account", { method: "PATCH", json: { hideBirthday: hide } });
+      if (!res.ok) throw new Error(await readError(res));
+      return (await res.json()) as Account;
+    },
+    onSuccess: (account) => { client.setQueryData(["account"], account); return client.invalidateQueries({ queryKey: ["feed"] }); },
+  });
+}
 
 export type Steps = Awaited<ReturnType<typeof import("@/lib/today").stepsBoard>>;
 export const useSteps = () => useQuery({ queryKey: ["steps"], queryFn: () => fetchJSON<Steps>("/api/steps") });
@@ -314,7 +326,7 @@ function useAdminWrite<T>(url: string, method: "POST" | "PATCH" | "DELETE", keys
 }
 export const useSetGrievance = () => useAdminWrite<{ id: string; status?: Grievance["status"]; reply?: string | null }>("/api/grievances", "PATCH", [["admin", "grievances"]]);
 // One person: exempt from the 8 days, admin or member, birthday, left, joining date, steps offset or office days.
-export const useSetPerson = () => useAdminWrite<{ email: string; left?: boolean; officeExempt?: boolean; role?: "admin" | "member"; birthday?: string | null; showBirthday?: boolean; joinedOn?: string | null; stepsOffset?: number; officeDays?: number[] }>("/api/people", "PATCH", [["admin"], queryKeys.days()]);
+export const useSetPerson = () => useAdminWrite<{ email: string; left?: boolean; officeExempt?: boolean; role?: "admin" | "member"; birthday?: string | null; hideBirthday?: boolean; joinedOn?: string | null; stepsOffset?: number; officeDays?: number[] }>("/api/people", "PATCH", [["admin"], queryKeys.days()]);
 export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none"; checkInTime?: string; checkOutTime?: string }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
 export const useDecideAway = () => useAdminWrite<{ id: string; status: "approved" | "rejected" | "cancelled" }>("/api/away", "PATCH", [["admin"], ["leave"], ["away"], queryKeys.days()]);
 export const useSetLeaveBalance = () => useAdminWrite<{ email: string; available: Partial<Record<"cl" | "sl" | "el" | "fl", number>>; reconciledRequestIds?: string[] }>("/api/leave", "PATCH", [["admin"], ["leave"], queryKeys.days()]);

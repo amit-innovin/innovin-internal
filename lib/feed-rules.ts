@@ -58,17 +58,16 @@ export function inEarlier(post: { id: string; type: string; important?: boolean;
   return !sheetDue;
 }
 
-export function normalizeProject(project?: string | null): string | null {
-  const trimmed = typeof project === "string" ? project.trim() : "";
+export function normalizeTeam(team?: string | null): string | null {
+  const trimmed = typeof team === "string" ? team.trim() : "";
   return trimmed || null;
 }
 
-// Unique non-empty project names, preserving the earliest canonical casing (e.g. team profiles
-// before individual post overrides) and sorted alphabetically for consistent pickers.
-export function collectProjects(names: (string | null | undefined)[]): string[] {
+// Unique team names (Zoho departments), first casing kept, sorted for the chips.
+export function collectTeams(names: (string | null | undefined)[]): string[] {
   const seen = new Map<string, string>();
   for (const raw of names) {
-    const clean = normalizeProject(raw);
+    const clean = normalizeTeam(raw);
     if (!clean) continue;
     const key = clean.toLowerCase();
     if (!seen.has(key)) seen.set(key, clean);
@@ -76,31 +75,25 @@ export function collectProjects(names: (string | null | undefined)[]): string[] 
   return [...seen.values()].sort((a, b) => a.localeCompare(b));
 }
 
-export function matchesProject(post: { project?: string | null }, selected?: string | null): boolean {
-  const needle = normalizeProject(selected);
+export function matchesTeam(post: { team?: string | null }, selected?: string | null): boolean {
+  const needle = normalizeTeam(selected);
   if (!needle) return true;
-  return normalizeProject(post.project)?.toLowerCase() === needle.toLowerCase();
+  return normalizeTeam(post.team)?.toLowerCase() === needle.toLowerCase();
 }
 
-// Latest progress highlights per tagged project, newest-updated project first.
-export function projectHighlights<T extends { at: string; project?: string | null }>(
-  posts: T[],
-  canonicalNames: string[] = [],
-): { project: string; latest: T; updates: T[] }[] {
-  const canonical = new Map<string, string>(
-    canonicalNames.map((n) => [n.trim().toLowerCase(), n.trim()] as const).filter(([k]) => !!k),
-  );
-  const grouped = new Map<string, { project: string; updates: T[] }>();
-  const sorted = [...posts].sort((a, b) => b.at.localeCompare(a.at));
-  for (const post of sorted) {
-    const tag = normalizeProject(post.project);
-    if (!tag) continue;
-    const key = tag.toLowerCase();
+// Each team's posts (a post's team is its author's), newest-updated team first. Posts with no
+// team (anonymous, or Zoho not connected) are left out.
+export function teamHighlights<T extends { at: string; team?: string | null }>(posts: T[]): { team: string; latest: T; updates: T[] }[] {
+  const grouped = new Map<string, { team: string; updates: T[] }>();
+  for (const post of [...posts].sort((a, b) => b.at.localeCompare(a.at))) {
+    const team = normalizeTeam(post.team);
+    if (!team) continue;
+    const key = team.toLowerCase();
     const bucket = grouped.get(key);
     if (bucket) bucket.updates.push(post);
-    else grouped.set(key, { project: canonical.get(key) ?? tag, updates: [post] });
+    else grouped.set(key, { team, updates: [post] });
   }
-  return [...grouped.values()].map((g) => ({ project: g.project, latest: g.updates[0], updates: g.updates }));
+  return [...grouped.values()].map((g) => ({ team: g.team, latest: g.updates[0], updates: g.updates }));
 }
 
 // Active admin announcements for Home's "Up next": only announcements (never kudos,

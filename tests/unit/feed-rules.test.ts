@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultSeenAt, hideUnvoted, inEarlier, myPostLine, newPostIds, openItems, upNextAnnouncements } from "@/lib/feed-rules";
+import { collectTeams, defaultSeenAt, hideUnvoted, inEarlier, matchesTeam, myPostLine, newPostIds, openItems, teamHighlights, upNextAnnouncements } from "@/lib/feed-rules";
 
 const NOW = Date.parse("2026-11-18T06:00:00Z");
 const at = (h: number) => new Date(NOW - h * 3600_000).toISOString();
@@ -84,5 +84,29 @@ describe("upNextAnnouncements", () => {
       { id: "ann-recent", type: "announcement", at: at(3), important: true, pinnedUntil: null },
     ];
     expect(upNextAnnouncements(posts, "2026-11-18", NOW).map((p) => p.id)).toEqual(["ann-recent", "ann-pinned"]);
+  });
+});
+
+describe("teams", () => {
+  it("collects unique teams, first casing kept, sorted", () => {
+    expect(collectTeams(["Engineering", " engineering ", null, "", "Design"])).toEqual(["Design", "Engineering"]);
+  });
+  it("matches a selected team case-insensitively, and everything when none is selected", () => {
+    expect(matchesTeam({ team: "Engineering" }, "engineering")).toBe(true);
+    expect(matchesTeam({ team: "Design" }, "Engineering")).toBe(false);
+    expect(matchesTeam({ team: null }, null)).toBe(true);
+  });
+  it("groups posts by team, newest team first, and leaves out posts with no team", () => {
+    const posts = [
+      { id: "1", at: "2026-12-01T10:00:00Z", team: "Design" },
+      { id: "2", at: "2026-12-02T10:00:00Z", team: "Engineering" },
+      { id: "3", at: "2026-12-03T10:00:00Z", team: null },
+      { id: "4", at: "2026-12-01T09:00:00Z", team: "engineering" },
+    ];
+    const h = teamHighlights(posts);
+    expect(h.map((g) => [g.team, g.latest.id, g.updates.map((u) => u.id)])).toEqual([
+      ["Engineering", "2", ["2", "4"]],
+      ["Design", "1", ["1"]],
+    ]);
   });
 });

@@ -648,13 +648,18 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect((await store.listReadings()).map((r) => r.email)).toEqual(["a@innovinlabs.com"]);
       });
 
-      it("a birthday is day and month only, hidden unless shown, and survives a re-sign-in", async () => {
+      it("a birthday is day and month only, shown unless hidden, and both survive a re-sign-in", async () => {
         await store.upsertEmployee({ email: "a@innovinlabs.com", name: "Asha", picture: "", role: "member", joinedOn: null, stepsOffset: 0, createdAt: iso(), lastSeenAt: iso() });
-        expect(await store.getEmployee("a@innovinlabs.com")).toMatchObject({ birthday: null, showBirthday: false });
-        expect(await store.setBirthday("a@innovinlabs.com", "03-14", true)).toBe(true);
-        expect(await store.setBirthday("nobody@innovinlabs.com", "03-14", true)).toBe(false);
+        expect(await store.getEmployee("a@innovinlabs.com")).toMatchObject({ birthday: null, hideBirthday: false });
+        expect(await store.setBirthday("a@innovinlabs.com", "03-14")).toBe(true);
+        expect(await store.setBirthday("nobody@innovinlabs.com", "03-14")).toBe(false);
+        expect(await store.getEmployee("a@innovinlabs.com")).toMatchObject({ birthday: "03-14", hideBirthday: false });
+        expect(await store.setBirthdayHidden("a@innovinlabs.com", true)).toBe(true);
+        expect(await store.setBirthdayHidden("nobody@innovinlabs.com", true)).toBe(false);
         await store.upsertEmployee({ email: "a@innovinlabs.com", name: "Asha", picture: "", role: "member", joinedOn: null, stepsOffset: 0, createdAt: iso(), lastSeenAt: iso(60_000) });
-        expect(await store.getEmployee("a@innovinlabs.com")).toMatchObject({ birthday: "03-14", showBirthday: true });
+        expect(await store.getEmployee("a@innovinlabs.com")).toMatchObject({ birthday: "03-14", hideBirthday: true });
+        expect(await store.setBirthdayHidden("a@innovinlabs.com", false)).toBe(true);
+        expect(await store.getEmployee("a@innovinlabs.com")).toMatchObject({ hideBirthday: false });
       });
     });
 

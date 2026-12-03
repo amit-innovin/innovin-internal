@@ -417,6 +417,19 @@ async function loadDirectory(config: BaseConfig): Promise<ZohoDirectoryResult> {
   }
 }
 
+export type ZohoPerson = { team: string | null; birthday: string | null };
+
+/** Team (Zoho department) and birthday ("MM-DD") by lowercase email. Empty when Zoho isn't
+ *  connected or can't be reached, so callers never fail because of Zoho. */
+export async function zohoPeople(): Promise<Map<string, ZohoPerson>> {
+  try {
+    const dir = await zohoDirectory();
+    return new Map([...dir.employees].map(([email, p]) => [email, { team: p.department?.trim() || null, birthday: p.birthday }]));
+  } catch {
+    return new Map();
+  }
+}
+
 /** Auto-discovers Zoho People employee records indexed by lowercase work email. */
 export async function zohoDirectory(): Promise<ZohoDirectoryResult> {
   let config: BaseConfig | null;

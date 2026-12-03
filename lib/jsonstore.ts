@@ -60,7 +60,9 @@ type DB = {
 };
 
 // "owner" is the retired top role; such rows (old local data files) are admins now.
-const readEmployee = (e: EmployeeRow): EmployeeRow => ({ ...e, role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, showBirthday: e.showBirthday ?? false, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
+// Rows from before the opt-out flag: a birthday someone chose not to show stays hidden.
+type LegacyEmployee = EmployeeRow & { showBirthday?: boolean };
+const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
 const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
@@ -263,10 +265,17 @@ export const jsonStore: Store = {
     }),
   clearReading: (email, bookId) => mutate((db) => { db.readings = db.readings.filter((r) => !(r.email === email && r.bookId === bookId)); return { result: undefined, changed: true }; }),
   listReadings: () => query((db) => db.readings),
-  setBirthday: (email, birthday, show) =>
+  setBirthday: (email, birthday) =>
+    mutate((db) => {
+      const row = db.employees.find((e) => e.email === email) as LegacyEmployee | undefined;
+      // Pin the legacy opt-out before the date changes, so a new date never un-hides it.
+      if (row) Object.assign(row, { hideBirthday: readEmployee(row).hideBirthday, birthday });
+      return { result: !!row, changed: !!row };
+    }),
+  setBirthdayHidden: (email, hidden) =>
     mutate((db) => {
       const row = db.employees.find((e) => e.email === email);
-      if (row) Object.assign(row, { birthday, showBirthday: show });
+      if (row) row.hideBirthday = hidden;
       return { result: !!row, changed: !!row };
     }),
   markDay: (row) =>

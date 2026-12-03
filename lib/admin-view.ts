@@ -24,7 +24,7 @@ export type PersonRow = {
   monthOfficeDays: number; monthRemoteDays: number; monthTarget: number | null; pendingLeaveCount: number;
   stepsOffset: number; stepsTotalDays: number; stepsStreak: number; stepsToday: number | null; stepsHit: boolean;
   stepsLeague: boolean; sayHi: boolean;
-  birthday: string | null; showBirthday: boolean;
+  birthday: string | null; hideBirthday: boolean;
   left: boolean; leftOn: string | null;
 };
 
@@ -74,7 +74,7 @@ function personRow(
     stepsLeague: e.stepsLeague ?? false,
     sayHi: e.sayHi ?? false,
     birthday: e.birthday ?? null,
-    showBirthday: e.showBirthday ?? false,
+    hideBirthday: e.hideBirthday ?? false,
     left: !!e.leftOn,
     leftOn: e.leftOn ?? null,
   };
@@ -195,7 +195,7 @@ export async function personMonth(email: string, month: string) {
           email: emp.email, name: emp.name || emp.email.split("@")[0], picture: emp.picture, role: emp.role,
           joinedOn, officeDays: emp.officeDays ?? [], exempt: emp.officeExempt ?? false,
           stepsOffset: emp.stepsOffset ?? 0, stepsLeague: emp.stepsLeague ?? false, sayHi: emp.sayHi ?? false,
-          birthday: emp.birthday ?? null, showBirthday: emp.showBirthday ?? false,
+          birthday: emp.birthday ?? null, hideBirthday: emp.hideBirthday ?? false,
           left: !!emp.leftOn, leftOn: emp.leftOn ?? null, createdAt: emp.createdAt, lastSeenAt: emp.lastSeenAt,
         }
       : null,

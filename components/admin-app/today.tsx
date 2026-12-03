@@ -4,6 +4,7 @@
 // 2) Attendance KPI strip (In office · Remote · On leave · Not checked in)
 // 3) Live Team Roster (with check-in times, status, mode, source, leave details -> links to People)
 // 4) Tea & Snacks + Quick operations
+import { snackNeed } from "@/lib/snack-need";
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
 import {
@@ -75,7 +76,7 @@ function RosterList({ people }: { people: PersonRow[] }) {
         const monthProgress = p.exempt
           ? `${p.monthOfficeDays}d · Exempt`
           : p.monthTarget !== null
-            ? `${p.monthOfficeDays}/${p.monthTarget}`
+            ? `${p.monthOfficeDays} of ${p.monthTarget} days`
             : `${p.monthOfficeDays}d`;
         return (
           <Link key={p.email} href={`/admin/people?person=${encodeURIComponent(p.email)}`} className="m3a-roster-row">
@@ -122,9 +123,8 @@ export function TodayPage() {
     icon: KIND[n.kind][0],
     tone: KIND[n.kind][1],
   }));
-  if (snacks.data && !snacks.data.today.ordered) {
-    needs.push({ id: "order", title: `Snack order goes in at ${hm(snacks.data.today.orderAt)}`, href: "/admin/office?tab=shelf", urgent: false, icon: Cookie, tone: ["#CDEBD6", "#0B3D1F"] });
-  }
+  const orderNeed = snacks.data ? snackNeed(snacks.data.today, snacks.data.shelf.length, hm) : null;
+  if (orderNeed) needs.push({ id: "order", title: orderNeed.title, href: "/admin/office?tab=shelf", urgent: orderNeed.urgent, icon: Cookie, tone: ["#CDEBD6", "#0B3D1F"] });
 
   const t = data.tea;
   const nextPm = t.round === "am" && tea.data ? `Afternoon at ${fmtTime(tea.data.times.pm)} · ${tea.data.counts?.pm ?? 0} so far` : null;

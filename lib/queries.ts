@@ -266,6 +266,16 @@ export function useSetSnackTimes() {
   });
 }
 export const useSnacks = () => useQuery({ queryKey: ["snacks"], queryFn: () => fetchJSON<Snacks>("/api/snacks") });
+export type SnackImageOption = { index: number; title: string; source: "Wikipedia" | "Wikimedia" | "Open Food Facts"; src: string };
+export function useSnackImages(query: string | null) {
+  const clean = query?.trim() ?? "";
+  return useQuery({
+    queryKey: ["snack-images", clean.toLowerCase()],
+    queryFn: () => fetchJSON<{ query: string; images: SnackImageOption[] }>(`/api/snacks/images?q=${encodeURIComponent(clean)}`),
+    enabled: clean.length > 0 && clean.length <= 60,
+    staleTime: 10 * 60_000,
+  });
+}
 
 export type Reading = {
   current: { bookId: string; title: string; author: string; page: number; pages: number; pct: number } | null;

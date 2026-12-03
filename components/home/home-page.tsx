@@ -8,6 +8,7 @@ import { SpeakUpIcon } from "@/components/m3/icons";
 import { AccountButton, NotificationsBell } from "@/components/m3/app-shell";
 import { PostCard } from "@/components/feed/post-card";
 import { clock, TeaActions, teaCopy } from "@/components/snacks/tea";
+import { SnackThumb } from "@/components/snacks/snack-images";
 import { timeIST, useCheckIn } from "@/components/home/check-in";
 import { SayHiSheet, useSayHiSetting } from "@/components/home/say-hi";
 import type { DaysView } from "@/lib/days";
@@ -475,8 +476,14 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
             <div className="td-snacks" role="group" aria-label="Pick today's snack">
               {snacks.shelf.map((s) => {
                 const mine = snacks.today.mine === s.id;
-                return <button key={s.id} type="button" className="td-snack" aria-pressed={mine} disabled={!inOffice || !snacks.today.open || pick.isPending}
-                  onClick={() => pick.mutate({ id: s.id, action: mine ? "unpick" : "pick" }, { onError: (e) => toast.error(e.message) })}>{s.name}</button>;
+                return (
+                  <button key={s.id} type="button" className="td-snack" aria-pressed={mine} disabled={!inOffice || !snacks.today.open || pick.isPending}
+                    style={{ display: "inline-flex", alignItems: "center" }}
+                    onClick={() => pick.mutate({ id: s.id, action: mine ? "unpick" : "pick" }, { onError: (e) => toast.error(e.message) })}>
+                    <SnackThumb name={s.name} size={22} radius={11} hideFallback />
+                    <span>{s.name}</span>
+                  </button>
+                );
               })}
             </div>
             <span className="m3-small">{!inOffice ? "Check in to pick. Nobody sees who picked what." : !snacks.today.open ? "Today's order is in." : snacks.today.mine ? `You can switch until ${clock(snacks.today.orderAt)}. Nobody sees who picked what.` : "Pick one. Nobody sees who picked what."}</span>

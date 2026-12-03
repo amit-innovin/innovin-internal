@@ -97,4 +97,52 @@ test.describe("Tea & snacks", () => {
       await admin.close();
     }
   });
+
+  test("possible images sheet fetches and previews candidate photos for shelf items", async ({ page, browser }) => {
+    const admin = await asAdmin(browser);
+    const snackName = uniqueText("Makhana");
+    const tinyPng = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7Z0ioAAAAASUVORK5CYII=",
+      "base64",
+    );
+    try {
+      expect((await admin.times({ amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" })).status()).toBe(200);
+      await admin.shelf(snackName);
+      await signInOffice(page, uniqueEmail("snacks-photos"));
+
+      await page.route("**/api/snacks/images**", async (route) => {
+        const q = new URL(route.request().url()).searchParams.get("q") ?? snackName;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            query: q,
+            images: [
+              { index: 0, title: "Roasted makhana", source: "Wikipedia", src: `/api/snacks/image?q=${encodeURIComponent(q)}&i=0` },
+              { index: 1, title: "Peri peri makhana", source: "Open Food Facts", src: `/api/snacks/image?q=${encodeURIComponent(q)}&i=1` },
+            ],
+          }),
+        });
+      });
+      await page.route("**/api/snacks/image**", async (route) => {
+        await route.fulfill({ status: 200, contentType: "image/png", body: tinyPng });
+      });
+
+      await page.goto("/snacks");
+      const today = page.getByRole("region", { name: "Today's snacks" });
+      await today.getByRole("button", { name: "Photos" }).click();
+
+      const sheet = page.getByRole("dialog", { name: /Possible images for/ });
+      await expect(sheet).toBeVisible();
+      const targetChip = sheet.getByRole("button", { name: snackName, exact: true });
+      if (await targetChip.isVisible().catch(() => false)) await targetChip.click();
+      await expect(sheet.getByText("Roasted makhana")).toBeVisible();
+      await expect(sheet.getByText("Peri peri makhana")).toBeVisible();
+      await sheet.getByRole("button", { name: /Peri peri makhana/ }).click();
+      await expect(sheet.getByRole("button", { name: /Peri peri makhana/ })).toHaveAttribute("aria-pressed", "true");
+    } finally {
+      await admin.times({});
+      await admin.close();
+    }
+  });
 });

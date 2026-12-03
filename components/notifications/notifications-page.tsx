@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { readError, send } from "@/lib/fetcher";
-import { ArrowLeft, BellRing, CalendarCheck, CalendarDays, Coffee, Hand, Heart, Megaphone, MessageSquare, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BellRing, CalendarCheck, CalendarDays, Coffee, Hand, Heart, Megaphone, MessageSquare, Smartphone, type LucideIcon } from "lucide-react";
 import { QueryState } from "@/components/m3";
 import { relativeTime } from "@/lib/format";
 import type { Notification } from "@/lib/notifications";
@@ -19,6 +19,7 @@ const KIND: Record<Notification["kind"], { icon: LucideIcon; bg: string; color: 
   away: { icon: CalendarCheck, bg: "#CDEBD6", color: "#0B3D1F" },
   announcement: { icon: Megaphone, bg: "#CAE6FF", color: "#001E30" },
   grievance: { icon: MessageSquare, bg: "#DFE3E8", color: "#181C20" },
+  device: { icon: Smartphone, bg: "#CAE6FF", color: "#001E30" },
 };
 
 // A Say hi invite you received, answered right here: "I'm in" or "Not today", once.

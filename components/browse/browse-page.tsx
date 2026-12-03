@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bell, CircleHelp, ExternalLink, Footprints, Settings, Wifi } from "lucide-react";
+import { Bell, CircleHelp, ExternalLink, Footprints, Settings, Smartphone, Wifi } from "lucide-react";
 import { ListRow } from "@/components/m3";
 import { PageHead } from "@/components/m3/hero";
 import { SpeakUpIcon } from "@/components/m3/icons";
@@ -30,6 +30,7 @@ export function BrowsePage({ isAdmin }: { isAdmin: boolean }) {
     <Group title="Around the office" items={[
       { href: "/steps", title: "10K steps", subtitle: "Your steps, your week and the league", icon: <Footprints size={size} aria-hidden="true" />, tone: "success" },
       { href: "/wifi", title: "Office Wi-Fi", subtitle: "Run a speed check or report slow Wi-Fi", icon: <Wifi size={size} aria-hidden="true" />, tone: "primary" },
+      { href: "/devices", title: "Devices", subtitle: "Company devices and who has them; your own work devices", icon: <Smartphone size={size} aria-hidden="true" />, tone: "primary" },
       { href: "/notifications", title: "Notifications", subtitle: "Waves, kudos and updates meant for you", icon: <Bell size={size} aria-hidden="true" />, tone: "secondary" },
     ]} />
   );

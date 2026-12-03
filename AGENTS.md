@@ -80,6 +80,7 @@ smoke-test production, and delete any test rows created by the smoke test.
   a person's team is their Zoho department, a post's team is its author's, and birthdays (day and month only,
   never a year) show on the Feed unless the person hid theirs (`hideBirthday`). An admin-entered birthday is
   only a fallback when Zoho has none. Don't add a teams table or store birthday posts.
+- Devices (`lib/devices.ts`): who has a company device is derived from the append-only `device_log` (last "taken" without a later "returned"); don't add a holder column. Ownership counts only once the owner accepts.
 - Notifications are derived in `lib/notifications.ts` — don't add a notifications table. Push
   lives in `lib/push.ts` and must never send grievance updates; that would require storing a
   grievance→subscription link, which is the join anonymity removed.

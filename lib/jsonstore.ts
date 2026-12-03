@@ -19,7 +19,7 @@ import type {
   Store,
   WifiRow,
   WorkspaceProfile,
- AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
+ AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
 
 // Local/dev persistence: a flat JSON file. Used only when DATABASE_URL is unset — never on
 // serverless (see store.ts). DATA_FILE lets tests point at an isolated file.
@@ -49,6 +49,8 @@ type DB = {
   readings: ReadingRow[];
   planOverrides: PlanOverrideRow[];
   closedDays: ClosedDayRow[];
+  devices: DeviceRow[];
+  deviceLog: DeviceLogRow[];
   announcementAcks: { announcementId: string; email: string; at: string }[];
   snackPicks: { date: string; voterRef: string; itemId: string }[];
   settings: Record<string, unknown>;
@@ -65,7 +67,7 @@ type DB = {
 type LegacyEmployee = EmployeeRow & { showBirthday?: boolean };
 const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], devices: [], deviceLog: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -343,6 +345,25 @@ export const jsonStore: Store = {
       db.closedDays = db.closedDays.filter((r) => r.date !== date);
       return { result: db.closedDays.length < before, changed: db.closedDays.length < before };
     }),
+  listDevices: () => query((db) => [...db.devices].sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name))),
+  getDevice: (id) => query((db) => db.devices.find((d) => d.id === id) ?? null),
+  addDevice: (row) => mutate((db) => { db.devices.push(row); return { result: undefined, changed: true }; }),
+  updateDevice: (id, patch, updatedAt) =>
+    mutate((db) => {
+      const row = db.devices.find((d) => d.id === id);
+      if (!row) return { result: null, changed: false };
+      Object.assign(row, patch, { updatedAt });
+      return { result: { ...row }, changed: true };
+    }),
+  removeDevice: (id) =>
+    mutate((db) => {
+      const before = db.devices.length;
+      db.devices = db.devices.filter((d) => d.id !== id);
+      return { result: db.devices.length < before, changed: db.devices.length < before };
+    }),
+  addDeviceLog: (row) => mutate((db) => { db.deviceLog.push(row); return { result: undefined, changed: true }; }),
+  listDeviceLog: (ids, limit) =>
+    query((db) => db.deviceLog.filter((l) => !ids || ids.includes(l.deviceId)).sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id)).slice(0, limit)),
   setOfficeDays: (email, days) =>
     mutate((db) => {
       const row = db.employees.find((e) => e.email === email);

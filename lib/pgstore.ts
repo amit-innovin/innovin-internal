@@ -23,6 +23,9 @@ import type {
   WorkspaceProfile,
   AttendanceChangeRow,
   ClosedDayRow,
+  DeviceLogRow,
+  DevicePatch,
+  DeviceRow,
   CalendarTokenRow,
   EventInviteRow,
   HiRow,
@@ -302,6 +305,30 @@ CREATE TABLE IF NOT EXISTS closed_days (
   created_by text NOT NULL,
   created_at timestamptz NOT NULL
 );
+CREATE TABLE IF NOT EXISTS devices (
+  id text PRIMARY KEY,
+  kind text NOT NULL,
+  name text NOT NULL,
+  model text NOT NULL DEFAULT '',
+  serial text NOT NULL DEFAULT '',
+  team text NOT NULL DEFAULT '',
+  owner_email text,
+  owner_accepted boolean NOT NULL DEFAULT false,
+  status text NOT NULL DEFAULT 'ok',
+  note text NOT NULL DEFAULT '',
+  created_by text NOT NULL,
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS device_log (
+  id text PRIMARY KEY,
+  device_id text NOT NULL,
+  email text NOT NULL,
+  action text NOT NULL,
+  note text NOT NULL DEFAULT '',
+  at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS device_log_device_idx ON device_log (device_id, at DESC);
 -- The rebuilt member app: poll votes, the daily tea round, the snack shelf, the reading list
 -- and birthdays (day and month only).
 CREATE TABLE IF NOT EXISTS poll_votes (
@@ -387,6 +414,10 @@ const snack = (r: any): SnackItem => ({
 });
 const hiRow = (r: any): HiRow => ({ id: r.id, date: r.date, from: r.from_email, to: r.to_email, kind: r.kind, atTime: r.at_time ?? null, reply: r.reply ?? null, createdAt: r.created_at?.toISOString?.() ?? r.created_at, repliedAt: r.replied_at ? r.replied_at.toISOString?.() ?? r.replied_at : null });
 const planOverride = (r: any): PlanOverrideRow => ({ email: r.email, date: r.date, planned: r.planned });
+const isoOf = (v: any): string => v?.toISOString?.() ?? v;
+const deviceRow = (r: any): DeviceRow => ({ id: r.id, kind: r.kind, name: r.name, model: r.model, serial: r.serial, team: r.team, ownerEmail: r.owner_email, ownerAccepted: r.owner_accepted, status: r.status, note: r.note, createdBy: r.created_by, createdAt: isoOf(r.created_at), updatedAt: isoOf(r.updated_at) });
+const deviceLogRow = (r: any): DeviceLogRow => ({ id: r.id, deviceId: r.device_id, email: r.email, action: r.action, note: r.note, at: isoOf(r.at) });
+const DEVICE_COLUMNS: Record<keyof DevicePatch, string> = { name: "name", model: "model", serial: "serial", team: "team", ownerEmail: "owner_email", ownerAccepted: "owner_accepted", status: "status", note: "note" };
 const closedDay = (r: any): ClosedDayRow => ({ date: r.date, reason: r.reason, createdBy: r.created_by, createdAt: r.created_at?.toISOString?.() ?? r.created_at });
 const attendanceChange = (r: any): AttendanceChangeRow => ({
   id: r.id,
@@ -886,6 +917,37 @@ class PgStore implements Store {
   async removeClosedDay(date: string) {
     const res = await this.q(`DELETE FROM closed_days WHERE date = $1`, [date]);
     return (res.rowCount ?? 0) > 0;
+  }
+  async listDevices() {
+    const res = await this.q(`SELECT * FROM devices ORDER BY kind, name`);
+    return res.rows.map(deviceRow);
+  }
+  async getDevice(id: string) {
+    const res = await this.q(`SELECT * FROM devices WHERE id = $1`, [id]);
+    return res.rows[0] ? deviceRow(res.rows[0]) : null;
+  }
+  async addDevice(d: DeviceRow) {
+    await this.q(`INSERT INTO devices (id, kind, name, model, serial, team, owner_email, owner_accepted, status, note, created_by, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+      [d.id, d.kind, d.name, d.model, d.serial, d.team, d.ownerEmail, d.ownerAccepted, d.status, d.note, d.createdBy, d.createdAt, d.updatedAt]);
+  }
+  async updateDevice(id: string, patch: DevicePatch, updatedAt: string) {
+    const keys = (Object.keys(patch) as (keyof DevicePatch)[]).filter((k) => patch[k] !== undefined && k in DEVICE_COLUMNS);
+    const sets = keys.map((k, i) => `${DEVICE_COLUMNS[k]} = $${i + 2}`);
+    const res = await this.q(`UPDATE devices SET ${[...sets, `updated_at = $${keys.length + 2}`].join(", ")} WHERE id = $1 RETURNING *`, [id, ...keys.map((k) => patch[k]), updatedAt]);
+    return res.rows[0] ? deviceRow(res.rows[0]) : null;
+  }
+  async removeDevice(id: string) {
+    const res = await this.q(`DELETE FROM devices WHERE id = $1`, [id]);
+    return (res.rowCount ?? 0) > 0;
+  }
+  async addDeviceLog(l: DeviceLogRow) {
+    await this.q(`INSERT INTO device_log (id, device_id, email, action, note, at) VALUES ($1,$2,$3,$4,$5,$6)`, [l.id, l.deviceId, l.email, l.action, l.note, l.at]);
+  }
+  async listDeviceLog(ids: string[] | null, limit: number) {
+    const res = ids
+      ? await this.q(`SELECT * FROM device_log WHERE device_id = ANY($1) ORDER BY at DESC, id DESC LIMIT $2`, [ids, limit])
+      : await this.q(`SELECT * FROM device_log ORDER BY at DESC, id DESC LIMIT $1`, [limit]);
+    return res.rows.map(deviceLogRow);
   }
   async setOfficeDays(email: string, days: number[]) {
     const res = await this.q(`UPDATE employees SET office_days = $2::jsonb WHERE email = $1`, [email, JSON.stringify([...days].sort((a, b) => a - b))]);

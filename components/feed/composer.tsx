@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/m3";
 import { Sheet } from "@/components/m3/sheet";
@@ -14,6 +14,10 @@ const KINDS: [Kind, string, string][] = [
   ["quote", "Quote", "Share a line that stuck with you."],
   ["feedback", "Feedback", "Public, with your name. For anonymous, use Speak up."],
 ];
+
+// The API takes 2 to 6 different options (app/api/notices/route.ts).
+const MIN_OPTIONS = 2, MAX_OPTIONS = 6;
+const sameOptions = (options: string[]) => new Set(options.map((o) => o.trim().toLowerCase())).size !== options.length;
 
 const inDays = (n: number) => new Date(Date.now() + 5.5 * 3600_000 + n * 86_400_000).toISOString().slice(0, 10);
 const field = { width: "100%", minHeight: 48, borderRadius: 12, border: "1px solid var(--m3-outline)", padding: "10px 12px", fontFamily: "inherit", fontSize: "max(1rem, 15px)", background: "var(--m3-surface)", boxSizing: "border-box" as const };
@@ -43,7 +47,7 @@ export function Composer({ people, start, onClose }: {
   const [options, setOptions] = useState(["", ""]);
   const [by, setBy] = useState("");
   const valid = (kind === "kudos" ? !!to && !!text.trim()
-    : kind === "poll" ? !!text.trim() && options.every((o) => o.trim()) && options[0].trim().toLowerCase() !== options[1].trim().toLowerCase()
+    : kind === "poll" ? !!text.trim() && options.every((o) => o.trim()) && !sameOptions(options)
     : !!text.trim());
   const toName = people.find((p) => p.email === to)?.name;
   const shown = people.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 8);
@@ -94,7 +98,29 @@ export function Composer({ people, start, onClose }: {
             </div>
           )}
           <Field label={kind === "kudos" ? "What did they do?" : kind === "poll" ? "Your question" : kind === "quote" ? "The quote" : "Your feedback"} value={text} onChange={setText} multiline={kind !== "poll"} max={kind === "poll" ? 140 : kind === "kudos" ? 500 : 2000} />
-          {kind === "poll" && options.map((o, i) => <Field key={i} label={`Option ${i + 1}`} value={o} max={60} onChange={(v) => setOptions((all) => all.map((x, j) => (j === i ? v : x)))} />)}
+          {kind === "poll" && (
+            <div role="group" aria-label="Options" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {options.map((o, i) => (
+                <div key={i} style={{ display: "flex", alignItems: "flex-end", gap: 4 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <Field label={`Option ${i + 1}`} value={o} max={60} onChange={(v) => setOptions((all) => all.map((x, j) => (j === i ? v : x)))} />
+                  </div>
+                  {options.length > MIN_OPTIONS && (
+                    <button type="button" aria-label={`Remove option ${i + 1}`} onClick={() => setOptions((all) => all.filter((_, j) => j !== i))}
+                      style={{ flex: "none", width: 44, height: 48, border: 0, borderRadius: 12, background: "transparent", color: "var(--m3-on-surface-variant)", display: "grid", placeItems: "center", cursor: "pointer" }}>
+                      <X size={20} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              ))}
+              {options.every((o) => o.trim()) && sameOptions(options) && <span role="alert" className="m3-small" style={{ color: "var(--m3-error)" }}>Two options are the same.</span>}
+              {options.length < MAX_OPTIONS && (
+                <Button variant="text" style={{ alignSelf: "flex-start", height: 40, padding: "0 8px" }} onClick={() => setOptions((all) => [...all, ""])}>
+                  <Plus size={18} aria-hidden="true" />Add option
+                </Button>
+              )}
+            </div>
+          )}
           {kind === "quote" && <Field label="Who said it? (optional)" value={by} onChange={setBy} max={120} />}
           {kind === "poll" && <span className="m3-small">The poll closes in 3 days. Results show to each person after they vote.</span>}
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>

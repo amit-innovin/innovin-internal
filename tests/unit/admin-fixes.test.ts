@@ -187,3 +187,27 @@ describe("admin check-in nudge", () => {
     expect(after.some((n) => n.kind === "checkin")).toBe(false);
   });
 });
+
+describe("member feed isolation", () => {
+  it("keeps admin moderation flags and event going counts out of /api/feed", async () => {
+    const { store } = await import("@/lib/store");
+    const { GET } = await import("@/app/api/feed/route");
+    await store.addEvent({
+      id: "ev-admin-isolated",
+      title: "Team Lunch",
+      body: "",
+      category: "social",
+      startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+      location: "Patio",
+      createdBy: "admin",
+      createdAt: new Date().toISOString(),
+    });
+    const res = await GET(new NextRequest("https://internal.example/api/feed", { headers: { cookie } }));
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(data.canModerate).toBeUndefined();
+    const ev = data.posts.find((p: { id: string }) => p.id === "ev-admin-isolated");
+    expect(ev).toBeDefined();
+    expect(ev.going).toBeUndefined();
+  });
+});

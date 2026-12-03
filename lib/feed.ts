@@ -84,5 +84,5 @@ export async function feedFor(viewer: string) {
     teams,
   };
 }
-// What /api/feed returns: the feed plus whether the viewer can remove posts.
-export type Feed = Awaited<ReturnType<typeof feedFor>> & { canModerate: boolean };
+// What /api/feed returns. Admin moderation and RSVP headcounts stay in the Admin app.
+export type Feed = Awaited<ReturnType<typeof feedFor>>;

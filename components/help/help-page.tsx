@@ -3,18 +3,31 @@ import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
 import { ArrowLeft, ChevronDown } from "lucide-react";
 
+type FaqItem = {
+  q: string;
+  a: string | { platform: string; text: string }[];
+};
+
 // Help (canvas: M3Help): today's answers, one open at a time.
-const FAQ: [string, string][] = [
-  ["How do I check in and check out?", "Tap Check in on Today when you start work. Near the office, it checks you into the office; away from the office or without location access, you can Check in remotely. Tap Check out when you wrap up your day — no check-out time is logged."],
-  ["What are the 8 office days?", "Each month everyone aims for 8 days in the office. Pick your usual days on Days, and tap a date to add or drop a single day. Leave and days the office is closed don’t count against you."],
-  ["How do I apply for leave?", "In Zoho People, where your approver decides. On Days, tap a date and choose Apply for leave to open it. Your balances show on Days."],
-  ["Is Speak up really anonymous?", "Yes. Admins see the topic and your message. They don’t see your name, email or device, and the date shows only the day. Replies show under My reports, on the device you sent it from."],
-  ["Who sees what I post in the Feed?", "Everyone at innovin, with your name. Posts show straight away. If something feels wrong, use Report on the post; for anything anonymous, use Speak up."],
-  ["How do tea and snacks work?", "Once you’ve checked in, answer the tea rounds and pick a snack before the order goes in. Admins set the times. Nobody sees who picked what."],
-  ["What is Say hi?", "It’s off until you turn it on in Account › Notification settings. Then you can wave at people in the office today, or ask them for chai, lunch or a walk. Up to 3 a day, and only between people who have it on."],
-  ["How do events work?", "Admins post events in the Feed. Tap I’m going so they can plan. Events can also arrive as Google Calendar invites."],
-  ["What does the Wi-Fi check do?", "It measures download, upload and delay where you are. If it’s slow while you’re checked in, you can report where you’re sitting. Reports don’t carry your name."],
-  ["What do notifications show?", "Turn them on in Account › Notification settings. Updates about you only say “Open the app to check your updates”, and Speak up never sends one."],
+const FAQ: FaqItem[] = [
+  { q: "How do I check in and check out?", a: "Tap Check in on Today when you start work. Near the office, it checks you into the office; away from the office or without location access, you can Check in remotely. Tap Check out when you wrap up your day — no check-out time is logged." },
+  {
+    q: "How do I install Inhouse on Mac, iPhone or Android?",
+    a: [
+      { platform: "Mac", text: "In Safari, choose File › Add to Dock. In Chrome or Edge, click the Install icon on the right side of the address bar (or menu ⋮ › Cast, save, and share › Install page as app)." },
+      { platform: "iPhone", text: "Open Inhouse in Safari, tap Share (the square with an arrow), tap Add to Home Screen, then tap Add." },
+      { platform: "Android", text: "Open Inhouse in Chrome, tap the ⋮ menu › Add to Home screen › Install (or tap Install app when prompted)." },
+    ],
+  },
+  { q: "What are the 8 office days?", a: "Each month everyone aims for 8 days in the office. Pick your usual days on Days, and tap a date to add or drop a single day. Leave and days the office is closed don’t count against you." },
+  { q: "How do I apply for leave?", a: "In Zoho People, where your approver decides. On Days, tap a date and choose Apply for leave to open it. Your balances show on Days." },
+  { q: "Is Speak up really anonymous?", a: "Yes. Admins see the topic and your message. They don’t see your name, email or device, and the date shows only the day. Replies show under My reports, on the device you sent it from." },
+  { q: "Who sees what I post in the Feed?", a: "Everyone at innovin, with your name. Posts show straight away. If something feels wrong, use Report on the post; for anything anonymous, use Speak up." },
+  { q: "How do tea and snacks work?", a: "Once you’ve checked in, answer the tea rounds and pick a snack before the order goes in. Admins set the times. Nobody sees who picked what." },
+  { q: "What is Say hi?", a: "It’s off until you turn it on in Account › Notification settings. Then you can wave at people in the office today, or ask them for chai, lunch or a walk. Up to 3 a day, and only between people who have it on." },
+  { q: "How do events work?", a: "Admins post events in the Feed. Tap I’m going so they can plan. Events can also arrive as Google Calendar invites." },
+  { q: "What does the Wi-Fi check do?", a: "It measures download, upload and delay where you are. If it’s slow while you’re checked in, you can report where you’re sitting. Reports don’t carry your name." },
+  { q: "What do notifications show?", a: "Turn them on in Account › Notification settings. Updates about you only say “Open the app to check your updates”, and Speak up never sends one." },
 ];
 
 export function HelpPage() {
@@ -26,7 +39,7 @@ export function HelpPage() {
         <h1 className="m3-h1">Help</h1>
       </header>
       <section aria-label="Questions" className="m3-card" style={{ padding: 0, overflow: "hidden" }}>
-        {FAQ.map(([q, a], i) => (
+        {FAQ.map(({ q, a }, i) => (
           <div key={q} style={{ borderTop: i ? "1px solid var(--m3-outline-variant, #DFE3E8)" : 0 }}>
             <h2 style={{ margin: 0 }}>
               <button type="button" aria-expanded={open === i} aria-controls={`help-${i}`} onClick={() => setOpen(open === i ? -1 : i)}
@@ -35,7 +48,17 @@ export function HelpPage() {
                 <ChevronDown size={20} aria-hidden="true" style={{ flex: "none", color: "var(--m3-on-surface-variant)", transform: open === i ? "rotate(180deg)" : "none", transition: "transform .2s ease" }} />
               </button>
             </h2>
-            {open === i && <p id={`help-${i}`} className="m3-body" style={{ margin: 0, padding: "0 16px 16px", color: "var(--m3-on-surface-variant)" }}>{a}</p>}
+            {open === i && (Array.isArray(a) ? (
+              <div id={`help-${i}`} className="m3-body m3-stack" style={{ margin: 0, padding: "0 16px 16px", gap: 8, color: "var(--m3-on-surface-variant)" }}>
+                {a.map((step) => (
+                  <p key={step.platform} style={{ margin: 0 }}>
+                    <strong style={{ color: "var(--m3-on-surface)", fontWeight: 600 }}>{step.platform}:</strong> {step.text}
+                  </p>
+                ))}
+              </div>
+            ) : (
+              <p id={`help-${i}`} className="m3-body" style={{ margin: 0, padding: "0 16px 16px", color: "var(--m3-on-surface-variant)" }}>{a}</p>
+            ))}
           </div>
         ))}
       </section>

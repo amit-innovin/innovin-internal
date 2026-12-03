@@ -69,6 +69,12 @@ test.describe("Help", () => {
     await signInEmployee(page, uniqueEmail("helper"), "/help");
     await expect(page.locator(".m3")).not.toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
+    const install = page.getByRole("button", { name: "How do I install Inhouse on Mac, iPhone or Android?" });
+    await install.click();
+    await expect(install).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText(/Add to Dock/)).toBeVisible();
+    await expect(page.getByText(/Add to Home Screen/)).toBeVisible();
+    await expect(page.getByText(/Add to Home screen/)).toBeVisible();
     const leave = page.getByRole("button", { name: "How do I apply for leave?" });
     await leave.click();
     await expect(leave).toHaveAttribute("aria-expanded", "true");

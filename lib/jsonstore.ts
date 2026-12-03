@@ -19,7 +19,7 @@ import type {
   Store,
   WifiRow,
   WorkspaceProfile,
- AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
+ AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
 
 // Local/dev persistence: a flat JSON file. Used only when DATABASE_URL is unset — never on
 // serverless (see store.ts). DATA_FILE lets tests point at an isolated file.
@@ -49,6 +49,8 @@ type DB = {
   readings: ReadingRow[];
   planOverrides: PlanOverrideRow[];
   closedDays: ClosedDayRow[];
+  claims: ClaimRow[];
+  claimFiles: (ClaimFileRow & { data: string | null })[];
   devices: DeviceRow[];
   deviceLog: DeviceLogRow[];
   announcementAcks: { announcementId: string; email: string; at: string }[];
@@ -67,7 +69,7 @@ type DB = {
 type LegacyEmployee = EmployeeRow & { showBirthday?: boolean };
 const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], devices: [], deviceLog: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], claims: [], claimFiles: [], devices: [], deviceLog: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -345,6 +347,19 @@ export const jsonStore: Store = {
       db.closedDays = db.closedDays.filter((r) => r.date !== date);
       return { result: db.closedDays.length < before, changed: db.closedDays.length < before };
     }),
+  listClaims: (email) => query((db) => db.claims.filter((c) => !email || c.email.toLowerCase() === email.toLowerCase()).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))),
+  getClaim: (id) => query((db) => db.claims.find((c) => c.id === id) ?? null),
+  addClaim: (row) => mutate((db) => { db.claims.push(row); return { result: undefined, changed: true }; }),
+  updateClaim: (id, from, patch, updatedAt) =>
+    mutate((db) => {
+      const row = db.claims.find((c) => c.id === id);
+      if (!row || !from.includes(row.status)) return { result: null, changed: false };
+      Object.assign(row, patch, { updatedAt });
+      return { result: { ...row }, changed: true };
+    }),
+  addClaimFile: (row, data) => mutate((db) => { db.claimFiles.push({ ...row, data }); return { result: undefined, changed: true }; }),
+  listClaimFiles: (ids) => query((db) => db.claimFiles.filter((f) => ids.includes(f.claimId)).map(({ data: _data, ...row }) => row).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))),
+  getClaimFile: (id) => query((db) => { const f = db.claimFiles.find((x) => x.id === id); if (!f) return null; const { data, ...row } = f; return { row, data }; }),
   listDevices: () => query((db) => [...db.devices].sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name))),
   getDevice: (id) => query((db) => db.devices.find((d) => d.id === id) ?? null),
   addDevice: (row) => mutate((db) => { db.devices.push(row); return { result: undefined, changed: true }; }),

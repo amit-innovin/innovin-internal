@@ -23,6 +23,10 @@ import type {
   WorkspaceProfile,
   AttendanceChangeRow,
   ClosedDayRow,
+  ClaimFileRow,
+  ClaimPatch,
+  ClaimRow,
+  ClaimStatus,
   DeviceLogRow,
   DevicePatch,
   DeviceRow,
@@ -329,6 +333,37 @@ CREATE TABLE IF NOT EXISTS device_log (
   at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS device_log_device_idx ON device_log (device_id, at DESC);
+CREATE TABLE IF NOT EXISTS claims (
+  id text PRIMARY KEY,
+  email text NOT NULL,
+  category text NOT NULL,
+  purpose text NOT NULL,
+  amount_paise bigint NOT NULL,
+  spent_at timestamptz NOT NULL,
+  status text NOT NULL,
+  decided_by text,
+  decided_at timestamptz,
+  reason text NOT NULL DEFAULT '',
+  paid_by text,
+  paid_at timestamptz,
+  paid_ref text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS claims_email_idx ON claims (lower(email), created_at DESC);
+CREATE TABLE IF NOT EXISTS claim_files (
+  id text PRIMARY KEY,
+  claim_id text NOT NULL,
+  kind text NOT NULL,
+  name text NOT NULL,
+  mime text NOT NULL,
+  size integer NOT NULL,
+  storage text NOT NULL,
+  key text NOT NULL DEFAULT '',
+  data text,
+  created_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS claim_files_claim_idx ON claim_files (claim_id);
 -- The rebuilt member app: poll votes, the daily tea round, the snack shelf, the reading list
 -- and birthdays (day and month only).
 CREATE TABLE IF NOT EXISTS poll_votes (
@@ -417,6 +452,9 @@ const planOverride = (r: any): PlanOverrideRow => ({ email: r.email, date: r.dat
 const isoOf = (v: any): string => v?.toISOString?.() ?? v;
 const deviceRow = (r: any): DeviceRow => ({ id: r.id, kind: r.kind, name: r.name, model: r.model, serial: r.serial, team: r.team, ownerEmail: r.owner_email, ownerAccepted: r.owner_accepted, status: r.status, note: r.note, createdBy: r.created_by, createdAt: isoOf(r.created_at), updatedAt: isoOf(r.updated_at) });
 const deviceLogRow = (r: any): DeviceLogRow => ({ id: r.id, deviceId: r.device_id, email: r.email, action: r.action, note: r.note, at: isoOf(r.at) });
+const claimRow = (r: any): ClaimRow => ({ id: r.id, email: r.email, category: r.category, purpose: r.purpose, amountPaise: Number(r.amount_paise), spentAt: isoOf(r.spent_at), status: r.status, decidedBy: r.decided_by, decidedAt: r.decided_at ? isoOf(r.decided_at) : null, reason: r.reason, paidBy: r.paid_by, paidAt: r.paid_at ? isoOf(r.paid_at) : null, paidRef: r.paid_ref, createdAt: isoOf(r.created_at), updatedAt: isoOf(r.updated_at) });
+const claimFileRow = (r: any): ClaimFileRow => ({ id: r.id, claimId: r.claim_id, kind: r.kind, name: r.name, mime: r.mime, size: r.size, storage: r.storage, key: r.key, createdAt: isoOf(r.created_at) });
+const CLAIM_COLUMNS: Record<keyof ClaimPatch, string> = { status: "status", decidedBy: "decided_by", decidedAt: "decided_at", reason: "reason", paidBy: "paid_by", paidAt: "paid_at", paidRef: "paid_ref" };
 const DEVICE_COLUMNS: Record<keyof DevicePatch, string> = { name: "name", model: "model", serial: "serial", team: "team", ownerEmail: "owner_email", ownerAccepted: "owner_accepted", status: "status", note: "note" };
 const closedDay = (r: any): ClosedDayRow => ({ date: r.date, reason: r.reason, createdBy: r.created_by, createdAt: r.created_at?.toISOString?.() ?? r.created_at });
 const attendanceChange = (r: any): AttendanceChangeRow => ({
@@ -917,6 +955,37 @@ class PgStore implements Store {
   async removeClosedDay(date: string) {
     const res = await this.q(`DELETE FROM closed_days WHERE date = $1`, [date]);
     return (res.rowCount ?? 0) > 0;
+  }
+  async listClaims(email: string | null) {
+    const res = email
+      ? await this.q(`SELECT * FROM claims WHERE lower(email) = lower($1) ORDER BY created_at DESC, id DESC`, [email])
+      : await this.q(`SELECT * FROM claims ORDER BY created_at DESC, id DESC`);
+    return res.rows.map(claimRow);
+  }
+  async getClaim(id: string) {
+    const res = await this.q(`SELECT * FROM claims WHERE id = $1`, [id]);
+    return res.rows[0] ? claimRow(res.rows[0]) : null;
+  }
+  async addClaim(c: ClaimRow) {
+    await this.q(`INSERT INTO claims (id, email, category, purpose, amount_paise, spent_at, status, decided_by, decided_at, reason, paid_by, paid_at, paid_ref, created_at, updated_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+      [c.id, c.email, c.category, c.purpose, c.amountPaise, c.spentAt, c.status, c.decidedBy, c.decidedAt, c.reason, c.paidBy, c.paidAt, c.paidRef, c.createdAt, c.updatedAt]);
+  }
+  async updateClaim(id: string, from: ClaimStatus[], patch: ClaimPatch, updatedAt: string) {
+    const keys = (Object.keys(patch) as (keyof ClaimPatch)[]).filter((k) => patch[k] !== undefined && k in CLAIM_COLUMNS);
+    const sets = keys.map((k, i) => `${CLAIM_COLUMNS[k]} = $${i + 3}`);
+    const res = await this.q(`UPDATE claims SET ${[...sets, `updated_at = $${keys.length + 3}`].join(", ")} WHERE id = $1 AND status = ANY($2) RETURNING *`, [id, from, ...keys.map((k) => patch[k]), updatedAt]);
+    return res.rows[0] ? claimRow(res.rows[0]) : null;
+  }
+  async addClaimFile(f: ClaimFileRow, data: string | null) {
+    await this.q(`INSERT INTO claim_files (id, claim_id, kind, name, mime, size, storage, key, data, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [f.id, f.claimId, f.kind, f.name, f.mime, f.size, f.storage, f.key, data, f.createdAt]);
+  }
+  async listClaimFiles(ids: string[]) {
+    const res = await this.q(`SELECT id, claim_id, kind, name, mime, size, storage, key, created_at FROM claim_files WHERE claim_id = ANY($1) ORDER BY created_at, id`, [ids]);
+    return res.rows.map(claimFileRow);
+  }
+  async getClaimFile(id: string) {
+    const res = await this.q(`SELECT * FROM claim_files WHERE id = $1`, [id]);
+    return res.rows[0] ? { row: claimFileRow(res.rows[0]), data: res.rows[0].data as string | null } : null;
   }
   async listDevices() {
     const res = await this.q(`SELECT * FROM devices ORDER BY kind, name`);

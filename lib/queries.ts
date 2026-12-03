@@ -394,3 +394,28 @@ export type AdminDevice = DeviceView & { serial: string; createdAt: string; log:
 export type AdminDevices = { devices: AdminDevice[]; people: { email: string; name: string }[] };
 export const useAdminDevices = () => useQuery({ queryKey: ["admin", "devices"], queryFn: () => fetchJSON<AdminDevices>("/api/admin/devices") });
 export const useAdminDeviceAction = () => useAdminWrite<Record<string, unknown>>("/api/admin/devices", "POST", [["admin", "devices"], ["devices"]]);
+
+// Reimbursements: your claims, and every claim for admins.
+export type ClaimFile = { id: string; kind: "bill" | "proof"; name: string; mime: string; size: number };
+export type Claim = import("@/lib/types").ClaimRow & { files: ClaimFile[] };
+export type Claims = { categories: string[]; claims: Claim[] };
+export const useClaims = () => useQuery({ queryKey: ["claims"], queryFn: () => fetchJSON<Claims>("/api/claims") });
+export function useClaimAction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: Record<string, unknown>) => {
+      const res = await send("/api/claims", { method: "POST", json: input });
+      if (!res.ok) {
+        const body = (await res.clone().json().catch(() => null)) as { duplicate?: boolean } | null;
+        const err = new Error(await readError(res)) as Error & { duplicate?: boolean };
+        err.duplicate = !!body?.duplicate;
+        throw err;
+      }
+      return (await res.json()) as Claims;
+    },
+    onSuccess: (data) => client.setQueryData(["claims"], data),
+  });
+}
+export type AdminClaim = Claim & { name: string };
+export const useAdminClaims = () => useQuery({ queryKey: ["admin", "claims"], queryFn: () => fetchJSON<AdminClaim[]>("/api/admin/claims") });
+export const useAdminClaimAction = () => useAdminWrite<{ action: "approve" | "reject" | "paid"; id: string; reason?: string; paidRef?: string }, { message: string }>("/api/admin/claims", "POST", [["admin", "claims"], ["claims"]]);

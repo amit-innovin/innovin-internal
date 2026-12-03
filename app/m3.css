@@ -479,3 +479,6 @@
   .m3 .td-cal-slot { height: 48px; }
   .m3 .td-cal-cell { width: 44px; height: 44px; font-size: 15px; }
 }
+
+/* Admin top bar: with eight tabs, the Member app button is icon-only until there's room for its label. */
+@media (max-width: 1399px) { .m3a-member-btn { padding: 0 !important; width: 38px; justify-content: center; } .m3a-member-label { display: none; } }

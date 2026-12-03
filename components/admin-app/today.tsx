@@ -11,11 +11,11 @@ import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
 import {
   BellRing, Building2, CalendarOff, CalendarX, CheckCircle2, ChevronRight, Clock, Coffee,
-  Cookie, Flag, Laptop, Megaphone, Palmtree, ShieldCheck, Smartphone, Wifi, type LucideIcon,
+  Cookie, Flag, Laptop, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Wifi, type LucideIcon,
 } from "lucide-react";
 import { Avatar } from "@/components/m3";
 import {
-  useAdminDevices, useAdminOverview, useNudgeCheckin, useSnacks, useSnackWrite, useTea, type AdminData, type PersonRow,
+  useAdminClaims, useAdminDevices, useAdminOverview, useNudgeCheckin, useSnacks, useSnackWrite, useTea, type AdminData, type PersonRow,
 } from "@/lib/queries";
 import { Chips, Loading, PageHead, dayLabel, fmtTime, hm, timeAMPM, todayIST, useSnack } from "./ui";
 
@@ -106,6 +106,7 @@ export function TodayPage() {
   const overview = useAdminOverview();
   const snacks = useSnacks();
   const devices = useAdminDevices();
+  const claims = useAdminClaims();
   const tea = useTea();
   const order = useSnackWrite<{ action: "order-placed" | "order-undo" }>("PATCH");
   const nudgeCheckin = useNudgeCheckin();
@@ -128,6 +129,9 @@ export function TodayPage() {
     icon: KIND[n.kind][0],
     tone: KIND[n.kind][1],
   }));
+  // Claims waiting for a decision (your own are another admin's to decide).
+  const toReview = (claims.data ?? []).filter((c) => c.status === "submitted" && c.email.toLowerCase() !== actor.email.toLowerCase()).length;
+  if (toReview) needs.push({ id: "claims", title: `${toReview} claim${toReview === 1 ? "" : "s"} to review`, href: "/admin/claims", urgent: false, icon: Receipt, tone: ["#CDEBD6", "#0B3D1F"] });
   // Devices: out for over a day, or reported damaged.
   for (const d of devices.data?.devices ?? []) {
     if (d.kind !== "company" || d.status === "retired") continue;

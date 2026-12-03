@@ -57,6 +57,18 @@ export type HiRow = { id: string; date: string; from: string; to: string; kind: 
 export type PlanOverrideRow = { email: string; date: string; planned: boolean };
 export type ClosedDayRow = { date: string; reason: string; createdBy: string; createdAt: string };
 
+// Reimbursement claims. Any admin approves or rejects and marks paid; the money moves outside
+// the app. Amounts are whole paise. Bills and payment proof live in claim files (Supabase
+// Storage when configured, otherwise in the database).
+export type ClaimStatus = "submitted" | "approved" | "rejected" | "paid" | "withdrawn";
+export type ClaimRow = {
+  id: string; email: string; category: string; purpose: string; amountPaise: number; spentAt: string;
+  status: ClaimStatus; decidedBy: string | null; decidedAt: string | null; reason: string;
+  paidBy: string | null; paidAt: string | null; paidRef: string; createdAt: string; updatedAt: string;
+};
+export type ClaimPatch = Partial<Pick<ClaimRow, "status" | "decidedBy" | "decidedAt" | "reason" | "paidBy" | "paidAt" | "paidRef">>;
+export type ClaimFileRow = { id: string; claimId: string; kind: "bill" | "proof"; name: string; mime: string; size: number; storage: "db" | "supabase"; key: string; createdAt: string };
+
 // Devices: company devices (often a shared team device) with one accountable owner who has
 // accepted, and a sign-out log of who had it when; personal devices are a person's own (BYOD).
 // "Who has it now" is derived from the log, never stored.
@@ -339,6 +351,16 @@ export interface Store {
   addClosedDay(row: ClosedDayRow): Promise<boolean>;
   removeClosedDay(date: string): Promise<boolean>;
   // Devices and their append-only log (newest first). updateDevice is null when the id is unknown.
+  // Claims, newest first (null email = everyone's). updateClaim only applies when the claim is
+  // currently in one of `from` (so two admins can't both decide it); null otherwise.
+  listClaims(email: string | null): Promise<ClaimRow[]>;
+  getClaim(id: string): Promise<ClaimRow | null>;
+  addClaim(row: ClaimRow): Promise<void>;
+  updateClaim(id: string, from: ClaimStatus[], patch: ClaimPatch, updatedAt: string): Promise<ClaimRow | null>;
+  // A file's bytes (base64) are kept here only when storage is "db".
+  addClaimFile(row: ClaimFileRow, data: string | null): Promise<void>;
+  listClaimFiles(claimIds: string[]): Promise<ClaimFileRow[]>;
+  getClaimFile(id: string): Promise<{ row: ClaimFileRow; data: string | null } | null>;
   listDevices(): Promise<DeviceRow[]>;
   getDevice(id: string): Promise<DeviceRow | null>;
   addDevice(row: DeviceRow): Promise<void>;

@@ -279,6 +279,33 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       expect(await store.listClosedDays("2026-11-01", "2026-11-30")).toEqual([]);
     });
 
+    it("keeps claims newest first, decides each once, and stores files with or without their bytes", async () => {
+      const at = (m: number) => new Date(Date.UTC(2026, 11, 3, 9, m)).toISOString();
+      const claim = { id: "c1", email: "a@innovinlabs.com", category: "Travel", purpose: "Cab to client", amountPaise: 45050, spentAt: at(0), status: "submitted" as const, decidedBy: null, decidedAt: null, reason: "", paidBy: null, paidAt: null, paidRef: "", createdAt: at(1), updatedAt: at(1) };
+      await store.addClaim(claim);
+      await store.addClaim({ ...claim, id: "c2", email: "b@innovinlabs.com", amountPaise: 120000, createdAt: at(2), updatedAt: at(2) });
+      expect((await store.listClaims(null)).map((c) => c.id)).toEqual(["c2", "c1"]);
+      expect(await store.listClaims("A@innovinlabs.com")).toEqual([claim]);
+      expect(await store.getClaim("nope")).toBeNull();
+
+      const approved = await store.updateClaim("c1", ["submitted"], { status: "approved", decidedBy: "admin@innovinlabs.com", decidedAt: at(5) }, at(5));
+      expect(approved).toMatchObject({ status: "approved", decidedBy: "admin@innovinlabs.com", decidedAt: at(5), updatedAt: at(5), amountPaise: 45050 });
+      // Already decided: a second admin's approve or reject does nothing.
+      expect(await store.updateClaim("c1", ["submitted"], { status: "rejected", reason: "No" }, at(6))).toBeNull();
+      expect(await store.updateClaim("c1", ["approved"], { status: "paid", paidBy: "admin@innovinlabs.com", paidAt: at(7), paidRef: "UTR123" }, at(7))).toMatchObject({ status: "paid", paidRef: "UTR123", paidAt: at(7) });
+      expect(await store.updateClaim("nope", ["submitted"], { status: "withdrawn" }, at(8))).toBeNull();
+
+      const bill = { id: "f1", claimId: "c1", kind: "bill" as const, name: "bill.jpg", mime: "image/jpeg", size: 3, storage: "db" as const, key: "", createdAt: at(1) };
+      const proof = { ...bill, id: "f2", kind: "proof" as const, name: "upi.png", mime: "image/png", storage: "supabase" as const, key: "c1/f2", createdAt: at(2) };
+      await store.addClaimFile(bill, "AQID");
+      await store.addClaimFile(proof, null);
+      expect(await store.listClaimFiles(["c1"])).toEqual([bill, proof]);
+      expect(await store.listClaimFiles(["c2"])).toEqual([]);
+      expect(await store.getClaimFile("f1")).toEqual({ row: bill, data: "AQID" });
+      expect(await store.getClaimFile("f2")).toEqual({ row: proof, data: null });
+      expect(await store.getClaimFile("nope")).toBeNull();
+    });
+
     it("keeps devices with their accountable owner, updates them, and logs who had them, newest first", async () => {
       const at = (m: number) => new Date(Date.UTC(2026, 11, 3, 9, m)).toISOString();
       const phone = { id: "dev-1", kind: "company" as const, name: "iPhone 15 – QA", model: "iPhone 15", serial: "SN1", team: "QA", ownerEmail: "lead@innovinlabs.com", ownerAccepted: false, status: "ok" as const, note: "", createdBy: "admin@innovinlabs.com", createdAt: at(0), updatedAt: at(0) };

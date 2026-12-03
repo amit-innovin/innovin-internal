@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Ellipsis, ExternalLink, LogOut, Megaphone, Palmtree, ShieldCheck, Smartphone, Users, Wifi, type LucideIcon } from "lucide-react";
+import { Building2, CalendarDays, Ellipsis, ExternalLink, LogOut, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Users, Wifi, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
 import { InhouseMark } from "@/components/m3/icons";
@@ -22,10 +22,11 @@ export const ADMIN_PAGES: Page[] = [
   { id: "publish", label: "Publish", href: "/admin/publish", icon: Megaphone },
   { id: "office", label: "Office", href: "/admin/office", icon: Building2, sub: "Closed days, tea and snack times, snack shelf" },
   { id: "wifi", label: "Wi-Fi reports", tabLabel: "Wi-Fi", href: "/admin/wifi", icon: Wifi, sub: "Slow Wi-Fi reports" },
+  { id: "claims", label: "Claims", href: "/admin/claims", icon: Receipt, sub: "Reimbursements to approve and pay" },
   { id: "devices", label: "Devices", href: "/admin/devices", icon: Smartphone, sub: "Company devices, owners, who has them; personal devices" },
 ];
 const BAR = ["today", "people", "speak", "publish"];
-const MORE = ["office", "wifi", "devices"];
+const MORE = ["office", "wifi", "claims", "devices"];
 
 const activePage = (pathname: string) =>
   pathname === "/admin" ? "today" : ADMIN_PAGES.find((p) => p.href !== "/admin" && (pathname === p.href || pathname.startsWith(`${p.href}/`)))?.id ?? null;
@@ -112,8 +113,8 @@ export function AdminShell({ name, email, children }: { name: string; email: str
                 })}
               </nav>
               <div className="m3-top-end">
-                <a href="/" className="m3-btn m3-btn-outlined" style={{ height: 38, padding: "0 14px", fontSize: 13 }}>
-                  <ExternalLink size={16} strokeWidth={1.9} aria-hidden="true" />Member app
+                <a href="/" className="m3-btn m3-btn-outlined m3a-member-btn" aria-label="Member app" title="Member app" style={{ height: 38, padding: "0 14px", fontSize: 13 }}>
+                  <ExternalLink size={16} strokeWidth={1.9} aria-hidden="true" /><span className="m3a-member-label">Member app</span>
                 </a>
                 <AdminAccountMenu name={name} email={email} />
               </div>

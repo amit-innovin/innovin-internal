@@ -102,6 +102,8 @@ away          id · email · type(leave; wfh only on rows from before Phase 2) �
 
 - **Devices** (`/devices`, admin › Devices) — device custody, not asset management (owner decision, 3 Dec 2026). A company device (often a shared team device, like the QA iPhone) has one accountable owner who must accept in the app, and a sign-out log: anyone signs it out ("I'm taking it") and returns it, so it always shows who has it and since when. Problems are reported from the device card; admins mark damaged, lost or retired, check a device back in, and see its full history. Personal devices used for work (BYOD) are registered by their owner after accepting the policy (placeholder text until HR's policy is added).
 
+- **Reimbursements** (`/claims`, admin › Claims) — owner decision, 3 Dec 2026; no Zoho Expense in use. A member claims with category, purpose, amount, date and time spent, the bill (photo or PDF, required) and optional payment proof. Any admin approves or rejects (with a reason) and marks it paid with an optional reference; the money moves outside the app, which only tracks status. Admins never decide their own claims; a likely duplicate (same person, amount and day) needs confirming; claims must be within 90 days and up to ₹1,00,000. Bills are private (claimant and admins only) and live in Supabase Storage when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set (private bucket `bills`), otherwise in the database. A month's approved and paid claims export as CSV.
+
 ## Explicitly out of v1
 
 Leave balances/HRIS sync, asset management, compliance tooling, notifications/alerts, Chrome extension, native apps, any integrations.

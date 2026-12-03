@@ -81,6 +81,7 @@ smoke-test production, and delete any test rows created by the smoke test.
   never a year) show on the Feed unless the person hid theirs (`hideBirthday`). An admin-entered birthday is
   only a fallback when Zoho has none. Don't add a teams table or store birthday posts.
 - Devices (`lib/devices.ts`): who has a company device is derived from the append-only `device_log` (last "taken" without a later "returned"); don't add a holder column. Ownership counts only once the owner accepts.
+- Reimbursements (`lib/claims.ts`): amounts are whole paise; status changes go through `updateClaim(id, from, …)` so a claim is decided once. Bill bytes only via `lib/claim-files.ts` (Supabase Storage when configured, else the DB) and are served only by `/api/claims/file` after an owner-or-admin check; never a public URL.
 - Notifications are derived in `lib/notifications.ts` — don't add a notifications table. Push
   lives in `lib/push.ts` and must never send grievance updates; that would require storing a
   grievance→subscription link, which is the join anonymity removed.

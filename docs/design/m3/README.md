@@ -24,6 +24,7 @@ The build reference for the Material 3 rebuild (branch `m3-foundation-home` and 
 | Admin app (`M3AdminApp`, `M3AdminAppPhone`) | `/admin/*` | 8 |
 | Event details, Help, Sign in (`M3EventDetails`, `M3Help`, `M3SignIn`); admin event Edit + Details | `/feed/events/[id]`, `/help`, `/sign-in`, `/admin/publish` | 9 |
 | Today (`M3Today`, `M3TodayPhone`): no sidebar, top tabs, Apple Health-style summary; Browse; aligned web tabs (`M3MemberTabs`) | `/`, `/feed`, `/days`, `/snacks`, `/browse`, `/steps` | 10 |
+| Teams and birthday cards from Zoho (`M3TeamsBirthdays`): birthday card, several birthdays, Team highlights, Account switch | `/feed`, `/account` | 11 |
 
 The Reading list is out of the design for now: no navigation entry points.
 

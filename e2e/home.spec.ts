@@ -1,4 +1,4 @@
-import { expect, test, uniqueEmail, signInEmployee, signInOffice } from "./fixtures";
+import { expect, test, uniqueEmail, uniqueText, signInEmployee, signInOffice, ADMIN_EMAIL } from "./fixtures";
 
 // Today (design: https://claude.ai/artifact/1cR9t8dgrFiqAPsFeV1kPo): Apple Health-style summary in Material 3.
 // Check-in is verified by location only; the office network is not proof.
@@ -20,7 +20,6 @@ test.describe("Home", () => {
     await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241 });
     await signInEmployee(page, uniqueEmail("home-in"), "/");
     await plannedToday(page);
-    await expect(page.getByRole("region", { name: "Your day" })).toBeVisible();
 
     await expect(page.getByRole("button", { name: "Change today's status" })).toBeVisible();
     await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
@@ -63,10 +62,17 @@ test.describe("Home", () => {
     await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
   });
 
-  test("large title greets by time of day, with the Your day ribbon under it", async ({ page }) => {
+  test("large title greets by time of day; Your day shows only when something is due today", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("home-hello"), "/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), /);
-    await expect(page.getByRole("region", { name: "Your day" })).toBeVisible();
+    const feed = await (await page.request.get("/api/feed")).json();
+    const tea = await (await page.request.get("/api/tea")).json();
+    const snacks = await (await page.request.get("/api/snacks")).json();
+    const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
+    const ist = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3600_000).toISOString().slice(0, 10);
+    const due = !!tea.round || snacks.today.open || snacks.today.ordered || feed.posts.some((p: { type: string; closesAt?: string; startsAt?: string; closed?: boolean; cancelled?: boolean }) =>
+      (p.type === "poll" && !p.closed && p.closesAt && ist(p.closesAt) === today) || (p.type === "event" && !p.cancelled && p.startsAt && ist(p.startsAt) === today));
+    await expect(page.getByRole("region", { name: "Your day" })).toHaveCount(due ? 1 : 0);
     await expect(page.getByRole("region", { name: "Pinned" })).toBeVisible();
   });
 
@@ -88,6 +94,20 @@ test.describe("Home", () => {
     await page.goto("/");
     await page.getByRole("link", { name: /Speak up anonymously/ }).click();
     await expect(page).toHaveURL(/\/grievances$/);
+  });
+
+  test("an event in Up next isn't repeated under From the team", async ({ page, browser }) => {
+    const admin = await browser.newContext();
+    const adminPage = await admin.newPage();
+    await signInEmployee(adminPage, ADMIN_EMAIL, "/admin");
+    const title = uniqueText("Home dedupe lunch");
+    // An hour from now (IST), so it's the soonest event and Up next lists it.
+    const startsAt = new Date(Date.now() + 5.5 * 3600_000 + 3600_000).toISOString().slice(0, 16);
+    expect((await adminPage.request.post("/api/events", { data: { title, category: "social", startsAt, body: "", location: "Big room" } })).ok()).toBe(true);
+    await admin.close();
+    await signInEmployee(page, uniqueEmail("home-dedupe"), "/");
+    await expect(page.getByRole("region", { name: "Up next" })).toContainText(title);
+    await expect(page.getByRole("region", { name: "From the team" }).getByText(title)).toHaveCount(0);
   });
 
   test("links to the old Home panels go to the real page", async ({ page }) => {

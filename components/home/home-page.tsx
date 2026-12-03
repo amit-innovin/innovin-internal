@@ -32,7 +32,6 @@ const longDate = (date: string) => new Intl.DateTimeFormat("en-GB", { weekday: "
 const at = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: IST, ...o }).format(new Date(iso));
 const istDate = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3600_000).toISOString().slice(0, 10);
 const istHours = (iso: string) => { const d = new Date(Date.parse(iso) + 5.5 * 3600_000); return d.getUTCHours() + d.getUTCMinutes() / 60; };
-const hhmmHours = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h + m / 60; };
 const fmt = (n: number) => n.toLocaleString("en-IN");
 const Chevron = () => <ChevronRight size={16} aria-hidden="true" />;
 
@@ -128,18 +127,11 @@ function Title({ firstName, name, isAdmin, days, check }: { firstName: string; n
   );
 }
 
-// ---- Your day: 9 am to 7 pm with today's deadlines on it ----
+// ---- Your day: the whole day, midnight to midnight ----
+// The track shows where things sit in the day and where "now" is; the list under it says what
+// each one is, with its time. Labels never sit on the track, so close times can't overlap.
 
-type Pin = { key: string; hours: number; label: string; done: boolean; tone: [string, string] };
-const START = 9, END = 19;
-const pct = (h: number) => Math.min(98, Math.max(2, ((h - START) / (END - START)) * 100));
-const pos = (h: number) => `${pct(h).toFixed(1)}%`;
-function edgePos(h: number): React.CSSProperties {
-  const p = pct(h);
-  if (p < 18) return { left: 0, transform: "none" };
-  if (p > 82) return { right: 0, transform: "none" };
-  return { left: `${p.toFixed(1)}%` };
-}
+type DayItem = { key: string; iso: string; title: string; status: string; tone: "done" | "open" | "info"; href?: string };
 
 function useNow() {
   const [now, setNow] = useState<number | null>(null);
@@ -147,58 +139,93 @@ function useNow() {
   return now;
 }
 
-function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snacks?: Snacks; posts: FeedPost[] }) {
-  const now = useNow();
+const hhmmIso = (today: string, hhmm: string) => `${today}T${hhmm}:00+05:30`;
+const timeOf = (iso: string) => at(iso, { hour: "numeric", minute: "2-digit" });
+const dayPct = (iso: string) => Math.min(100, Math.max(0, (istHours(iso) / 24) * 100));
+const TICKS: [number, string, boolean][] = [[0, "12 am", false], [3, "3", true], [6, "6 am", false], [9, "9", true], [12, "12 pm", false], [15, "3", true], [18, "6 pm", false], [21, "9", true], [24, "12 am", false]];
+
+function dayItems(days: DaysView, tea: Tea | undefined, snacks: Snacks | undefined, posts: FeedPost[], now: number): DayItem[] {
+  const items: DayItem[] = [];
   const checkedIn = !!days.me;
-  const pins: Pin[] = [];
-  const open: [string, string] = ["#FFF3CC", "#5C4300"], green: [string, string] = ["#CDEBD6", "#0B3D1F"], muted: [string, string] = ["#EBEEF4", "#41474D"];
-  if (snacks && (snacks.today.open || snacks.today.ordered)) {
-    const mine = snacks.shelf.find((s) => s.id === snacks.today.mine)?.name;
-    pins.push({ key: "snack", hours: hhmmHours(snacks.today.orderAt), label: mine ? `Snack: ${mine}` : `Snack order ${clock(snacks.today.orderAt)}`, done: !!mine || !snacks.today.open, tone: mine ? green : checkedIn && snacks.today.open ? open : muted });
+  if (days.me) {
+    const where = days.me.mode === "remote" ? "Remote" : "At the office";
+    items.push({ key: "in", iso: days.me.at, title: "Checked in", status: days.me.checkedOut ? `${where} · checked out` : where, tone: "done" });
   }
   if (tea?.round) {
-    const answered = tea.mine !== null;
-    pins.push({ key: "tea", hours: hhmmHours(tea.round.at), label: tea.mine === true ? "Tea · you're in" : tea.mine === false ? "Tea · skipped" : `Tea ${clock(tea.round.at)}`, done: answered || !tea.round.open, tone: answered ? green : checkedIn && tea.round.open ? open : muted });
+    const r = tea.round;
+    items.push({ key: "tea", iso: hhmmIso(days.today, r.at), title: "Tea round",
+      status: tea.mine === true ? "You're in" : tea.mine === false ? "Skipped" : !r.open ? "Closed" : checkedIn ? `Answer by ${timeOf(hhmmIso(days.today, r.closesAt))}` : "Check in to join",
+      tone: tea.mine !== null ? "done" : r.open && checkedIn ? "open" : "info" });
+  }
+  if (snacks && snacks.shelf.length > 0 && (snacks.today.open || snacks.today.ordered)) {
+    const mine = snacks.shelf.find((x) => x.id === snacks.today.mine)?.name;
+    const t = snacks.today;
+    items.push({ key: "snack", iso: hhmmIso(days.today, t.orderAt), title: t.ordered ? "Snack order placed" : "Snack order goes in", href: "/snacks",
+      status: mine ? `Your pick: ${mine}` : t.open ? (checkedIn ? "Pick one" : "Check in to pick") : "No pick",
+      tone: mine || t.ordered ? "done" : t.open && checkedIn ? "open" : "info" });
   }
   for (const p of posts) {
     if (p.type === "poll" && !p.closed && p.closesAt && istDate(p.closesAt) === days.today) {
       const voted = p.options.some((o) => o.mine);
-      pins.push({ key: p.id, hours: istHours(p.closesAt), label: voted ? "Poll · voted" : `Poll closes ${at(p.closesAt, { hour: "numeric", minute: "2-digit" })}`, done: voted, tone: voted ? green : ["#EBDCFF", "#20142F"] });
+      items.push({ key: p.id, iso: p.closesAt, title: `Poll closes: ${p.question}`, status: voted ? "Voted" : "Vote", tone: voted ? "done" : "open", href: "/feed?filter=poll" });
     }
     if (p.type === "event" && !p.cancelled && istDate(p.startsAt) === days.today) {
-      pins.push({ key: p.id, hours: istHours(p.startsAt), label: `${p.title} ${at(p.startsAt, { hour: "numeric", minute: "2-digit" })}`, done: p.mine, tone: p.mine ? green : ["#D3E5F5", "#0C1D29"] });
+      const start = Date.parse(p.startsAt), mins = Math.round((start - now) / 60_000);
+      const when = mins > 0 && mins <= 60 ? `Starts in ${mins} min` : mins <= 0 && mins > -120 ? "Happening now" : mins <= -120 ? "Earlier today" : null;
+      items.push({ key: p.id, iso: p.startsAt, title: p.title, href: `/feed/events/${p.id}`,
+        status: [when, p.mine ? "You're going" : null, p.location || null].filter(Boolean).join(" · ") || "Event",
+        tone: p.mine ? "done" : "info" });
     }
   }
-  // Nothing due today: the empty ribbon would only repeat the status chip above it.
-  if (pins.length === 0) return null;
-  pins.sort((a, b) => a.hours - b.hours);
-  const left = pins.filter((p) => !p.done).length;
-  const nowH = now === null ? null : istHours(new Date(now).toISOString());
-  const note = !checkedIn && pins.some((p) => p.key === "tea" || p.key === "snack") ? "Check in to join tea and pick a snack"
-    : left === 0 ? (days.me?.mode === "remote" ? "Working remotely" : "All done for today")
-    : `${left} thing${left === 1 ? "" : "s"} left today`;
+  return items.sort((a, b) => a.iso.localeCompare(b.iso));
+}
+
+const TONE: Record<DayItem["tone"], React.CSSProperties> = {
+  done: { background: "var(--m3-success)" },
+  open: { background: "#FFFFFF", border: "3px solid var(--m3-primary)" },
+  info: { background: "#FFFFFF", border: "3px solid #9AA0A6" },
+};
+
+function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snacks?: Snacks; posts: FeedPost[] }) {
+  const now = useNow();
+  if (now === null) return null;
+  const items = dayItems(days, tea, snacks, posts, now);
+  // Nothing today and not checked in: no card at all.
+  if (items.length === 0) return null;
+  const nowIso = new Date(now).toISOString();
+  const left = items.filter((i) => i.tone === "open").length;
   return (
-    <section aria-label="Your day" className="td-card" style={{ gap: 4 }}>
+    <section aria-label="Your day" className="td-card" style={{ gap: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <b style={{ fontSize: 14 }}>Your day{nowH !== null && <span className="m3-small" style={{ fontWeight: 600 }}> · now {at(new Date(now!).toISOString(), { hour: "numeric", minute: "2-digit" })}</span>}</b>
-        <span className="m3-small">{note}</span>
+        <b style={{ fontSize: 14 }}>Your day<span className="m3-small" style={{ fontWeight: 600 }}> · now {timeOf(nowIso)}</span></b>
+        <span className="m3-small">{left ? `${left} to do` : "All done"}</span>
       </div>
-      <div className="td-ribbon">
-        <div className="td-track" />
-        {nowH !== null && <div className="td-past" style={{ width: pos(nowH) }} />}
-        {[[9, "9 am"], [11, "11"], [13, "1 pm"], [15, "3"], [17, "5"], [19, "7 pm"]].map(([h, l]) => (
-          <span key={h} className={`td-hour${h === 11 || h === 15 || h === 17 ? " td-hour-mid" : ""}`}
-            style={h === 9 ? { left: 0, transform: "none" } : h === 19 ? { right: 0, transform: "none" } : { left: pos(h as number) }}>{l}</span>
+      <div aria-hidden="true" style={{ position: "relative", height: 40, margin: "0 6px" }}>
+        <div style={{ position: "absolute", left: 0, right: 0, top: 9, height: 4, borderRadius: 2, background: "#E3E8EF" }} />
+        <div style={{ position: "absolute", left: 0, top: 9, height: 4, borderRadius: 2, background: "#9CCBEA", width: `${dayPct(nowIso)}%` }} />
+        {items.map((i) => <span key={i.key} style={{ position: "absolute", top: 4, left: `${dayPct(i.iso)}%`, width: 14, height: 14, borderRadius: 7, transform: "translateX(-50%)", boxSizing: "border-box", ...TONE[i.tone] }} />)}
+        <span style={{ position: "absolute", top: 0, left: `${dayPct(nowIso)}%`, width: 2, height: 22, borderRadius: 1, background: "var(--m3-on-surface)", transform: "translateX(-50%)" }} />
+        {TICKS.map(([h, label, minor]) => (
+          <span key={h} className={minor ? "td-hour-mid" : undefined} style={{ position: "absolute", top: 24, fontSize: 11, fontWeight: 600, color: "var(--m3-outline)", whiteSpace: "nowrap", ...(h === 0 ? { left: 0 } : h === 24 ? { right: 0 } : { left: `${(h / 24) * 100}%`, transform: "translateX(-50%)" }) }}>{label}</span>
         ))}
-        {pins.map((p, i) => <span key={p.key} className="td-pin-label" style={{ ...edgePos(p.hours), top: i % 2 ? 58 : 0, background: p.tone[0], color: p.tone[1] }}>{p.label}</span>)}
-        {pins.map((p) => <span key={`d-${p.key}`} className="td-pin-dot" aria-hidden="true" style={{ left: pos(p.hours), ...(p.done ? { background: "var(--m3-success)" } : { background: "#FFFFFF", border: "3px solid var(--m3-primary)" }) }} />)}
-        {nowH !== null && nowH >= START && nowH <= END && (
-          <>
-            <span className="td-now-line" aria-hidden="true" style={{ left: pos(nowH) }} />
-            <span className="td-now" style={{ left: pos(nowH) }}>NOW {at(new Date(now!).toISOString(), { hour: "numeric", minute: "2-digit" })}</span>
-          </>
-        )}
       </div>
+      <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
+        {items.map((i) => {
+          const body = (
+            <>
+              <span style={{ width: 64, flex: "none", fontSize: 13, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{timeOf(i.iso)}</span>
+              <span aria-hidden="true" style={{ flex: "none", width: 10, height: 10, borderRadius: 5, boxSizing: "border-box", ...TONE[i.tone], ...(i.tone !== "done" ? { borderWidth: 2 } : {}) }} />
+              <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+                <span style={{ fontWeight: 600, fontSize: 14, overflowWrap: "anywhere" }}>{i.title}</span>
+                <span className="m3-small" style={{ color: i.tone === "open" ? "var(--m3-primary)" : undefined }}>{i.status}</span>
+              </span>
+              {i.href && <Chevron />}
+            </>
+          );
+          const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: "1px solid #EEF1F5", color: "inherit", textDecoration: "none" };
+          return <li key={i.key}>{i.href ? <Link href={i.href} style={row}>{body}</Link> : <div style={row}>{body}</div>}</li>;
+        })}
+      </ol>
     </section>
   );
 }

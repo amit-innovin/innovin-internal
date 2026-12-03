@@ -25,9 +25,10 @@ test.describe("Home", () => {
     await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Check in remotely" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "In office today" })).toBeVisible();
-    // Your day lists the check-in with its time, on a midnight-to-midnight track.
+    // Your day: one midnight-to-midnight bar, with the check-in time on it.
     const day = page.getByRole("region", { name: "Your day" });
-    await expect(day.getByRole("listitem").filter({ hasText: "Checked in" })).toContainText(/\d{1,2}:\d{2} (am|pm)\s*Checked in\s*At the office/);
+    await expect(day.getByRole("listitem", { name: /^In \d{1,2}:\d{2} (am|pm)$/ })).toHaveCount(1);
+    await expect(day.getByText(/^In \d{1,2}:\d{2} (am|pm)$/)).toBeVisible();
     await expect(day).toContainText("12 am");
     await page.screenshot({ path: `output/playwright/m3-home-${test.info().project.name}.png`, fullPage: true });
 

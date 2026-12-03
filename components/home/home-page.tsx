@@ -127,11 +127,11 @@ function Title({ firstName, name, isAdmin, days, check }: { firstName: string; n
   );
 }
 
-// ---- Your day: the whole day, midnight to midnight ----
-// The track shows where things sit in the day and where "now" is; the list under it says what
-// each one is, with its time. Labels never sit on the track, so close times can't overlap.
+// ---- Your day: one bar for the whole day, midnight to midnight ----
+// Each thing today is a dot on the bar with a short label above it. Labels that would touch
+// move up a row (never down onto the hour marks); with no room left, the dot stays unlabelled.
 
-type DayItem = { key: string; iso: string; title: string; status: string; tone: "done" | "open" | "info"; href?: string };
+type DayItem = { key: string; iso: string; label: string; tone: "done" | "open" | "info" };
 
 function useNow() {
   const [now, setNow] = useState<number | null>(null);
@@ -142,90 +142,90 @@ function useNow() {
 const hhmmIso = (today: string, hhmm: string) => `${today}T${hhmm}:00+05:30`;
 const timeOf = (iso: string) => at(iso, { hour: "numeric", minute: "2-digit" });
 const dayPct = (iso: string) => Math.min(100, Math.max(0, (istHours(iso) / 24) * 100));
-const TICKS: [number, string, boolean][] = [[0, "12 am", false], [3, "3", true], [6, "6 am", false], [9, "9", true], [12, "12 pm", false], [15, "3", true], [18, "6 pm", false], [21, "9", true], [24, "12 am", false]];
+const TICKS: [number, string][] = [[0, "12 am"], [6, "6 am"], [12, "12 pm"], [18, "6 pm"], [24, "12 am"]];
+const short = (t: string) => (t.length > 18 ? `${t.slice(0, 17)}…` : t);
 
-function dayItems(days: DaysView, tea: Tea | undefined, snacks: Snacks | undefined, posts: FeedPost[], now: number): DayItem[] {
+function dayItems(days: DaysView, tea: Tea | undefined, snacks: Snacks | undefined, posts: FeedPost[]): DayItem[] {
   const items: DayItem[] = [];
-  const checkedIn = !!days.me;
-  if (days.me) {
-    const where = days.me.mode === "remote" ? "Remote" : "At the office";
-    items.push({ key: "in", iso: days.me.at, title: "Checked in", status: days.me.checkedOut ? `${where} · checked out` : where, tone: "done" });
-  }
+  if (days.me) items.push({ key: "in", iso: days.me.at, label: `${days.me.mode === "remote" ? "Remote" : "In"} ${timeOf(days.me.at)}`, tone: "done" });
   if (tea?.round) {
-    const r = tea.round;
-    items.push({ key: "tea", iso: hhmmIso(days.today, r.at), title: "Tea round",
-      status: tea.mine === true ? "You're in" : tea.mine === false ? "Skipped" : !r.open ? "Closed" : checkedIn ? `Answer by ${timeOf(hhmmIso(days.today, r.closesAt))}` : "Check in to join",
-      tone: tea.mine !== null ? "done" : r.open && checkedIn ? "open" : "info" });
+    const iso = hhmmIso(days.today, tea.round.at);
+    items.push({ key: "tea", iso, label: tea.mine === true ? "Tea · you're in" : tea.mine === false ? "Tea · skipped" : `Tea ${timeOf(iso)}`, tone: tea.mine !== null ? "done" : tea.round.open && days.me ? "open" : "info" });
   }
   if (snacks && snacks.shelf.length > 0 && (snacks.today.open || snacks.today.ordered)) {
+    const iso = hhmmIso(days.today, snacks.today.orderAt);
     const mine = snacks.shelf.find((x) => x.id === snacks.today.mine)?.name;
-    const t = snacks.today;
-    items.push({ key: "snack", iso: hhmmIso(days.today, t.orderAt), title: t.ordered ? "Snack order placed" : "Snack order goes in", href: "/snacks",
-      status: mine ? `Your pick: ${mine}` : t.open ? (checkedIn ? "Pick one" : "Check in to pick") : "No pick",
-      tone: mine || t.ordered ? "done" : t.open && checkedIn ? "open" : "info" });
+    items.push({ key: "snack", iso, label: mine ? `Snack: ${short(mine)}` : snacks.today.ordered ? "Snack ordered" : `Snack by ${timeOf(iso)}`, tone: mine || snacks.today.ordered ? "done" : snacks.today.open && days.me ? "open" : "info" });
   }
   for (const p of posts) {
     if (p.type === "poll" && !p.closed && p.closesAt && istDate(p.closesAt) === days.today) {
       const voted = p.options.some((o) => o.mine);
-      items.push({ key: p.id, iso: p.closesAt, title: `Poll closes: ${p.question}`, status: voted ? "Voted" : "Vote", tone: voted ? "done" : "open", href: "/feed?filter=poll" });
+      items.push({ key: p.id, iso: p.closesAt, label: voted ? "Poll · voted" : `Poll closes ${timeOf(p.closesAt)}`, tone: voted ? "done" : "open" });
     }
     if (p.type === "event" && !p.cancelled && istDate(p.startsAt) === days.today) {
-      const start = Date.parse(p.startsAt), mins = Math.round((start - now) / 60_000);
-      const when = mins > 0 && mins <= 60 ? `Starts in ${mins} min` : mins <= 0 && mins > -120 ? "Happening now" : mins <= -120 ? "Earlier today" : null;
-      items.push({ key: p.id, iso: p.startsAt, title: p.title, href: `/feed/events/${p.id}`,
-        status: [when, p.mine ? "You're going" : null, p.location || null].filter(Boolean).join(" · ") || "Event",
-        tone: p.mine ? "done" : "info" });
+      items.push({ key: p.id, iso: p.startsAt, label: `${short(p.title)} ${timeOf(p.startsAt)}`, tone: p.mine ? "done" : "info" });
     }
   }
   return items.sort((a, b) => a.iso.localeCompare(b.iso));
 }
 
-const TONE: Record<DayItem["tone"], React.CSSProperties> = {
+const DAY_DOT: Record<DayItem["tone"], React.CSSProperties> = {
   done: { background: "var(--m3-success)" },
   open: { background: "#FFFFFF", border: "3px solid var(--m3-primary)" },
   info: { background: "#FFFFFF", border: "3px solid #9AA0A6" },
 };
+const CHIP: Record<DayItem["tone"], [string, string]> = { done: ["#CDEBD6", "#0B3D1F"], open: ["#FFF3CC", "#5C4300"], info: ["#EBEEF4", "#41474D"] };
+const ROW_H = 26, MAX_ROWS = 3;
 
 function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snacks?: Snacks; posts: FeedPost[] }) {
   const now = useNow();
-  if (now === null) return null;
-  const items = dayItems(days, tea, snacks, posts, now);
-  // Nothing today and not checked in: no card at all.
-  if (items.length === 0) return null;
+  const [width, setWidth] = useState(0);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!box) return;
+    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, [box]);
+  const items = dayItems(days, tea, snacks, posts);
+  if (items.length === 0 || now === null) return null;
   const nowIso = new Date(now).toISOString();
   const left = items.filter((i) => i.tone === "open").length;
+
+  // Place labels: nearest row first, moving up a row when the one below is taken there.
+  const rowsEnd: number[] = [];
+  const placed = items.map((i) => {
+    const w = i.label.length * 6.6 + 18;
+    const x = Math.min(Math.max(0, (dayPct(i.iso) / 100) * width - w / 2), Math.max(0, width - w));
+    let row = rowsEnd.findIndex((end) => x >= end + 4);
+    if (row === -1 && rowsEnd.length < MAX_ROWS) row = rowsEnd.length;
+    if (row === -1) return { ...i, x, row: -1 };
+    rowsEnd[row] = x + w;
+    return { ...i, x, row };
+  });
+  const rows = Math.max(1, rowsEnd.length);
+  const trackTop = rows * ROW_H + 6;
+
   return (
-    <section aria-label="Your day" className="td-card" style={{ gap: 10 }}>
+    <section aria-label="Your day" className="td-card" style={{ gap: 8 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
         <b style={{ fontSize: 14 }}>Your day<span className="m3-small" style={{ fontWeight: 600 }}> · now {timeOf(nowIso)}</span></b>
         <span className="m3-small">{left ? `${left} to do` : "All done"}</span>
       </div>
-      <div aria-hidden="true" style={{ position: "relative", height: 40, margin: "0 6px" }}>
-        <div style={{ position: "absolute", left: 0, right: 0, top: 9, height: 4, borderRadius: 2, background: "#E3E8EF" }} />
-        <div style={{ position: "absolute", left: 0, top: 9, height: 4, borderRadius: 2, background: "#9CCBEA", width: `${dayPct(nowIso)}%` }} />
-        {items.map((i) => <span key={i.key} style={{ position: "absolute", top: 4, left: `${dayPct(i.iso)}%`, width: 14, height: 14, borderRadius: 7, transform: "translateX(-50%)", boxSizing: "border-box", ...TONE[i.tone] }} />)}
-        <span style={{ position: "absolute", top: 0, left: `${dayPct(nowIso)}%`, width: 2, height: 22, borderRadius: 1, background: "var(--m3-on-surface)", transform: "translateX(-50%)" }} />
-        {TICKS.map(([h, label, minor]) => (
-          <span key={h} className={minor ? "td-hour-mid" : undefined} style={{ position: "absolute", top: 24, fontSize: 11, fontWeight: 600, color: "var(--m3-outline)", whiteSpace: "nowrap", ...(h === 0 ? { left: 0 } : h === 24 ? { right: 0 } : { left: `${(h / 24) * 100}%`, transform: "translateX(-50%)" }) }}>{label}</span>
+      <div ref={setBox} role="list" aria-label="Today" style={{ position: "relative", height: trackTop + 34, margin: "0 6px" }}>
+        <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: trackTop, height: 4, borderRadius: 2, background: "#E3E8EF" }} />
+        <div aria-hidden="true" style={{ position: "absolute", left: 0, top: trackTop, height: 4, borderRadius: 2, background: "#9CCBEA", width: `${dayPct(nowIso)}%` }} />
+        {width > 0 && placed.map((i) => (
+          <span key={i.key} role="listitem" aria-label={i.label}>
+            {i.row >= 0 && <span aria-hidden="true" style={{ position: "absolute", left: i.x, top: (rows - 1 - i.row) * ROW_H, height: 22, padding: "0 8px", borderRadius: 8, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: 12, fontWeight: 700, background: CHIP[i.tone][0], color: CHIP[i.tone][1] }}>{i.label}</span>}
+            <span aria-hidden="true" style={{ position: "absolute", top: trackTop - 5, left: `${dayPct(i.iso)}%`, width: 14, height: 14, borderRadius: 7, transform: "translateX(-50%)", boxSizing: "border-box", ...DAY_DOT[i.tone] }} />
+          </span>
+        ))}
+        <span aria-hidden="true" style={{ position: "absolute", top: trackTop - 9, left: `${dayPct(nowIso)}%`, width: 2, height: 22, borderRadius: 1, background: "var(--m3-on-surface)", transform: "translateX(-50%)" }} />
+        {TICKS.map(([h, label]) => (
+          <span key={h} aria-hidden="true" style={{ position: "absolute", top: trackTop + 14, fontSize: 11, fontWeight: 600, color: "var(--m3-outline)", whiteSpace: "nowrap", ...(h === 0 ? { left: 0 } : h === 24 ? { right: 0 } : { left: `${(h / 24) * 100}%`, transform: "translateX(-50%)" }) }}>{label}</span>
         ))}
       </div>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
-        {items.map((i) => {
-          const body = (
-            <>
-              <span style={{ width: 64, flex: "none", fontSize: 13, fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{timeOf(i.iso)}</span>
-              <span aria-hidden="true" style={{ flex: "none", width: 10, height: 10, borderRadius: 5, boxSizing: "border-box", ...TONE[i.tone], ...(i.tone !== "done" ? { borderWidth: 2 } : {}) }} />
-              <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
-                <span style={{ fontWeight: 600, fontSize: 14, overflowWrap: "anywhere" }}>{i.title}</span>
-                <span className="m3-small" style={{ color: i.tone === "open" ? "var(--m3-primary)" : undefined }}>{i.status}</span>
-              </span>
-              {i.href && <Chevron />}
-            </>
-          );
-          const row: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderTop: "1px solid #EEF1F5", color: "inherit", textDecoration: "none" };
-          return <li key={i.key}>{i.href ? <Link href={i.href} style={row}>{body}</Link> : <div style={row}>{body}</div>}</li>;
-        })}
-      </ol>
     </section>
   );
 }

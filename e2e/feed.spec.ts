@@ -92,6 +92,30 @@ test.describe("Feed", () => {
     await expect(page.getByRole("region", { name: "Kudos" })).toHaveCount(0);
   });
 
+  test("a poll can have up to six options, and two the same can't be posted", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("feedpoll"), "/");
+    await seenNow(page);
+    await page.goto("/feed");
+    await page.getByRole("button", { name: "Post" }).first().click();
+    const sheet = page.getByRole("dialog", { name: "New post" });
+    await sheet.getByRole("button", { name: /^Poll/ }).click();
+    const question = uniqueText("Snack for Friday?");
+    await sheet.getByRole("textbox", { name: "Your question" }).fill(question);
+    const add = sheet.getByRole("button", { name: "Add option" });
+    for (let i = 0; i < 4; i++) await add.click();
+    await expect(add).toHaveCount(0);
+    const names = ["Samosa", "Puffs", "Chips", "Fruit", "Biscuits", "samosa"];
+    for (let i = 0; i < 6; i++) await sheet.getByRole("textbox", { name: `Option ${i + 1}` }).fill(names[i]);
+    await expect(sheet.getByRole("alert")).toHaveText("Two options are the same.");
+    await expect(sheet.getByRole("button", { name: "Post" })).toBeDisabled();
+    await sheet.getByRole("button", { name: "Remove option 6" }).click();
+    await expect(sheet.getByRole("button", { name: "Post" })).toBeEnabled();
+    await sheet.getByRole("button", { name: "Post" }).click();
+    await expect(sheet).toHaveCount(0);
+    const posts = (await (await page.request.get("/api/feed")).json()).posts as { type: string; question?: string; options?: { label: string }[] }[];
+    expect(posts.find((p) => p.type === "poll" && p.question === question)?.options?.map((o) => o.label)).toEqual(names.slice(0, 5));
+  });
+
   test("Still open lists an event you haven't answered until you answer it", async ({ page, browser }) => {
     await signInEmployee(page, uniqueEmail("feedopen"), "/");
     const { event } = await seed(browser);

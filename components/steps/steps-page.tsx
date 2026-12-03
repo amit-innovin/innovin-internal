@@ -52,7 +52,7 @@ export function StepsPage() {
 
   return (
     <div className="m3 m3-page m3-today m3-stack">
-      <PageHead eyebrow="Activity" title="10K steps" subtitle="Walk a little more, at your own pace" back="/" />
+      <PageHead eyebrow="Activity" title="10K steps" back="/" />
 
       <div className="td-two">
         <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
@@ -77,8 +77,10 @@ export function StepsPage() {
           )}
 
           <section aria-labelledby="steps-week" className="td-sec">
-            <div className="td-sech"><h2 id="steps-week">Last 7 days</h2><span className="m3-small">Goal line: 10,000</span></div>
-            <div className="td-card" style={{ gap: 10 }}>
+            <div className="td-sech"><h2 id="steps-week">Last 7 days</h2></div>
+            {days.every((d) => d.steps === 0) ? (
+              <div className="td-card"><span className="m3-small">No steps added this week yet.</span></div>
+            ) : <div className="td-card" style={{ gap: 10 }}>
               <div role="img" aria-label={days.map((d) => `${weekday(d.date)} ${fmt(d.steps)}`).join(", ")} style={{ position: "relative", height: 126, display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 8, alignItems: "end" }}>
                 <span aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, bottom: `${(100 * GOAL) / top}%`, borderTop: "1px dashed #9AA0A6" }} />
                 {days.map((d, i) => <span key={d.date} style={{ height: `${Math.max(3, (100 * d.steps) / top)}%`, borderRadius: 6, background: d.steps >= GOAL ? "var(--m3-primary)" : i === 6 ? "#4F9BCB" : "#B8D8EE" }} />)}
@@ -86,7 +88,7 @@ export function StepsPage() {
               <div aria-hidden="true" style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 8, textAlign: "center", fontSize: 12 }}>
                 {days.map((d, i) => <span key={d.date} style={{ fontWeight: i === 6 ? 700 : 500 }}>{i === 6 ? "Today" : weekday(d.date)}</span>)}
               </div>
-            </div>
+            </div>}
           </section>
         </div>
 
@@ -127,7 +129,7 @@ export function StepsPage() {
             <section aria-labelledby="steps-join" className="td-sec">
               <div className="td-sech"><h2 id="steps-join">Step league</h2></div>
               <div className="td-card">
-                <p className="m3-body" style={{ margin: 0 }}>See how your week compares with others who joined, and send a friendly nudge. Only people who join are listed, and you can leave any time.</p>
+                <p className="m3-body" style={{ margin: 0 }}>Compare your week with others who join, and nudge each other. Leave any time.</p>
                 <Button variant="tonal" style={{ alignSelf: "flex-start" }} disabled={league.isPending} onClick={() => league.mutate({ on: true }, { onError: (e) => toast.error(e.message) })}>Join the league</Button>
               </div>
             </section>

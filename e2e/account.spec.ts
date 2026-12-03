@@ -15,7 +15,7 @@ test.describe("Account", () => {
 
   test("an admin also gets one Admin row", async ({ page }) => {
     await signInEmployee(page, ADMIN_EMAIL, "/account");
-    await expect(page.getByRole("link", { name: /^Admin.*Opens the admin app/ })).toHaveAttribute("href", "/admin");
+    await expect(page.getByRole("link", { name: /^Admin app.*Switch to the admin app/ })).toHaveAttribute("href", "/admin");
   });
 
   test("your birthday shows by default, and you can turn it off", async ({ page, browser }) => {

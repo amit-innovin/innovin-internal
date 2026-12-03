@@ -55,6 +55,9 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
   const emp = detail.data?.employee;
   const leave = detail.data?.leave;
   const steps = detail.data?.steps;
+  const zohoProfile = detail.data?.zohoProfile;
+  const zohoAttendance = detail.data?.zohoAttendance ?? [];
+  const zohoMeta = [zohoProfile?.employeeCode, zohoProfile?.designation, zohoProfile?.department].filter(Boolean).join(" · ");
   const lead = (new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7;
   const monthName = MONTHS[Number(month.slice(5)) - 1];
   const isSelf = person.email === me.toLowerCase();
@@ -134,7 +137,8 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
             {person.left && <span className="m3a-tag" style={{ background: "#FFDAD6", color: "#410002" }}>Left</span>}
           </div>
           <span className="m3-small" style={{ overflowWrap: "anywhere", display: "block" }}>{person.email}</span>
-          <span className="m3-small" style={{ display: "block" }}>{usual(person)} · {person.joinedOn ? `Joined ${dayLabel(person.joinedOn)}` : "Joining date not set"}</span>
+          {zohoMeta && <span className="m3-small" style={{ display: "block" }}>{zohoMeta}</span>}
+          <span className="m3-small" style={{ display: "block" }}>{usual(person)} · {(emp?.joinedOn ?? person.joinedOn) ? `Joined ${dayLabel((emp?.joinedOn ?? person.joinedOn)!)}` : "Joining date not set"}</span>
         </div>
         <button type="button" onClick={onClose} aria-label={`Close ${person.name}`} style={{ flex: "none", width: 44, height: 44, borderRadius: 22, border: 0, background: "transparent", color: "#41474D", display: "grid", placeItems: "center", padding: 0, cursor: "pointer" }}><X size={22} strokeWidth={2} aria-hidden="true" /></button>
       </div>
@@ -227,6 +231,18 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
             </ul>
           </div>
         )}
+        {!!zohoAttendance.length && (
+          <div className="m3a-topline" style={{ marginTop: 6, paddingTop: 8, display: "flex", flexDirection: "column", gap: 4 }}>
+            <span className="m3a-lbl">Zoho People attendance ({zohoAttendance.length})</span>
+            <ul style={{ margin: 0, padding: "0 0 0 18px" }}>
+              {[...zohoAttendance].reverse().slice(0, 5).map((z) => (
+                <li key={z.date} className="m3-small">
+                  {dayLabel(z.date)} · {z.status ?? "Logged"}{z.checkIn ? ` · In ${z.checkIn}` : ""}{z.checkOut ? ` – Out ${z.checkOut}` : ""}{z.totalHours ? ` (${z.totalHours})` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </section>
 
       {/* Leaves & Zoho Balances */}
@@ -241,11 +257,26 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
             </button>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
-            {leave.ledger.map((l) => (
-              <div key={l.type} style={{ background: "#FFFFFF", border: "1px solid #E2E7EF", borderRadius: 12, padding: "8px 10px" }}>
-                <div className="m3-small">{LEAVE_NAMES[l.type] ?? l.type.toUpperCase()} leave</div>
-                <div style={{ fontWeight: 700, fontSize: 16 }}>{l.remaining} <span className="m3-small" style={{ fontWeight: 500 }}>/ {l.entitled} left</span></div>
-                <div className="m3-small" style={{ fontSize: 11 }}>{l.used} used · {l.pending} pending</div>
+            {leave.ledger.map((l) => {
+              const live = leave.zoho?.data?.balances.find((z) => z.type === l.type);
+              const remaining = live?.remaining ?? l.remaining;
+              return (
+                <div key={l.type} style={{ background: "#FFFFFF", border: "1px solid #E2E7EF", borderRadius: 12, padding: "8px 10px" }}>
+                  <div className="m3-small">{LEAVE_NAMES[l.type] ?? l.type.toUpperCase()} leave</div>
+                  <div style={{ fontWeight: 700, fontSize: 16 }}>
+                    {remaining ?? "—"} <span className="m3-small" style={{ fontWeight: 500 }}>{live ? "left" : `/ ${l.entitled} left`}</span>
+                  </div>
+                  <div className="m3-small" style={{ fontSize: 11 }}>
+                    {live ? `${live.booked ?? 0} booked in Zoho` : `${l.used} used · ${l.pending} pending`}
+                  </div>
+                </div>
+              );
+            })}
+            {(leave.zoho?.data?.extraBalances ?? []).map((z) => (
+              <div key={z.id} style={{ background: "#FFFFFF", border: "1px solid #E2E7EF", borderRadius: 12, padding: "8px 10px" }}>
+                <div className="m3-small">{z.name}</div>
+                <div style={{ fontWeight: 700, fontSize: 16 }}>{z.remaining ?? "—"} <span className="m3-small" style={{ fontWeight: 500 }}>{z.unit.toLowerCase()}</span></div>
+                <div className="m3-small" style={{ fontSize: 11 }}>{z.booked ?? 0} booked in Zoho</div>
               </div>
             ))}
           </div>
@@ -271,7 +302,7 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
             </div>
           )}
 
-          {(leave.appRequests.length > 0 || leave.zohoApproved.length > 0) && (
+          {(leave.appRequests.length > 0 || leave.zohoApproved.length > 0 || (leave.zohoPending?.length ?? 0) > 0) && (
             <div className="m3a-topline" style={{ paddingTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
               <span className="m3a-lbl">Leave history</span>
               {leave.appRequests.slice(0, 5).map((r) => (
@@ -291,6 +322,12 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
                       </>
                     )}
                   </div>
+                </div>
+              ))}
+              {(leave.zohoPending ?? []).slice(0, 5).map((z) => (
+                <div key={`zp-${z.id}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "2px 0" }}>
+                  <span className="m3-small">{z.type} · {z.from === z.to ? dayLabel(z.from) : `${dayLabel(z.from)} – ${dayLabel(z.to)}`} ({z.days}d)</span>
+                  <span className="m3a-tag" style={{ background: "#FFDDB0", color: "#4A2800" }}>Zoho pending</span>
                 </div>
               ))}
               {leave.zohoApproved.slice(0, 5).map((z) => (
@@ -430,8 +467,8 @@ function FixDay({ person, days, start, onClose }: { person: PersonRow; days: Per
   const activeDays = target.data?.days ?? days;
   const known = activeDays.find((d) => d.date === date);
   const kind = known ? kindOf(known, today) : null;
-  const offReason = validIso ? nonWorkingReason(date) : null;
-  const working = validIso && isWorkingDay(date);
+  const offReason = validIso ? (known?.holiday ?? (known?.closedReason ? `Office closed: ${known.closedReason}` : nonWorkingReason(date))) : null;
+  const working = validIso && (known ? known.working : isWorkingDay(date));
   const waitingMonth = validIso && date <= today && working && !known && target.isPending;
   const timeBad = !!inTime && !!outTime && outTime < inTime;
   const bad = !date ? "" : date > today ? "You can't mark a future day." : !working ? `${offReason ?? "Not a working day"}.` : target.isError && !known ? target.error.message : kind === "closed" ? "The office was closed that day." : kind === "leave" ? "That day is leave from Zoho People. It can only change there." : timeBad ? "Check-out can't be before check-in." : "";

@@ -7,6 +7,7 @@ import { leaveOverview, summarize } from "@/lib/leave-data";
 import { store } from "@/lib/store";
 import { todayIST } from "@/lib/time";
 import { zohoLeave } from "@/lib/zoho-people";
+import { syncEmployeeJoinedOn, zohoYearHolidays } from "@/lib/zoho-sync";
 
 // The leave tracker. Balances are per person and per leave type, so this needs a verified
 // identity — a device cookie isn't enough to know whose entitlement to apply.
@@ -22,16 +23,18 @@ export async function GET(req: NextRequest) {
   const session = await requestActor(req);
   if (!session) return NextResponse.json({ signedIn: false, year }, { status: 200 });
 
-  const [employee, rows, balances, zoho, closed] = await Promise.all([
+  const [employee, rows, balances, zoho, closed, zohoHolidays] = await Promise.all([
     store.getEmployee(session.email),
     store.listAwayByEmail(session.email, 2147483647),
     store.listLeaveBalances(year),
     zohoLeave(session.email, year),
     closedMap(`${year}-01-01`, `${year}-12-31`),
+    zohoYearHolidays(year),
   ]);
-  const person = { name: employee?.name ?? session.name, joinedOn: employee?.joinedOn ?? null };
+  const { joinedOn } = await syncEmployeeJoinedOn(employee, zoho.data?.employee);
+  const person = { name: employee?.name ?? session.name, joinedOn };
   const balance = balances.find((b) => b.email === session.email);
-  return NextResponse.json({ signedIn: true, name: person.name, ...summarize(person, rows, year, today, balance, closed), zoho, applyUrl: zohoApplyUrl() }, { headers: { "Cache-Control": "private, no-store" } });
+  return NextResponse.json({ signedIn: true, name: person.name, ...summarize(person, rows, year, today, balance, closed, zohoHolidays), zoho, applyUrl: zohoApplyUrl() }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
 // Where members apply for leave: Zoho People, where each person's approver decides.

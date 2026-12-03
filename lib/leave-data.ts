@@ -2,6 +2,7 @@ import {
   canAvailEarned,
   earnedAccrued,
   flexibleEntitlement,
+  type HolidayMap,
   holidaysFor,
   leaveLedger,
   leaveCost,
@@ -15,7 +16,8 @@ import {
 import { closedMap } from "./days";
 import { store } from "./store";
 import type { AwayRow, EmployeeRow, LeaveBalanceRow } from "./types";
-import type { ZohoLeaveResult } from "./zoho-people";
+import { zohoTeamSummary, type ZohoLeaveResult } from "./zoho-people";
+import { syncEmployeesWithZoho, zohoYearHolidays } from "./zoho-sync";
 
 // Zoho People is the system of record for leave. This app holds a snapshot an admin copies in
 // (lib/types LeaveBalanceRow) with explicitly reconciled app approvals. Local adjustments
@@ -55,6 +57,7 @@ export function summarize(
   today: string,
   balance?: LeaveBalanceRow,
   closed: Closed = NO_CLOSED,
+  extraHolidays: HolidayMap = {},
 ): LeaveSummary {
   // Only explicitly reconciled approved requests are included in a copied figure.
   // Missing types retain their complete local history. Pending requests are never hidden.
@@ -66,7 +69,8 @@ export function summarize(
     .map(r => {
       const inYear = r.startDate.startsWith(String(year)) && r.endDate.startsWith(String(year));
       const closedInside = [...closed.keys()].some(d => d >= r.startDate && d <= r.endDate);
-      const days = inYear && !closedInside ? r.days : leaveCost(r.startDate < `${year}-01-01` ? `${year}-01-01` : r.startDate, r.endDate > `${year}-12-31` ? `${year}-12-31` : r.endDate, r.halfDay, closed);
+      const hasExtraHol = Object.keys(extraHolidays).length > 0;
+      const days = inYear && !closedInside && !hasExtraHol ? r.days : leaveCost(r.startDate < `${year}-01-01` ? `${year}-01-01` : r.startDate, r.endDate > `${year}-12-31` ? `${year}-12-31` : r.endDate, r.halfDay, closed, extraHolidays);
       return { type: r.leaveType as LeaveType, days, status: r.status };
     });
 
@@ -96,7 +100,7 @@ export function summarize(
     asOf: balance?.asOf ?? null,
     ledger,
     earned,
-    holidays: Object.entries(holidaysFor(year))
+    holidays: Object.entries(holidaysFor(year, extraHolidays))
       .map(([date, name]) => ({ date, name }))
       .sort((a, b) => a.date.localeCompare(b.date)),
   };
@@ -105,25 +109,50 @@ export function summarize(
 // Everyone's balances for the admin overview.
 export async function leaveOverview(year: number, today: string) {
   const closed = await closedMap(`${year}-01-01`, `${year}-12-31`);
-  const employees = await store.listEmployees();
-  const [away, balances] = await Promise.all([
-    Promise.all(employees.map(e => store.listAwayByEmail(e.email, 2147483647))).then(rows => rows.flat()),
+  const rawEmployees = await store.listEmployees();
+  const activeEmails = rawEmployees.filter((e) => !e.leftOn).map((e) => e.email);
+  const [away, balances, zHolidays, { employees, profiles }, zTeam] = await Promise.all([
+    Promise.all(rawEmployees.map(e => store.listAwayByEmail(e.email, 2147483647))).then(rows => rows.flat()),
     store.listLeaveBalances(year),
+    zohoYearHolidays(year),
+    syncEmployeesWithZoho(rawEmployees),
+    zohoTeamSummary(activeEmails, year),
   ]);
   const byEmail = new Map<string, AwayRow[]>();
   for (const row of away) byEmail.set(row.email, [...(byEmail.get(row.email) ?? []), row]);
   const balanceFor = new Map(balances.map((b) => [b.email, b]));
+  const fetchedAt = new Date().toISOString();
 
   return {
-    people: employees.map((e) => ({
-      name: e.name || e.email,
-      email: e.email,
-      joinedOn: e.joinedOn,
-      stepsOffset: e.stepsOffset,
-      snapshotAvailable: balanceFor.get(e.email)?.available ?? {},
-      reconciledRequestIds: balanceFor.get(e.email)?.reconciledRequestIds ?? [],
-      approvedRequests: (byEmail.get(e.email) ?? []).filter(r => r.type === "leave" && r.status === "approved" && r.startDate <= `${year}-12-31` && r.endDate >= `${year}-01-01`).map(({ id, startDate, endDate, leaveType, days }) => ({ id, startDate, endDate, leaveType, days })),
-      summary: summarize(e, byEmail.get(e.email) ?? [], year, today, balanceFor.get(e.email), closed),
-    })),
+    people: employees.map((e) => {
+      const summary = summarize(e, byEmail.get(e.email) ?? [], year, today, balanceFor.get(e.email), closed, zHolidays);
+      const zEntry = zTeam.get(e.email.toLowerCase());
+      const profile = profiles.get(e.email) ?? zEntry?.employee;
+      if (zEntry) {
+        summary.zoho = {
+          state: "ready",
+          message: "Read from Zoho People.",
+          data: {
+            fetchedAt,
+            balances: zEntry.balances,
+            ...(zEntry.extraBalances.length ? { extraBalances: zEntry.extraBalances } : {}),
+            approved: zEntry.approved,
+            ...(zEntry.pending.length ? { pending: zEntry.pending } : {}),
+            ...(profile ? { employee: profile } : {}),
+          },
+        };
+      }
+      return {
+        name: e.name || e.email,
+        email: e.email,
+        joinedOn: e.joinedOn,
+        stepsOffset: e.stepsOffset,
+        zohoProfile: profile ?? null,
+        snapshotAvailable: balanceFor.get(e.email)?.available ?? {},
+        reconciledRequestIds: balanceFor.get(e.email)?.reconciledRequestIds ?? [],
+        approvedRequests: (byEmail.get(e.email) ?? []).filter(r => r.type === "leave" && r.status === "approved" && r.startDate <= `${year}-12-31` && r.endDate >= `${year}-01-01`).map(({ id, startDate, endDate, leaveType, days }) => ({ id, startDate, endDate, leaveType, days })),
+        summary,
+      };
+    }),
   };
 }

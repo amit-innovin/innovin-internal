@@ -37,4 +37,10 @@ test.describe("Speak up", () => {
     await expect(admin.getByText("Facilities will fix it today")).toHaveCount(0);
     await adminContext.close();
   });
+  test("the HR committee is listed at the bottom, for things that shouldn't wait", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("speak-hr"), "/grievances");
+    const hr = page.getByRole("region", { name: "HR committee" });
+    await expect(hr).toContainText("Vinitha");
+    await expect(page.getByText("You can also go straight to the HR committee below.")).toBeVisible();
+  });
 });

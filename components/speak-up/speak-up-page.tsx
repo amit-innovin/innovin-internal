@@ -2,9 +2,10 @@
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Mail, Phone, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/m3";
+import { Avatar, Button } from "@/components/m3";
+import { HR_COMMITTEE } from "@/lib/hr-contacts";
 import { fetchJSON, readError, send } from "@/lib/fetcher";
 import type { GrievanceStatus } from "@/lib/types";
 
@@ -68,7 +69,7 @@ export function SpeakUpPage({ name: _name }: { name: string | null }) {
           <textarea id="speak" value={text} maxLength={2000} onChange={(e) => setText(e.target.value)} placeholder="Write it the way you'd say it. Leave out details that would identify you if you want to stay anonymous."
             style={{ height: 160, padding: "12px 14px", lineHeight: "22px", borderRadius: 12, border: "1px solid var(--m3-outline)", fontFamily: "inherit", fontSize: 15, background: "var(--m3-surface)", resize: "vertical" }} />
           <Button className="m3-btn-lg" disabled={!text.trim() || sending} onClick={submit}>Send anonymously</Button>
-          <p className="m3-small" style={{ margin: 0 }}>Something serious, like harassment or a safety issue? You can also go straight to HR.</p>
+          <p className="m3-small" style={{ margin: 0 }}>Something serious, like harassment or a safety issue? You can also go straight to the HR committee below.</p>
         </section>
       )}
 
@@ -89,6 +90,24 @@ export function SpeakUpPage({ name: _name }: { name: string | null }) {
                   <span className="m3-small">{statusLine(g)}</span>
                   {g.reply && <span className="m3-body" style={{ marginTop: 4, padding: "8px 10px", borderRadius: 12, background: "var(--m3-surface-container)", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}><b>Reply from admins:</b> {g.reply}</span>}
                 </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {HR_COMMITTEE.length > 0 && (
+        <section aria-labelledby="hr-committee" className="m3-stack" style={{ gap: 8 }}>
+          <h2 id="hr-committee" className="m3-title" style={{ padding: "0 4px" }}>HR committee</h2>
+          <div className="m3-card" style={{ padding: 0, overflow: "hidden" }}>
+            {HR_COMMITTEE.map((c) => (
+              <div key={c.name} className="m3-row" style={{ alignItems: "center", gap: 12 }}>
+                <Avatar name={c.name} size={40} />
+                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+                  <span style={{ fontWeight: 600 }}>{c.name}</span>
+                  <span className="m3-small">{c.role}</span>
+                </span>
+                {c.email && <a href={`mailto:${c.email}`} className="m3-btn m3-btn-tonal" aria-label={`Email ${c.name}`} style={{ width: 44, height: 44, padding: 0, borderRadius: 22 }}><Mail size={18} aria-hidden="true" /></a>}
+                {c.phone && <a href={`tel:${c.phone.replace(/\s+/g, "")}`} className="m3-btn m3-btn-tonal" aria-label={`Call ${c.name}`} style={{ width: 44, height: 44, padding: 0, borderRadius: 22 }}><Phone size={18} aria-hidden="true" /></a>}
               </div>
             ))}
           </div>

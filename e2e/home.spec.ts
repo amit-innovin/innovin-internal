@@ -3,6 +3,29 @@ import { expect, test, uniqueEmail, signInEmployee, signInOffice } from "./fixtu
 // Today (design: https://claude.ai/artifact/1cR9t8dgrFiqAPsFeV1kPo): Apple Health-style summary in Material 3.
 // Check-in is verified by location only; the office network is not proof.
 test.describe("Home", () => {
+  test("who's around: members see who's in the office, remote or on leave, by first name only", async ({ page, browser }) => {
+    const prefix = `rm${Date.now().toString(36)}`;
+    const other = await browser.newContext();
+    const otherPage = await other.newPage();
+    await signInEmployee(otherPage, uniqueEmail(prefix), "/");
+    expect((await otherPage.request.post("/api/days", { data: { mode: "remote" } })).status()).toBe(200);
+    await other.close();
+    const name = prefix.replace(/^./, (c) => c.toUpperCase());
+
+    expect((await page.request.get("/api/around")).status()).toBe(401);
+    await signInEmployee(page, uniqueEmail("around-viewer"), "/");
+    const around = await (await page.request.get("/api/around")).json();
+    expect(around.remote).toContain(name);
+    expect(Object.keys(around).sort()).toEqual(["leave", "remote", "today"]);
+
+    const region = page.getByRole("region", { name: "Who's around today" });
+    await expect(region.getByRole("button", { name: "In office", pressed: true })).toBeVisible();
+    await region.getByRole("button", { name: "Remote" }).click();
+    await expect(region.getByRole("list", { name: "Working remotely" }).getByRole("listitem").filter({ hasText: name })).toHaveCount(1);
+    await region.getByRole("button", { name: "On leave" }).click();
+    await expect(region.getByRole("list", { name: "On leave" }).or(region.getByText("Nobody is on leave today."))).toBeVisible();
+  });
+
   // Today counts as one of your days, so the full check-in card shows (skipped on a non-working day).
   async function plannedToday(page: import("@playwright/test").Page) {
     const res = await page.request.patch("/api/days", { data: { officeDays: [0, 1, 2, 3, 4, 5, 6] } });
@@ -12,7 +35,7 @@ test.describe("Home", () => {
   }
 
   test("near the office: auto checks in by location on load and collapses to a chip", async ({ page, context, browser }) => {
-    // Someone else is in, so "In office today" has a person to show (it never lists you).
+    // Someone else is in, so "Who's around" has a person to show (it never lists you).
     const other = await browser.newContext();
     await signInOffice(await other.newPage(), uniqueEmail("home-colleague"));
     await other.close();
@@ -24,7 +47,7 @@ test.describe("Home", () => {
     await expect(page.getByRole("button", { name: "Change today's status" })).toBeVisible();
     await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Check in remotely" })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "In office today" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Who's around today" })).toBeVisible();
     // Your day: one midnight-to-midnight bar, with the check-in time on it.
     const day = page.getByRole("region", { name: "Your day" });
     await expect(day.getByRole("listitem", { name: /^In \d{1,2}:\d{2} (am|pm)$/ })).toHaveCount(1);

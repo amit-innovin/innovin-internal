@@ -116,7 +116,7 @@ export async function daysView(email: string, month: string) {
     days,
     around: {
       // First names, never a headcount (welfare: no "N in today" pressure).
-      inToday: { names: inToday.slice(0, 6), people: canWave ? inOffice.filter((r) => r.email !== email).map((r) => ({ email: r.email, name: firstName(byEmail.get(r.email)?.name ?? "", r.email), sayHi: !!byEmail.get(r.email)?.sayHi })) : [] },
+      inToday: { names: inToday, people: canWave ? inOffice.filter((r) => r.email !== email).map((r) => ({ email: r.email, name: firstName(byEmail.get(r.email)?.name ?? "", r.email), sayHi: !!byEmail.get(r.email)?.sayHi })) : [] },
     },
   };
 }

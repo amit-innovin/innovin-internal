@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bell, CircleHelp, ExternalLink, Footprints, Receipt, Settings, Smartphone, Wifi } from "lucide-react";
+import { Bell, CircleHelp, ExternalLink, Footprints, Receipt, Settings, Smartphone, Wifi, Users } from "lucide-react";
 import { ListRow } from "@/components/m3";
 import { PageHead } from "@/components/m3/hero";
 import { SpeakUpIcon } from "@/components/m3/icons";
@@ -28,6 +28,7 @@ export function BrowsePage({ isAdmin }: { isAdmin: boolean }) {
   const size = 20;
   const around = (
     <Group title="Around the office" items={[
+      { href: "/people", title: "People", subtitle: "Who's in the office, remote or on leave today", icon: <Users size={size} aria-hidden="true" />, tone: "primary" },
       { href: "/steps", title: "10K steps", subtitle: "Your steps, your week and the league", icon: <Footprints size={size} aria-hidden="true" />, tone: "success" },
       { href: "/wifi", title: "Office Wi-Fi", subtitle: "Run a speed check or report slow Wi-Fi", icon: <Wifi size={size} aria-hidden="true" />, tone: "primary" },
       { href: "/claims", title: "Reimbursements", subtitle: "Claim back what you spent for work", icon: <Receipt size={size} aria-hidden="true" />, tone: "success" },

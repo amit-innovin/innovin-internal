@@ -21,7 +21,7 @@ const ITEMS: Item[] = [
   { id: "feed", label: { bar: "Feed", top: "Feed" }, href: "/feed", owns: ["/feed"] },
   { id: "days", label: { bar: "Days", top: "Days" }, href: "/days", owns: ["/days"] },
   { id: "snacks", label: { bar: "Snacks", top: "Tea & snacks" }, href: "/snacks", owns: ["/snacks"] },
-  { id: "browse", label: { bar: "Browse", top: "Browse" }, href: "/browse", owns: ["/browse", "/steps", "/wifi", "/devices", "/claims", "/grievances", "/help", "/account", "/admin"] },
+  { id: "browse", label: { bar: "Browse", top: "Browse" }, href: "/browse", owns: ["/browse", "/people", "/steps", "/wifi", "/devices", "/claims", "/grievances", "/help", "/account", "/admin"] },
 ];
 
 const matches = (pathname: string, owned: string) => (owned === "/" ? pathname === "/" : pathname === owned || pathname.startsWith(`${owned}/`));

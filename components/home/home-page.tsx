@@ -472,7 +472,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
   const people = inToday.people.length ? inToday.people : inToday.names.map((name) => ({ email: name, name, sayHi: false }));
   const sentToday = Object.keys(days.sent).length;
   return (
-    <Section title="Who's around" label="Who's around today" end={days.sayHi ? <span className="m3-small">Say hi is on</span> : undefined}>
+    <Section title="Who's around" label="Who's around today" end={<Link href="/people" className="m3-btn m3-btn-text">See everyone</Link>}>
       <div className="td-card" style={{ gap: 16 }}>
         <div role="group" aria-label="Show who's" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {AROUND_TABS.map(([id, text]) => (

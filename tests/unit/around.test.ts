@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupAround, shortNames } from "@/lib/around";
+import { directory, groupAround, shortNames } from "@/lib/around";
 import type { AttendanceRow, AwayRow, EmployeeRow } from "@/lib/types";
 import type { ZohoLeaveRecord } from "@/lib/zoho-people";
 
@@ -40,5 +40,28 @@ describe("shortNames", () => {
   it("adds a last initial only when first names collide", () => {
     expect(shortNames(["Arun Das", "Arun Menon", "Priya"])).toEqual(["Arun D.", "Arun M.", "Priya"]);
     expect(shortNames(["Arun", "Arun"])).toEqual(["Arun", "Arun"]);
+  });
+});
+
+describe("directory", () => {
+  const people = directory({
+    viewer: "me@x",
+    today: TODAY,
+    employees: [emp("zed@x", "Zed Q", { officeDays: [2, 0] }), emp("me@x", "Amit J"), emp("gone@x", "Gone G", { leftOn: "2026-01-01" }), emp("pend@x", "Pend P"), emp("rem@x", "Remy R", { officeExempt: true, officeDays: [1] })],
+    attendance: [att("zed@x", "office"), att("rem@x", "remote")],
+    away: [away("pend@x", "pending")],
+    zoho: new Map(),
+    teams: new Map([["zed@x", "QA"]]),
+  });
+  it("lists everyone still here, sorted, with team, today and usual days; you are marked", () => {
+    expect(people.map((p) => [p.name, p.team, p.today, p.officeDays, p.me])).toEqual([
+      ["Amit J", null, null, [], true],
+      ["Pend P", null, null, [], false],
+      ["Remy R", null, "remote", [], false],
+      ["Zed Q", "QA", "office", [0, 2], false],
+    ]);
+  });
+  it("carries no leave type, reason or time", () => {
+    expect(JSON.stringify(people)).not.toMatch(/private|cl"|checkIn|T04/);
   });
 });

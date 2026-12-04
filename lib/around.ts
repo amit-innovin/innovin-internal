@@ -43,3 +43,42 @@ export function groupAround(input: {
   }
   return { remote: shortNames(remote), leave: shortNames(leave) };
 }
+
+// Members' People directory: everyone still here (you included), with their team, today's
+// status and usual office days. The same limits as above: no counts, leave types, times or
+// pending requests. Someone who hasn't marked today simply has no status.
+export type Today = "office" | "remote" | "leave" | null;
+export type DirectoryPerson = { email: string; name: string; team: string | null; today: Today; officeDays: number[]; me: boolean };
+
+export function todayOf(email: string, input: { today: string; attendance: AttendanceRow[]; away: AwayRow[]; zoho: Map<string, ZohoLeaveRecord[]> }): Today {
+  const key = email.toLowerCase();
+  const row = input.attendance.find((r) => r.email.toLowerCase() === key && r.date === input.today);
+  const mode = row ? attendanceLocation(row) : null;
+  if (mode === "office" || mode === "remote") return mode;
+  const leave = approvedZohoLeaveOn(input.zoho.get(email), input.today) ||
+    input.away.some((a) => a.email.toLowerCase() === key && a.type === "leave" && a.status === "approved" && input.today >= a.startDate && input.today <= a.endDate);
+  return leave ? "leave" : null;
+}
+
+export function directory(input: {
+  viewer: string;
+  today: string;
+  employees: EmployeeRow[];
+  attendance: AttendanceRow[];
+  away: AwayRow[];
+  zoho: Map<string, ZohoLeaveRecord[]>;
+  teams: Map<string, string | null>;
+}): DirectoryPerson[] {
+  const viewer = input.viewer.toLowerCase();
+  return input.employees
+    .filter((e) => !e.leftOn)
+    .map((e) => ({
+      email: e.email,
+      name: e.name?.trim() || e.email.split("@")[0],
+      team: input.teams.get(e.email.toLowerCase()) ?? null,
+      today: todayOf(e.email, input),
+      officeDays: e.officeExempt ? [] : [...(e.officeDays ?? [])].sort((a, b) => a - b),
+      me: e.email.toLowerCase() === viewer,
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}

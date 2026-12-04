@@ -24,6 +24,21 @@ test.describe("Home", () => {
     await expect(region.getByRole("list", { name: "Working remotely" }).getByRole("listitem").filter({ hasText: name })).toHaveCount(1);
     await region.getByRole("button", { name: "On leave" }).click();
     await expect(region.getByRole("list", { name: "On leave" }).or(region.getByText("Nobody is on leave today."))).toBeVisible();
+
+    // People: everyone, filterable, with today's status; the filter lives in the URL.
+    await region.getByRole("link", { name: "See everyone" }).click();
+    await expect(page).toHaveURL(/\/people$/);
+    expect((await page.request.get("/api/directory")).ok()).toBe(true);
+    const list = page.getByRole("list", { name: "People" });
+    await expect(list.getByRole("listitem", { name: new RegExp(`^${name}$`) })).toContainText("Remote");
+    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Remote" }).click();
+    await expect(page).toHaveURL(/\?show=remote$/);
+    await expect(list.getByRole("listitem", { name: new RegExp(`^${name}$`) })).toBeVisible();
+    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "In office" }).click();
+    await expect(page.getByRole("listitem", { name: new RegExp(`^${name}$`) })).toHaveCount(0);
+    await page.getByLabel("Search by name or team").fill(name);
+    await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Everyone" }).click();
+    await expect(list.getByRole("listitem")).toHaveCount(1);
   });
 
   // Today counts as one of your days, so the full check-in card shows (skipped on a non-working day).

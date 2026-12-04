@@ -18,7 +18,7 @@ test.describe("Say hi", () => {
     await signInOffice(page, uniqueEmail(mePrefix));
     await page.request.post("/api/hi/setting", { data: { on: true } });
     await page.goto("/");
-    const inOffice = page.getByRole("region", { name: "In office today" });
+    const inOffice = page.getByRole("region", { name: "Who's around today" });
     await inOffice.getByRole("button", { name: `Wave at ${them.name}` }).click();
     const sheet = page.getByRole("dialog", { name: `Say hi to ${them.name}` });
     await expect(sheet.getByRole("button", { name: /^Pick something to send$/ })).toBeDisabled();
@@ -43,7 +43,7 @@ test.describe("Say hi", () => {
     const them = await colleague(browser, `hc${Date.now().toString(36)}`);
     await signInOffice(page, uniqueEmail("hi-off"));
     await page.goto("/");
-    const inOffice = page.getByRole("region", { name: "In office today" });
+    const inOffice = page.getByRole("region", { name: "Who's around today" });
     await expect(inOffice).toContainText("Say hi is off. Turn it on to wave at people and get invites.");
     await expect(inOffice.getByRole("button", { name: `Wave at ${them.name}` })).toHaveCount(0);
     await inOffice.getByRole("button", { name: "Turn on" }).click();

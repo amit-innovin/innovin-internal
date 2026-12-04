@@ -19,7 +19,7 @@ import { paceVerdict, plannedCount, timeOfDayIST, weekStrip, type WeekDay } from
 import { teaToShow } from "@/lib/snacks-rules";
 import { useLastCheck } from "@/lib/wifi-last";
 import { wifiVerdict } from "@/lib/wifi-rules";
-import { useDays, useFeed, useLeaveBalances, useMarkDay, usePlanDay, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
+import { useAround, useDays, useFeed, useLeaveBalances, useMarkDay, usePlanDay, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { readError, send } from "@/lib/fetcher";
 
@@ -437,9 +437,32 @@ function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPo
   );
 }
 
-// ---- In the office: who's in, and today's snack ----
+// ---- Who's around: in the office (with Say hi), remote, on leave; and today's snack ----
+
+type AroundTab = "office" | "remote" | "leave";
+const AROUND_TABS: [AroundTab, string][] = [["office", "In office"], ["remote", "Remote"], ["leave", "On leave"]];
+
+function AroundList({ tab }: { tab: Exclude<AroundTab, "office"> }) {
+  const q = useAround();
+  if (q.isPending) return <span className="m3-small">Loading…</span>;
+  if (q.isError) return <span className="m3-small">Couldn&apos;t load this. Try again in a moment.</span>;
+  const names = q.data[tab];
+  if (!names.length) return <span className="m3-small">{tab === "remote" ? "Nobody is working remotely yet." : "Nobody is on leave today."}</span>;
+  return (
+    <div className="td-people" role="list" aria-label={tab === "remote" ? "Working remotely" : "On leave"}>
+      {names.map((name, i) => (
+        <span key={`${name}-${i}`} className="td-person" role="listitem">
+          <Avatar name={name} size={52} />
+          {name}
+          <span className="m3-small" style={{ fontSize: 12, fontWeight: 500 }}>{tab === "remote" ? "Remote" : "On leave"}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
 
 function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
+  const [tab, setTab] = useState<AroundTab>("office");
   const turnOn = useSayHiSetting();
   const pick = useSnackWrite<{ id: string; action: "pick" | "unpick" }>("PATCH");
   const [hiFor, setHiFor] = useState<{ email: string; name: string } | null>(null);
@@ -449,9 +472,14 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
   const people = inToday.people.length ? inToday.people : inToday.names.map((name) => ({ email: name, name, sayHi: false }));
   const sentToday = Object.keys(days.sent).length;
   return (
-    <Section title="In the office" label="In office today" end={days.sayHi ? <span className="m3-small">Say hi is on</span> : undefined}>
+    <Section title="Who's around" label="Who's around today" end={<Link href="/people" className="m3-btn m3-btn-text">See everyone</Link>}>
       <div className="td-card" style={{ gap: 16 }}>
-        {people.length ? (
+        <div role="group" aria-label="Show who's" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {AROUND_TABS.map(([id, text]) => (
+            <button key={id} type="button" className="m3a-chip" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>
+          ))}
+        </div>
+        {tab !== "office" ? <AroundList tab={tab} /> : people.length ? (
           <div className="td-people">
             {people.map((p, i) => {
               const sent = days.sent[p.email];
@@ -469,7 +497,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
             })}
           </div>
         ) : <span className="m3-small">Nobody else has checked in yet.</span>}
-        {!days.sayHi && (
+        {tab === "office" && !days.sayHi && (
           <span className="m3-small">Say hi is off. Turn it on to wave at people and get invites.{" "}
             <button type="button" className="m3-btn m3-btn-text" style={{ height: 30, padding: "0 4px" }} disabled={turnOn.isPending} onClick={() => turnOn.mutate(true, { onError: (e) => toast.error(e.message) })}>Turn on</button>
           </span>

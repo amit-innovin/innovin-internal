@@ -1,6 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJSON, readError, send } from "@/lib/fetcher";
+import type { PeopleDirectory, WhoIsAround } from "@/lib/around-data";
 import type { DaysView } from "@/lib/days";
 import type { Notification } from "@/lib/notifications";
 import type { WorkspaceData } from "@/lib/workspace";
@@ -8,6 +9,7 @@ import type { WorkspaceData } from "@/lib/workspace";
 export const queryKeys = {
   notifications: ["notifications"] as const,
   days: (month?: string) => (month ? (["days", month] as const) : (["days"] as const)),
+  around: ["around"] as const,
   workspace: ["workspace"] as const,
 };
 
@@ -38,6 +40,15 @@ export function useMarkNotificationsRead() {
     },
     onSettled: () => client.invalidateQueries({ queryKey: queryKeys.notifications }),
   });
+}
+
+// ---- who's around today (remote and on leave; the office list comes with useDays) ----
+export function useAround(enabled = true) {
+  return useQuery({ queryKey: queryKeys.around, queryFn: () => fetchJSON<WhoIsAround>("/api/around"), enabled, staleTime: 60_000 });
+}
+
+export function useDirectory() {
+  return useQuery({ queryKey: ["directory"], queryFn: () => fetchJSON<PeopleDirectory>("/api/directory"), staleTime: 60_000 });
 }
 
 // ---- office days ----

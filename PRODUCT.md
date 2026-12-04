@@ -104,6 +104,9 @@ away          id · email · type(leave; wfh only on rows from before Phase 2) �
 
 - **Reimbursements** (`/claims`, admin › Claims) — owner decision, 3 Dec 2026; no Zoho Expense in use. A member claims with category, purpose, amount, date and time spent, the bill (photo or PDF, required) and optional payment proof. Any admin approves or rejects (with a reason) and marks it paid with an optional reference; the money moves outside the app, which only tracks status. Admins never decide their own claims; a likely duplicate (same person, amount and day) needs confirming; claims must be within 90 days and up to ₹1,00,000. Bills are private (claimant and admins only) and live in Supabase Storage when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set (private bucket `bills`), otherwise in the database. A month's approved and paid claims export as CSV.
 
+- **Who's around** (Home) — owner decision, 4 Dec 2026: members see who is in the office, working remotely or on leave today, on three tabs. First names only (a last initial when two share one); never a count, a leave type or reason, a check-in time, a pending request, or who hasn't marked their day — that stays in the admin app.
+- **People** (`/people`, Browse › People, and "See everyone" on Home) — owner decision, 4 Dec 2026: a members' directory of everyone still at Innovin with their team (Zoho department), today's status (in office, remote, on leave) and usual office days, filterable by status (in the URL) and searchable by name or team. Same limits as Who's around: no counts, leave types or reasons, times or pending requests; someone who hasn't marked today simply has no status. Monthly attendance, balances and steps stay in the admin app's People.
+
 ## Explicitly out of v1
 
 Leave balances/HRIS sync, asset management, compliance tooling, notifications/alerts, Chrome extension, native apps, any integrations.

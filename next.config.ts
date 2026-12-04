@@ -66,7 +66,7 @@ const nextConfig: NextConfig = {
       { source: "/attendance", destination: "/days", permanent: false },
       { source: "/reading", destination: "/", permanent: false },
       { source: "/admin/tools", destination: "/admin", permanent: false },
-      ...["/pantry", "/planner", "/people", "/admin/pantry"].map((source) => ({ source, destination: "/", permanent: false })),
+      ...["/pantry", "/planner", "/admin/pantry"].map((source) => ({ source, destination: "/", permanent: false })),
     ];
   },
 };

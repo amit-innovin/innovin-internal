@@ -14,6 +14,7 @@ const fmt = (n: number) => n.toLocaleString("en-IN");
 // "4.2k" under a chart bar: seven columns don't fit "10,000" on a phone.
 const short = (n: number) => (n === 0 ? "–" : n < 1000 ? String(n) : `${(n / 1000).toFixed(n % 1000 < 50 || n >= 100_000 ? 0 : 1)}k`);
 const weekday = (date: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+const dayLabel = (date: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 
 function useStepsWrite<T>(url: string) {
   const client = useQueryClient();
@@ -30,16 +31,19 @@ function useStepsWrite<T>(url: string) {
 // (with "steps to pass" and once-a-day nudges) only among people who chose to join.
 export function StepsPage() {
   const steps = useSteps();
-  const add = useStepsWrite<{ add: number }>("/api/steps");
+  const add = useStepsWrite<{ add: number; date?: string }>("/api/steps");
   const league = useStepsWrite<{ on: boolean }>("/api/steps/league");
   const nudge = useStepsWrite<{ email: string }>("/api/steps/nudge");
   const [value, setValue] = useState("");
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [period, setPeriod] = useState<"week" | "today">("week");
   const data = steps.data;
   if (!data?.me) return <div className="m3 m3-page m3-today m3-stack"><PageHead eyebrow="Activity" title="10K steps" back="/" art="steps" /><QueryState error={steps.error} onRetry={() => steps.refetch()} what="your steps" /></div>;
 
   const today = data.me.today?.steps ?? 0;
   const days = sevenDays(data.me.recent.map((r) => ({ date: r.date, steps: r.steps ?? (r.hit ? GOAL : 0) })), data.today);
+  const activeDate = selectedDate && days.some((d) => d.date === selectedDate) ? selectedDate : data.today;
+  const activeSteps = days.find((d) => d.date === activeDate)?.steps ?? 0;
   const top = Math.max(GOAL, ...days.map((d) => d.steps));
   const table = data.league ? (period === "week" ? data.league.week : data.league.today) : [];
   const gap = data.league?.nudge[period];
@@ -49,7 +53,16 @@ export function StepsPage() {
   const submit = () => {
     const n = Number(value);
     if (!Number.isInteger(n) || n < 1) return toast.error("Enter the steps as a whole number");
-    add.mutate({ add: n }, { onSuccess: () => setValue(""), onError: (e) => toast.error(e.message) });
+    add.mutate(
+      { add: n, ...(activeDate !== data.today ? { date: activeDate } : {}) },
+      {
+        onSuccess: () => {
+          setValue("");
+          if (activeDate !== data.today) toast.success(`Added ${fmt(n)} steps for ${dayLabel(activeDate)}`);
+        },
+        onError: (e) => toast.error(e.message),
+      },
+    );
   };
 
   return (
@@ -59,8 +72,25 @@ export function StepsPage() {
       <div className="td-two">
         <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
           <section aria-labelledby="steps-today" className="td-card">
-            <h2 id="steps-today" className="m3-title" style={{ fontSize: 34, lineHeight: "38px", fontVariantNumeric: "tabular-nums" }}>{fmt(today)} <span className="m3-small" style={{ fontSize: 16 }}>/ 10,000</span></h2>
-            <span aria-hidden="true" style={{ height: 8, borderRadius: 4, background: "#EEF0F3" }}><span style={{ display: "block", height: 8, borderRadius: 4, width: `${Math.min(100, (100 * today) / GOAL)}%`, background: "var(--m3-primary)" }} /></span>
+            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+              <h2 id="steps-today" className="m3-title" style={{ fontSize: 34, lineHeight: "38px", fontVariantNumeric: "tabular-nums" }}>{fmt(activeSteps)} <span className="m3-small" style={{ fontSize: 16 }}>/ 10,000</span></h2>
+              <span className="m3-small" style={{ fontWeight: 600 }}>{activeDate === data.today ? "Today" : dayLabel(activeDate)}</span>
+            </div>
+            <span aria-hidden="true" style={{ height: 8, borderRadius: 4, background: "#EEF0F3" }}><span style={{ display: "block", height: 8, borderRadius: 4, width: `${Math.min(100, (100 * activeSteps) / GOAL)}%`, background: "var(--m3-primary)" }} /></span>
+            <div role="group" aria-label="Day" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              {days.map((d, i) => (
+                <button
+                  key={d.date}
+                  type="button"
+                  className="m3a-chip"
+                  aria-pressed={d.date === activeDate}
+                  style={{ height: 30, padding: "0 10px", fontSize: 12 }}
+                  onClick={() => setSelectedDate(d.date)}
+                >
+                  {i === 6 ? "Today" : weekday(d.date)}
+                </button>
+              ))}
+            </div>
             <form style={{ display: "flex", gap: 8, alignItems: "flex-end" }} onSubmit={(e) => { e.preventDefault(); submit(); }}>
               <label style={{ flex: 1, display: "flex", flexDirection: "column", gap: 4 }}>
                 <span className="m3-small">Add steps from your phone&apos;s step counter</span>

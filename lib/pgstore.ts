@@ -1144,8 +1144,8 @@ class PgStore implements Store {
       await client.query("BEGIN");
       // One sender's sends for the day are counted and written under one lock.
       await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`hi:${row.date}:${row.from}`]);
-      const today = await client.query(`SELECT to_email FROM hi_messages WHERE date = $1 AND from_email = $2`, [row.date, row.from]);
-      if (today.rows.length >= limit || today.rows.some((r: any) => r.to_email === row.to)) { await client.query("COMMIT"); return null; }
+      const today = await client.query(`SELECT id FROM hi_messages WHERE date = $1 AND from_email = $2`, [row.date, row.from]);
+      if (today.rows.length >= limit) { await client.query("COMMIT"); return null; }
       await client.query(`INSERT INTO hi_messages (id, date, from_email, to_email, kind, at_time, reply, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [row.id, row.date, row.from, row.to, row.kind, row.atTime, row.reply, row.createdAt]);
       await client.query("COMMIT");
       return row;

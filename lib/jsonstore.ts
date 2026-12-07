@@ -508,7 +508,7 @@ export const jsonStore: Store = {
   addHi: (row, limit) =>
     mutate((db) => {
       const today = db.hi.filter((h) => h.date === row.date && h.from === row.from);
-      if (today.length >= limit || today.some((h) => h.to === row.to)) return { result: null, changed: false };
+      if (today.length >= limit) return { result: null, changed: false };
       db.hi.push(row);
       return { result: row, changed: true };
     }),

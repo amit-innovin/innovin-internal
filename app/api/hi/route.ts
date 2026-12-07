@@ -11,7 +11,7 @@ import { todayIST } from "@/lib/time";
 import type { HiKind } from "@/lib/types";
 
 // Send a wave or an invite: { to, kind, time? }. Both people must have Say hi on and be checked
-// in at the office today; up to 3 a day each. The push is generic; the message is in the app.
+// in at the office today; up to HI_PER_DAY a day each. The push is generic; the message is in the app.
 export async function POST(req: NextRequest) {
   const session = await requestActor(req);
   if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
@@ -32,8 +32,7 @@ export async function POST(req: NextRequest) {
   if (!(await inOfficeToday(session.email, date)) || !(await inOfficeToday(to, date))) return NextResponse.json({ error: "Say hi is for people in the office today", code: "not-in-office" }, { status: 403 });
   const row = await store.addHi({ id: id(), date, from: session.email, to, kind, atTime: isInvite ? (body!.time as string) : null, reply: null, createdAt: new Date().toISOString() }, HI_PER_DAY);
   if (!row) {
-    const already = (await store.listHiFrom(date, session.email)).some((h) => h.to === to);
-    return NextResponse.json(already ? { error: "You already said hi to them today", code: "already" } : { error: "You've sent 3 today", code: "limit" }, { status: 409 });
+    return NextResponse.json({ error: `You've sent ${HI_PER_DAY} today`, code: "limit" }, { status: 409 });
   }
   await sendPush({ title: "Say hi", body: "Someone said hi.", href: "/notifications", tag: `hi-${row.id}` }, to).catch(() => {});
   return NextResponse.json(row);

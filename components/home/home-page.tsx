@@ -51,7 +51,11 @@ function Title({ firstName, name, isAdmin, days, check }: { firstName: string; n
   const me = days.me;
   const showManualRow = !me && check.step !== "success" && check.step !== "remote" && check.step !== "closed" && !check.problem;
   const modeLabel = me?.mode === "remote" ? "Remote" : "In office";
-  const statusText = me ? `${modeLabel} · ${timeIST(me.at)}${me.checkedOut ? " · Checked out" : ""}` : "";
+  const statusText = me
+    ? me.mode === "office" && me.officeAt
+      ? `In office · ${timeIST(me.officeAt)} (remote ${timeIST(me.at)})${me.checkedOut ? " · Checked out" : ""}`
+      : `${modeLabel} · ${timeIST(me.at)}${me.checkedOut ? " · Checked out" : ""}`
+    : "";
   return (
     <>
       <header className="td-title">
@@ -93,15 +97,17 @@ function Title({ firstName, name, isAdmin, days, check }: { firstName: string; n
         <div className="td-status">
           <span className={`m3-chip ${me.mode === "office" ? "m3-chip-success" : "m3-chip-neutral"} m3-chip-enter`}
             style={me.mode === "remote" ? { background: "#D3E5F5", color: "#0C1D29" } : undefined}>{statusText}</span>
-          {!me.checkedOut && (
-            <Button variant="tonal" style={{ height: 36, padding: "0 14px" }} disabled={mark.isPending}
-              onClick={() => mark.mutate({ mode: "out" }, { onSuccess: () => toast.success("Checked out"), onError: (e) => toast.error(e.message) })}>Check out</Button>
+          {me.mode === "remote" && !me.checkedOut && (
+            <Button variant="tonal" style={{ height: 36, padding: "0 14px" }} disabled={check.busy}
+              onClick={() => void check.checkIn()}>
+              {check.busy ? <LoaderCircle size={15} className="m3-spin" aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />}At the office
+            </Button>
           )}
           <Button variant="text" style={{ height: 36, padding: "0 10px" }} aria-label="Change today's status" disabled={mark.isPending}
             onClick={check.clearToday}>Change</Button>
         </div>
       )}
-      {check.step === "checking" && <div role="status" className="td-status m3-small"><LoaderCircle size={18} className="m3-spin" aria-hidden="true" />Checking your office location…</div>}
+      {check.step === "checking" && !me && <div role="status" className="td-status m3-small"><LoaderCircle size={18} className="m3-spin" aria-hidden="true" />Checking your office location…</div>}
       {check.step === "success" && !me && <div role="status" className="td-status"><span className="m3-chip m3-chip-success">You&apos;re in{check.autoCheckedIn ? " · automatic check-in" : ""}</span></div>}
       {check.step === "remote" && !me && <div role="status" className="td-status"><span className="m3-chip" style={{ background: "#D3E5F5", color: "#0C1D29" }}>Working remotely</span></div>}
       {check.problem && (
@@ -142,7 +148,14 @@ const short = (t: string) => (t.length > 18 ? `${t.slice(0, 17)}…` : t);
 
 function dayItems(days: DaysView, tea: Tea | undefined, snacks: Snacks | undefined, posts: FeedPost[]): DayItem[] {
   const items: DayItem[] = [];
-  if (days.me) items.push({ key: "in", iso: days.me.at, label: `${days.me.mode === "remote" ? "Remote" : "In"} ${timeOf(days.me.at)}`, tone: "done" });
+  if (days.me) {
+    if (days.me.officeAt) {
+      items.push({ key: "in-remote", iso: days.me.at, label: `Remote ${timeOf(days.me.at)}`, tone: "done" });
+      items.push({ key: "in", iso: days.me.officeAt, label: `Office ${timeOf(days.me.officeAt)}`, tone: "done" });
+    } else {
+      items.push({ key: "in", iso: days.me.at, label: `${days.me.mode === "remote" ? "Remote" : "In"} ${timeOf(days.me.at)}`, tone: "done" });
+    }
+  }
   if (tea?.round) {
     const iso = hhmmIso(days.today, tea.round.at);
     items.push({ key: "tea", iso, label: tea.mine === true ? "Tea · you're in" : tea.mine === false ? "Tea · skipped" : `Tea ${timeOf(iso)}`, tone: tea.mine !== null ? "done" : tea.round.open && days.me ? "open" : "info" });

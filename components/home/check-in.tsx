@@ -34,6 +34,8 @@ const readPermission = async (): Promise<"granted" | "denied" | "prompt" | "unkn
   }
 };
 
+const canUpgradeRemote = (view: DaysView | undefined) => view?.me?.mode === "remote" && !view.me.checkedOut;
+
 const position = () => new Promise<GeolocationPosition>((resolve, reject) => {
   if (!("geolocation" in navigator)) return reject(new Error("unsupported"));
   navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 });
@@ -78,8 +80,13 @@ function useCheckInEngine(enabled = true): CheckInController {
     timer.current = setTimeout(() => setStep("idle"), ms);
   }, []);
 
-  const fail = useCallback((error: unknown) => {
+  const fail = useCallback((error: unknown, silent = false) => {
     checkingRef.current = false;
+    if (canUpgradeRemote(daysRef.current)) {
+      setStep("idle");
+      if (!silent) toast.error(error instanceof Error ? error.message : "That didn't work. Please try again.");
+      return;
+    }
     if (error instanceof MarkDayError && error.code === "outside") {
       setDistance(error.distanceM ?? null);
       return setStep("outside");
@@ -92,7 +99,8 @@ function useCheckInEngine(enabled = true): CheckInController {
 
   const verifyAndSubmit = useCallback(async (trigger: "auto" | "manual") => {
     const view = daysRef.current;
-    if (!view || view.me || checkingRef.current) return;
+    const upgrading = canUpgradeRemote(view);
+    if (!view || (view.me && !upgrading) || checkingRef.current) return;
     if (trigger === "auto" && (!view.canAutoCheckInToday || !view.office || readSkipped(view.today))) {
       if (!view.me && view.canAutoCheckInToday && readSkipped(view.today)) setStep((s) => (s === "idle" ? "manual" : s));
       return;
@@ -101,7 +109,7 @@ function useCheckInEngine(enabled = true): CheckInController {
     if (trigger === "auto") {
       const perm = await readPermission();
       if (perm === "denied") {
-        setStep("blocked");
+        if (!upgrading) setStep("blocked");
         return;
       }
     } else {
@@ -110,18 +118,26 @@ function useCheckInEngine(enabled = true): CheckInController {
 
     checkingRef.current = true;
     clearTimer();
-    setStep("checking");
+    if (!upgrading || trigger === "manual") setStep("checking");
     let coords: GeolocationCoordinates;
     try {
       coords = (await position()).coords;
     } catch (error) {
       checkingRef.current = false;
+      if (upgrading) {
+        setStep("idle");
+        if (trigger === "manual") {
+          toast.error(locationFailure(error) === "blocked" ? "Turn on location permission to confirm you're at the office" : "Couldn't confirm your location");
+        }
+        return;
+      }
       setStep(locationFailure(error));
       return;
     }
 
     const latest = daysRef.current;
-    if (!latest || latest.me) {
+    const stillUpgrading = canUpgradeRemote(latest);
+    if (!latest || (latest.me && !stillUpgrading)) {
       checkingRef.current = false;
       setStep("idle");
       return;
@@ -131,55 +147,67 @@ function useCheckInEngine(enabled = true): CheckInController {
       const d = Math.round(distanceM(coords.latitude, coords.longitude, latest.office.lat, latest.office.lng));
       if (d > latest.office.radiusM) {
         checkingRef.current = false;
+        if (stillUpgrading) {
+          setStep("idle");
+          if (trigger === "manual") toast.error(`You're about ${km(d)} from the office`);
+          return;
+        }
         setDistance(d);
         setStep("outside");
         return;
       }
     }
 
+    const startedRemoteAt = stillUpgrading ? latest.me?.at : null;
     markRef.current.mutate(
       { mode: "office", lat: coords.latitude, lng: coords.longitude, accuracyM: coords.accuracy },
       {
         onSuccess: () => {
           checkingRef.current = false;
           setAutoCheckedIn(trigger === "auto");
+          if (startedRemoteAt) toast.success(`Switched to office · started remote at ${timeIST(startedRemoteAt)}`);
           settle("success", trigger === "auto" ? 1800 : 1100);
         },
-        onError: fail,
+        onError: (e) => fail(e, trigger === "auto"),
       },
     );
   }, [fail, settle]);
 
-  // Automatic check-in on initial open / day rollout.
+  // Automatic check-in on initial open / day rollout, and auto-upgrade when a remote member arrives at the office.
   useEffect(() => {
     if (!enabled || !days) return;
-    if (days.me) {
+    const upgrading = canUpgradeRemote(days);
+    if (days.me && !upgrading) {
       checkingRef.current = false;
       if (step === "checking" || step === "outside" || step === "blocked" || step === "no-fix" || step === "manual") setStep("idle");
       return;
     }
     if (!days.canAutoCheckInToday) {
-      if (days.days.find((d) => d.date === days.today)?.closed) setStep("closed");
-      else setStep("manual");
+      if (!days.me) {
+        if (days.days.find((d) => d.date === days.today)?.closed) setStep("closed");
+        else setStep("manual");
+      }
       return;
     }
     if (readSkipped(days.today)) {
-      if (step === "idle") setStep("manual");
+      if (!days.me && step === "idle") setStep("manual");
       return;
     }
     if (!days.office) {
-      if (step === "idle") setStep("manual");
+      if (!days.me && step === "idle") setStep("manual");
       return;
     }
-    if (autoTriedDate.current !== days.today) {
-      autoTriedDate.current = days.today;
+    const tryKey = upgrading ? `${days.today}:upgrade` : days.today;
+    if (autoTriedDate.current !== tryKey) {
+      autoTriedDate.current = tryKey;
       void verifyAndSubmit("auto");
     }
   }, [days, enabled, step, verifyAndSubmit]);
 
-  // Background re-check when returning to the app / moving into the office geofence while unchecked-in.
+  // Background re-check when returning to the app / moving into the office geofence while unchecked-in or remote.
   useEffect(() => {
-    if (!enabled || !days || days.me || !days.canAutoCheckInToday || !days.office || readSkipped(days.today)) return;
+    const upgrading = canUpgradeRemote(days);
+    if (!enabled || !days || (days.me && !upgrading) || !days.canAutoCheckInToday || !days.office || readSkipped(days.today)) return;
     const today = days.today;
     const office = days.office;
     let watchId: number | null = null;
@@ -187,7 +215,8 @@ function useCheckInEngine(enabled = true): CheckInController {
     let cancelled = false;
 
     const tryAutoWhenGranted = async () => {
-      if (cancelled || daysRef.current?.me || readSkipped(today) || checkingRef.current) return;
+      const view = daysRef.current;
+      if (cancelled || (view?.me && !canUpgradeRemote(view)) || readSkipped(today) || checkingRef.current) return;
       const perm = await readPermission();
       if (perm === "granted") void verifyAndSubmit("auto");
     };
@@ -203,7 +232,7 @@ function useCheckInEngine(enabled = true): CheckInController {
         permStatus = status;
         status.onchange = () => {
           if (status.state === "granted") void verifyAndSubmit("auto");
-          else if (status.state === "denied") setStep("blocked");
+          else if (status.state === "denied" && !canUpgradeRemote(daysRef.current)) setStep("blocked");
         };
         if (status.state === "granted" && "geolocation" in navigator && navigator.geolocation.watchPosition) {
           watchId = navigator.geolocation.watchPosition(
@@ -212,17 +241,21 @@ function useCheckInEngine(enabled = true): CheckInController {
               if (now - lastWatchAttempt.current < 20_000) return;
               lastWatchAttempt.current = now;
               const d = Math.round(distanceM(pos.coords.latitude, pos.coords.longitude, office.lat, office.lng));
-              if (d <= office.radiusM && !daysRef.current?.me && !readSkipped(today) && !checkingRef.current) {
+              const view = daysRef.current;
+              const canMark = !view?.me || canUpgradeRemote(view);
+              if (d <= office.radiusM && canMark && !readSkipped(today) && !checkingRef.current) {
                 checkingRef.current = true;
+                const startedRemoteAt = canUpgradeRemote(view) ? view?.me?.at : null;
                 markRef.current.mutate(
                   { mode: "office", lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: pos.coords.accuracy },
                   {
                     onSuccess: () => {
                       checkingRef.current = false;
                       setAutoCheckedIn(true);
+                      if (startedRemoteAt) toast.success(`Switched to office · started remote at ${timeIST(startedRemoteAt)}`);
                       settle("success", 1800);
                     },
-                    onError: fail,
+                    onError: (e) => fail(e, true),
                   },
                 );
               }
@@ -249,7 +282,7 @@ function useCheckInEngine(enabled = true): CheckInController {
     if (today) writeSkipped(today, false);
     setAutoCheckedIn(false);
     setStep("checking");
-    markRef.current.mutate({ mode: "remote" }, { onSuccess: () => settle("remote", 1100), onError: fail });
+    markRef.current.mutate({ mode: "remote" }, { onSuccess: () => settle("remote", 1100), onError: (e) => fail(e) });
   }, [fail, settle]);
 
   const clearToday = useCallback(() => {

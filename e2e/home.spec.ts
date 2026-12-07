@@ -70,9 +70,6 @@ test.describe("Home", () => {
     await expect(day).toContainText("12 am");
     await page.screenshot({ path: `output/playwright/m3-home-${test.info().project.name}.png`, fullPage: true });
 
-    await page.getByRole("button", { name: "Check out", exact: true }).click();
-    await expect(page.getByText(/^In office · \d{1,2}:\d{2} · Checked out$/)).toBeVisible();
-    await expect(page.getByText(/^Checked out \d{1,2}:\d{2}/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Check out", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Change today's status" }).click();
     await expect(page.getByRole("button", { name: "Check in remotely" }).first()).toBeVisible();
@@ -88,7 +85,21 @@ test.describe("Home", () => {
     await expect(page.getByRole("button", { name: "Try office check-in" })).toBeVisible();
     await page.getByRole("button", { name: "Check in remotely" }).click();
     await expect(page.getByText(/^Remote · \d{1,2}:\d{2}/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "At the office" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Change today's status" })).toBeVisible();
+  });
+
+  test("remote to office: moving into the office upgrades today's check-in and keeps remote start", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 12.99, longitude: 77.7 });
+    await signInEmployee(page, uniqueEmail("home-hybrid"), "/");
+    await plannedToday(page);
+    await page.getByRole("button", { name: "Check in remotely" }).click();
+    await expect(page.getByText(/^Remote · \d{1,2}:\d{2}/)).toBeVisible();
+
+    await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241 });
+    await page.getByRole("button", { name: "At the office" }).click();
+    await expect(page.getByText(/^In office · \d{1,2}:\d{2} \(remote \d{1,2}:\d{2}\)/)).toBeVisible();
   });
 
   test("location blocked: says so and shows manual remote check-in immediately", async ({ page }) => {

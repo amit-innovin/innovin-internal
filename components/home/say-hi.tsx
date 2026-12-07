@@ -6,6 +6,7 @@ import { Avatar, Button } from "@/components/m3";
 import { Sheet } from "@/components/m3/sheet";
 import type { DaysView } from "@/lib/days";
 import { readError, send } from "@/lib/fetcher";
+import { HI_PER_DAY } from "@/lib/hi";
 import type { HiKind } from "@/lib/types";
 
 const OPTIONS: [HiKind, string][] = [["wave", "Wave"], ["five", "High five"], ["thanks", "Thanks!"], ["chai", "Chai break?"], ["lunch", "Lunch together?"], ["walk", "Walk?"]];
@@ -39,9 +40,9 @@ export function SayHiSheet({ person, sentToday, onClose }: { person: { email: st
   const [clock, setClock] = useState(nextSlotMinutesIST);
   const [busy, setBusy] = useState(false);
   const invite = !!pick && INVITES.includes(pick);
-  const atLimit = sentToday >= 3;
+  const atLimit = sentToday >= HI_PER_DAY;
   const ready = !!pick && (!invite || !!time) && !atLimit;
-  const label = atLimit ? "You've sent 3 today" : pick ? `Send ${OPTIONS.find(([k]) => k === pick)![1].replace("?", "")}` : "Pick something to send";
+  const label = atLimit ? `You've sent ${HI_PER_DAY} today` : pick ? `Send ${OPTIONS.find(([k]) => k === pick)![1].replace("?", "")}` : "Pick something to send";
   const submit = async () => {
     if (!pick) return;
     setBusy(true);
@@ -106,7 +107,7 @@ export function InOfficeToday({ days }: { days: DaysView }) {
               <Avatar name={p.name} size={52} />
               <span style={{ fontSize: 14, fontWeight: 600 }}>{p.name}</span>
               {canWave ? (
-                <button type="button" aria-pressed={!!sent} aria-label={sent ? `${sent} to ${p.name}` : `Wave at ${p.name}`} disabled={!!sent} onClick={() => setHiFor(p)}
+                <button type="button" aria-pressed={!!sent} aria-label={sent ? `${sent} to ${p.name}` : `Wave at ${p.name}`} onClick={() => setHiFor(p)}
                   className={`m3-btn ${sent ? "m3-btn-tonal" : "m3-btn-outlined"}`} style={{ height: 32, padding: "0 10px", fontSize: 12 }}>{sent ?? "Wave"}</button>
               ) : <span className="m3-small" style={{ fontSize: 12 }}>In today</span>}
             </div>

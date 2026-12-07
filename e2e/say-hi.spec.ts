@@ -26,7 +26,7 @@ test.describe("Say hi", () => {
     await expect(sheet.getByRole("button", { name: "Send Chai break" })).toBeDisabled();
     await sheet.getByRole("button", { name: "Now" }).click();
     await sheet.getByRole("button", { name: "Send Chai break" }).click();
-    await expect(inOffice.getByRole("button", { name: `Chai now to ${them.name}` })).toBeDisabled();
+    await expect(inOffice.getByRole("button", { name: `Chai now to ${them.name}` })).toBeEnabled();
 
     await them.page.goto("/notifications");
     const me = mePrefix.replace(/^./, (c) => c.toUpperCase());

@@ -502,7 +502,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
                   <Avatar name={p.name} size={52} />
                   {p.name}
                   {canWave ? (
-                    <button type="button" aria-pressed={!!sent} aria-label={sent ? `${sent} to ${p.name}` : `Wave at ${p.name}`} disabled={!!sent} onClick={() => setHiFor(p)}
+                    <button type="button" aria-pressed={!!sent} aria-label={sent ? `${sent} to ${p.name}` : `Wave at ${p.name}`} onClick={() => setHiFor(p)}
                       className={`m3-btn ${sent ? "m3-btn-tonal" : "m3-btn-outlined"}`} style={{ height: 30, padding: "0 10px", fontSize: 12 }}>{sent ?? "Wave"}</button>
                   ) : <span className="m3-small" style={{ fontSize: 12, fontWeight: 500 }}>In today</span>}
                 </span>

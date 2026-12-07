@@ -4,7 +4,7 @@ import type { HiKind, HiRow } from "./types";
 
 export const HI_KINDS: HiKind[] = ["wave", "five", "thanks", "chai", "lunch", "walk"];
 export const INVITES: HiKind[] = ["chai", "lunch", "walk"];
-export const HI_PER_DAY = 3;
+export const HI_PER_DAY = 10;
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 // An invite's time: now, in 30 minutes, or a quarter hour between 9:00 and 19:00.

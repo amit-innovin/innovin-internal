@@ -103,10 +103,6 @@ function Title({ firstName, name, isAdmin, days, check }: { firstName: string; n
               {check.busy ? <LoaderCircle size={15} className="m3-spin" aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />}At the office
             </Button>
           )}
-          {!me.checkedOut && (
-            <Button variant="tonal" style={{ height: 36, padding: "0 14px" }} disabled={mark.isPending}
-              onClick={() => mark.mutate({ mode: "out" }, { onSuccess: () => toast.success("Checked out"), onError: (e) => toast.error(e.message) })}>Check out</Button>
-          )}
           <Button variant="text" style={{ height: 36, padding: "0 10px" }} aria-label="Change today's status" disabled={mark.isPending}
             onClick={check.clearToday}>Change</Button>
         </div>

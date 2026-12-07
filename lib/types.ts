@@ -112,6 +112,8 @@ export type AttendanceRow = {
   checkInAt: string;
   checkOutAt: string | null;
   checkedOut?: boolean;
+  // Set when a day that started remote later transitioned to office.
+  officeAt?: string | null;
   // Where the check-in happened, if the device shared it.
   lat: number | null;
   lng: number | null;

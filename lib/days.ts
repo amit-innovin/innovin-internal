@@ -108,7 +108,7 @@ export async function daysView(email: string, month: string) {
     office: officeLocation(),
     canAutoCheckInToday: isWorkingDay(today, closed, effTodayHolidays) && !closed.has(today) && !todayLeave,
     summary: officeDaysSummary({ done, target, month, today, closed, holidays: zHolidays }),
-    me: mine && myMode ? { mode: myMode, source: mine.source ?? null, at: mine.checkInAt, checkedOut: isCheckedOut(mine) } : null,
+    me: mine && myMode ? { mode: myMode, source: mine.source ?? null, at: mine.checkInAt, ...(mine.officeAt ? { officeAt: mine.officeAt } : {}), checkedOut: isCheckedOut(mine) } : null,
     // Your usual days plus single dates planned in or out ahead of time.
     sayHi: !!me?.sayHi,
     sent: Object.fromEntries(sentToday.map((h) => [h.to, sentLabel(h)])),
@@ -149,6 +149,8 @@ export async function markDay(input: { email: string; date: string; mode: DayMod
     }
     let source: AttendanceRow["source"] = "self";
     let position = { lat: null as number | null, lng: null as number | null, accuracyM: null as number | null };
+    let checkInAt = now;
+    let officeAt: string | null = null;
     if (input.mode === "office") {
       const check = officeCheck({ lat: input.lat, lng: input.lng });
       if (!check.ok) {
@@ -158,8 +160,14 @@ export async function markDay(input: { email: string; date: string; mode: DayMod
       }
       source = check.source;
       if (check.source === "location") position = { lat: input.lat, lng: input.lng, accuracyM: input.accuracyM };
+      // Preserve morning remote start time when the member later arrives at the office.
+      const existing = await store.getAttendance(input.email, today);
+      if (existing && dayMode(existing) === "remote" && !isCheckedOut(existing)) {
+        checkInAt = existing.checkInAt;
+        officeAt = now;
+      }
     }
-    await store.markDay({ id: id(), email: input.email, date: today, checkInAt: now, checkOutAt: null, checkedOut: false, ...position, declaredMode: input.mode, source });
+    await store.markDay({ id: id(), email: input.email, date: today, checkInAt, checkOutAt: null, checkedOut: false, officeAt, ...position, declaredMode: input.mode, source });
     return { ok: true };
   }
 

@@ -291,6 +291,7 @@ export const jsonStore: Store = {
         checkInAt: row.checkInAt,
         checkOutAt: null,
         checkedOut: Boolean(row.checkedOut),
+        officeAt: row.officeAt ?? null,
         lat: row.lat,
         lng: row.lng,
         accuracyM: row.accuracyM,

@@ -412,6 +412,7 @@ ALTER TABLE employees ADD COLUMN IF NOT EXISTS hide_birthday boolean NOT NULL DE
 ALTER TABLE events ADD COLUMN IF NOT EXISTS updated_at timestamptz;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;
 ALTER TABLE attendance ADD COLUMN IF NOT EXISTS checked_out boolean NOT NULL DEFAULT false;
+ALTER TABLE attendance ADD COLUMN IF NOT EXISTS office_at timestamptz;
 CREATE TABLE IF NOT EXISTS checkin_nudges (
   date text NOT NULL,
   email text NOT NULL,
@@ -433,6 +434,7 @@ const attendance = (r: any): AttendanceRow => ({
   checkInAt: r.check_in_at?.toISOString?.() ?? r.check_in_at,
   checkOutAt: r.check_out_at ? r.check_out_at.toISOString?.() ?? r.check_out_at : null,
   checkedOut: Boolean(r.checked_out || r.check_out_at),
+  officeAt: r.office_at ? r.office_at.toISOString?.() ?? r.office_at : null,
   lat: r.lat ?? null,
   lng: r.lng ?? null,
   declaredMode: r.declared_mode ?? null,
@@ -906,13 +908,13 @@ class PgStore implements Store {
   }
   async markDay(row: AttendanceRow) {
     const res = await this.q(
-      `INSERT INTO attendance (id, email, date, check_in_at, lat, lng, accuracy_m, declared_mode, source, checked_out)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+      `INSERT INTO attendance (id, email, date, check_in_at, office_at, lat, lng, accuracy_m, declared_mode, source, checked_out)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
        ON CONFLICT (email, date) DO UPDATE
-       SET check_in_at = EXCLUDED.check_in_at, check_out_at = NULL, checked_out = EXCLUDED.checked_out, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
+       SET check_in_at = EXCLUDED.check_in_at, check_out_at = NULL, checked_out = EXCLUDED.checked_out, office_at = EXCLUDED.office_at, lat = EXCLUDED.lat, lng = EXCLUDED.lng,
            accuracy_m = EXCLUDED.accuracy_m, declared_mode = EXCLUDED.declared_mode, source = EXCLUDED.source
        RETURNING *`,
-      [row.id, row.email, row.date, row.checkInAt, row.lat, row.lng, row.accuracyM, row.declaredMode ?? null, row.source ?? null, Boolean(row.checkedOut)],
+      [row.id, row.email, row.date, row.checkInAt, row.officeAt ?? null, row.lat, row.lng, row.accuracyM, row.declaredMode ?? null, row.source ?? null, Boolean(row.checkedOut)],
     );
     return attendance(res.rows[0]);
   }

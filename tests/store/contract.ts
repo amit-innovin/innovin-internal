@@ -750,10 +750,13 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
     describe("office days", () => {
       it("markDay sets the day's mode once per person per day, and a later mark replaces it", async () => {
         const first = await store.markDay(attendance({ declaredMode: "office", source: "wifi" }));
-        expect(first).toMatchObject({ declaredMode: "office", source: "wifi", checkOutAt: null });
+        expect(first).toMatchObject({ declaredMode: "office", source: "wifi", checkOutAt: null, officeAt: null });
         const changed = await store.markDay(attendance({ id: uid(), declaredMode: "remote", source: "self", checkInAt: iso(60_000) }));
         expect(changed.id).toBe(first.id);
-        expect(changed).toMatchObject({ declaredMode: "remote", source: "self", checkInAt: iso(60_000) });
+        expect(changed).toMatchObject({ declaredMode: "remote", source: "self", checkInAt: iso(60_000), officeAt: null });
+        const upgraded = await store.markDay(attendance({ id: uid(), declaredMode: "office", source: "location", checkInAt: iso(60_000), officeAt: iso(120_000) }));
+        expect(upgraded.id).toBe(first.id);
+        expect(upgraded).toMatchObject({ declaredMode: "office", source: "location", checkInAt: iso(60_000), officeAt: iso(120_000) });
         expect(await store.listAttendance("2026-09-23")).toHaveLength(1);
       });
 

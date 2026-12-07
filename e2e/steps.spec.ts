@@ -23,6 +23,14 @@ test.describe("10K steps", () => {
     await page.reload();
     await expect(today).toContainText("5,000");
     await expect(page.getByRole("region", { name: "Last 7 days" })).toBeVisible();
+
+    // Backfill an earlier day in the last 7 days.
+    const dayGroup = page.getByRole("group", { name: "Day" });
+    await dayGroup.getByRole("button").first().click();
+    await page.getByRole("textbox", { name: "Add steps from your phone's step counter" }).fill("3200");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(today).toContainText("3,200");
+    await expect(page.getByRole("region", { name: "Last 7 days" })).toContainText("3.2k");
   });
 
   test("join the league, nudge someone once, and leave", async ({ page, browser }) => {

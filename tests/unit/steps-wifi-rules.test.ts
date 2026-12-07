@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sevenDays } from "@/lib/steps-rules";
+import { resolveStepDate, sevenDays } from "@/lib/steps-rules";
 import { WIFI_MAX_MBPS, capMeasuredMbps, parseSpeedInput, shouldAutoReportWifi, validateWifiReportInput, wifiVerdict } from "@/lib/wifi-rules";
 
 describe("sevenDays", () => {
@@ -8,6 +8,22 @@ describe("sevenDays", () => {
       { date: "2026-11-12", steps: 0 }, { date: "2026-11-13", steps: 0 }, { date: "2026-11-14", steps: 12000 }, { date: "2026-11-15", steps: 0 },
       { date: "2026-11-16", steps: 0 }, { date: "2026-11-17", steps: 0 }, { date: "2026-11-18", steps: 4000 },
     ]));
+});
+
+describe("resolveStepDate", () => {
+  it("defaults empty to today and accepts any day in the last 7 days", () => {
+    expect(resolveStepDate(undefined, "2026-11-18")).toBe("2026-11-18");
+    expect(resolveStepDate("", "2026-11-18")).toBe("2026-11-18");
+    expect(resolveStepDate("2026-11-18", "2026-11-18")).toBe("2026-11-18");
+    expect(resolveStepDate("2026-11-12", "2026-11-18")).toBe("2026-11-12");
+  });
+
+  it("rejects future dates, dates older than 6 days back, and invalid dates", () => {
+    expect(resolveStepDate("2026-11-19", "2026-11-18")).toBeNull();
+    expect(resolveStepDate("2026-11-11", "2026-11-18")).toBeNull();
+    expect(resolveStepDate("2026-02-30", "2026-03-01")).toBeNull();
+    expect(resolveStepDate("not-a-date", "2026-11-18")).toBeNull();
+  });
 });
 
 describe("wifiVerdict & auto-report threshold", () => {

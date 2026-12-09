@@ -15,93 +15,167 @@ body{margin:0}
 .card{background:#fff;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:20px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .xs{font-size:12px;line-height:16px;color:#41474D}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;min-height:44px;border-top:1px solid #E6E9EE}
+.when{width:58px;flex:none;display:flex;flex-direction:column;font-size:14px;font-weight:700}
+.h2{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px}
+.h2 h2{margin:0;font-size:20px;line-height:26px;font-weight:700;letter-spacing:-0.01em}
 .dg{display:inline-block;height:1.15em;overflow:hidden;vertical-align:bottom}
 .dg span{display:block;line-height:1.15em}
 @keyframes rise{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,125,79,.5)}100%{box-shadow:0 0 0 9px rgba(46,125,79,0)}}
-@keyframes fall{0%{transform:translateY(-10px) rotate(0)}100%{transform:translateY(520px) rotate(540deg);opacity:0}}
+@keyframes fall{0%{transform:translateY(-10px) rotate(0)}100%{transform:translateY(560px) rotate(540deg);opacity:0}}
 </style>
 </helmet>
 <div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
 <main style="flex: 1; min-height: 0; overflow-y: auto">
-<div style="padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 18px">
+<div style="padding: 16px 16px 110px; display: flex; flex-direction: column; gap: 22px">
 
-<section style="display: flex; flex-direction: column; gap: 4px">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: flex-start; gap: 4px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding-top: 4px">
 <span style="font-size: 13px; font-weight: 700; color: #006493">Tuesday 9 December</span>
 <h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">Good afternoon, Amit</h1>
-<span style="display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: #CDEBD6; color: #0B3D1F; font-size: 13px; font-weight: 600; margin-top: 4px">In office · 9:52 am</span>
+</div>
+<button type="button" aria-label="Notifications, 3 new" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: transparent; color: #41474D; position: relative; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><span style="position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #F1F4FA"></span></button>
+<button type="button" aria-label="Account" style="border: 0; padding: 2px 0 0; background: transparent"><span style="width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; background: #CAE6FF; color: #001E30; font-size: 14px; font-weight: 700">AJ</span></button>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 17px; background: #CDEBD6; color: #0B3D1F; font-size: 13px; font-weight: 600"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg>In office · 9:52 am</span>
+<button type="button" class="btn" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: #D3E5F5; color: #0C1D29">Check out</button>
+<button type="button" class="btn" style="min-height: 34px; padding: 0 8px; font-size: 13px; background: transparent; color: #006493">Change</button>
+</div>
 </section>
 
-<section class="card">
-<div style="display: flex; align-items: center; justify-content: space-between">
-<strong style="font-size: 17px">Due today</strong>
-<span style="font-size: 13px; font-weight: 700; color: {{ leftColor }}">{{ leftText }}</span>
-</div>
-<div style="height: 6px; border-radius: 3px; background: #EBEEF4; overflow: hidden"><div style="height: 100%; width: {{ donePct }}; background: #2E7D4F; border-radius: 3px; transition: width .5s cubic-bezier(.2,.8,.2,1)"></div></div>
-
-<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 2px">
-<span style="font-size: 14px; font-weight: 600">Tea at 3:30 pm <span class="xs">· 9 said yes</span></span>
-<div style="display: flex; gap: 8px">
-<button type="button" class="btn" onClick="{{ teaYes }}" style="flex: 1; background: {{ teaYesBg }}; color: {{ teaYesFg }}">{{ teaYesLabel }}</button>
-<button type="button" class="btn" onClick="{{ teaSkip }}" style="flex: 1; background: {{ teaSkipBg }}; color: {{ teaSkipFg }}; border: 1px solid #71787E">Skip</button>
-</div>
-</div>
-
-<div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #E6E9EE; padding-top: 10px">
-<span style="font-size: 14px; font-weight: 600">Snack <span class="xs">· order goes in {{ countdown }}</span></span>
-<div style="display: flex; gap: 6px; flex-wrap: wrap">
-<sc-for list="{{ snacks }}" as="s" hint-placeholder-count="3">
-<button type="button" class="btn" onClick="{{ s.pick }}" style="min-height: 38px; padding: 0 14px; font-size: 13px; background: {{ s.bg }}; color: {{ s.fg }}; border: 1px solid {{ s.bd }}; transform: {{ s.scale }}; transition: transform .4s cubic-bezier(.3,1.5,.5,1), background .2s">{{ s.name }}</button>
+<section class="card" style="gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between"><strong style="font-size: 15px">Your day</strong><span style="font-size: 13px; font-weight: 700; color: {{ leftColor }}">{{ leftText }}</span></div>
+<div style="position: relative; height: 66px; margin: 0 6px">
+<div style="position: absolute; left: 0; right: 0; top: 10px; height: 6px; border-radius: 3px; background: #EBEEF4"></div>
+<div style="position: absolute; left: 0; top: 10px; height: 6px; border-radius: 3px; background: #CAE6FF; width: {{ nowPct }}"></div>
+<span style="position: absolute; top: 2px; left: {{ nowPct }}; width: 2px; height: 22px; background: #181C20; transform: translateX(-1px)"></span>
+<sc-for list="{{ marks }}" as="m" hint-placeholder-count="5">
+<span style="position: absolute; top: 6px; left: {{ m.x }}; transform: translateX(-7px); display: flex; flex-direction: column; align-items: flex-start; gap: 4px">
+<span style="width: 14px; height: 14px; border-radius: 7px; background: {{ m.bg }}; border: 2px solid #fff; box-shadow: 0 0 0 1px {{ m.ring }}; transition: background .3s"></span>
+<span style="font-size: 11px; font-weight: 600; color: #41474D; white-space: nowrap; margin-top: {{ m.dy }}">{{ m.label }}</span>
+</span>
 </sc-for>
 </div>
-</div>
+</section>
 
-<div style="display: flex; align-items: center; gap: 10px; border-top: 1px solid #E6E9EE; padding-top: 10px">
-<span style="width: 40px; height: 44px; border-radius: 10px; background: #EBDCFF; color: #20142F; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; line-height: 1"><span style="font-size: 10px">FRI</span>12</span>
-<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600">Year-end lunch <span class="xs" style="display: block">1:00 pm · Terrace · {{ going }} going</span></span>
-<button type="button" class="btn" onClick="{{ rsvp }}" style="min-height: 38px; font-size: 13px; background: {{ rsvpBg }}; color: {{ rsvpFg }}">{{ rsvpLabel }}</button>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>Up next</h2><a href="FeedPhone.dc.html" style="font-size: 14px; font-weight: 600; color: #006493">Feed</a></div>
+<div class="card" style="padding: 4px 16px">
+<div class="row" style="border-top: 0; align-items: flex-start">
+<span class="when">3:30<span class="xs">Today</span></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 700">Tea round <span class="xs" style="display: block; font-weight: 500">9 said yes so far</span></span>
+<span style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{ teaYes }}" style="flex: 1; min-height: 38px; background: {{ teaYesBg }}; color: {{ teaYesFg }}">{{ teaYesLabel }}</button><button type="button" class="btn" onClick="{{ teaSkip }}" style="flex: 1; min-height: 38px; background: {{ teaSkipBg }}; color: {{ teaSkipFg }}; border: 1px solid #71787E">Skip</button></span></span>
 </div>
-
+<a href="FeedPhone.dc.html" class="row" style="color: inherit; text-decoration: none">
+<span class="when">Today<span class="xs">Important</span></span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 700">Office closed on 25 December <span class="xs" style="display: block; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Enjoy the break. Leave for the 24th and 26th is open in Zoho.</span></span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+</a>
+<div class="row" style="align-items: flex-start">
+<span class="when">Fri<span class="xs">closes 6 pm</span></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 700">Poll: Year-end lunch, where?</span>
+<span style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ poll }}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{ o.vote }}" style="position: relative; overflow: hidden; min-height: 36px; padding: 0 12px; border-radius: 12px; border: {{ o.bd }}; background: #fff; font: 600 13px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ o.w }}; background: {{ o.fill }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span><span style="position: relative">{{ o.label }} {{ o.pct }}</span></button></sc-for></span></span>
+</div>
+<div class="row">
+<span class="when">Fri 12<span class="xs">1:00 pm</span></span>
+<a href="#" style="flex: 1; min-width: 0; font-size: 14px; font-weight: 700; color: inherit">Year-end lunch <span class="xs" style="display: block; font-weight: 500">Terrace · {{ going }} going</span></a>
+<button type="button" class="btn" onClick="{{ rsvp }}" style="min-height: 36px; padding: 0 14px; font-size: 13px; background: {{ rsvpBg }}; color: {{ rsvpFg }}">{{ rsvpLabel }}</button>
+</div>
+</div>
 <sc-if value="{{ allDone }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; align-items: center; gap: 10px; background: #CDEBD6; color: #0B3D1F; border-radius: 14px; padding: 10px 12px; animation: rise .5s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; align-items: center; gap: 10px; background: #CDEBD6; color: #0B3D1F; border-radius: 16px; padding: 12px 14px; animation: rise .5s cubic-bezier(.3,1.4,.5,1)">
 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg>
 <span style="font-size: 14px; font-weight: 700">All done for today. Enjoy the tea.</span>
 </div>
 </sc-if>
 </section>
 
-<section class="card">
-<div style="display: flex; align-items: center; justify-content: space-between">
-<strong style="font-size: 17px">Who's around</strong>
-<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #2E7D4F"><span style="width: 8px; height: 8px; border-radius: 4px; background: #2E7D4F; animation: pulse 1.6s ease-out infinite"></span>Live</span>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>Who's around</h2><span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #2E7D4F"><span style="width: 8px; height: 8px; border-radius: 4px; background: #2E7D4F; animation: pulse 1.6s ease-out infinite"></span>Live</span></div>
+<div class="card" style="gap: 14px">
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{ t.go }}" style="min-height: 36px; padding: 0 12px; font-size: 13px; background: {{ t.bg }}; color: {{ t.fg }}; border: 1px solid {{ t.bd }}">{{ t.label }}</button></sc-for>
 </div>
-<div style="display: flex; gap: 6px">
-<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
-<button type="button" class="btn" onClick="{{ t.go }}" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: {{ t.bg }}; color: {{ t.fg }}; border: 1px solid {{ t.bd }}">{{ t.label }}</button>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 6px">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="4">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; text-align: center; animation: {{ p.anim }}">
+<span style="width: 48px; height: 48px; border-radius: 24px; display: grid; place-items: center; font-size: 15px; font-weight: 700; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.ini }}</span>{{ p.name }}
+<sc-if value="{{ p.canWave }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ p.wave }}" style="min-height: 30px; padding: 0 10px; font-size: 12px; background: {{ p.wbg }}; color: {{ p.wfg }}; border: 1px solid {{ p.wbd }}">{{ p.wlabel }}</button></sc-if>
+<sc-if value="{{ p.noWave }}" hint-placeholder-val="{{ false }}"><span class="xs">{{ p.sub }}</span></sc-if>
+</span>
 </sc-for>
 </div>
-<div style="display: flex; flex-direction: column">
-<sc-for list="{{ people }}" as="p" hint-placeholder-count="4">
-<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; animation: {{ p.anim }}">
-<span style="width: 36px; height: 36px; border-radius: 18px; flex: none; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.ini }}</span>
-<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600">{{ p.name }} <span class="xs" style="display: block">{{ p.sub }}</span></span>
-<button type="button" class="btn" onClick="{{ p.wave }}" style="min-height: 36px; padding: 0 12px; font-size: 13px; background: {{ p.wbg }}; color: {{ p.wfg }}">{{ p.wlabel }}</button>
+<div style="height: 1px; background: #E6E9EE"></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><a href="#" style="font-size: 15px; font-weight: 700; color: #006493">Today's snack</a><span class="xs" style="font-variant-numeric: tabular-nums">Order goes in {{ countdown }}</span></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ snacks }}" as="s" hint-placeholder-count="4">
+<button type="button" onClick="{{ s.pick }}" style="display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 6px; border-radius: 20px; border: 1px solid {{ s.bd }}; background: {{ s.bg }}; color: {{ s.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer; transform: {{ s.scale }}; transition: transform .4s cubic-bezier(.3,1.5,.5,1), background .2s">
+<span style="width: 28px; height: 28px; border-radius: 14px; background: {{ s.color }}"></span>{{ s.name }}</button>
+</sc-for>
 </div>
+<span class="xs">{{ snackLine }}</span>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>Pinned</h2></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div class="card">
+<span style="font-size: 13px; font-weight: 700; color: #65587B">Office days <span class="xs" style="float: right">This week</span></span>
+<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em">{{ officeN }}<span style="font-size: 14px; color: #41474D"> of 8</span></span>
+<div style="display: flex; gap: 4px">
+<sc-for list="{{ week }}" as="w" hint-placeholder-count="5"><button type="button" onClick="{{ w.tap }}" aria-label="{{ w.aria }}" style="width: 26px; height: 26px; border-radius: 13px; border: {{ w.bd }}; background: {{ w.bg }}; color: {{ w.fg }}; font: 700 11px Figtree, system-ui, sans-serif; padding: 0; cursor: {{ w.cur }}; transition: background .25s, transform .35s cubic-bezier(.3,1.5,.5,1); transform: {{ w.sc }}">{{ w.d }}</button></sc-for>
+</div>
+<span class="xs">{{ pace }}</span>
+</div>
+<div class="card">
+<span style="font-size: 13px; font-weight: 700; color: #8A4A00">Leave <span class="xs" style="float: right">Zoho · 1 Dec</span></span>
+<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em">14<span style="font-size: 14px; color: #41474D"> days</span></span>
+<div style="display: flex; gap: 4px; flex-wrap: wrap"><span style="font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: #FFDDB0; color: #4A2800">EL 9</span><span style="font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: #FFDDB0; color: #4A2800">SL 4</span><span style="font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 6px; background: #FFDDB0; color: #4A2800">CL 1</span></div>
+<span class="xs">Used 6 · 1 pending</span>
+</div>
+<div class="card">
+<span style="font-size: 13px; font-weight: 700; color: #006493">Office Wi-Fi <span class="xs" style="float: right">2:10 pm</span></span>
+<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em">86<span style="font-size: 14px; color: #41474D"> Mbps</span></span>
+<div style="display: flex; align-items: flex-end; gap: 3px; height: 18px"><span style="width: 6px; height: 6px; border-radius: 2px; background: #006493"></span><span style="width: 6px; height: 10px; border-radius: 2px; background: #006493"></span><span style="width: 6px; height: 14px; border-radius: 2px; background: #006493"></span><span style="width: 6px; height: 18px; border-radius: 2px; background: #C1C7CE"></span><span class="xs" style="margin-left: 6px">Good</span></div>
+<a href="#" class="btn" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: #D3E5F5; color: #0C1D29; align-self: flex-start">Check again</a>
+</div>
+<div class="card">
+<span style="font-size: 13px; font-weight: 700; color: #2E7D4F">10K steps <span class="xs" style="float: right">Today</span></span>
+<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums"><sc-for list="{{ digits }}" as="d" hint-placeholder-count="4"><span class="dg"><span style="transform: translateY({{ d.y }}); transition: transform .55s cubic-bezier(.3,1.3,.5,1)">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</span></span></sc-for></span>
+<div style="height: 6px; border-radius: 3px; background: #EBEEF4; overflow: hidden"><div style="height: 100%; width: {{ stepPct }}; background: #2E7D4F; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></div></div>
+<button type="button" class="btn" onClick="{{ addSteps }}" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: #CDEBD6; color: #0B3D1F; align-self: flex-start">Add 1,000</button>
+</div>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>From the team <span style="font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #CAE6FF; color: #001E30; vertical-align: middle">3 new</span></h2><a href="FeedPhone.dc.html" style="font-size: 14px; font-weight: 600; color: #006493">Open Feed</a></div>
+<div style="display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px">
+<sc-for list="{{ team }}" as="t" hint-placeholder-count="3">
+<article style="flex: none; width: 250px; scroll-snap-align: start; background: {{ t.card }}; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: {{ t.tagBg }}; color: {{ t.tagFg }}">{{ t.tag }}</span>
+<span class="xs" style="font-weight: 600">{{ t.who }}</span>
+<strong style="font-size: 16px; line-height: 21px">{{ t.title }}</strong>
+<span class="xs" style="font-size: 13px; line-height: 18px">{{ t.body }}</span>
+<button type="button" class="btn" onClick="{{ t.ap }}" style="margin-top: auto; align-self: flex-start; min-height: 36px; font-size: 13px; background: {{ t.apBg }}; color: {{ t.apFg }}; transform: {{ t.apSc }}; transition: transform .4s cubic-bezier(.3,1.6,.5,1)">{{ t.apLabel }}</button>
+</article>
 </sc-for>
 </div>
 </section>
 
-<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
-<div class="card">
-<span style="font-size: 13px; font-weight: 700; color: #006493">Office days</span>
-<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em">5<span style="font-size: 14px; color: #41474D"> of 8</span></span>
-<span class="xs">Plan 1 more this month</span>
-</div>
-<div class="card">
-<span style="font-size: 13px; font-weight: 700; color: #2E7D4F">Steps</span>
-<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums"><sc-for list="{{ digits }}" as="d" hint-placeholder-count="4"><span class="dg"><span style="transform: translateY({{ d.y }}); transition: transform .55s cubic-bezier(.3,1.3,.5,1)">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</span></span></sc-for></span>
-<button type="button" class="btn" onClick="{{ addSteps }}" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: #D3E5F5; color: #0C1D29; align-self: flex-start">Add 1,000</button>
-</div>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<a href="#" style="display: flex; align-items: center; gap: 14px; background: #24222F; color: #fff; border-radius: 22px; padding: 14px 16px; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: #3A374A; display: grid; place-items: center; flex: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></span>
+<span style="flex: 1"><b style="font-size: 16px">Speak up anonymously</b><span style="display: block; font-size: 13px; color: #C9C6D6">Admins see the day it was sent, never who sent it.</span></span>
+</a>
+<a href="#" style="display: flex; align-items: center; gap: 14px; background: #fff; color: inherit; border-radius: 22px; padding: 14px 16px; text-decoration: none">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: #EBEEF4; display: grid; place-items: center; flex: none; font-weight: 700; color: #41474D">?</span>
+<span style="flex: 1"><b style="font-size: 16px">How inhouse works</b><span class="xs" style="display: block; font-size: 13px">Install guide, office days, leave, tea rounds and privacy</span></span>
+</a>
 </section>
 </div>
 </main>
@@ -112,63 +186,79 @@ body{margin:0}
 <button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
 </div>
 </sc-if>
-
 <sc-if value="{{ party }}" hint-placeholder-val="{{ false }}">
-<div style="position: absolute; inset: 0; pointer-events: none; z-index: 4">
-<sc-for list="{{ confetti }}" as="f" hint-placeholder-count="12"><span style="position: absolute; top: 0; left: {{ f.x }}; width: 8px; height: 12px; border-radius: 2px; background: {{ f.c }}; animation: fall {{ f.d }} ease-in {{ f.delay }} forwards"></span></sc-for>
-</div>
+<div style="position: absolute; inset: 0; pointer-events: none; z-index: 4"><sc-for list="{{ confetti }}" as="f" hint-placeholder-count="12"><span style="position: absolute; top: 0; left: {{ f.x }}; width: 8px; height: 12px; border-radius: 2px; background: {{ f.c }}; animation: fall {{ f.d }} ease-in {{ f.delay }} forwards"></span></sc-for></div>
 </sc-if>
-
 <nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center">
-<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
-<span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span>
-</sc-for>
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span></sc-for>
 </nav>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { tea: null, pick: null, rsvp: false, going: 13, toast: null, steps: 6480, tab: 'office', people: ['PR','MK','DV'], fresh: null, waved: {}, party: false, now: Date.now() }; this.t = {}; }
+  constructor(p) { super(p); this.state = { tea: null, vote: null, pick: null, rsvp: false, going: 13, toast: null, steps: 6480, tab: 'office', people: ['PR','MK','LM'], fresh: null, waved: {}, plan: {}, ap: {}, party: false, now: Date.now() }; this.t = {}; }
   componentDidMount() {
     this.t.clock = setInterval(() => this.setState({ now: Date.now() }), 1000);
-    this.t.live = setInterval(() => { const s = this.state; if (s.people.length < 5) { const n = ['SN','RK'][s.people.length - 3]; this.setState({ people: s.people.concat(n), fresh: n }); } }, 7000);
+    this.t.live = setInterval(() => { const s = this.state; const add = ['SN', 'RK'].find(x => s.people.indexOf(x) < 0); if (add) this.setState({ people: s.people.concat(add), fresh: add }); }, 7000);
   }
   componentWillUnmount() { clearInterval(this.t.clock); clearInterval(this.t.live); clearTimeout(this.t.toast); clearTimeout(this.t.party); }
-  act(patch, text, prev) {
-    const before = { tea: this.state.tea, pick: this.state.pick, rsvp: this.state.rsvp, going: this.state.going, waved: this.state.waved };
-    const next = Object.assign({}, this.state, patch);
-    const done = next.tea != null && next.pick != null && next.rsvp;
-    const wasDone = this.state.tea != null && this.state.pick != null && this.state.rsvp;
-    this.setState(Object.assign(patch, { toast: { text, before } }, done && !wasDone ? { party: true } : {}));
+  doneOf(x) { return (x.tea != null ? 1 : 0) + (x.vote != null ? 1 : 0) + (x.pick != null ? 1 : 0) + (x.rsvp ? 1 : 0); }
+  act(patch, text) {
+    const s = this.state, before = {}; Object.keys(patch).forEach(k => before[k] = s[k]);
+    const next = Object.assign({}, s, patch), win = this.doneOf(next) === 4 && this.doneOf(s) < 4;
+    this.setState(Object.assign({}, patch, { toast: { text, before } }, win ? { party: true } : {}));
     clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
-    if (done && !wasDone) { clearTimeout(this.t.party); this.t.party = setTimeout(() => this.setState({ party: false }), 2400); }
+    if (win) { clearTimeout(this.t.party); this.t.party = setTimeout(() => this.setState({ party: false }), 2400); }
   }
   renderVals() {
     const s = this.state;
-    const DIR = { PR: ['Priya R.', 'In office since 9:40', 'office'], MK: ['Meera K.', 'In office since 10:05', 'office'], DV: ['Dev V.', 'Remote today', 'remote'], SN: ['Sana N.', 'Just checked in', 'office'], RK: ['Rahul K.', 'Just checked in', 'office'] };
+    const DIR = { PR: ['Priya', 'office'], MK: ['Meera', 'office'], LM: ['Lina', 'office'], SN: ['Sana', 'office'], RK: ['Rahul', 'office'], DV: ['Dev', 'remote'], AT: ['Anil', 'remote'], JO: ['Joel', 'leave'] };
     const tone = [['#CAE6FF','#001E30'],['#EBDCFF','#20142F'],['#CDEBD6','#0B3D1F'],['#FFDDB0','#4A2800']];
-    const SN = ['Samosa', 'Banana chips', 'Fruit bowl'];
-    const doneN = (s.tea != null ? 1 : 0) + (s.pick != null ? 1 : 0) + (s.rsvp ? 1 : 0);
-    const cut = new Date(s.now); cut.setHours(12, 0, 0, 0); if (cut <= s.now) cut.setDate(cut.getDate() + 1);
-    const left = Math.floor((cut - s.now) / 1000), h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60;
     const cols = ['#006493','#E7A33E','#2E7D4F','#65587B','#E2605A'];
-    const list = s.people.filter(p => DIR[p][2] === s.tab);
+    const doneN = this.doneOf(s);
+    const d = new Date(s.now), mins = d.getHours() * 60 + d.getMinutes();
+    const cut = new Date(s.now); cut.setHours(12, 0, 0, 0); if (cut <= s.now) cut.setDate(cut.getDate() + 1);
+    const left = Math.floor((cut - s.now) / 1000), hh = Math.floor(left / 3600), mm = Math.floor(left % 3600 / 60), ss = left % 60;
+    const pct = m => (m / 1440 * 100).toFixed(1) + '%';
+    const mark = (m, label, done, dy) => ({ x: pct(m), label, dy, bg: done ? '#2E7D4F' : '#fff', ring: done ? '#2E7D4F' : '#006493' });
+    const votes = [12, 7, 4].map((v, k) => v + (s.vote === k ? 1 : 0)), tot = votes.reduce((a, b) => a + b, 0);
+    const SN = [['Samosa', '#E7A33E'], ['Banana chips', '#E9D36A'], ['Fruit bowl', '#E2605A'], ['Masala vada', '#B3763A']];
+    const all = Object.keys(DIR).filter(k => (DIR[k][1] !== 'office' || s.people.indexOf(k) >= 0));
+    const list = all.filter(k => DIR[k][1] === s.tab);
+    const WK = [['M', 8, 'done'], ['T', 9, 'today'], ['W', 10, 'free'], ['T', 11, 'free'], ['F', 12, 'free']];
+    const planned = Object.keys(s.plan).filter(k => s.plan[k]).length, officeN = 5 + planned;
+    const TEAM = [
+      { tag: 'Kudos', tagBg: '#FFD9E2', tagFg: '#5C1130', card: '#FFF4F6', who: 'Meera K. · 4h', title: 'Kudos to Dev', body: 'Stayed late to ship the release and still walked us through it.' },
+      { tag: 'Quote', tagBg: '#EBDCFF', tagFg: '#20142F', card: '#F8F4FF', who: 'Rahul K. · Yesterday', title: '“Make it work, then make it nice.”', body: 'Heard in today’s stand-up.' },
+      { tag: 'Feedback', tagBg: '#CDEBD6', tagFg: '#0B3D1F', card: '#F2FAF4', who: 'Lina M. · Yesterday', title: 'The new chairs are great', body: 'Thanks to whoever pushed for them.' }
+    ];
     return {
-      leftText: doneN === 3 ? 'All done' : (3 - doneN) + ' to do', leftColor: doneN === 3 ? '#2E7D4F' : '#41474D', donePct: (doneN / 3 * 100) + '%', allDone: doneN === 3,
+      leftText: doneN === 4 ? 'All done' : (4 - doneN) + ' to do', leftColor: doneN === 4 ? '#2E7D4F' : '#41474D', allDone: doneN === 4,
+      nowPct: pct(mins),
+      marks: [mark(592, 'In 9:52', true, '0px'), mark(720, 'Snack 12', s.pick != null, '16px'), mark(930, 'Tea 3:30', s.tea != null, '0px'), mark(1080, 'Poll 6', s.vote != null, '16px')],
       teaYesLabel: s.tea === 'yes' ? 'You’re in' : 'Yes please', teaYesBg: s.tea === 'yes' ? '#006493' : '#D3E5F5', teaYesFg: s.tea === 'yes' ? '#fff' : '#0C1D29',
       teaSkipBg: s.tea === 'skip' ? '#41474D' : 'transparent', teaSkipFg: s.tea === 'skip' ? '#fff' : '#006493',
       teaYes: () => s.tea !== 'yes' && this.act({ tea: 'yes' }, 'Tea: you’re in'), teaSkip: () => s.tea !== 'skip' && this.act({ tea: 'skip' }, 'Skipping tea'),
-      countdown: (h ? h + 'h ' : '') + String(m).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's',
-      snacks: SN.map((name, i) => ({ name, bg: s.pick === i ? '#006493' : '#fff', fg: s.pick === i ? '#fff' : '#006493', bd: s.pick === i ? '#006493' : '#71787E', scale: s.pick === i ? 'scale(1.05)' : 'none', pick: () => s.pick !== i && this.act({ pick: i }, 'Picked ' + name) })),
+      poll: ['Terrace', 'Andhra Spice', 'Pizza'].map((label, k) => ({ label, pct: s.vote == null ? '' : Math.round(votes[k] / tot * 100) + '%', w: s.vote == null ? '0%' : (votes[k] / tot * 100) + '%', fill: s.vote === k ? '#CAE6FF' : '#EEF0F3', bd: s.vote === k ? '2px solid #006493' : '1px solid #C1C7CE', vote: () => s.vote !== k && this.act({ vote: k }, 'Voted ' + label) })),
       going: s.going, rsvpLabel: s.rsvp ? 'Going' : 'I’m in', rsvpBg: s.rsvp ? '#CDEBD6' : '#006493', rsvpFg: s.rsvp ? '#0B3D1F' : '#fff',
       rsvp: () => s.rsvp ? this.act({ rsvp: false, going: s.going - 1 }, 'Not going') : this.act({ rsvp: true, going: s.going + 1 }, 'You’re going'),
+      tabs: [['office', 'In office'], ['remote', 'Remote'], ['leave', 'On leave']].map(([k, label]) => ({ label: label + ' ' + all.filter(x => DIR[x][1] === k).length, bg: s.tab === k ? '#D3E5F5' : 'transparent', fg: s.tab === k ? '#0C1D29' : '#41474D', bd: s.tab === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ tab: k }) })),
+      people: list.map((k, i) => ({ ini: DIR[k][0].slice(0, 2).toUpperCase(), name: DIR[k][0], bg: tone[i % 4][0], fg: tone[i % 4][1], anim: k === s.fresh ? 'rise .5s cubic-bezier(.3,1.4,.5,1)' : 'none',
+        canWave: s.tab === 'office', noWave: s.tab !== 'office', sub: s.tab === 'remote' ? 'Remote' : 'On leave',
+        wlabel: s.waved[k] ? 'Waved' : 'Wave', wbg: s.waved[k] ? '#D3E5F5' : 'transparent', wfg: s.waved[k] ? '#0C1D29' : '#006493', wbd: s.waved[k] ? '#D3E5F5' : '#71787E',
+        wave: () => { if (s.waved[k]) return; this.act({ waved: Object.assign({}, s.waved, { [k]: true }) }, 'Waving at ' + DIR[k][0] + '…'); } })),
+      countdown: (hh ? hh + 'h ' : '') + String(mm).padStart(2, '0') + 'm ' + String(ss).padStart(2, '0') + 's',
+      snacks: SN.map(([name, color], i) => ({ name, color, bg: s.pick === i ? '#006493' : '#fff', fg: s.pick === i ? '#fff' : '#181C20', bd: s.pick === i ? '#006493' : '#C1C7CE', scale: s.pick === i ? 'scale(1.05)' : 'none', pick: () => s.pick === i ? this.act({ pick: null }, 'Removed your pick') : this.act({ pick: i }, 'Picked ' + name) })),
+      snackLine: s.pick != null ? 'You can switch until 12:00. Nobody sees who picked what.' : 'Pick one. Nobody sees who picked what.',
+      officeN, pace: officeN >= 8 ? 'On track' : 'Plan ' + (8 - officeN) + ' more this month',
+      week: WK.map(([dl, n, st], i) => { const on = !!s.plan[i]; const free = st === 'free';
+        return { d: n, aria: dl + ' ' + n, bg: st === 'done' ? '#65587B' : st === 'today' ? '#EBDCFF' : on ? '#EBDCFF' : 'transparent', fg: st === 'done' ? '#fff' : '#20142F', bd: st === 'today' ? '2px solid #65587B' : on ? '1px solid #65587B' : '1px dashed #9A92A8', cur: free ? 'pointer' : 'default', sc: on ? 'scale(1.08)' : 'none',
+          tap: () => { if (!free) return; this.act({ plan: Object.assign({}, s.plan, { [i]: !on }) }, (on ? 'Unplanned ' : 'Planned ') + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][i] + ' ' + n); } }; }),
+      digits: String(s.steps).padStart(5, '0').split('').map(x => ({ y: '-' + x * 10 + '%' })), stepPct: Math.min(100, s.steps / 100) + '%',
+      addSteps: () => this.setState({ steps: Math.min(99999, s.steps + 1000) }),
+      team: TEAM.map((t, i) => Object.assign({}, t, { apLabel: s.ap[i] ? 'Appreciated' : 'Appreciate', apBg: s.ap[i] ? '#D3E5F5' : '#006493', apFg: s.ap[i] ? '#0C1D29' : '#fff', apSc: s.ap[i] ? 'scale(1.05)' : 'none', ap: () => this.setState({ ap: Object.assign({}, s.ap, { [i]: !s.ap[i] }) }) })),
       toast: !!s.toast, toastText: s.toast ? s.toast.text : '',
       undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null, party: false })); },
-      tabs: [['office', 'In office'], ['remote', 'Remote'], ['leave', 'On leave']].map(([k, label]) => { const n = s.people.filter(p => DIR[p][2] === k).length; return { label: label + ' ' + n, bg: s.tab === k ? '#D3E5F5' : 'transparent', fg: s.tab === k ? '#0C1D29' : '#41474D', bd: s.tab === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ tab: k }) }; }),
-      people: list.map((p, i) => ({ ini: p, name: DIR[p][0], sub: DIR[p][1], bg: tone[i % 4][0], fg: tone[i % 4][1], anim: p === s.fresh ? 'rise .5s cubic-bezier(.3,1.4,.5,1)' : 'none',
-        wlabel: s.waved[p] ? 'Waved' : 'Wave', wbg: s.waved[p] ? '#CDEBD6' : '#D3E5F5', wfg: s.waved[p] ? '#0B3D1F' : '#0C1D29',
-        wave: () => { if (s.waved[p]) return; this.act({ waved: Object.assign({}, s.waved, { [p]: true }) }, 'Waving at ' + DIR[p][0] + ' \u2026 sends when this closes'); } })),
-      digits: String(s.steps).padStart(5, '0').split('').map(d => ({ y: '-' + d * 10 + '%' })), addSteps: () => this.setState({ steps: Math.min(99999, s.steps + 1000) }),
       party: s.party, confetti: Array.from({ length: 22 }, (_, i) => ({ x: (4 + (i * 41) % 92) + '%', c: cols[i % 5], d: (1.3 + (i % 4) * .25) + 's', delay: (i % 7) * .05 + 's' })),
       nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: i === 0 ? '#CAE6FF' : 'transparent', fg: i === 0 ? '#001E30' : '#41474D' }))
     };

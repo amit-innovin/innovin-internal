@@ -90,6 +90,8 @@ The owner picked A after comparing all three on the comparison page.
    pending state instead of one shared `isPending` that disables every row.
 4. **Page and in-page transitions** with React `<ViewTransition>`: directional slide for tab/month changes, shared
    element for card → detail (feed card → event, list → person/device/claim), crossfade for URL-driven tabs.
+   Browsers without View Transitions (older iOS Safari) just navigate instantly with no animation; nothing may
+   depend on a transition having run.
 5. **Animated numbers**: a small digit-roll component (no dependency) for counts that change in front of you
    (steps, picks, votes, Wi-Fi speeds). Never on leave balances.
 6. **Live refresh**: short polling while visible for presence, tea, admin queues; refetch on `visibilitychange`.
@@ -115,7 +117,7 @@ Per-screen changes (from the full audit; every screen covered):
 | 4 | Wi-Fi | Live speed while testing; count-up results; personal history; office-wide "Wi-Fi today". |
 | 4 | Help | Search; deep links per answer; real install button. |
 | 5 | Claims | Camera-first bill capture with preview; check 2 MB and 90-day limits before upload; status timeline; totals. |
-| 5 | Devices | "You're holding X" summary; search/filter; swipe through photos; confirm personal device removal. |
+| 5 | Devices | Builds on the 4 condition photos and photo-history viewer shipped in PR #54. "You're holding X" summary; search/filter; swipe through photos; confirm personal device removal. |
 | 5 | Speak up | Draft saved on device; character counter; warmer sent moment. No telemetry on this route. |
 | 5 | Sign in | Loading state after "Continue with Google". |
 | 6 | Admin Today | Resolve Needs-you items in place (approve leave, review claim, mark ordered); snooze/done with exit animation; nudge one person; live roster; remove counts that drive no action. |
@@ -130,7 +132,8 @@ Per-screen changes (from the full audit; every screen covered):
 
 ### Telemetry
 
-- **Product events: a first-party `events` table** (both stores + contract test), written via a small
+- **Product events: a first-party `usage_events` table** (both stores + contract test; not `events`, which already
+  holds Feed calendar events in `lib/pgstore.ts` / `lib/jsonstore.ts`), written via a small
   `track(name, props)` client helper that posts in batches (`sendBeacon` on hide) to one rate-limited route.
   Props are an allow-list per event name; no free text.
 - **Identity (owner decision: totals only)**: events carry a pseudonymous id (keyed HMAC of the member id with a
@@ -146,6 +149,8 @@ Per-screen changes (from the full audit; every screen covered):
   decide; error rate per mutation; Undo usage; INP p75 per route.
 - **Where it's read**: an admin-only "Usage" view on the admin app showing feature- and company-level totals only,
   never a per-person view; numbers only where they drive a decision about the app. Retention: 180 days, then deleted.
+  The project has no scheduled jobs, so pruning piggybacks on the ingest route: at most once a day per instance it
+  deletes rows older than 180 days (an indexed delete; a no-op when nothing is old).
 - Colleagues are told what is collected (a line in Help).
 
 ## Decided by the owner
@@ -164,7 +169,8 @@ Per-screen changes (from the full audit; every screen covered):
   CSS, sheet drag with pointer events, ⌘K on radix Dialog, web vitals via `useReportWebVitals`.
 - **Undo has two modes in the shared helper.** Actions that reach someone else (wave, nudge, kudos, admin leave or
   Speak up status, post removal) hold the server write until the undo toast expires, and flush on page hide, so an
-  undone action never pings anyone. Actions that only affect you (snack pick, RSVP, plan a day, vote) write at once
+  undone action never pings anyone. The flush on `visibilitychange`/`pagehide` uses `navigator.sendBeacon` (or
+  `fetch(…, { keepalive: true })`), so backgrounding the home-screen app on iOS doesn't drop a pending action. Actions that only affect you (snack pick, RSVP, plan a day, vote) write at once
   and write a reversal on Undo.
 - Zoho vs app check-in mismatch flags show only when Zoho attendance data is returned; otherwise nothing is drawn.
 - First-party events table instead of Vercel Web Analytics custom events (works on any plan, joins with our data,

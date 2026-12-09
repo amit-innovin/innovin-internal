@@ -82,6 +82,7 @@ export type DeviceRow = {
 export type DevicePatch = Partial<Pick<DeviceRow, "name" | "model" | "serial" | "team" | "ownerEmail" | "ownerAccepted" | "status" | "note">>;
 export type DeviceLogAction = "added" | "owner-set" | "owner-accepted" | "taken" | "returned" | "reported" | "status";
 export type DeviceLogRow = { id: string; deviceId: string; email: string; action: DeviceLogAction; note: string; at: string };
+export type DeviceFileRow = { id: string; deviceId: string; logId: string; name: string; mime: string; size: number; storage: "db" | "supabase"; key: string; createdAt: string };
 
 export type AttendanceChangeRow = {
   id: string;
@@ -370,6 +371,9 @@ export interface Store {
   removeDevice(id: string): Promise<boolean>;
   addDeviceLog(row: DeviceLogRow): Promise<void>;
   listDeviceLog(deviceIds: string[] | null, limit: number): Promise<DeviceLogRow[]>;
+  addDeviceFile(row: DeviceFileRow, data: string | null): Promise<void>;
+  listDeviceFiles(deviceIds: string[]): Promise<DeviceFileRow[]>;
+  getDeviceFile(id: string): Promise<{ row: DeviceFileRow; data: string | null } | null>;
   // Admin-set: no 8-office-day target for this person (e.g. fully remote).
   setOfficeExempt(email: string, exempt: boolean): Promise<boolean>;
   // The currently open session, or null.

@@ -327,6 +327,16 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       expect((await store.listDeviceLog(null, 2)).map((l) => l.id)).toEqual(["l2", "l3"]);
       expect((await store.listDeviceLog(["dev-1"], 10))[0]).toEqual({ id: "l2", deviceId: "dev-1", email: "b@innovinlabs.com", action: "returned", note: "Screen fine", at: at(20) });
 
+      const photo1 = { id: "df1", deviceId: "dev-1", logId: "l1", name: "front.jpg", mime: "image/jpeg", size: 3, storage: "db" as const, key: "", createdAt: at(10) };
+      const photo2 = { ...photo1, id: "df2", logId: "l2", name: "back.png", mime: "image/png", storage: "supabase" as const, key: "dev-1/l2/df2", createdAt: at(20) };
+      await store.addDeviceFile(photo1, "AQID");
+      await store.addDeviceFile(photo2, null);
+      expect(await store.listDeviceFiles(["dev-1"])).toEqual([photo1, photo2]);
+      expect(await store.listDeviceFiles(["dev-2"])).toEqual([]);
+      expect(await store.getDeviceFile("df1")).toEqual({ row: photo1, data: "AQID" });
+      expect(await store.getDeviceFile("df2")).toEqual({ row: photo2, data: null });
+      expect(await store.getDeviceFile("nope")).toBeNull();
+
       expect(await store.removeDevice("dev-2")).toBe(true);
       expect(await store.removeDevice("dev-2")).toBe(false);
       expect((await store.listDevices()).map((d) => d.id)).toEqual(["dev-1"]);

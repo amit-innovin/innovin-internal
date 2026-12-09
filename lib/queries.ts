@@ -393,15 +393,17 @@ export const useDevices = () => useQuery({ queryKey: ["devices"], queryFn: () =>
 export function useDeviceAction() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { action: string; id?: string; note?: string; name?: string; model?: string; agree?: boolean }) => {
-      const res = await send("/api/devices", { method: "POST", json: input });
+    mutationFn: async (input: { action: string; id?: string; note?: string; name?: string; model?: string; agree?: boolean } | FormData) => {
+      const res = input instanceof FormData
+        ? await send("/api/devices", { method: "POST", body: input })
+        : await send("/api/devices", { method: "POST", json: input });
       if (!res.ok) throw new Error(await readError(res));
       return (await res.json()) as Devices;
     },
     onSuccess: (data) => { client.setQueryData(["devices"], data); void client.invalidateQueries({ queryKey: ["notifications"] }); },
   });
 }
-export type AdminDevice = DeviceView & { serial: string; createdAt: string; log: { id: string; name: string; action: string; note: string; at: string }[] };
+export type AdminDevice = DeviceView & { serial: string; createdAt: string };
 export type AdminDevices = { devices: AdminDevice[]; people: { email: string; name: string }[] };
 export const useAdminDevices = () => useQuery({ queryKey: ["admin", "devices"], queryFn: () => fetchJSON<AdminDevices>("/api/admin/devices") });
 export const useAdminDeviceAction = () => useAdminWrite<Record<string, unknown>>("/api/admin/devices", "POST", [["admin", "devices"], ["devices"]]);

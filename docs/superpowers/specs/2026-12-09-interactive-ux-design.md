@@ -1,0 +1,183 @@
+# Interactive UX across every screen, with telemetry: design
+
+Date: 2026-12-09 · Option A (foundation first) · Comparison page: https://claude.ai/artifact/UxrbxPWQ933mN4fQxNBxMA
+
+## Intent
+
+Home is the only screen that feels alive. Every other screen (member and admin) is "a page with some
+functionality": header, stacked cards, buttons that grey out while saving, a toast. The owner wants colleagues to
+**enjoy the app and come back more often**, not just finish tasks faster. Every page and feature is in scope; nothing
+is to be skipped. We also need **telemetry** to know whether people actually come back.
+
+What makes Home work, and what the rest should copy: you act in place (tea, RSVP, plan a day, steps, snack, wave),
+data is live (the "Your day" needle), big numbers carry a tiny visual (ring, dot strip, bars), and it is personal and
+time-aware.
+
+## Goals
+
+- Every screen lets you act in place, responds instantly, and offers Undo where a mistake is possible.
+- One shared interaction language (motion, sheets, undo, transitions, live refresh) so all screens feel like one app.
+- Surface data we already compute that gives people a reason to return: streaks, rank, anniversaries, upcoming
+  birthdays, pace forecasts, live presence.
+- Admins resolve work where they see it (review modes, in-place decisions) instead of hopping between pages.
+- Telemetry that answers: is each feature used, do people come back weekly, do tasks complete, how fast do admins
+  decide, how responsive is each page.
+
+## Non-goals
+
+- New features outside what each screen is for (e.g. no in-app leave application; leave stays in Zoho). Small new
+  stored state that makes a screen actionable **is** in scope (owner decision): snooze/done on admin Needs-you items,
+  Wi-Fi acknowledge/escalate, an audit log of role/exempt/left changes, a member's "ask admin to fix this day", and
+  personal Wi-Fi history. Each is a Store change in both stores with contract tests.
+- Offline mode, native app, native haptics on iOS (not possible on the web).
+- Changing business rules (leave, claims, devices, office-day targets).
+
+## Anti-goals (a failure even if it works)
+
+- Novelty that slows down everyday actions. Check-in, leave, approvals stay fast and calm; the "wow" goes to rare
+  moments (10K streak, birthday, first claim approved, all done for the day, passing someone in the league).
+- Any telemetry that could identify a Speak up sender, or that carries claim amounts, bills, leave reasons or
+  device photos.
+- Vanity numbers. A number appears only if it drives an action; headcounts stay admin-only (AGENTS.md).
+- Lappy outside the places the canvas draws him (no Lappy on attendance, leave, reminders).
+- Screens that each invent their own sheet, motion or undo.
+
+## Constraints
+
+- **The canvas is the source of truth.** Every screen is drawn on the Material 3 canvas
+  (https://claude.ai/artifact/NRpZBjTSvvoWB2yJNuTy7e; files in `docs/design/m3/`) and approved by the owner **before**
+  it is built. The owner asked to see the UI/UX first, then the implementation.
+- Existing stack: Next 16.4 / React 19.3 / TanStack Query / radix-ui / sonner / Tailwind 4 / `app/m3.css` tokens.
+  New dependencies pinned exactly, published ≥ 7 days ago.
+- Mostly used on phones as a home-screen web app (iOS Safari matters): no `navigator.vibrate` on iOS, no native
+  pull-to-refresh in standalone mode, inputs ≥ 16px, safe-area insets, `dvh`.
+- Store changes go in both `lib/jsonstore.ts` and `lib/pgstore.ts` with contract tests. Notifications stay derived;
+  push never touches grievances.
+- Claims are decided once (`updateClaim(id, from, …)`): no undo there; a confirm step instead.
+- `prefers-reduced-motion` respected everywhere; INP p75 under 200 ms on mobile.
+
+## Approaches considered
+
+- **A. Foundation first, then screens in batches (chosen).** Build the shared interaction pieces and telemetry once,
+  then draw → approve → build screens a few at a time. First visible change around week 3; consistent from the first
+  redesigned screen; telemetry captures a baseline of the current app.
+- B. Whole canvas first, then build everything. Shows the full vision early but ships nothing for ~2 months and boards
+  drawn before the foundation exists may need redrawing.
+- C. One screen at a time, end to end. Fastest visible wins but each screen reinvents sheets/motion/undo, recreating
+  today's inconsistency, and needs a tidy-up pass.
+
+The owner picked A after comparing all three on the comparison page.
+
+## The design
+
+### Phase 0: Quick fixes (separate small PR, can ship immediately)
+
+- Help says Say hi is 3 a day; it is 10 (`lib/hi.ts` `HI_PER_DAY`); same wrong number in `components/home/say-hi.tsx`.
+- Help says 8 office days as fixed; the target is computed (`lib/days.ts`).
+- Home's Leave card links to `/days?tab=leave`, which Days ignores.
+- Admin snack image picker never saves the picked image (`components/admin-app/office.tsx`).
+- Stale comment in `lib/admin-queue.ts` contradicts the code.
+
+### Phase 1: Foundation (drawn on the canvas as an "Interaction language" board first)
+
+1. **Motion tokens** in `app/m3.css`: 3–4 spring easings as CSS `linear()` custom properties modelled on M3 Expressive
+   spatial and effects springs (no bounce on opacity/colour). `@starting-style` entry animations for new rows, chips,
+   toasts. Reduced-motion fallbacks to opacity only.
+2. **Sheet v2** (`components/m3/sheet.tsx`): drag-to-dismiss by handle with velocity, exit animation, focus trap,
+   `overscroll-behavior: contain`, safe-area padding. Every drag has a button alternative.
+3. **Instant updates + Undo**: a mutation helper over TanStack Query (`onMutate` / rollback) plus one toast with an
+   action button. Replace the admin snackbar that cannot hold an action, so there is one feedback system. Per-row
+   pending state instead of one shared `isPending` that disables every row.
+4. **Page and in-page transitions** with React `<ViewTransition>`: directional slide for tab/month changes, shared
+   element for card → detail (feed card → event, list → person/device/claim), crossfade for URL-driven tabs.
+5. **Animated numbers**: a small digit-roll component (no dependency) for counts that change in front of you
+   (steps, picks, votes, Wi-Fi speeds). Never on leave balances.
+6. **Live refresh**: short polling while visible for presence, tea, admin queues; refetch on `visibilitychange`.
+7. **Celebration** primitive (small WAAPI confetti) for rare moments only.
+8. **Telemetry** (see below), live from the end of week 2 so it measures the current app before screens change.
+
+### Phase 2: Screens, in batches, each drawn → approved → built
+
+Per-screen changes (from the full audit; every screen covered):
+
+| Batch | Screen | Change |
+|---|---|---|
+| 1 | Today | Live "who's around"; instant snack/RSVP; all-done celebration; fix links; empty "nothing coming up" state. |
+| 1 | Feed | Catch-up cards follow the finger and fling; next card animates in; instant reactions/votes/RSVP with un-RSVP; upcoming birthdays and work anniversaries; load more; per-post links; ⋯ menu closes on outside tap/Escape; real empty states. |
+| 2 | Days | Swipe between months; every day tappable (past: check-in time, source, why it counted, "ask admin to fix"); one-tap plan with undo; pace forecast; leave used/pending/remaining; per-day pending state on usual days. |
+| 2 | Tea & snacks | Live cut-off countdown; check in inline instead of being sent Home; instant picks with undo; suggestions sorted by votes with rolling count and un-vote; useful state after rounds end. |
+| 3 | Browse | Live tiles: unread, claim status, device held/overdue/to accept, today's steps, last Wi-Fi, Speak up replies. |
+| 3 | 10K steps | Streak and rank shown; animated count and bars; tap a bar to pick a day; confirm today's add; celebrate 10K and passing someone. |
+| 3 | People | Wave, Send kudos, profile sheet (team, birthday, anniversary); group by team. |
+| 3 | Notifications | Unread highlighted before marking read; grouped by day; swipe to dismiss; unread filter; instant invite replies. |
+| 4 | Event | Who's going (avatars); add to calendar; place opens Maps; shared-element from feed card. |
+| 4 | Account | Profile (team, email); settings out of the hidden sheet; animated switches; link to usual office days. |
+| 4 | Wi-Fi | Live speed while testing; count-up results; personal history; office-wide "Wi-Fi today". |
+| 4 | Help | Search; deep links per answer; real install button. |
+| 5 | Claims | Camera-first bill capture with preview; check 2 MB and 90-day limits before upload; status timeline; totals. |
+| 5 | Devices | "You're holding X" summary; search/filter; swipe through photos; confirm personal device removal. |
+| 5 | Speak up | Draft saved on device; character counter; warmer sent moment. No telemetry on this route. |
+| 5 | Sign in | Loading state after "Continue with Google". |
+| 6 | Admin Today | Resolve Needs-you items in place (approve leave, review claim, mark ordered); snooze/done with exit animation; nudge one person; live roster; remove counts that drive no action. |
+| 6 | Review modes: leaves, claims, Speak up | One item after another, keyboard (j/k, a/r), auto-advance, multi-select, time waiting; duplicate-claim hint and ₹ to-pay total; undo for leave and Speak up status; confirm for claims and post removal. |
+| 6 | Admin People | Fix a day by tapping the grid; autosave instead of five Save buttons; next/prev person; flag Zoho vs app check-in mismatches; replace vanity tiles. |
+| 7 | Publish | Preview; edit; "Seen by" with re-nudge; upcoming vs past events; duplicate event; confirm before Cancel. |
+| 7 | Office | Closed days on a calendar with holidays; undo on removals; copy order for vendor. |
+| 7 | Admin Wi-Fi | Acknowledge/escalate so the Needs-you card clears; patterns by area and time. |
+| 7 | Admin Devices | Edit name/model/serial; search; overdue first with "remind holder"; collapse the Add form. |
+| 7 | Everywhere (admin) | ⌘K jump-to (person, claim, device); audit log of role/exempt/left changes. |
+| all | Consistency | One header style across member pages; URL state for every filter/tab/search; badges that match their queues. |
+
+### Telemetry
+
+- **Product events: a first-party `events` table** (both stores + contract test), written via a small
+  `track(name, props)` client helper that posts in batches (`sendBeacon` on hide) to one rate-limited route.
+  Props are an allow-list per event name; no free text.
+- **Identity (owner decision: totals only)**: events carry a pseudonymous id (keyed HMAC of the member id with a
+  server secret), never the real id or email, so weekly return can be counted but no one's activity can be looked
+  up. Anything under `/grievances` or Speak up sends nothing at all (not even a page view). No amounts, bills,
+  reasons, photos.
+- **Responsiveness**: Next's built-in `useReportWebVitals` sends INP/LCP per route into the same events pipeline
+  (no new dependency, no plan dependency).
+- **Speak up is dark on both sides**: no events from `/grievances`, the member Speak up screen, or the admin Speak up
+  review (no time-to-decide, no undo counts). `track()` enforces a route/feature block list, not just a path check.
+- **What we measure**: weekly active share per feature; return rate (members active in ≥ 3 of the last 5 workdays);
+  task completion (claim started → submitted, device photos 4/4 → confirmed, snack picked → ordered); admin time to
+  decide; error rate per mutation; Undo usage; INP p75 per route.
+- **Where it's read**: an admin-only "Usage" view on the admin app showing feature- and company-level totals only,
+  never a per-person view; numbers only where they drive a decision about the app. Retention: 180 days, then deleted.
+- Colleagues are told what is collected (a line in Help).
+
+## Decided by the owner
+
+- Option A, foundation first.
+- See the UI/UX on the canvas before any implementation.
+- Goal is enjoyment and repeat visits over raw task speed.
+- Every page and feature is in scope; telemetry is required.
+- New stored state that makes screens actionable is in scope (see Non-goals).
+- Telemetry shows totals only, with pseudonymous ids; no per-person activity view.
+
+## Calls I made (owner can overturn)
+
+- Phase 0 quick fixes as their own small PR.
+- No new dependencies at all: no `motion`, `vaul` (unmaintained), `cmdk`, `posthog-js` or Speed Insights. Springs in
+  CSS, sheet drag with pointer events, ⌘K on radix Dialog, web vitals via `useReportWebVitals`.
+- **Undo has two modes in the shared helper.** Actions that reach someone else (wave, nudge, kudos, admin leave or
+  Speak up status, post removal) hold the server write until the undo toast expires, and flush on page hide, so an
+  undone action never pings anyone. Actions that only affect you (snack pick, RSVP, plan a day, vote) write at once
+  and write a reversal on Undo.
+- Zoho vs app check-in mismatch flags show only when Zoho attendance data is returned; otherwise nothing is drawn.
+- First-party events table instead of Vercel Web Analytics custom events (works on any plan, joins with our data,
+  full control over privacy). No session replay.
+- Batch order above (member before admin; Today/Feed first because they are opened most).
+- 180-day event retention.
+- No telemetry opt-out; a clear line in Help says what is collected (an opt-out would undercount return rate).
+- Who a Wi-Fi escalation goes to: it marks the report "escalated" with a note for the admin's own follow-up with IT;
+  it sends nothing outside the app.
+
+## Left to the builder
+
+- Exact spring values, durations and the digit-roll implementation.
+- Polling intervals per query (within "live while visible").
+- Event names and the per-event prop allow-lists.
+- How each batch splits into PRs (one branch per change, per AGENTS.md).

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Smartphone } from "lucide-react";
+import { DeviceHistoryList } from "@/components/devices/device-photos";
 import { since } from "@/components/devices/devices-page";
 import { Sheet } from "@/components/m3/sheet";
 import { useAdminDeviceAction, useAdminDevices, type AdminDevice } from "@/lib/queries";
@@ -10,7 +11,6 @@ import { Loading, PageHead, useSnack } from "./ui";
 // app), see who has each one now, mark damaged/lost/retired, check one back in, read the log.
 
 const STATUS_LABEL: Record<string, string> = { ok: "OK", damaged: "Damaged", lost: "Lost", retired: "Retired" };
-const ACTION_LABEL: Record<string, string> = { added: "Added", "owner-set": "Owner changed", "owner-accepted": "Owner accepted", taken: "Took it", returned: "Returned it", reported: "Reported a problem", status: "Status" };
 
 function AddDevice({ people }: { people: { email: string; name: string }[] }) {
   const act = useAdminDeviceAction();
@@ -71,13 +71,7 @@ function Manage({ d, people, onClose }: { d: AdminDevice; people: { email: strin
           <button type="button" className="m3-btn m3-btn-tonal" disabled={act.isPending || (status === d.status && !note.trim())} onClick={() => run({ action: "status", status, note: note.trim() }, "Status saved")}>Save</button>
         </div></div>
       <h3 className="m3-title" style={{ fontSize: 16, marginTop: 4 }}>History</h3>
-      <ol aria-label="History" style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-        {d.log.map((l) => (
-          <li key={l.id} className="m3-small" style={{ color: "var(--m3-on-surface)" }}>
-            <b>{since(l.at)}</b> · {l.name} · {ACTION_LABEL[l.action] ?? l.action}{l.note ? ` · ${l.note}` : ""}
-          </li>
-        ))}
-      </ol>
+      <DeviceHistoryList log={d.log} />
     </Sheet>
   );
 }

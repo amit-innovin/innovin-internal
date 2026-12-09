@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { currentActor } from "@/lib/admin";
-import { DEVICE_STATUSES, deviceView, holderOf, logByDevice } from "@/lib/devices";
+import { DEVICE_STATUSES, deviceView, filesByLog, holderOf, logByDevice } from "@/lib/devices";
 import { deviceNames } from "@/lib/device-names";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
@@ -18,11 +18,13 @@ const log = (deviceId: string, email: string, action: DeviceLogRow["action"], no
 
 async function view(email: string) {
   const [devices, entries, nameOf, employees] = await Promise.all([store.listDevices(), store.listDeviceLog(null, 5000), deviceNames(), store.listEmployees()]);
+  const ids = devices.map((d) => d.id);
+  const files = ids.length ? await store.listDeviceFiles(ids) : [];
   const byDevice = logByDevice(entries);
+  const photos = filesByLog(files);
   const now = Date.now();
   return {
-    devices: devices.map((d) => ({ ...deviceView(d, byDevice.get(d.id) ?? [], email, nameOf, now), serial: d.serial, createdAt: d.createdAt,
-      log: (byDevice.get(d.id) ?? []).slice(0, 30).map((l) => ({ id: l.id, name: nameOf(l.email), action: l.action, note: l.note, at: l.at })) })),
+    devices: devices.map((d) => ({ ...deviceView(d, byDevice.get(d.id) ?? [], email, nameOf, now, photos), serial: d.serial, createdAt: d.createdAt })),
     people: employees.filter((e) => !e.leftOn).map((e) => ({ email: e.email, name: e.name || e.email })).sort((a, b) => a.name.localeCompare(b.name)),
   };
 }

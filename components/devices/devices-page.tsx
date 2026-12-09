@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import { Smartphone } from "lucide-react";
+import { History, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 import { Button, QueryState, StatusChip } from "@/components/m3";
 import { PageHead } from "@/components/m3/hero";
 import { useDeviceAction, useDevices, type DeviceView } from "@/lib/queries";
+import { DeviceActionSheet, DeviceHistorySheet, type DeviceSheetAction } from "./device-photos";
 
 // Devices: company devices with one accountable owner and a sign-out log (shared team devices
 // like the QA iPhone), and your own personal devices used for work (BYOD).
@@ -18,11 +19,7 @@ export function since(iso: string) {
 // Placeholder until HR's policy text arrives.
 const BYOD_POLICY = "I keep a passcode on this device, keep it updated, and remove company data and accounts when I leave Innovin.";
 
-function CompanyDevice({ d }: { d: DeviceView }) {
-  const act = useDeviceAction();
-  const [reporting, setReporting] = useState(false);
-  const [note, setNote] = useState("");
-  const run = (input: Parameters<typeof act.mutate>[0], done: string) => act.mutate(input, { onSuccess: () => { toast.success(done); setReporting(false); setNote(""); }, onError: (e) => toast.error(e.message) });
+function CompanyDevice({ d, onAction, onHistory }: { d: DeviceView; onAction: (a: DeviceSheetAction) => void; onHistory: () => void }) {
   return (
     <li className="m3-card m3-stack" style={{ gap: 10 }} aria-label={d.name}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
@@ -38,32 +35,24 @@ function CompanyDevice({ d }: { d: DeviceView }) {
       </span>
       <span className="m3-small">{d.owner ? `Owner: ${d.me.owner ? "you" : d.owner.name}${d.owner.accepted ? "" : " (hasn't accepted yet)"}` : "No owner yet"}</span>
       {d.note && <span className="m3-small">{d.note}</span>}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        {d.me.canTake && <Button disabled={act.isPending} onClick={() => run({ action: "take", id: d.id }, `${d.name} is with you now`)}>{d.holder ? "Take it over" : "I'm taking it"}</Button>}
-        {d.me.canReturn && <Button variant="tonal" disabled={act.isPending} onClick={() => run({ action: "return", id: d.id }, `${d.name} returned`)}>{d.me.holder ? "Return it" : "Check it in"}</Button>}
-        {!reporting && <Button variant="text" onClick={() => setReporting(true)}>Report a problem</Button>}
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        {d.me.canTake && <Button onClick={() => onAction("take")}>{d.holder ? "Take it over" : "I'm taking it"}</Button>}
+        {d.me.canReturn && <Button variant="tonal" onClick={() => onAction("return")}>{d.me.holder ? "Return it" : "Check it in"}</Button>}
+        <Button variant="text" onClick={() => onAction("report")}>Report a problem</Button>
+        <Button variant="text" aria-label={`History for ${d.name}`} onClick={onHistory}>
+          <History size={16} aria-hidden="true" />History{d.log.length > 0 ? ` (${d.log.length})` : ""}
+        </Button>
       </div>
-      {reporting && (
-        <form className="m3-stack" style={{ gap: 8 }} onSubmit={(e) => { e.preventDefault(); if (note.trim()) run({ action: "report", id: d.id, note: note.trim() }, "Reported. Admins can see it."); }}>
-          <label htmlFor={`rep-${d.id}`} className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>What&apos;s wrong?</label>
-          <input id={`rep-${d.id}`} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Cracked screen, won't charge…" className="m3a-field" style={{ height: 44 }} />
-          <span style={{ display: "flex", gap: 8 }}>
-            <Button type="submit" disabled={!note.trim() || act.isPending}>Report</Button>
-            <Button variant="text" onClick={() => { setReporting(false); setNote(""); }}>Cancel</Button>
-          </span>
-        </form>
-      )}
     </li>
   );
 }
 
-function AcceptCard({ d }: { d: DeviceView }) {
-  const act = useDeviceAction();
+function AcceptCard({ d, onAccept }: { d: DeviceView; onAccept: () => void }) {
   return (
     <section aria-label={`Accept ${d.name}`} className="m3-card m3-stack" style={{ gap: 10, background: "var(--m3-primary-container)", color: "var(--m3-on-primary-container)" }}>
       <b style={{ fontSize: 16 }}>You&apos;re the owner of {d.name}</b>
       <span style={{ fontSize: 14 }}>Accepting makes you accountable for where it is and its condition. Anyone on the team can still sign it out.</span>
-      <Button style={{ alignSelf: "flex-start" }} disabled={act.isPending} onClick={() => act.mutate({ action: "accept", id: d.id }, { onSuccess: () => toast.success(`You're the owner of ${d.name}`), onError: (e) => toast.error(e.message) })}>Accept</Button>
+      <Button style={{ alignSelf: "flex-start" }} onClick={onAccept}>Accept</Button>
     </section>
   );
 }
@@ -108,24 +97,44 @@ function PersonalDevices({ list }: { list: { id: string; name: string; model: st
 export function DevicesPage() {
   const q = useDevices();
   const data = q.data;
+  const [sheet, setSheet] = useState<{ id: string; action: DeviceSheetAction } | null>(null);
+  const [historyId, setHistoryId] = useState<string | null>(null);
+  const activeDevice = sheet ? data?.company.find((d) => d.id === sheet.id) ?? null : null;
+  const historyDevice = historyId ? data?.company.find((d) => d.id === historyId) ?? null : null;
+
   return (
     <div className="m3 m3-page m3-today m3-stack">
       <PageHead eyebrow="Around the office" title="Devices" back="/browse" />
       {!data ? <QueryState error={q.error} onRetry={() => q.refetch()} what="devices" /> : (
         <div className="td-two">
           <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
-            {data.company.filter((d) => d.me.mustAccept).map((d) => <AcceptCard key={d.id} d={d} />)}
+            {data.company.filter((d) => d.me.mustAccept).map((d) => (
+              <AcceptCard key={d.id} d={d} onAccept={() => setSheet({ id: d.id, action: "accept" })} />
+            ))}
             <section aria-labelledby="dev-company" className="td-sec">
               <div className="td-sech"><h2 id="dev-company">Company devices</h2></div>
               {data.company.length === 0 ? <div className="td-card"><span className="m3-small">No company devices yet.</span></div> : (
                 <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 10 }}>
-                  {data.company.map((d) => <CompanyDevice key={d.id} d={d} />)}
+                  {data.company.map((d) => (
+                    <CompanyDevice
+                      key={d.id}
+                      d={d}
+                      onAction={(action) => setSheet({ id: d.id, action })}
+                      onHistory={() => setHistoryId(d.id)}
+                    />
+                  ))}
                 </ul>
               )}
             </section>
           </div>
           <div style={{ minWidth: 0 }}><PersonalDevices list={data.personal} /></div>
         </div>
+      )}
+      {activeDevice && sheet && (
+        <DeviceActionSheet device={activeDevice} action={sheet.action} onClose={() => setSheet(null)} />
+      )}
+      {historyDevice && (
+        <DeviceHistorySheet device={historyDevice} onClose={() => setHistoryId(null)} />
       )}
     </div>
   );

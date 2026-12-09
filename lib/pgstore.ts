@@ -27,6 +27,7 @@ import type {
   ClaimPatch,
   ClaimRow,
   ClaimStatus,
+  DeviceFileRow,
   DeviceLogRow,
   DevicePatch,
   DeviceRow,
@@ -333,6 +334,19 @@ CREATE TABLE IF NOT EXISTS device_log (
   at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS device_log_device_idx ON device_log (device_id, at DESC);
+CREATE TABLE IF NOT EXISTS device_files (
+  id text PRIMARY KEY,
+  device_id text NOT NULL,
+  log_id text NOT NULL,
+  name text NOT NULL,
+  mime text NOT NULL,
+  size integer NOT NULL,
+  storage text NOT NULL,
+  key text NOT NULL DEFAULT '',
+  data text,
+  created_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS device_files_device_idx ON device_files (device_id, log_id);
 CREATE TABLE IF NOT EXISTS claims (
   id text PRIMARY KEY,
   email text NOT NULL,
@@ -454,6 +468,7 @@ const planOverride = (r: any): PlanOverrideRow => ({ email: r.email, date: r.dat
 const isoOf = (v: any): string => v?.toISOString?.() ?? v;
 const deviceRow = (r: any): DeviceRow => ({ id: r.id, kind: r.kind, name: r.name, model: r.model, serial: r.serial, team: r.team, ownerEmail: r.owner_email, ownerAccepted: r.owner_accepted, status: r.status, note: r.note, createdBy: r.created_by, createdAt: isoOf(r.created_at), updatedAt: isoOf(r.updated_at) });
 const deviceLogRow = (r: any): DeviceLogRow => ({ id: r.id, deviceId: r.device_id, email: r.email, action: r.action, note: r.note, at: isoOf(r.at) });
+const deviceFileRow = (r: any): DeviceFileRow => ({ id: r.id, deviceId: r.device_id, logId: r.log_id, name: r.name, mime: r.mime, size: r.size, storage: r.storage, key: r.key, createdAt: isoOf(r.created_at) });
 const claimRow = (r: any): ClaimRow => ({ id: r.id, email: r.email, category: r.category, purpose: r.purpose, amountPaise: Number(r.amount_paise), spentAt: isoOf(r.spent_at), status: r.status, decidedBy: r.decided_by, decidedAt: r.decided_at ? isoOf(r.decided_at) : null, reason: r.reason, paidBy: r.paid_by, paidAt: r.paid_at ? isoOf(r.paid_at) : null, paidRef: r.paid_ref, createdAt: isoOf(r.created_at), updatedAt: isoOf(r.updated_at) });
 const claimFileRow = (r: any): ClaimFileRow => ({ id: r.id, claimId: r.claim_id, kind: r.kind, name: r.name, mime: r.mime, size: r.size, storage: r.storage, key: r.key, createdAt: isoOf(r.created_at) });
 const CLAIM_COLUMNS: Record<keyof ClaimPatch, string> = { status: "status", decidedBy: "decided_by", decidedAt: "decided_at", reason: "reason", paidBy: "paid_by", paidAt: "paid_at", paidRef: "paid_ref" };
@@ -1019,6 +1034,18 @@ class PgStore implements Store {
       ? await this.q(`SELECT * FROM device_log WHERE device_id = ANY($1) ORDER BY at DESC, id DESC LIMIT $2`, [ids, limit])
       : await this.q(`SELECT * FROM device_log ORDER BY at DESC, id DESC LIMIT $1`, [limit]);
     return res.rows.map(deviceLogRow);
+  }
+  async addDeviceFile(f: DeviceFileRow, data: string | null) {
+    await this.q(`INSERT INTO device_files (id, device_id, log_id, name, mime, size, storage, key, data, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [f.id, f.deviceId, f.logId, f.name, f.mime, f.size, f.storage, f.key, data, f.createdAt]);
+  }
+  async listDeviceFiles(ids: string[]) {
+    if (ids.length === 0) return [];
+    const res = await this.q(`SELECT id, device_id, log_id, name, mime, size, storage, key, created_at FROM device_files WHERE device_id = ANY($1) ORDER BY created_at, id`, [ids]);
+    return res.rows.map(deviceFileRow);
+  }
+  async getDeviceFile(id: string) {
+    const res = await this.q(`SELECT * FROM device_files WHERE id = $1`, [id]);
+    return res.rows[0] ? { row: deviceFileRow(res.rows[0]), data: res.rows[0].data as string | null } : null;
   }
   async setOfficeDays(email: string, days: number[]) {
     const res = await this.q(`UPDATE employees SET office_days = $2::jsonb WHERE email = $1`, [email, JSON.stringify([...days].sort((a, b) => a - b))]);

@@ -1,4 +1,4 @@
-import type { DeviceLogRow, DeviceRow, DeviceStatus } from "./types";
+import type { DeviceFileRow, DeviceLogAction, DeviceLogRow, DeviceRow, DeviceStatus } from "./types";
 
 // Device custody rules. A company device has one accountable owner (who must accept) and a
 // sign-out log; whoever signed it out last and hasn't returned it has it now. Personal devices
@@ -6,8 +6,13 @@ import type { DeviceLogRow, DeviceRow, DeviceStatus } from "./types";
 
 export const DEVICE_STATUSES: DeviceStatus[] = ["ok", "damaged", "lost", "retired"];
 export const OVERDUE_HOURS = 24;
+export const REQUIRED_DEVICE_PHOTOS = 4;
+export const MAX_DEVICE_PHOTO_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_DEVICE_PHOTO_MIMES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
 
 export type Holder = { email: string; since: string };
+export type DevicePhotoView = { id: string; url: string; name: string };
+export type DeviceLogView = { id: string; name: string; action: DeviceLogAction; note: string; at: string; photos: DevicePhotoView[] };
 
 // `log` is this device's entries, newest first.
 export function holderOf(log: DeviceLogRow[]): Holder | null {
@@ -25,9 +30,38 @@ export type DeviceView = {
   owner: { email: string; name: string; accepted: boolean } | null;
   holder: { email: string; name: string; since: string; overdue: boolean } | null;
   me: { owner: boolean; holder: boolean; mustAccept: boolean; canTake: boolean; canReturn: boolean };
+  log: DeviceLogView[];
 };
 
-export function deviceView(d: DeviceRow, log: DeviceLogRow[], viewer: string, nameOf: (email: string) => string, now: number): DeviceView {
+export function filesByLog(files: DeviceFileRow[]): Map<string, DevicePhotoView[]> {
+  const map = new Map<string, DevicePhotoView[]>();
+  for (const f of files) {
+    const list = map.get(f.logId) ?? [];
+    list.push({ id: f.id, url: `/api/devices/file?id=${encodeURIComponent(f.id)}`, name: f.name });
+    map.set(f.logId, list);
+  }
+  return map;
+}
+
+export function deviceLogViews(log: DeviceLogRow[], photosByLog: Map<string, DevicePhotoView[]>, nameOf: (email: string) => string, limit = 30): DeviceLogView[] {
+  return log.slice(0, limit).map((l) => ({
+    id: l.id,
+    name: nameOf(l.email),
+    action: l.action,
+    note: l.note,
+    at: l.at,
+    photos: photosByLog.get(l.id) ?? [],
+  }));
+}
+
+export function deviceView(
+  d: DeviceRow,
+  log: DeviceLogRow[],
+  viewer: string,
+  nameOf: (email: string) => string,
+  now: number,
+  photosByLog: Map<string, DevicePhotoView[]> = new Map(),
+): DeviceView {
   const h = holderOf(log);
   const v = viewer.toLowerCase();
   const owner = d.ownerEmail?.toLowerCase() === v;
@@ -43,6 +77,7 @@ export function deviceView(d: DeviceRow, log: DeviceLogRow[], viewer: string, na
       // The holder returns it; the accountable owner can check it back in too.
       canReturn: !!h && (holder || (owner && d.ownerAccepted)),
     },
+    log: deviceLogViews(log, photosByLog, nameOf),
   };
 }
 

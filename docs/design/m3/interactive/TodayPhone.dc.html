@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today — batch 1</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:20px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.dg{display:inline-block;height:1.15em;overflow:hidden;vertical-align:bottom}
+.dg span{display:block;line-height:1.15em}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,125,79,.5)}100%{box-shadow:0 0 0 9px rgba(46,125,79,0)}}
+@keyframes fall{0%{transform:translateY(-10px) rotate(0)}100%{transform:translateY(520px) rotate(540deg);opacity:0}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 18px">
+
+<section style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; font-weight: 700; color: #006493">Tuesday 9 December</span>
+<h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">Good afternoon, Amit</h1>
+<span style="display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: #CDEBD6; color: #0B3D1F; font-size: 13px; font-weight: 600; margin-top: 4px">In office · 9:52 am</span>
+</section>
+
+<section class="card">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<strong style="font-size: 17px">Due today</strong>
+<span style="font-size: 13px; font-weight: 700; color: {{ leftColor }}">{{ leftText }}</span>
+</div>
+<div style="height: 6px; border-radius: 3px; background: #EBEEF4; overflow: hidden"><div style="height: 100%; width: {{ donePct }}; background: #2E7D4F; border-radius: 3px; transition: width .5s cubic-bezier(.2,.8,.2,1)"></div></div>
+
+<div style="display: flex; flex-direction: column; gap: 8px; padding-top: 2px">
+<span style="font-size: 14px; font-weight: 600">Tea at 3:30 pm <span class="xs">· 9 said yes</span></span>
+<div style="display: flex; gap: 8px">
+<button type="button" class="btn" onClick="{{ teaYes }}" style="flex: 1; background: {{ teaYesBg }}; color: {{ teaYesFg }}">{{ teaYesLabel }}</button>
+<button type="button" class="btn" onClick="{{ teaSkip }}" style="flex: 1; background: {{ teaSkipBg }}; color: {{ teaSkipFg }}; border: 1px solid #71787E">Skip</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #E6E9EE; padding-top: 10px">
+<span style="font-size: 14px; font-weight: 600">Snack <span class="xs">· order goes in {{ countdown }}</span></span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-for list="{{ snacks }}" as="s" hint-placeholder-count="3">
+<button type="button" class="btn" onClick="{{ s.pick }}" style="min-height: 38px; padding: 0 14px; font-size: 13px; background: {{ s.bg }}; color: {{ s.fg }}; border: 1px solid {{ s.bd }}; transform: {{ s.scale }}; transition: transform .4s cubic-bezier(.3,1.5,.5,1), background .2s">{{ s.name }}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; align-items: center; gap: 10px; border-top: 1px solid #E6E9EE; padding-top: 10px">
+<span style="width: 40px; height: 44px; border-radius: 10px; background: #EBDCFF; color: #20142F; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; line-height: 1"><span style="font-size: 10px">FRI</span>12</span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600">Year-end lunch <span class="xs" style="display: block">1:00 pm · Terrace · {{ going }} going</span></span>
+<button type="button" class="btn" onClick="{{ rsvp }}" style="min-height: 38px; font-size: 13px; background: {{ rsvpBg }}; color: {{ rsvpFg }}">{{ rsvpLabel }}</button>
+</div>
+
+<sc-if value="{{ allDone }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; background: #CDEBD6; color: #0B3D1F; border-radius: 14px; padding: 10px 12px; animation: rise .5s cubic-bezier(.3,1.4,.5,1)">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg>
+<span style="font-size: 14px; font-weight: 700">All done for today. Enjoy the tea.</span>
+</div>
+</sc-if>
+</section>
+
+<section class="card">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<strong style="font-size: 17px">Who's around</strong>
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #2E7D4F"><span style="width: 8px; height: 8px; border-radius: 4px; background: #2E7D4F; animation: pulse 1.6s ease-out infinite"></span>Live</span>
+</div>
+<div style="display: flex; gap: 6px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+<button type="button" class="btn" onClick="{{ t.go }}" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: {{ t.bg }}; color: {{ t.fg }}; border: 1px solid {{ t.bd }}">{{ t.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; animation: {{ p.anim }}">
+<span style="width: 36px; height: 36px; border-radius: 18px; flex: none; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.ini }}</span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600">{{ p.name }} <span class="xs" style="display: block">{{ p.sub }}</span></span>
+<button type="button" class="btn" onClick="{{ p.wave }}" style="min-height: 36px; padding: 0 12px; font-size: 13px; background: {{ p.wbg }}; color: {{ p.wfg }}">{{ p.wlabel }}</button>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div class="card">
+<span style="font-size: 13px; font-weight: 700; color: #006493">Office days</span>
+<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em">5<span style="font-size: 14px; color: #41474D"> of 8</span></span>
+<span class="xs">Plan 1 more this month</span>
+</div>
+<div class="card">
+<span style="font-size: 13px; font-weight: 700; color: #2E7D4F">Steps</span>
+<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums"><sc-for list="{{ digits }}" as="d" hint-placeholder-count="4"><span class="dg"><span style="transform: translateY({{ d.y }}); transition: transform .55s cubic-bezier(.3,1.3,.5,1)">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</span></span></sc-for></span>
+<button type="button" class="btn" onClick="{{ addSteps }}" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: #D3E5F5; color: #0C1D29; align-self: flex-start">Add 1,000</button>
+</div>
+</section>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 12px; right: 12px; bottom: 92px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 3">
+<span>{{ toastText }}</span>
+<button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ party }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; pointer-events: none; z-index: 4">
+<sc-for list="{{ confetti }}" as="f" hint-placeholder-count="12"><span style="position: absolute; top: 0; left: {{ f.x }}; width: 8px; height: 12px; border-radius: 2px; background: {{ f.c }}; animation: fall {{ f.d }} ease-in {{ f.delay }} forwards"></span></sc-for>
+</div>
+</sc-if>
+
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tea: null, pick: null, rsvp: false, going: 13, toast: null, steps: 6480, tab: 'office', people: ['PR','MK','DV'], fresh: null, waved: {}, party: false, now: Date.now() }; this.t = {}; }
+  componentDidMount() {
+    this.t.clock = setInterval(() => this.setState({ now: Date.now() }), 1000);
+    this.t.live = setInterval(() => { const s = this.state; if (s.people.length < 5) { const n = ['SN','RK'][s.people.length - 3]; this.setState({ people: s.people.concat(n), fresh: n }); } }, 7000);
+  }
+  componentWillUnmount() { clearInterval(this.t.clock); clearInterval(this.t.live); clearTimeout(this.t.toast); clearTimeout(this.t.party); }
+  act(patch, text, prev) {
+    const before = { tea: this.state.tea, pick: this.state.pick, rsvp: this.state.rsvp, going: this.state.going, waved: this.state.waved };
+    const next = Object.assign({}, this.state, patch);
+    const done = next.tea != null && next.pick != null && next.rsvp;
+    const wasDone = this.state.tea != null && this.state.pick != null && this.state.rsvp;
+    this.setState(Object.assign(patch, { toast: { text, before } }, done && !wasDone ? { party: true } : {}));
+    clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+    if (done && !wasDone) { clearTimeout(this.t.party); this.t.party = setTimeout(() => this.setState({ party: false }), 2400); }
+  }
+  renderVals() {
+    const s = this.state;
+    const DIR = { PR: ['Priya R.', 'In office since 9:40', 'office'], MK: ['Meera K.', 'In office since 10:05', 'office'], DV: ['Dev V.', 'Remote today', 'remote'], SN: ['Sana N.', 'Just checked in', 'office'], RK: ['Rahul K.', 'Just checked in', 'office'] };
+    const tone = [['#CAE6FF','#001E30'],['#EBDCFF','#20142F'],['#CDEBD6','#0B3D1F'],['#FFDDB0','#4A2800']];
+    const SN = ['Samosa', 'Banana chips', 'Fruit bowl'];
+    const doneN = (s.tea != null ? 1 : 0) + (s.pick != null ? 1 : 0) + (s.rsvp ? 1 : 0);
+    const cut = new Date(s.now); cut.setHours(12, 0, 0, 0); if (cut <= s.now) cut.setDate(cut.getDate() + 1);
+    const left = Math.floor((cut - s.now) / 1000), h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60;
+    const cols = ['#006493','#E7A33E','#2E7D4F','#65587B','#E2605A'];
+    const list = s.people.filter(p => DIR[p][2] === s.tab);
+    return {
+      leftText: doneN === 3 ? 'All done' : (3 - doneN) + ' to do', leftColor: doneN === 3 ? '#2E7D4F' : '#41474D', donePct: (doneN / 3 * 100) + '%', allDone: doneN === 3,
+      teaYesLabel: s.tea === 'yes' ? 'You’re in' : 'Yes please', teaYesBg: s.tea === 'yes' ? '#006493' : '#D3E5F5', teaYesFg: s.tea === 'yes' ? '#fff' : '#0C1D29',
+      teaSkipBg: s.tea === 'skip' ? '#41474D' : 'transparent', teaSkipFg: s.tea === 'skip' ? '#fff' : '#006493',
+      teaYes: () => s.tea !== 'yes' && this.act({ tea: 'yes' }, 'Tea: you’re in'), teaSkip: () => s.tea !== 'skip' && this.act({ tea: 'skip' }, 'Skipping tea'),
+      countdown: (h ? h + 'h ' : '') + String(m).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's',
+      snacks: SN.map((name, i) => ({ name, bg: s.pick === i ? '#006493' : '#fff', fg: s.pick === i ? '#fff' : '#006493', bd: s.pick === i ? '#006493' : '#71787E', scale: s.pick === i ? 'scale(1.05)' : 'none', pick: () => s.pick !== i && this.act({ pick: i }, 'Picked ' + name) })),
+      going: s.going, rsvpLabel: s.rsvp ? 'Going' : 'I’m in', rsvpBg: s.rsvp ? '#CDEBD6' : '#006493', rsvpFg: s.rsvp ? '#0B3D1F' : '#fff',
+      rsvp: () => s.rsvp ? this.act({ rsvp: false, going: s.going - 1 }, 'Not going') : this.act({ rsvp: true, going: s.going + 1 }, 'You’re going'),
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '',
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null, party: false })); },
+      tabs: [['office', 'In office'], ['remote', 'Remote'], ['leave', 'On leave']].map(([k, label]) => { const n = s.people.filter(p => DIR[p][2] === k).length; return { label: label + ' ' + n, bg: s.tab === k ? '#D3E5F5' : 'transparent', fg: s.tab === k ? '#0C1D29' : '#41474D', bd: s.tab === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ tab: k }) }; }),
+      people: list.map((p, i) => ({ ini: p, name: DIR[p][0], sub: DIR[p][1], bg: tone[i % 4][0], fg: tone[i % 4][1], anim: p === s.fresh ? 'rise .5s cubic-bezier(.3,1.4,.5,1)' : 'none',
+        wlabel: s.waved[p] ? 'Waved' : 'Wave', wbg: s.waved[p] ? '#CDEBD6' : '#D3E5F5', wfg: s.waved[p] ? '#0B3D1F' : '#0C1D29',
+        wave: () => { if (s.waved[p]) return; this.act({ waved: Object.assign({}, s.waved, { [p]: true }) }, 'Waving at ' + DIR[p][0] + ' \u2026 sends when this closes'); } })),
+      digits: String(s.steps).padStart(5, '0').split('').map(d => ({ y: '-' + d * 10 + '%' })), addSteps: () => this.setState({ steps: Math.min(99999, s.steps + 1000) }),
+      party: s.party, confetti: Array.from({ length: 22 }, (_, i) => ({ x: (4 + (i * 41) % 92) + '%', c: cols[i % 5], d: (1.3 + (i % 4) * .25) + 's', delay: (i % 7) * .05 + 's' })),
+      nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: i === 0 ? '#CAE6FF' : 'transparent', fg: i === 0 ? '#001E30' : '#41474D' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

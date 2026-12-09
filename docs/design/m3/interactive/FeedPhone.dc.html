@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feed — batch 1</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:20px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.dg{display:inline-block;height:1.15em;overflow:hidden;vertical-align:bottom}
+.dg span{display:block;line-height:1.15em}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 16px">
+
+<section style="display: flex; align-items: flex-end; justify-content: space-between">
+<h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">Feed</h1>
+<span style="font-size: 13px; font-weight: 700; color: #006493">{{ newText }}</span>
+</section>
+
+<sc-if value="{{ catching }}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{ segs }}" as="g" hint-placeholder-count="4"><span style="height: 4px; border-radius: 2px; background: {{ g.bg }}; transition: background .3s"></span></sc-for>
+</div>
+<div style="position: relative; height: 372px">
+<div style="position: absolute; left: 14px; right: 14px; top: 16px; bottom: -8px; background: #E1E5EC; border-radius: 24px"></div>
+<div style="position: absolute; left: 7px; right: 7px; top: 8px; bottom: -4px; background: #EBEEF4; border-radius: 24px"></div>
+<div onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" style="position: absolute; inset: 0; background: #fff; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 10px; transform: {{ cardTf }}; transition: {{ cardTrans }}; touch-action: pan-y; cursor: grab; animation: {{ cardAnim }}">
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="height: 26px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; background: {{ c.tagBg }}; color: {{ c.tagFg }}">{{ c.tag }}</span>
+<span class="xs" style="flex: 1">{{ c.meta }}</span>
+<button type="button" class="btn" onClick="{{ openMenu }}" aria-label="More" style="min-height: 36px; width: 36px; padding: 0; background: transparent; color: #41474D; font-size: 18px">⋯</button>
+</div>
+<strong style="font-size: 20px; line-height: 26px; letter-spacing: -0.01em">{{ c.title }}</strong>
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: #41474D">{{ c.body }}</p>
+
+<sc-if value="{{ c.isPoll }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ opts }}" as="o" hint-placeholder-count="3">
+<button type="button" onClick="{{ o.vote }}" style="position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid {{ o.bd }}; background: #fff; font: 600 14px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer">
+<span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ o.w }}; background: {{ o.fill }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span>
+<span style="position: relative">{{ o.label }}</span><span style="position: relative; font-variant-numeric: tabular-nums">{{ o.pct }}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="margin-top: auto; display: flex; gap: 8px; align-items: center">
+<sc-if value="{{ c.isEvent }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="btn" onClick="{{ rsvp }}" style="background: {{ rsvpBg }}; color: {{ rsvpFg }}">{{ rsvpLabel }}</button>
+</sc-if>
+<button type="button" class="btn" onClick="{{ appreciate }}" style="background: {{ apBg }}; color: {{ apFg }}; transform: {{ apScale }}; transition: transform .4s cubic-bezier(.3,1.6,.5,1), background .2s">Appreciate <span style="font-variant-numeric: tabular-nums"><sc-for list="{{ apDigits }}" as="d" hint-placeholder-count="2"><span class="dg"><span style="transform: translateY({{ d.y }}); transition: transform .5s cubic-bezier(.3,1.3,.5,1)">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</span></span></sc-for></span></button>
+</div>
+</div>
+
+<sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ closeMenu }}" aria-label="Close menu" style="position: absolute; inset: -400px; background: transparent; border: 0; z-index: 5"></button>
+<div style="position: absolute; right: 12px; top: 52px; background: #fff; border-radius: 12px; box-shadow: 0 3px 12px rgba(0,0,0,.18); padding: 6px; z-index: 6; animation: rise .2s ease-out">
+<button type="button" class="btn" onClick="{{ closeMenu }}" style="background: transparent; color: #BA1A1A; border-radius: 8px">Report post</button>
+</div>
+</sc-if>
+</div>
+<div style="display: flex; justify-content: space-between; padding-top: 6px">
+<button type="button" class="btn" onClick="{{ back }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Back</button>
+<span class="xs" style="align-self: center">Swipe the card</span>
+<button type="button" class="btn" onClick="{{ next }}" style="background: #006493; color: #fff">Next</button>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ caught }}" hint-placeholder-val="{{ false }}">
+<section style="background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; animation: rise .45s cubic-bezier(.3,1.4,.5,1)">
+<strong style="font-size: 20px">You're all caught up</strong>
+<span class="xs" style="font-size: 14px; line-height: 20px">4 new posts since yesterday. Anything new will show here first.</span>
+<button type="button" class="btn" onClick="{{ restart }}" style="background: #D3E5F5; color: #0C1D29">Start over</button>
+</section>
+</sc-if>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<strong style="font-size: 17px; padding: 0 4px">This week</strong>
+<div style="display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px">
+<sc-for list="{{ cele }}" as="e" hint-placeholder-count="3">
+<div style="flex: none; width: 200px; scroll-snap-align: start; background: {{ e.bg }}; color: {{ e.fg }}; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 700">{{ e.when }}</span>
+<strong style="font-size: 16px; line-height: 21px">{{ e.title }}</strong>
+<button type="button" class="btn" onClick="{{ e.send }}" style="min-height: 36px; font-size: 13px; background: {{ e.btnBg }}; color: {{ e.btnFg }}; align-self: flex-start">{{ e.btn }}</button>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="background: #fff; border-radius: 22px; padding: 6px 16px">
+<sc-for list="{{ earlier }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 56px; border-bottom: 1px solid #E6E9EE">
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600">{{ r.t }} <span class="xs" style="display: block">{{ r.m }}</span></span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+</div>
+</sc-for>
+<button type="button" class="btn" onClick="{{ more }}" style="width: 100%; background: transparent; color: #006493; margin: 4px 0">{{ moreLabel }}</button>
+</section>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 12px; right: 12px; bottom: 92px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 7">
+<span>{{ toastText }}</span>
+<button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
+</div>
+</sc-if>
+
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { i: 0, dx: 0, drag: false, fly: 0, ap: {}, vote: null, rsvp: false, menu: false, toast: null, wished: {}, more: false }; this.t = {}; }
+  componentWillUnmount() { Object.values(this.t).forEach(clearTimeout); }
+  toast(text, before) { clearTimeout(this.t.toast); this.setState({ toast: { text, before } }); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); }
+  go(dir) {
+    const s = this.state; if (dir > 0 && s.i >= 4) return; if (dir < 0 && s.i <= 0) return;
+    if (dir > 0) { this.setState({ fly: 1, drag: false }); clearTimeout(this.t.fly); this.t.fly = setTimeout(() => this.setState({ i: s.i + 1, fly: 0, dx: 0, menu: false }), 260); }
+    else this.setState({ i: s.i - 1, dx: 0, fly: 0, menu: false });
+  }
+  renderVals() {
+    const s = this.state;
+    const C = [
+      { tag: 'Announcement', tagBg: '#FFDDB0', tagFg: '#4A2800', meta: 'People team · 2h', title: 'Office closed on 25 December', body: 'Enjoy the break. Leave requests for the 24th and 26th are already open in Zoho.', ap: 6 },
+      { tag: 'Kudos', tagBg: '#CDEBD6', tagFg: '#0B3D1F', meta: 'Meera K. to Dev V. · 4h', title: 'Thank you, Dev', body: 'You stayed late to get the release out and still walked everyone through it the next morning.', ap: 11 },
+      { tag: 'Poll', tagBg: '#CAE6FF', tagFg: '#001E30', meta: 'Rahul K. · closes Fri', title: 'Year-end lunch: where?', body: 'Pick one; results update as people vote.', ap: 3, isPoll: true },
+      { tag: 'Event', tagBg: '#EBDCFF', tagFg: '#20142F', meta: 'Fri 12 Dec · 1:00 pm · Terrace', title: 'Year-end lunch', body: 'Buffet on the terrace. Bring your secret-santa gift.', ap: 8, isEvent: true }
+    ];
+    const done = s.i >= 4, c = C[Math.min(s.i, 3)];
+    const base = [12, 7, 4], votes = base.map((v, k) => v + (s.vote === k ? 1 : 0)), tot = votes.reduce((a, b) => a + b, 0);
+    const apN = c.ap + (s.ap[s.i] ? 1 : 0);
+    const cele = [
+      { when: 'Today', title: 'Sana N.’s birthday', bg: '#FFDDB0', fg: '#4A2800', k: 'b' },
+      { when: 'Thursday', title: 'Priya R.: 3 years at Innovin', bg: '#CAE6FF', fg: '#001E30', k: 'a' },
+      { when: 'Saturday', title: 'Dev V.’s birthday', bg: '#EBDCFF', fg: '#20142F', k: 'c' }
+    ];
+    const rows = [['Snack shelf: new items this week', 'Office · Mon'], ['Wi-Fi upgrade done on the 3rd floor', 'IT · Mon'], ['Kudos: Rahul to the design team', 'Last Fri'], ['Poll: Friday movie pick', 'Last Thu'], ['Welcome, Lina!', 'Last Wed']];
+    return {
+      catching: !done, caught: done, newText: done ? 'All caught up' : (4 - s.i) + ' new',
+      segs: [0, 1, 2, 3].map(k => ({ bg: k < s.i ? '#006493' : k === s.i ? '#7FB6D6' : '#D7DCE3' })),
+      c, cardTf: s.fly ? 'translateX(480px) rotate(18deg)' : 'translateX(' + s.dx + 'px) rotate(' + (s.dx / 22) + 'deg)',
+      cardTrans: s.drag ? 'none' : 'transform .45s cubic-bezier(.3,1.25,.5,1)', cardAnim: s.fly || s.drag || s.dx ? 'none' : 'rise .4s cubic-bezier(.3,1.3,.5,1)',
+      down: e => { if (e.target.closest('button')) return; this.x0 = e.clientX; this.tv = performance.now(); e.currentTarget.setPointerCapture(e.pointerId); this.setState({ drag: true, menu: false }); },
+      move: e => { if (this.x0 == null) return; this.setState({ dx: e.clientX - this.x0 }); },
+      up: e => { if (this.x0 == null) return; const v = (e.clientX - this.x0) / Math.max(1, performance.now() - this.tv); this.x0 = null; if (s.dx < -80 || v < -0.6) return this.go(1); if (s.dx > 80 || v > 0.6) { this.setState({ drag: false, dx: 0 }); return this.go(-1); } this.setState({ drag: false, dx: 0 }); },
+      next: () => this.go(1), back: () => this.go(-1), restart: () => this.setState({ i: 0, dx: 0 }),
+      menu: s.menu, openMenu: () => this.setState({ menu: true }), closeMenu: () => this.setState({ menu: false }),
+      opts: ['Terrace buffet', 'Andhra Spice', 'Pizza in office'].map((label, k) => ({ label, pct: s.vote == null ? '' : Math.round(votes[k] / tot * 100) + '%', w: s.vote == null ? '0%' : (votes[k] / tot * 100) + '%', fill: s.vote === k ? '#CAE6FF' : '#EBEEF4', bd: s.vote === k ? '#006493' : '#C1C7CE',
+        vote: () => { if (s.vote === k) return; this.setState({ vote: k }); this.toast('Voted ' + label, { vote: s.vote }); } })),
+      rsvpLabel: s.rsvp ? 'Going · tap to undo' : 'I’m in', rsvpBg: s.rsvp ? '#CDEBD6' : '#006493', rsvpFg: s.rsvp ? '#0B3D1F' : '#fff',
+      rsvp: () => { this.setState({ rsvp: !s.rsvp }); this.toast(s.rsvp ? 'Not going' : 'You’re going', { rsvp: s.rsvp }); },
+      apBg: s.ap[s.i] ? '#006493' : '#D3E5F5', apFg: s.ap[s.i] ? '#fff' : '#0C1D29', apScale: s.ap[s.i] ? 'scale(1.06)' : 'none',
+      apDigits: String(apN).padStart(2, '0').split('').map(d => ({ y: '-' + d * 10 + '%' })),
+      appreciate: () => this.setState({ ap: Object.assign({}, s.ap, { [s.i]: !s.ap[s.i] }) }),
+      cele: cele.map(e => Object.assign({}, e, { btn: s.wished[e.k] ? 'Sent' : (e.k === 'a' ? 'Congratulate' : 'Send a wish'), btnBg: s.wished[e.k] ? 'rgba(255,255,255,.6)' : '#fff', btnFg: e.fg,
+        send: () => { if (s.wished[e.k]) return; this.setState({ wished: Object.assign({}, s.wished, { [e.k]: true }) }); this.toast('Wish to ' + e.title.split(/[’:]/)[0] + ' sends when this closes', { wished: s.wished }); } })),
+      earlier: (s.more ? rows : rows.slice(0, 3)).map(([t, m]) => ({ t, m })), moreLabel: s.more ? 'Show less' : 'Load more', more: () => this.setState({ more: !s.more }),
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); },
+      nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, k) => ({ label, bg: k === 1 ? '#CAE6FF' : 'transparent', fg: k === 1 ? '#001E30' : '#41474D' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

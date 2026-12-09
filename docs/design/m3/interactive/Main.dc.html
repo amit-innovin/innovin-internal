@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Interaction language</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.c{background:#fff;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.c h3{margin:0;font-size:17px;font-weight:700}
+.k{font-size:13px;line-height:18px;color:#41474D;margin:0}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:22px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.dg{display:inline-block;height:1.15em;overflow:hidden;vertical-align:bottom}
+.dg span{display:block;line-height:1.15em;transition:transform .55s linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.4%,1.067,1.099 24.3%,1.108 26%,1.1 27.8%,1.078 30.1%,1.003 37.5%,.988 41.4%,.983 45.1%,.993 56%,1)}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,125,79,.5)}100%{box-shadow:0 0 0 10px rgba(46,125,79,0)}}
+@keyframes fall{0%{transform:translateY(-10px) rotate(0)}100%{transform:translateY(190px) rotate(540deg);opacity:0}}
+@keyframes drain{from{width:100%}to{width:0}}
+</style>
+</helmet>
+<div style="background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; padding: 40px 24px 56px">
+<div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px">
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 6px; max-width: 720px">
+<h1 style="margin: 0; font-size: 40px; line-height: 1.05; letter-spacing: -0.02em; font-weight: 800">One interaction language for every screen</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #41474D">Built once, used by all 25 screens. Everyday actions stay quick and calm; the bigger moments are kept for rare wins. Every piece below works: try it.</p>
+</div>
+<button type="button" class="b" onClick="{{ toggleReduce }}" style="background: {{ reduceBg }}; color: {{ reduceFg }}; border: 1px solid #71787E">{{ reduceLabel }}</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+
+<div class="c">
+<h3>Instant, with Undo</h3>
+<p class="k">For actions that only affect you (snack pick, RSVP, plan a day, vote). The change shows at once and saves in the background; Undo reverses it.</p>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{ snacks }}" as="s" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; background: #F1F4FA; border-radius: 14px; padding: 8px 10px">
+<span style="width: 34px; height: 34px; border-radius: 10px; flex: none; background: {{ s.color }}"></span>
+<span style="flex: 1; font-size: 14px; font-weight: 600">{{ s.name }}</span>
+<button type="button" class="b" onClick="{{ s.pick }}" style="min-height: 38px; padding: 0 14px; font-size: 13px; background: {{ s.bg }}; color: {{ s.fg }}; border: 1px solid {{ s.bd }}; transform: {{ s.scale }}; transition: {{ trans }}">{{ s.label }}</button>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ toastPick }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 14px; font-size: 14px; animation: {{ riseAnim }}">
+<span>{{ toastPickText }}</span>
+<button type="button" class="b" onClick="{{ undoPick }}" style="min-height: 38px; background: transparent; color: #8CCEFF">Undo</button>
+</div>
+</sc-if>
+</div>
+
+<div class="c">
+<h3>Held until the toast goes</h3>
+<p class="k">For actions that reach someone else (wave, nudge, kudos, admin decisions). Nothing is sent until the toast runs out, so Undo never pings anyone.</p>
+<div style="display: flex; align-items: center; gap: 10px; background: #F1F4FA; border-radius: 14px; padding: 8px 10px">
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #EBDCFF; color: #20142F; display: grid; place-items: center; font-weight: 700; font-size: 13px">PR</span>
+<span style="flex: 1; font-size: 14px; font-weight: 600">Priya R. <span style="display: block; font-weight: 500; font-size: 12px; color: #41474D">In office since 9:40</span></span>
+<button type="button" class="b" onClick="{{ wave }}" style="min-height: 38px; padding: 0 14px; font-size: 13px; background: {{ waveBg }}; color: {{ waveFg }}">{{ waveLabel }}</button>
+</div>
+<sc-if value="{{ holding }}" hint-placeholder-val="{{ false }}">
+<div style="background: #2D3135; color: #EEF1F5; border-radius: 12px; overflow: hidden; animation: {{ riseAnim }}">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 14px; font-size: 14px">
+<span>Waving at Priya…</span>
+<button type="button" class="b" onClick="{{ undoWave }}" style="min-height: 38px; background: transparent; color: #8CCEFF">Undo</button>
+</div>
+<div style="height: 3px; background: #8CCEFF; animation: drain 4s linear forwards"></div>
+</div>
+</sc-if>
+<p class="k" style="font-weight: 600; color: #2E7D4F">{{ waveStatus }}</p>
+</div>
+
+<div class="c">
+<h3>Sheets you can drag</h3>
+<p class="k">Every sheet: drag the handle down to close, with a button that does the same. It slides out instead of vanishing.</p>
+<div style="position: relative; height: 210px; border-radius: 18px; background: #EBEEF4; overflow: hidden">
+<div style="padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<button type="button" class="b" onClick="{{ openSheet }}" style="background: #CAE6FF; color: #001E30; align-self: flex-start">Suggest a snack</button>
+</div>
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.32); opacity: {{ scrimOp }}; pointer-events: {{ scrimPe }}; transition: {{ trans }}"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 24px 24px 0 0; padding: 8px 16px 16px; transform: translateY({{ sheetY }}); transition: {{ sheetTrans }}; touch-action: none">
+<div onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" style="padding: 6px 0 10px; cursor: grab; touch-action: none"><div style="width: 40px; height: 5px; border-radius: 3px; background: #C1C7CE; margin: 0 auto"></div></div>
+<div style="display: flex; align-items: center; justify-content: space-between"><strong style="font-size: 16px">Suggest a snack</strong><button type="button" class="b" onClick="{{ closeSheet }}" style="min-height: 36px; padding: 0 10px; background: transparent; color: #006493">Close</button></div>
+<p class="k" style="margin-top: 6px">Drag the handle down</p>
+</div>
+</div>
+</div>
+
+<div class="c">
+<h3>Numbers that roll</h3>
+<p class="k">Counts that change in front of you roll to the new value: steps, picks, votes, Wi-Fi speed. Never leave balances, which stay calm.</p>
+<div style="display: flex; align-items: baseline; gap: 8px">
+<span style="font-size: 44px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums"><sc-for list="{{ digits }}" as="d" hint-placeholder-count="4"><span class="dg"><span style="transform: translateY({{ d.y }}); transition: {{ trans }}">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</span></span></sc-for></span>
+<span style="font-size: 15px; font-weight: 600; color: #41474D">steps today</span>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" class="b" onClick="{{ addSteps }}" style="background: #006493; color: #fff">Add 1,250</button>
+<button type="button" class="b" onClick="{{ resetSteps }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Reset</button>
+</div>
+</div>
+
+<div class="c">
+<h3>Springs, three speeds</h3>
+<p class="k">Position and size move on springs; colour and opacity only fade, never bounce. Fast for chips and toggles, default for cards, slow for whole screens.</p>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{ springs }}" as="sp" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 58px; font-size: 13px; font-weight: 600; color: #41474D">{{ sp.name }}</span>
+<div style="flex: 1; height: 28px; border-radius: 14px; background: #EBEEF4; position: relative">
+<span style="position: absolute; top: 4px; left: {{ sp.left }}; width: 20px; height: 20px; border-radius: 10px; background: #006493; transition: {{ sp.trans }}"></span>
+</div>
+</div>
+</sc-for>
+</div>
+<button type="button" class="b" onClick="{{ flip }}" style="background: #D3E5F5; color: #0C1D29; align-self: flex-start">Move</button>
+</div>
+
+<div class="c">
+<h3>Live, without refreshing</h3>
+<p class="k">Who's around, tea and admin queues refresh while the screen is open. New people slide in; nothing jumps.</p>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="width: 10px; height: 10px; border-radius: 5px; background: #2E7D4F; animation: {{ pulseAnim }}"></span>
+<span style="font-size: 13px; font-weight: 600; color: #2E7D4F">Live · {{ inCount }} in office</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="4">
+<span style="width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: {{ p.bg }}; color: {{ p.fg }}; animation: {{ p.anim }}">{{ p.ini }}</span>
+</sc-for>
+</div>
+<button type="button" class="b" onClick="{{ arrive }}" style="background: transparent; color: #006493; border: 1px solid #71787E; align-self: flex-start">Someone checks in</button>
+</div>
+
+<div class="c">
+<h3>Card opens into its page</h3>
+<p class="k">Tapping a card grows it into the detail page, and Back shrinks it home, so you never lose your place. Used for feed card to event, person, device and claim.</p>
+<div style="position: relative; height: 200px; border-radius: 18px; background: #EBEEF4; overflow: hidden">
+<div style="position: absolute; left: {{ cardL }}; top: {{ cardT }}; width: {{ cardW }}; height: {{ cardH }}; background: #fff; border-radius: {{ cardR }}; padding: 14px; box-sizing: border-box; transition: {{ cardTrans }}; overflow: hidden; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 700; color: #65587B">Event · Fri 12 Dec</span>
+<strong style="font-size: 16px">Year-end lunch</strong>
+<span class="k">1:00 pm · Terrace</span>
+<sc-if value="{{ cardOpen }}" hint-placeholder-val="{{ false }}"><span class="k" style="color: #181C20">14 going. Vegetarian and non-veg buffet; bring your secret-santa gift.</span></sc-if>
+<button type="button" class="b" onClick="{{ toggleCard }}" style="min-height: 38px; font-size: 13px; background: #006493; color: #fff; align-self: flex-start; margin-top: auto">{{ cardBtn }}</button>
+</div>
+</div>
+</div>
+
+<div class="c" style="position: relative; overflow: hidden">
+<h3>Celebrate rare wins only</h3>
+<p class="k">10K steps, a birthday, the first claim paid, all done for the day, passing someone in the league. Never on routine taps.</p>
+<button type="button" class="b" onClick="{{ celebrate }}" style="background: #2E7D4F; color: #fff; align-self: flex-start">All done for today</button>
+<sc-if value="{{ party }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; pointer-events: none">
+<sc-for list="{{ confetti }}" as="f" hint-placeholder-count="12"><span style="position: absolute; top: 0; left: {{ f.x }}; width: 8px; height: 12px; border-radius: 2px; background: {{ f.c }}; animation: fall {{ f.d }} ease-in {{ f.delay }} forwards"></span></sc-for>
+</div>
+</sc-if>
+</div>
+
+</div>
+<p class="k">Sample people and snacks. Under "Reduce motion" (the phone setting), everything above still works but only fades.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { reduce: false, pick: null, last: undefined, toastPick: false, holding: false, waved: false, sheet: false, dy: 0, dragging: false, steps: 6480, flipped: false, people: ['AJ','PR','MK'], fresh: null, cardOpen: false, party: false }; this.t = {}; }
+  componentWillUnmount() { Object.values(this.t).forEach(clearTimeout); }
+  later(k, ms, fn) { clearTimeout(this.t[k]); this.t[k] = setTimeout(fn, ms); }
+  renderVals() {
+    const s = this.state, r = s.reduce;
+    const SP = 'linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.4%,1.067,1.099 24.3%,1.108 26%,1.1 27.8%,1.078 30.1%,1.003 37.5%,.988 41.4%,.983 45.1%,.993 56%,1)';
+    const trans = r ? 'opacity .2s' : 'all .45s ' + SP;
+    const SN = [['Samosa','#E7A33E'],['Banana chips','#E9D36A'],['Fruit bowl','#E2605A']];
+    const digits = String(s.steps).padStart(5, '0').split('').map(d => ({ y: '-' + (d * 10) + '%' }));
+    const tone = [['#CAE6FF','#001E30'],['#EBDCFF','#20142F'],['#CDEBD6','#0B3D1F'],['#FFDDB0','#4A2800']];
+    const cols = ['#006493','#E7A33E','#2E7D4F','#65587B','#E2605A'];
+    return {
+      reduceLabel: r ? 'Reduce motion: on' : 'Reduce motion: off', reduceBg: r ? '#006493' : '#fff', reduceFg: r ? '#fff' : '#006493',
+      toggleReduce: () => this.setState({ reduce: !r }), trans,
+      riseAnim: r ? 'none' : 'rise .35s ' + SP,
+      snacks: SN.map(([name, color], i) => ({ name, color, label: s.pick === i ? 'Your pick' : 'Pick', bg: s.pick === i ? '#006493' : '#fff', fg: s.pick === i ? '#fff' : '#006493', bd: s.pick === i ? '#006493' : '#71787E', scale: s.pick === i && !r ? 'scale(1.04)' : 'none',
+        pick: () => { if (s.pick === i) return; this.setState({ last: s.pick, pick: i, toastPick: true }); this.later('p', 5000, () => this.setState({ toastPick: false })); } })),
+      toastPick: s.toastPick, toastPickText: s.pick == null ? '' : 'Picked ' + SN[s.pick][0],
+      undoPick: () => this.setState({ pick: s.last, toastPick: false }),
+      waveLabel: s.waved ? 'Waved' : s.holding ? 'Waving…' : 'Wave', waveBg: s.waved ? '#CDEBD6' : '#006493', waveFg: s.waved ? '#0B3D1F' : '#fff',
+      wave: () => { if (s.holding || s.waved) return; this.setState({ holding: true }); this.later('w', 4000, () => this.setState({ holding: false, waved: true })); },
+      undoWave: () => { clearTimeout(this.t.w); this.setState({ holding: false }); },
+      holding: s.holding, waveStatus: s.waved ? 'Sent: Priya gets a notification' : s.holding ? 'Not sent yet' : ' ',
+      sheetY: s.sheet ? s.dy + 'px' : '105%', sheetTrans: s.dragging ? 'none' : (r ? 'opacity .2s' : 'transform .5s ' + SP),
+      scrimOp: s.sheet ? Math.max(0, 1 - s.dy / 160) : 0, scrimPe: s.sheet ? 'auto' : 'none',
+      openSheet: () => this.setState({ sheet: true, dy: 0 }), closeSheet: () => this.setState({ sheet: false, dy: 0 }),
+      down: e => { this.y0 = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); this.setState({ dragging: true }); },
+      move: e => { if (this.y0 == null) return; this.setState({ dy: Math.max(0, e.clientY - this.y0) }); },
+      up: () => { if (this.y0 == null) return; this.y0 = null; this.setState({ dragging: false, sheet: s.dy < 50, dy: 0 }); },
+      digits, addSteps: () => this.setState({ steps: Math.min(99999, s.steps + 1250) }), resetSteps: () => this.setState({ steps: 6480 }),
+      springs: [['Fast', .3], ['Default', .5], ['Slow', .8]].map(([name, d]) => ({ name, left: s.flipped ? 'calc(100% - 24px)' : '4px', trans: r ? 'none' : 'left ' + d + 's ' + SP })),
+      flip: () => this.setState({ flipped: !s.flipped }),
+      pulseAnim: r ? 'none' : 'pulse 1.6s ease-out infinite', inCount: s.people.length,
+      people: s.people.map((ini, i) => ({ ini, bg: tone[i % 4][0], fg: tone[i % 4][1], anim: ini === s.fresh && !r ? 'rise .5s ' + SP : 'none' })),
+      arrive: () => { const pool = ['SN','DV','RK','AT','LM','JO']; const ini = pool[s.people.length % pool.length]; if (s.people.length > 9) return this.setState({ people: ['AJ','PR','MK'], fresh: null }); this.setState({ people: s.people.concat(ini), fresh: ini }); },
+      cardOpen: s.cardOpen, cardBtn: s.cardOpen ? 'Back' : 'Open',
+      cardL: s.cardOpen ? '0px' : '16px', cardT: s.cardOpen ? '0px' : '16px', cardW: s.cardOpen ? '100%' : '220px', cardH: s.cardOpen ? '100%' : '150px', cardR: s.cardOpen ? '0px' : '16px',
+      cardTrans: r ? 'none' : 'all .5s ' + SP, toggleCard: () => this.setState({ cardOpen: !s.cardOpen }),
+      party: s.party, celebrate: () => { if (r) return; this.setState({ party: true }); this.later('c', 2200, () => this.setState({ party: false })); },
+      confetti: Array.from({ length: 18 }, (_, i) => ({ x: (5 + (i * 37) % 90) + '%', c: cols[i % 5], d: (1.1 + (i % 4) * .2) + 's', delay: (i % 6) * .06 + 's' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

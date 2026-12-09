@@ -29,3 +29,15 @@ The build reference for the Material 3 rebuild (branch `m3-foundation-home` and 
 The Reading list is out of the design for now: no navigation entry points.
 
 Today and Browse (19 Nov 2026) replace Home and the sidebar. Their canvas is https://claude.ai/artifact/1cR9t8dgrFiqAPsFeV1kPo; the board files here are a snapshot of it. Sample data on the boards is illustrative.
+
+## Interactive UX (Dec 2026)
+
+Canvas: https://claude.ai/artifact/NczAwesUYCrkQ22Mt3aY46 (the Material 3 canvas above was not reachable from the
+working account, so these boards live on their own canvas). Files: `interactive/`. Design doc:
+`docs/superpowers/specs/2026-12-09-interactive-ux-design.md`.
+
+| Board | File | Batch |
+|---|---|---|
+| Interaction language (instant + undo, held send, draggable sheets, rolling numbers, springs, live, card → page, celebrations) | `interactive/Main.dc.html` | foundation |
+| Today | `interactive/TodayPhone.dc.html` | 1 |
+| Feed | `interactive/FeedPhone.dc.html` | 1 |

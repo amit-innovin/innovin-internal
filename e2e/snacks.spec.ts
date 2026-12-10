@@ -3,7 +3,7 @@ import { ADMIN_EMAIL, expect, test, uniqueEmail, uniqueText, signInEmployee, sig
 
 // Tea & snacks (prototype: docs/design/m3/Prototype.dc.html, "Snacks"). Times are admin settings,
 // so each test sets times that make "now" the state it needs, then puts the defaults back.
-const DEFAULTS = { amAt: "11:00", amClose: "10:45", pmAt: "16:00", pmClose: "15:30", orderAt: "12:00" };
+const DEFAULTS = { amAt: "11:00", amClose: "10:45", pmAt: "16:00", pmClose: "15:30", orderAt: "15:30" };
 
 async function asAdmin(browser: Browser) {
   const context = await browser.newContext();

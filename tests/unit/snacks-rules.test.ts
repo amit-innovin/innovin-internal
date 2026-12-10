@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentRound, DEFAULT_SNACK_TIMES as T, istClock, pickCounts, pickOpen, teaToShow, validTimes } from "@/lib/snacks-rules";
+import { currentRound, DEFAULT_SNACK_TIMES as T, extendCutoff, istClock, pickCounts, pickOpen, teaToShow, validTimes } from "@/lib/snacks-rules";
 
 // IST is UTC+5:30, so 10:44 IST is 05:14 UTC.
 const at = (hhmm: string) => {
@@ -22,9 +22,14 @@ describe("tea rounds", () => {
 
 describe("snack picks", () => {
   it("are open until the order time, and not once today's order is placed", () => {
-    expect(pickOpen(at("11:59"), T, false)).toBe(true);
-    expect(pickOpen(at("12:00"), T, false)).toBe(false);
+    expect(pickOpen(at("15:29"), T, false)).toBe(true);
+    expect(pickOpen(at("15:30"), T, false)).toBe(false);
     expect(pickOpen(at("09:00"), T, true)).toBe(false);
+  });
+  it("extends today's cutoff from whichever is later: current cutoff or current time", () => {
+    expect(extendCutoff("15:30", at("15:10"), 30)).toBe("16:00");
+    expect(extendCutoff("15:30", at("15:45"), 30)).toBe("16:15");
+    expect(extendCutoff("23:40", at("23:40"), 30)).toBe("23:59");
   });
   it("count one pick per person", () =>
     expect(pickCounts([{ itemId: "a", voterRef: "1" }, { itemId: "a", voterRef: "2" }, { itemId: "b", voterRef: "3" }], ["a", "b", "c"])).toEqual({ a: 2, b: 1, c: 0 }));

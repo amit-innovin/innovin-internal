@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Feedback — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:19px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none;transition:filter .15s,transform .15s}
+.btn:hover{filter:brightness(.95)}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;color:#41474D;text-decoration:none}
+.tab:hover{background:#EBEEF4}
+.chip{min-height:36px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;flex:none}
+.chip:hover{filter:brightness(.96)}
+.vote{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:64px;min-height:64px;border-radius:16px;font:700 15px Figtree,system-ui,sans-serif;cursor:pointer;flex:none;transition:background .2s,transform .2s}
+.vote:hover{transform:translateY(-1px)}
+.item{transition:box-shadow .2s}
+.item:hover{box-shadow:0 2px 10px rgba(0,0,0,.06)}
+h2{margin:0;font-size:20px}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<!-- Desktop shell: reached from Browse (and Today), so Browse is highlighted -->
+<header style="display: flex; align-items: center; gap: 18px; height: 68px; padding: 0 32px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 22px; color: #006493; letter-spacing: -0.02em">inhouse</b>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px"><sc-for list="{{ nav }}" as="t" hint-placeholder-count="5"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</a></sc-for></nav>
+<a href="NotificationsPhone.dc.html" aria-label="Notifications, 3 new" style="position: relative; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; text-decoration: none; font-size: 18px">🔔<span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #fff"></span></a>
+<span style="width: 38px; height: 38px; border-radius: 19px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="max-width: 1180px; margin: 0 auto; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 18px">
+
+<section style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 36px; letter-spacing: -0.02em">Feedback</h1>
+<span style="font-size: 15px; color: #41474D">What should we fix or try? Everyone sees it. Post with your name or anonymously.</span>
+</section>
+
+<div style="display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start">
+
+<!-- LEFT: the board -->
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 8px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3"><button type="button" class="chip" onClick="{{ t.go }}" style="background: {{ t.bg }}; color: {{ t.fg }}; border: 1px solid {{ t.bd }}">{{ t.label }}</button></sc-for>
+<span style="flex: 1"></span>
+<span class="xs" style="font-weight: 700">Sort</span>
+<span style="display: flex; background: #E3E7EE; border-radius: 18px; padding: 3px"><sc-for list="{{ sorts }}" as="o" hint-placeholder-count="2"><button type="button" onClick="{{ o.go }}" style="min-height: 30px; padding: 0 12px; border: 0; border-radius: 15px; background: {{ o.bg }}; font: 600 13px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer">{{ o.label }}</button></sc-for></span>
+</div>
+
+<sc-for list="{{ items }}" as="it" hint-placeholder-count="4">
+<article class="item" style="background: #fff; border-radius: 22px; padding: 14px 16px; display: flex; gap: 14px; animation: {{ it.anim }}">
+<button type="button" class="vote" onClick="{{ it.me }}" title="{{ it.meTip }}" aria-pressed="{{ it.on }}" style="background: {{ it.meBg }}; color: {{ it.meFg }}; border: 1px solid {{ it.meBd }}; cursor: {{ it.meCur }}"><span style="display: inline-block; animation: {{ it.bump }}">▲</span><span style="font-variant-numeric: tabular-nums">{{ it.n }}</span><span style="font-size: 10px; font-weight: 700">Me too</span></button>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 30px; height: 30px; border-radius: 15px; display: grid; place-items: center; font-size: 11px; font-weight: 700; background: {{ it.av }}; color: #181C20; flex: none">{{ it.ini }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 14px">{{ it.who }}</b><span class="xs" style="margin-left: 6px">{{ it.cat }} · {{ it.when }}{{ it.yours }}</span></span>
+<sc-if value="{{ it.sending }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: #EBEEF4; color: #41474D">Sending…</span></sc-if>
+<span style="font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: {{ it.stBg }}; color: {{ it.stFg }}">{{ it.st }}</span>
+</div>
+<span style="font-size: 15px; line-height: 21px">{{ it.text }}</span>
+<sc-if value="{{ it.hasReply }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 10px; background: #F1F4FA; border-radius: 14px; padding: 10px 12px">
+<span style="width: 4px; border-radius: 2px; background: #006493; flex: none"></span>
+<span style="font-size: 13px; line-height: 18px"><b>Admin</b> · {{ it.reply }}</span>
+</div>
+</sc-if>
+<span class="xs">{{ it.who2 }}</span>
+</div>
+</article>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="align-items: center; text-align: center; padding: 30px 16px; color: #41474D; font-size: 14px">Nothing here yet.</div>
+</sc-if>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px">
+<span style="flex: 1; font-size: 12px; color: #41474D"><b>Board control (not in the app)</b></span>
+<button type="button" class="btn" onClick="{{ toggleEmpty }}" style="min-height: 30px; padding: 0 10px; font-size: 12px; background: {{ emptyBg }}; color: #181C20">Empty board</button>
+</div>
+</div>
+
+<!-- RIGHT: composer stays in view while you read -->
+<aside style="position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<section class="card">
+<sc-if value="{{ closed }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ openCompose }}" style="display: flex; align-items: center; gap: 12px; border: 1px solid #C1C7CE; border-radius: 16px; background: #fff; padding: 12px; font: inherit; color: inherit; text-align: left; cursor: text">
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; color: #001E30; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none">AJ</span>
+<span style="flex: 1; font-size: 15px; color: #71787E">Say what you'd change…</span>
+</button>
+</sc-if>
+<sc-if value="{{ composing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px; animation: rise .3s cubic-bezier(.3,1.4,.5,1)">
+<b style="font-size: 17px">New feedback</b>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="xs" style="font-weight: 700">About</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ c.go }}" style="border: 1px solid {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button></sc-for></div></div>
+<sc-for list="{{ drafts }}" as="d" hint-placeholder-count="1"><button type="button" onClick="{{ d.go }}" style="text-align: left; border: 1px solid {{ d.bd }}; background: {{ d.bg }}; border-radius: 14px; padding: 12px; min-height: 72px; font: 500 14px/19px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer">{{ d.text }}</button></sc-for>
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span class="xs" style="font-weight: 700">Post as</span><sc-for list="{{ asOpts }}" as="o" hint-placeholder-count="2"><button type="button" class="chip" onClick="{{ o.go }}" style="display: inline-flex; align-items: center; gap: 6px; border: 1px solid {{ o.bd }}; background: {{ o.bg }}; color: {{ o.fg }}"><span style="width: 22px; height: 22px; border-radius: 11px; display: grid; place-items: center; font-size: 10px; font-weight: 700; background: {{ o.av }}; color: #181C20">{{ o.ini }}</span>{{ o.label }}</button></sc-for></div>
+<span class="xs">{{ asNote }}</span>
+<div style="display: flex; align-items: center; gap: 8px"><span class="xs" style="flex: 1">⌘ Enter posts · Esc cancels</span><button type="button" class="btn" onClick="{{ cancel }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ post }}" style="background: {{ postBg }}; color: {{ postFg }}; cursor: {{ postCur }}">Post</button></div>
+</div>
+</sc-if>
+</section>
+</aside>
+</div>
+</div>
+</main>
+
+<!-- Held send: nothing is posted until the bar drains -->
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 32px; bottom: 24px; min-width: 360px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
+<span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { anon: false, tab: 'open', sort: 'top', composing: false, cat: null, draft: null, me: {}, bumped: null, mine: null, toast: false, emptyDemo: false };
+    this.t = {};
+  }
+  componentDidMount() { this.onKeyBound = e => this.onKey(e); if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('keydown', this.onKeyBound); }
+  componentWillUnmount() { clearTimeout(this.t.toast); if (typeof window !== 'undefined' && window.removeEventListener) window.removeEventListener('keydown', this.onKeyBound); }
+  onKey(e) {
+    if (!this.state.composing) return;
+    if (e.key === 'Escape') this.v.cancel();
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) this.v.post();
+  }
+  renderVals() {
+    const s = this.state;
+    const ITEMS = [
+      { id: 1, who: 'Lina M.', ini: 'LM', av: '#CDEBD6', cat: 'App', when: '2d', st: 'planned', n: 9, age: 2, text: 'Check out should ask before it saves. I tapped it by accident and my time was wrong all week.', reply: 'Doing this. Check out will show your times and ask first, and you can request a fix yourself.' },
+      { id: 2, who: 'Sana R.', ini: 'SR', av: '#FFD9E2', cat: 'Snacks', when: '3d', st: 'planned', n: 7, age: 3, text: 'Can we get protein bars or kaju katli sometimes, even if they cost more?', reply: 'Yes, as group items: they happen when enough people pick them, and you choose a backup.' },
+      { id: 3, who: 'Rahul K.', ini: 'RK', av: '#CAE6FF', cat: 'Office', when: '5h', st: 'open', n: 4, age: 0, text: 'The meeting room AC is far too cold after 3 pm.' },
+      { id: 6, who: 'Anonymous', ini: '?', av: '#E1E3E6', cat: 'Office', when: '6h', st: 'open', n: 6, age: 0, text: 'Late-evening meetings make it hard for people who commute far. Can we keep them before 6?' },
+      { id: 4, who: 'Meera K.', ini: 'MK', av: '#EBDCFF', cat: 'Office', when: '1d', st: 'open', n: 2, age: 1, text: 'More plug points near the window desks, please.' },
+      { id: 5, who: 'Vinod S.', ini: 'VS', av: '#FFDDB0', cat: 'App', when: '1w', st: 'done', n: 11, age: 7, text: 'On my phone I can only see four people in the office and no hint there are more.', reply: 'Fixed on 8 Dec: faces in one row with +N, and it updates live.' }
+    ];
+    const DRAFT = { App: 'Let me see my attendance history for the month in one place.', Office: 'A quiet corner for calls would help.', Snacks: 'Could we vote on next week’s snack menu?', Other: 'A monthly team lunch would be nice.' };
+    const items = s.emptyDemo ? [] : ITEMS.slice(); if (s.mine) items.unshift(s.mine);
+    const shown = items.filter(x => x.st === s.tab).sort((a, b) => s.sort === 'top' ? (b.n + (s.me[b.id] ? 1 : 0)) - (a.n + (s.me[a.id] ? 1 : 0)) : a.age - b.age);
+    const ST = { open: ['Open', '#EBEEF4', '#41474D'], planned: ['Planned', '#CAE6FF', '#001E30'], done: ['Done', '#CDEBD6', '#0B3D1F'] };
+    const counts = k => items.filter(x => x.st === k).length;
+    const canPost = !!(s.cat && s.draft);
+    const v = {
+      nav: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedDesktop.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' })),
+      closed: !s.composing, composing: s.composing,
+      openCompose: () => this.setState({ composing: true }),
+      asOpts: [[false, 'Amit J.', 'AJ', '#CAE6FF'], [true, 'Anonymous', '?', '#E1E3E6']].map(([a, label, ini, av]) => ({ label, ini, av, bg: s.anon === a ? '#D3E5F5' : '#fff', fg: s.anon === a ? '#0C1D29' : '#181C20', bd: s.anon === a ? '#006493' : '#C1C7CE', go: () => this.setState({ anon: a }) })),
+      asNote: s.anon ? 'Nobody, admins included, can see who posted it. Only this browser marks it as yours. For something only admins should read, use Speak up.' : 'Shows your name and photo to everyone.',
+      cancel: () => this.setState({ composing: false, cat: null, draft: null }),
+      cats: ['App', 'Office', 'Snacks', 'Other'].map(c => ({ label: c, bg: s.cat === c ? '#006493' : '#fff', fg: s.cat === c ? '#fff' : '#181C20', bd: s.cat === c ? '#006493' : '#C1C7CE', go: () => this.setState({ cat: c, draft: null }) })),
+      drafts: s.cat ? [{ text: DRAFT[s.cat] }].map(d => ({ text: s.draft ? d.text : d.text + '  (click to use this sample)', bg: s.draft ? '#F2F8FF' : '#fff', bd: s.draft ? '#006493' : '#C1C7CE', go: () => this.setState({ draft: d.text }) })) : [{ text: 'Pick what it’s about first.', bg: '#F6F8FB', bd: '#E1E5EC', go: () => {} }],
+      postBg: canPost ? '#006493' : '#E1E3E6', postFg: canPost ? '#fff' : '#8B9198', postCur: canPost ? 'pointer' : 'not-allowed',
+      post: () => { if (!canPost) return; const mine = { id: 99, who: s.anon ? 'Anonymous' : 'Amit J.', ini: s.anon ? '?' : 'AJ', av: s.anon ? '#E1E3E6' : '#CAE6FF', yours: true, cat: s.cat, when: 'now', st: 'open', n: 0, age: -1, text: s.draft, fresh: true, sending: true };
+        this.setState({ mine, composing: false, cat: null, draft: null, tab: 'open', sort: 'new', toast: true });
+        clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: false, mine: Object.assign({}, this.state.mine, { sending: false }) }), 5000); },
+      toast: s.toast, toastText: s.mine && s.mine.who === 'Anonymous' ? 'Posting anonymously…' : 'Posting to everyone…',
+      undo: () => { const m = s.mine; clearTimeout(this.t.toast); this.setState({ toast: false, mine: null, composing: true, anon: !!(m && m.who === 'Anonymous'), cat: m && m.cat, draft: m && m.text }); },
+      tabs: ['open', 'planned', 'done'].map(k => ({ label: ST[k][0] + ' ' + counts(k), bg: s.tab === k ? '#D3E5F5' : 'transparent', fg: s.tab === k ? '#0C1D29' : '#41474D', bd: s.tab === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ tab: k }) })),
+      sorts: [['top', 'Most wanted'], ['new', 'Newest']].map(([k, label]) => ({ label, bg: s.sort === k ? '#fff' : 'transparent', go: () => this.setState({ sort: k }) })),
+      items: shown.map(x => { const on = !!s.me[x.id], own = x.id === 99;
+        return { who: x.who, ini: x.ini, av: x.av, cat: x.cat, when: x.when, text: x.text, st: ST[x.st][0], stBg: ST[x.st][1], stFg: ST[x.st][2], sending: !!x.sending,
+          yours: x.yours ? ' · yours' : '', hasReply: !!x.reply, reply: x.reply || '', anim: x.fresh ? 'rise .5s cubic-bezier(.3,1.4,.5,1)' : 'none',
+          n: x.n + (on ? 1 : 0), on: on ? 'true' : 'false', meBg: on ? '#006493' : '#fff', meFg: on ? '#fff' : '#006493', meBd: on ? '#006493' : '#C1C7CE', meCur: own ? 'default' : 'pointer',
+          meTip: own ? 'Others can add Me too' : on ? 'Take back your Me too' : 'Me too',
+          bump: s.bumped === x.id ? 'bump .4s cubic-bezier(.3,1.6,.5,1)' : 'none',
+          who2: on ? 'You and ' + x.n + ' others' : (own ? 'Others can add Me too' : ''),
+          me: () => { if (own) return; this.setState({ me: Object.assign({}, s.me, { [x.id]: !on }), bumped: on ? null : x.id }); } }; }),
+      empty: shown.length === 0,
+      toggleEmpty: () => this.setState({ emptyDemo: !s.emptyDemo }), emptyBg: s.emptyDemo ? '#D3E5F5' : '#EBEEF4'
+    };
+    this.v = v;
+    return v;
+  }
+}
+</script>
+</body>
+</html>

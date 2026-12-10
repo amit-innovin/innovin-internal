@@ -135,7 +135,7 @@ Per-screen changes (from the full audit; every screen covered):
 
 ### Desktop layout for the member app
 
-Every member screen also gets a desktop board, following the app's existing breakpoints: from 768 px a top bar with the five tabs (no bottom bar, no back arrows); from 1,100 px two columns at 7 : 5. Sheets become centred dialogs (or a side panel for long ones such as the snack menu and the event list), hover reveals secondary actions (Wave on a face), toasts sit bottom-left, and dialogs take Esc and Enter. Same content and order as the phone; nothing is desktop-only. Today is drawn; the rest follow.
+Every member screen also gets a desktop board, following the app's existing breakpoints: from 768 px a top bar with the five tabs (no bottom bar, no back arrows); from 1,100 px two columns at 7 : 5. Sheets become centred dialogs (or a side panel for long ones such as the snack menu and the event list), hover reveals secondary actions (Wave on a face), toasts sit bottom-left, and dialogs take Esc and Enter. Same content and order as the phone; nothing is desktop-only. All 18 member screens are drawn on desktop (master–detail for Feed, People, Notifications, Claims and Devices; a docked day panel on Days; a section rail and 'Your pick' cart on Snacks; a week calendar beside the Events agenda; topic rail on Help).
 
 ## Telemetry
 

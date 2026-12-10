@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Devices — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:19px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none;transition:filter .15s,transform .2s cubic-bezier(.3,1.4,.5,1)}
+.btn:hover{filter:brightness(.95)}
+.btn:active{transform:scale(.98)}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;color:#41474D;text-decoration:none}
+.tab:hover{background:#EBEEF4}
+.chip{flex:none;min-height:34px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;transition:background .2s}
+.drow{display:grid;grid-template-columns:44px minmax(0,1.6fr) minmax(0,1fr) minmax(0,1.7fr) 108px 14px;align-items:center;gap:12px;min-height:60px;padding:8px 14px;cursor:pointer;transition:background .15s}
+.drow:hover{background:#F6F8FC}
+.drow .qa{opacity:0;transform:translateX(4px);transition:opacity .15s,transform .2s}
+.drow:hover .qa{opacity:1;transform:none}
+.slot{transition:transform .3s cubic-bezier(.3,1.4,.5,1)}
+.slot:hover{transform:scale(1.02)}
+h2{margin:0;font-size:18px}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.1)}100%{transform:none}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; gap: 18px; height: 68px; padding: 0 32px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 22px; color: #006493; letter-spacing: -0.02em">inhouse</b>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</a></sc-for></nav>
+<a href="NotificationsPhone.dc.html" aria-label="Notifications, 3 new" style="position: relative; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; text-decoration: none; font-size: 18px">🔔<span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #fff"></span></a>
+<span style="width: 38px; height: 38px; border-radius: 19px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="max-width: 1180px; margin: 0 auto; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 18px">
+<section><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">AROUND THE OFFICE</span><h1 style="margin: 2px 0 0; font-size: 34px; letter-spacing: -0.02em">Devices</h1></section>
+
+<!-- Accept + You're holding, side by side -->
+<div style="display: flex; gap: 14px">
+<sc-if value="{{ mustAccept }}" hint-placeholder-val="{{ true }}">
+<section class="card" style="flex: 1.3; flex-direction: row; align-items: center; gap: 16px; background: #CAE6FF; color: #001E30; animation: rise .4s ease-out">
+<span style="font-size: 30px">💻</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 4px"><b style="font-size: 16px">You're the owner of MacBook Pro 14</b><span style="font-size: 14px; line-height: 20px">Accepting makes you accountable for where it is and its condition. Anyone on the team can still sign it out. It takes 4 photos.</span></span>
+<button type="button" class="btn" onClick="{{ startAccept }}" style="background: #006493; color: #fff">Accept with photos</button>
+</section>
+</sc-if>
+<section class="card" style="flex: 1; flex-direction: row; align-items: center; gap: 12px">
+<span style="font-size: 28px">{{ holdIcon }}</span>
+<span style="flex: 1"><b style="font-size: 15px">{{ holdTitle }}</b><span class="xs" style="display: block">{{ holdSub }}</span></span>
+<sc-if value="{{ holding }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ returnMine }}" style="background: #D3E5F5; color: #0C1D29">Return it</button></sc-if>
+</section>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start">
+<!-- Left: search, filters, table-like list, personal devices -->
+<div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; gap: 12px; align-items: center">
+<div style="flex: 1; display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 22px; padding: 0 14px; height: 44px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<input value="{{ q }}" onInput="{{ onQ }}" placeholder="Search devices or people" aria-label="Search devices or people" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 15px Figtree, system-ui, sans-serif">
+<span class="xs" style="border: 1px solid #C1C7CE; border-radius: 6px; padding: 1px 6px">/</span>
+</div>
+<div style="display: flex; gap: 6px"><sc-for list="{{ filters }}" as="f" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ f.go }}" style="border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button></sc-for></div>
+</div>
+
+<div style="background: #fff; border-radius: 22px; overflow: hidden">
+<div class="drow" style="min-height: 38px; cursor: default; background: #FAFBFD; font-size: 12px; font-weight: 700; color: #41474D; border-bottom: 1px solid #EEF0F3"><span></span><span>Device</span><span>Team</span><span>Where it is</span><span></span><span></span></div>
+<sc-for list="{{ devices }}" as="d" hint-placeholder-count="5">
+<div class="drow" onClick="{{ d.open }}" role="button" style="border-top: {{ d.bt }}; background: {{ d.rowBg }}; box-shadow: {{ d.sel }}">
+<span style="width: 40px; height: 40px; border-radius: 12px; background: {{ d.icBg }}; display: grid; place-items: center; font-size: 20px">{{ d.icon }}</span>
+<span style="min-width: 0"><b style="font-size: 14px">{{ d.name }}</b><span class="xs" style="display: block">{{ d.model }}</span></span>
+<span style="font-size: 13px; color: #41474D">{{ d.team }}</span>
+<span style="font-size: 13px; color: {{ d.subC }}; font-weight: {{ d.subW }}">{{ d.sub }}</span>
+<span style="display: flex; justify-content: flex-end; gap: 6px; align-items: center">
+<sc-if value="{{ d.hasTag }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; background: {{ d.tagBg }}; color: {{ d.tagFg }}">{{ d.tag }}</span></sc-if>
+<button type="button" class="btn qa" onClick="{{ d.quick }}" style="min-height: 30px; padding: 0 10px; font-size: 12px; background: #D3E5F5; color: #0C1D29">{{ d.quickLabel }}</button>
+</span>
+<span style="color: #41474D">›</span>
+</div>
+</sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding: 24px; text-align: center; font-size: 14px; color: #41474D">No devices match.</div></sc-if>
+</div>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="padding: 0 4px">Your personal devices</h2>
+<div class="card" style="gap: 0; padding: 4px 18px">
+<sc-for list="{{ personal }}" as="p" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 56px; border-top: {{ p.bt }}; animation: rise .3s ease-out">
+<span style="font-size: 20px">{{ p.icon }}</span><span style="flex: 1"><b style="font-size: 14px">{{ p.name }}</b><span class="xs" style="display: block">{{ p.model }} · policy accepted {{ p.when }}</span></span>
+<button type="button" class="btn" onClick="{{ p.remove }}" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: {{ p.rBg }}; color: {{ p.rFg }}; transition: background .2s, color .2s">{{ p.rLabel }}</button>
+</div>
+</sc-for>
+<button type="button" class="btn" style="margin: 8px 0 12px; background: transparent; color: #006493; border: 1px dashed #71787E">+ Add a phone or laptop you use for work</button>
+</div>
+</section>
+</div>
+
+<!-- Right: device detail -->
+<sc-if value="{{ hasOpen }}" hint-placeholder-val="{{ true }}">
+<aside class="card" style="padding: 18px 20px; gap: 14px; position: sticky; top: 0; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; gap: 12px; align-items: center"><span style="width: 52px; height: 52px; border-radius: 16px; background: {{ sIcBg }}; display: grid; place-items: center; font-size: 26px">{{ sIcon }}</span><span style="flex: 1"><b style="font-size: 20px">{{ sName }}</b><span class="xs" style="display: block">{{ sMeta }}</span></span></div>
+<div style="background: #F1F4FA; border-radius: 14px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between; font-size: 14px"><span>Where it is</span><b style="color: {{ sWhereC }}">{{ sWhere }}</b></span><span style="display: flex; justify-content: space-between; font-size: 14px"><span>Owner</span><b>{{ sOwner }}</b></span></div>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{ acts }}" as="a" hint-placeholder-count="2"><button type="button" class="btn" onClick="{{ a.go }}" style="flex: 1; min-height: 44px; background: {{ a.bg }}; color: {{ a.fg }}; border: {{ a.bd }}">{{ a.label }}</button></sc-for>
+</div>
+<b style="font-size: 15px">Last condition photos · {{ lastWhen }}</b>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ lastPhotos }}" as="p" hint-placeholder-count="4"><a href="#photo" title="Open {{ p.label }} full size" style="height: 72px; border-radius: 12px; background: {{ p.bg }}; display: flex; align-items: flex-end; padding: 6px; box-sizing: border-box; font-size: 11px; font-weight: 700; color: #fff; text-decoration: none">{{ p.label }}</a></sc-for>
+</div>
+<b style="font-size: 15px">History</b>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ hist }}" as="h" hint-placeholder-count="4"><div style="display: flex; gap: 10px; padding: 8px 0; border-top: {{ h.bt }}; animation: {{ h.anim }}"><span style="width: 10px; height: 10px; border-radius: 5px; background: {{ h.c }}; margin-top: 4px; flex: none"></span><span style="flex: 1"><span style="font-size: 14px; font-weight: 600">{{ h.what }}</span><span class="xs" style="display: block">{{ h.when }}{{ h.note }}</span></span><a href="#photos" class="xs" style="color: #006493; font-weight: 600; text-decoration: none">{{ h.photos }}</a></div></sc-for>
+</div>
+</aside>
+</sc-if>
+</div>
+</div>
+</main>
+
+<!-- Photo flow: take / return / accept / report, as a dialog. On desktop the 4 photos are uploaded files. -->
+<sc-if value="{{ photoOpen }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closePhotos }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.38); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div onClick="{{ stop }}" onKeyDown="{{ onKey }}" tabindex="0" role="dialog" aria-label="{{ photoTitle }}" style="width: 640px; background: #F7F9FD; border-radius: 28px; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; outline: 0; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; gap: 12px; align-items: center"><span style="width: 44px; height: 44px; border-radius: 14px; background: {{ sIcBg }}; display: grid; place-items: center; font-size: 22px">{{ sIcon }}</span><b style="flex: 1; font-size: 20px">{{ photoTitle }}</b><button type="button" class="btn" onClick="{{ closePhotos }}" style="background: transparent; color: #006493">Cancel</button></div>
+<span class="xs" style="font-size: 13px; line-height: 18px">4 photos so everyone can see the condition when it changes hands. Upload them from this computer or drop them on a slot; they're shrunk before upload. On a phone, inhouse uses the camera instead.</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ slots }}" as="p" hint-placeholder-count="4">
+<button type="button" class="slot" onClick="{{ p.go }}" onDragOver="{{ p.over }}" onDrop="{{ p.go }}" title="{{ p.tip }}" style="height: 132px; border-radius: 16px; border: {{ p.bd }}; background: {{ p.bg }}; font: 600 13px Figtree, system-ui, sans-serif; color: {{ p.fg }}; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; animation: {{ p.anim }}"><span style="font-size: 22px">{{ p.icon }}</span>{{ p.label }}<span style="font-size: 11px; font-weight: 500; opacity: .8">{{ p.sub }}</span></button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 10px"><div style="flex: 1; height: 6px; border-radius: 3px; background: #E3E7EE; overflow: hidden"><div style="height: 100%; width: {{ photoPct }}; background: #006493; transition: width .4s cubic-bezier(.3,1.3,.5,1)"></div></div><span class="xs" style="font-weight: 700; font-variant-numeric: tabular-nums">{{ photoN }} of 4</span></div>
+<label style="display: flex; flex-direction: column; gap: 4px"><span class="xs" style="font-weight: 700">{{ noteLabel }}</span><input value="{{ note }}" onInput="{{ onNote }}" placeholder="{{ notePh }}" style="min-height: 44px; border-radius: 12px; border: 1px solid #71787E; padding: 0 12px; font: 15px Figtree, system-ui, sans-serif"></label>
+<div style="display: flex; align-items: center; gap: 10px"><span class="xs" style="flex: 1">Esc closes · Enter finishes</span><button type="button" class="btn" onClick="{{ finish }}" style="min-height: 48px; padding: 0 24px; background: {{ finBg }}; color: {{ finFg }}">{{ finLabel }}</button></div>
+</div></div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 32px; bottom: 24px; min-width: 360px; max-width: 560px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 12px 16px; font-size: 14px; animation: rise .3s ease-out; z-index: 10">{{ toastText }}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: '', filter: 'all', open: 'qa', photos: false, action: null, shots: [], note: '', holder: { qa: 'Rahul K.', mac: null, pixel: 'You' }, accepted: false, removing: null, removed: {}, log: [], taken: {}, toast: null }; this.t = {}; }
+  componentWillUnmount() { clearTimeout(this.t.toast); clearTimeout(this.t.rm); }
+  say(text) { this.setState({ toast: text }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 4000); }
+  renderVals() {
+    const s = this.state, q = s.q.trim().toLowerCase();
+    const D = [
+      { id: 'qa', name: 'QA iPhone 13', icon: '📱', icBg: '#CAE6FF', team: 'QA', model: 'iPhone 13 · 128 GB', owner: 'Priya R.', since: 'yesterday, 4:10 pm', overdue: true },
+      { id: 'pixel', name: 'Test Pixel 7', icon: '📱', icBg: '#CDEBD6', team: 'Engineering', model: 'Pixel 7', owner: 'Rahul K.', since: '9:52 am', overdue: false },
+      { id: 'mac', name: 'MacBook Pro 14', icon: '💻', icBg: '#EBDCFF', team: 'Design', model: 'M3 Pro · 2024', owner: 'You', ownerPending: !s.accepted },
+      { id: 'ipad', name: 'Design iPad', icon: '📲', icBg: '#FFDDB0', team: 'Design', model: 'iPad Air 5', owner: 'Meera K.', status: 'damaged' },
+      { id: 'cam', name: 'Sony ZV-1 camera', icon: '📷', icBg: '#FFD9E2', team: 'Marketing', model: 'ZV-1', owner: 'Lina M.' }
+    ];
+    const holderOf = d => s.holder[d.id] || null;
+    const since = d => s.taken[d.id] ? 'just now' : d.since, late = d => !!d.overdue && !s.taken[d.id] && !!holderOf(d);
+    const pass = d => (s.filter === 'all' || (s.filter === 'free' ? !holderOf(d) : s.filter === 'out' ? holderOf(d) && holderOf(d) !== 'You' : holderOf(d) === 'You' || d.owner === 'You'))
+      && (!q || (d.name + ' ' + d.team + ' ' + (holderOf(d) || '') + ' ' + d.owner).toLowerCase().indexOf(q) >= 0);
+    const list = D.filter(pass).sort((a, b) => (late(b) ? 1 : 0) - (late(a) ? 1 : 0));
+    const o = s.open ? D.find(d => d.id === s.open) : null, oh = o ? holderOf(o) : null;
+    const mine = D.filter(d => holderOf(d) === 'You');
+    const SLOT = ['Front', 'Back', 'Screen / sides', 'Extra'];
+    const actTitle = { take: 'Taking it', ret: 'Returning it', accept: 'Accepting it', report: 'Report a problem' };
+    const PCOL = ['linear-gradient(135deg,#8DA2B5,#55677A)', 'linear-gradient(135deg,#A9B4C2,#6C7A89)', 'linear-gradient(135deg,#7B8794,#3E4A56)', 'linear-gradient(135deg,#B9C3CF,#8090A0)'];
+    const startFlow = (id, k) => this.setState({ open: id, photos: true, action: k, shots: [], note: '' });
+    const actsFor = (d, h) => (h === 'You' ? [['ret', 'Return it', '#006493', '#fff', '0'], ['report', 'Report a problem', '#fff', '#BA1A1A', '1px solid #C1C7CE']] : h ? [['take', 'Take it over', '#006493', '#fff', '0'], ['report', 'Report a problem', '#fff', '#BA1A1A', '1px solid #C1C7CE']] : [['take', 'I’m taking it', '#006493', '#fff', '0'], ['report', 'Report a problem', '#fff', '#BA1A1A', '1px solid #C1C7CE']]);
+    const finish = () => { if (s.shots.length < 4 || !o) return; const h = Object.assign({}, s.holder);
+      if (s.action === 'take') h[o.id] = 'You'; if (s.action === 'ret') h[o.id] = null;
+      const what = { take: 'Taken by you' + (oh && oh !== 'You' ? ' (handed over from ' + oh + ')' : ''), ret: 'Returned by you', accept: 'Owner accepted: you', report: 'Problem reported by you' }[s.action];
+      const tk = Object.assign({}, s.taken); if (s.action === 'take') tk[o.id] = true; if (s.action === 'ret') delete tk[o.id];
+      this.setState({ holder: h, taken: tk, photos: false, accepted: s.accepted || s.action === 'accept', log: [{ id: o.id, what, note: s.note.trim() }].concat(s.log) });
+      this.say({ take: 'It’s with you now.' + (oh && oh !== 'You' ? ' The handover from ' + oh.split(' ')[0] + ' is in History.' : ''), ret: 'Returned. Thanks!', accept: 'Accepted. You’re its owner now.', report: 'Reported to admins with the photos.' }[s.action]); };
+    const HIST = [['Taken by Rahul K.', 'Yesterday, 4:10 pm', ' · “Small scratch near the camera”', '4 photos', '#006493'], ['Returned by Priya R.', 'Mon 7 Dec, 6:02 pm', '', '4 photos', '#2E7D4F'], ['Taken by Priya R.', 'Mon 7 Dec, 10:15 am', '', '4 photos', '#006493'], ['Owner accepted: Priya R.', '2 Nov', '', '4 photos', '#65587B']];
+    const fresh = o ? s.log.filter(l => l.id === o.id).map(l => [l.what, 'Just now', l.note ? ' · “' + l.note + '”' : '', '4 photos', '#006493', true]) : [];
+    return {
+      tabs: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedPhone.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' })),
+      mustAccept: !s.accepted, startAccept: () => startFlow('mac', 'accept'),
+      holding: mine.length > 0, holdIcon: mine.length ? '🤲' : '✅',
+      holdTitle: mine.length ? 'You’re holding ' + mine.map(d => d.name).join(', ') : 'You’re not holding any company device',
+      holdSub: mine.length ? 'Since ' + (since(mine[0]) || 'today') + ' · return it when you’re done' : 'Take one from the list when you need it',
+      returnMine: () => { if (mine.length) startFlow(mine[0].id, 'ret'); },
+      q: s.q, onQ: e => this.setState({ q: e.target.value }),
+      filters: [['all', 'All'], ['free', 'Available'], ['out', 'With someone'], ['mine', 'Mine']].map(([k, label]) => ({ label, bg: s.filter === k ? '#D3E5F5' : 'transparent', fg: s.filter === k ? '#0C1D29' : '#41474D', bd: s.filter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ filter: k }) })),
+      devices: list.map((d, i) => { const h = holderOf(d), on = o && o.id === d.id, first = actsFor(d, h)[0];
+        return { name: d.name, icon: d.icon, icBg: d.icBg, model: d.model, team: d.team, bt: i ? '1px solid #EEF0F3' : '0', rowBg: on ? '#EEF5FC' : 'transparent', sel: on ? 'inset 3px 0 0 #006493' : 'none',
+          sub: h ? (h === 'You' ? 'With you since ' + since(d) : 'With ' + h + ' since ' + since(d)) + (late(d) ? ' · over a day' : '') : 'Available',
+          subC: late(d) ? '#8A4A00' : h ? '#181C20' : '#2E7D4F', subW: late(d) || !h ? 700 : 500,
+          hasTag: !!d.status || !!d.ownerPending, tag: d.status ? 'Damaged' : 'Accept', tagBg: d.status ? '#FFDAD6' : '#CAE6FF', tagFg: d.status ? '#410002' : '#001E30',
+          quickLabel: first[1], quick: e => { if (e && e.stopPropagation) e.stopPropagation(); startFlow(d.id, first[0]); },
+          open: () => this.setState({ open: d.id }) }; }),
+      none: list.length === 0,
+      personal: [['📱', 'My iPhone', 'iPhone 15', '3 Oct', 'ip'], ['💻', 'Home laptop', 'ThinkPad X1', '12 Nov', 'tp']].filter(p => !s.removed[p[4]]).map(([icon, name, model, when, id], i) => ({ icon, name, model, when, bt: i ? '1px solid #EEF0F3' : '0',
+        rLabel: s.removing === id ? 'Click again to remove' : 'Remove', rBg: s.removing === id ? '#BA1A1A' : 'transparent', rFg: s.removing === id ? '#fff' : '#BA1A1A',
+        remove: () => { if (s.removing === id) { clearTimeout(this.t.rm); this.setState({ removed: Object.assign({}, s.removed, { [id]: true }), removing: null }); this.say(name + ' removed. Remove company data and accounts from it too.'); } else { this.setState({ removing: id }); clearTimeout(this.t.rm); this.t.rm = setTimeout(() => this.setState({ removing: null }), 3000); } } })),
+      // detail
+      hasOpen: !!o, sName: o ? o.name : '', sIcon: o ? o.icon : '', sIcBg: o ? o.icBg : '#fff', sMeta: o ? o.team + ' · ' + o.model : '',
+      sWhere: o ? (oh ? (oh === 'You' ? 'With you' : 'With ' + oh) + (late(o) ? ' · over a day' : '') : 'On the shelf') : '', sWhereC: o && late(o) ? '#8A4A00' : '#181C20',
+      sOwner: o ? o.owner + (o.ownerPending ? ' (not accepted yet)' : '') : '',
+      acts: o ? actsFor(o, oh).map(([k, label, bg, fg, bd]) => ({ label, bg, fg, bd, go: () => startFlow(o.id, k) })) : [],
+      lastWhen: 'yesterday, by ' + (o && o.id === 'qa' ? 'Rahul' : 'Priya'), lastPhotos: SLOT.map((label, i) => ({ label, bg: PCOL[i] })),
+      hist: fresh.concat(HIST).map(([what, when, note, photos, c, isNew], i) => ({ what, when, note, photos, c, bt: i ? '1px solid #EEF0F3' : '0', anim: isNew ? 'rise .4s cubic-bezier(.3,1.4,.5,1)' : 'none' })),
+      // photo dialog
+      photoOpen: !!o && s.photos, closePhotos: () => this.setState({ photos: false }), stop: e => e.stopPropagation(),
+      onKey: e => { if (e.key === 'Escape') this.setState({ photos: false }); else if (e.key === 'Enter' && e.target && e.target.tagName !== 'BUTTON') finish(); },
+      photoTitle: o && s.action ? actTitle[s.action] + ' · ' + o.name : '',
+      noteLabel: s.action === 'report' ? 'What’s wrong?' : 'Condition note (optional)', notePh: s.action === 'report' ? 'Cracked corner, won’t charge…' : 'Any scratches, accessories…',
+      note: s.note, onNote: e => this.setState({ note: e.target.value }),
+      slots: SLOT.map((label, i) => { const has = s.shots.indexOf(i) >= 0;
+        return { label: has ? label + ' ✓' : label, sub: has ? 'Click to replace' : 'Choose or drop a photo', tip: has ? 'Replace this photo' : 'Upload the ' + label + ' photo', icon: has ? '' : '⬆', bg: has ? PCOL[i] : '#fff', fg: has ? '#fff' : '#006493', bd: has ? '0' : '2px dashed #9CCBEA', anim: has ? 'pop .35s cubic-bezier(.3,1.5,.5,1)' : 'none',
+          over: e => { if (e && e.preventDefault) e.preventDefault(); },
+          go: e => { if (e && e.preventDefault) e.preventDefault(); this.setState({ shots: has ? s.shots.filter(x => x !== i) : s.shots.concat(i) }); } }; }),
+      photoPct: s.shots.length / 4 * 100 + '%', photoN: s.shots.length,
+      finLabel: s.shots.length < 4 ? (4 - s.shots.length) + (4 - s.shots.length === 1 ? ' more photo' : ' more photos') : ({ take: 'I’m taking it', ret: 'Return it', accept: 'Accept', report: 'Send report' })[s.action] || 'Done',
+      finBg: s.shots.length === 4 ? '#006493' : '#E1E3E6', finFg: s.shots.length === 4 ? '#fff' : '#8B9198', finish,
+      toast: !!s.toast, toastText: s.toast || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

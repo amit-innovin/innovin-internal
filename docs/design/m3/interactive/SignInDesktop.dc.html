@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 20px;border-radius:26px;border:0;font:700 15px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:filter .15s,transform .2s cubic-bezier(.3,1.4,.5,1)}
+.btn:hover{filter:brightness(.95)}
+.btn:active{transform:scale(.98)}
+.su:hover{background:rgba(36,34,47,.11) !important}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-10px) rotate(2deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<!-- Signed out: no app top bar. Split layout: Lappy and the promise left, sign-in card right. -->
+<main style="flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr)">
+
+<section style="position: relative; background: linear-gradient(160deg, #DDEEFB 0%, #CAE6FF 45%, #EAF3FB 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 26px; padding: 48px; overflow: hidden">
+<span style="position: absolute; top: 32px; left: 40px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: #006493">inhouse</span>
+<!-- Lappy: allowed on Sign in -->
+<div style="position: relative; width: 240px; height: 210px; animation: bob 3.2s ease-in-out infinite">
+<div style="position: absolute; left: 24px; top: 0; width: 192px; height: 134px; border-radius: 22px; background: #006493; display: grid; place-items: center; box-shadow: 0 18px 40px rgba(0,76,112,.25)">
+<div style="width: 166px; height: 108px; border-radius: 12px; background: #CAE6FF; display: flex; align-items: center; justify-content: center; gap: 30px">
+<span style="width: 16px; height: 22px; border-radius: 8px; background: #001E30; animation: blink 4s infinite"></span><span style="width: 16px; height: 22px; border-radius: 8px; background: #001E30; animation: blink 4s infinite"></span>
+</div></div>
+<div style="position: absolute; left: 0; top: 138px; width: 240px; height: 22px; border-radius: 6px 6px 16px 16px; background: #004C70"></div>
+<div style="position: absolute; left: 99px; top: 92px; width: 42px; height: 14px; border-radius: 0 0 21px 21px; background: #001E30"></div>
+</div>
+<!-- What's inside, drawn as floating tiles (illustration, not tappable) -->
+<div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 520px">
+<sc-for list="{{ tiles }}" as="t" hint-placeholder-count="4"><span style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,.75); font-size: 14px; font-weight: 600; color: #001E30; animation: drift 4s ease-in-out infinite; animation-delay: {{ t.delay }}"><span style="font-size: 18px">{{ t.icon }}</span>{{ t.label }}</span></sc-for>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; justify-content: center; padding: 48px 56px; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 10px; animation: rise .6s ease-out">
+<h1 style="margin: 0; font-size: 40px; line-height: 46px; letter-spacing: -0.02em">{{ greet }}</h1>
+<p style="margin: 0; font-size: 16px; line-height: 24px; color: #41474D">Tea, snacks, your days and the team, in one place. Use your @innovinlabs.com Google account.</p>
+</div>
+
+<div style="background: #fff; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 2px 10px rgba(0,30,48,.06); animation: rise .6s .15s both">
+<sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FFDAD6; color: #410002; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 20px; animation: shake .4s ease-in-out">{{ error }}</div></sc-if>
+<button type="button" class="btn" onClick="{{ go }}" style="min-height: 56px; background: {{ btnBg }}; color: #fff; box-shadow: 0 6px 16px rgba(0,100,147,.3)">
+<sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><span style="width: 18px; height: 18px; border-radius: 9px; border: 3px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .8s linear infinite"></span></sc-if>
+<sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}"><span style="width: 22px; height: 22px; border-radius: 11px; background: #fff; color: #006493; display: grid; place-items: center; font-weight: 800; font-size: 13px">G</span></sc-if>
+{{ btnLabel }}</button>
+<sc-if value="{{ slow }}" hint-placeholder-val="{{ false }}"><span style="text-align: center; font-size: 13px; color: #41474D; animation: rise .3s ease-out">Still waiting? Google may have opened in another tab. <button type="button" onClick="{{ reset }}" style="border: 0; background: none; color: #006493; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer; padding: 0">Try again</button></span></sc-if>
+</div>
+
+<a href="SpeakUpDesktop.dc.html" class="su" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 24px; color: #24222F; font-size: 14px; font-weight: 700; text-decoration: none; background: rgba(36,34,47,.06); animation: rise .6s .25s both">💬 Speak up without signing in</a>
+<span style="text-align: center; font-size: 12px; color: #41474D">New phone? Install inhouse from Help once you're in.</span>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 8px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+<span style="flex: 1; font-size: 12px; color: #41474D"><b>Board control (not in the app)</b></span>
+<sc-for list="{{ errs }}" as="e" hint-placeholder-count="5"><button type="button" onClick="{{ e.go }}" style="min-height: 30px; padding: 0 8px; border: 0; border-radius: 15px; background: {{ e.bg }}; font: 600 11px Figtree, system-ui, sans-serif; cursor: pointer">{{ e.label }}</button></sc-for>
+<button type="button" onClick="{{ skipWait }}" style="min-height: 30px; padding: 0 8px; border: 0; border-radius: 15px; background: #EBEEF4; font: 600 11px Figtree, system-ui, sans-serif; cursor: pointer">Skip to 6 s</button>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { state: 'idle', err: null }; this.t = {}; }
+  componentWillUnmount() { clearTimeout(this.t.slow); }
+  renderVals() {
+    const s = this.state;
+    const E = { failed: 'That didn’t work. Use your @innovinlabs.com Google account.', busy: 'Too many tries. Wait a minute and try again.', left: 'This account no longer has access.', unavailable: 'Sign-in isn’t working right now. Try again in a minute.' };
+    const loading = s.state === 'loading' || s.state === 'slow';
+    return {
+      tiles: [['☕', 'Tea rounds'], ['🥟', 'Snacks'], ['📅', 'Your days'], ['👋', 'The team']].map(([icon, label], i) => ({ icon, label, delay: (i * 0.4) + 's' })),
+      greet: s.err ? 'Let’s try that again' : 'Good morning', hasError: !!s.err && !loading, error: s.err ? E[s.err] : '',
+      loading, idle: !loading, slow: s.state === 'slow', btnBg: loading ? '#4B8DB3' : '#006493',
+      btnLabel: loading ? 'Opening Google…' : 'Continue with Google',
+      go: () => { if (loading) return; this.setState({ state: 'loading' }); clearTimeout(this.t.slow); this.t.slow = setTimeout(() => this.setState({ state: 'slow' }), 6000); },
+      reset: () => { clearTimeout(this.t.slow); this.setState({ state: 'idle' }); },
+      skipWait: () => { clearTimeout(this.t.slow); this.setState({ state: 'slow' }); },
+      errs: [[null, 'None'], ['failed', 'Wrong account'], ['busy', 'Too many'], ['left', 'Left'], ['unavailable', 'Down']].map(([k, label]) => ({ label, bg: s.err === k ? '#D3E5F5' : '#EBEEF4', go: () => { clearTimeout(this.t.slow); this.setState({ err: k, state: 'idle' }); } }))
+    };
+  }
+}
+</script>
+</body>
+</html>

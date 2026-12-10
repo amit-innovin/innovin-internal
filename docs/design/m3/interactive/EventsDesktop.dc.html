@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Events — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:18px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none;transition:filter .15s,transform .15s}
+.btn:hover{filter:brightness(.95)}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;color:#41474D;text-decoration:none}
+.tab:hover{background:#EBEEF4}
+.chip{flex:none;min-height:34px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer}
+.chip:hover{filter:brightness(.96)}
+.ev{transition:box-shadow .2s,transform .2s}
+.ev:hover{box-shadow:0 2px 12px rgba(0,0,0,.07)}
+.ev .go{opacity:0;transition:opacity .15s,transform .2s}
+.ev:hover .go{opacity:1;transform:translateX(2px)}
+.blk{position:absolute;border-radius:7px;padding:3px 5px;overflow:hidden;font:700 10.5px/13px Figtree,system-ui,sans-serif;text-align:left;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.4,.5,1),opacity .2s,box-shadow .2s}
+.blk:hover{transform:scale(1.04);z-index:3;box-shadow:0 3px 10px rgba(0,0,0,.18)}
+.dayh{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;border:0;border-radius:12px;font:inherit;cursor:pointer;transition:background .2s}
+.dayh:hover{filter:brightness(.97)}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:none}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(186,26,26,.5)}100%{box-shadow:0 0 0 6px rgba(186,26,26,0)}}
+@keyframes flash{0%{box-shadow:0 0 0 3px #006493}100%{box-shadow:0 0 0 0 rgba(0,100,147,0)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<!-- Desktop shell: Events lives under the Feed tab -->
+<header style="display: flex; align-items: center; gap: 18px; height: 68px; padding: 0 32px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 22px; color: #006493; letter-spacing: -0.02em">inhouse</b>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px"><sc-for list="{{ nav }}" as="t" hint-placeholder-count="5"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</a></sc-for></nav>
+<a href="NotificationsPhone.dc.html" aria-label="Notifications, 3 new" style="position: relative; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; text-decoration: none; font-size: 18px">🔔<span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #fff"></span></a>
+<span style="width: 38px; height: 38px; border-radius: 19px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="max-width: 1180px; margin: 0 auto; padding: 22px 32px 40px; display: flex; flex-direction: column; gap: 14px">
+
+<section style="display: flex; align-items: flex-end; gap: 16px">
+<span style="flex: 1"><a href="FeedDesktop.dc.html" style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em; text-decoration: none">TEAM UPDATES ›</a><h1 style="margin: 2px 0 0; font-size: 36px; letter-spacing: -0.02em">Events</h1></span>
+<span style="display: flex; background: #E3E7EE; border-radius: 20px; padding: 3px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ t.go }}" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 17px; background: {{ t.bg }}; font: 600 14px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer">{{ t.label }}</button></sc-for></span>
+</section>
+
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="7"><button type="button" class="chip" onClick="{{ c.go }}" style="border: 1px solid {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}; display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{ c.dot }}; display: {{ c.dotShow }}"></span>{{ c.label }}</button></sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: {{ cols }}; gap: 20px; align-items: start">
+
+<!-- Agenda grouped by day -->
+<div style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<sc-for list="{{ days }}" as="g" hint-placeholder-count="3">
+<div id="{{ g.id }}" style="position: sticky; top: 0; z-index: 2; background: #F1F4FA; padding: 10px 4px 4px; display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 14px; letter-spacing: .02em">{{ g.title }}</b><span class="xs">{{ g.sub }}</span></div>
+<sc-for list="{{ g.items }}" as="e" hint-placeholder-count="2">
+<article id="{{ e.domId }}" class="ev" style="display: flex; background: #fff; border-radius: 20px; overflow: hidden; opacity: {{ e.op }}; box-shadow: {{ e.ring }}; animation: {{ e.anim }}">
+<span style="width: 6px; background: {{ e.band }}; flex: none"></span>
+<div style="flex: 1; min-width: 0; padding: 12px 16px; display: flex; align-items: center; gap: 14px">
+<a href="EventDesktop.dc.html" style="flex: 1; min-width: 0; display: flex; gap: 14px; color: inherit; text-decoration: none">
+<span style="width: 64px; flex: none; display: flex; flex-direction: column"><b style="font-size: 15px">{{ e.time }}</b><span class="xs">{{ e.len }}</span></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<b style="font-size: 16px; line-height: 21px; text-decoration: {{ e.strike }}">{{ e.title }} <span class="go" style="display: inline-block; color: #006493">›</span></b>
+<span class="xs">{{ e.cat }} · {{ e.place }}</span>
+<sc-if value="{{ e.clash }}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; font-size: 12px; font-weight: 700; color: #8A4A00; background: #FFF1DC; border-radius: 8px; padding: 5px 8px; margin-top: 3px; animation: shake .4s ease-in-out">⚠ Overlaps {{ e.clashWith }}, which you're also going to</span></sc-if>
+<sc-if value="{{ e.cancelled }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #410002">Cancelled</span></sc-if>
+</span>
+</a>
+<sc-if value="{{ e.canAnswer }}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; align-items: center; flex: none"><sc-for list="{{ e.faces }}" as="f" hint-placeholder-count="3"><span style="width: 28px; height: 28px; border-radius: 14px; margin-left: {{ f.ml }}; display: grid; place-items: center; font-size: 10px; font-weight: 800; background: {{ f.bg }}; border: 2px solid #fff; animation: {{ f.anim }}">{{ f.ini }}</span></sc-for><span class="xs" style="margin-left: 6px; font-weight: 700">+{{ e.more }}</span></span>
+<button type="button" class="btn" onClick="{{ e.rsvp }}" style="width: 96px; background: {{ e.rBg }}; color: {{ e.rFg }}; border: 1px solid {{ e.rBd }}; animation: {{ e.rAnim }}">{{ e.rLabel }}</button>
+</sc-if>
+<sc-if value="{{ e.past }}" hint-placeholder-val="{{ false }}"><span class="xs" style="flex: none; font-weight: 700">{{ e.n }} went</span></sc-if>
+</div>
+</article>
+</sc-for>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div class="card" style="align-items: center; padding: 28px; font-size: 14px; color: #41474D">{{ emptyText }}</div></sc-if>
+</div>
+
+<!-- Week calendar: the phone's week strip, grown into a grid -->
+<sc-if value="{{ upcoming }}" hint-placeholder-val="{{ true }}">
+<aside class="card" style="position: sticky; top: 10px; padding: 14px 14px 16px; gap: 8px">
+<div style="display: flex; align-items: center; gap: 6px">
+<b style="flex: 1; font-size: 16px">{{ weekLabel }}</b>
+<button type="button" class="btn" onClick="{{ prevWeek }}" aria-label="Previous week" style="width: 34px; padding: 0; background: #EBEEF4; color: #181C20; opacity: {{ prevOp }}">‹</button>
+<button type="button" class="btn" onClick="{{ thisWeek }}" style="background: #EBEEF4; color: #181C20">This week</button>
+<button type="button" class="btn" onClick="{{ nextWeek }}" aria-label="Next week" style="width: 34px; padding: 0; background: #EBEEF4; color: #181C20; opacity: {{ nextOp }}">›</button>
+</div>
+<div style="display: grid; grid-template-columns: 34px repeat(7, minmax(0, 1fr)); gap: 3px">
+<span></span>
+<sc-for list="{{ strip }}" as="d" hint-placeholder-count="7">
+<button type="button" class="dayh" onClick="{{ d.go }}" aria-label="{{ d.aria }}" style="background: {{ d.bg }}; color: {{ d.fg }}">
+<span style="font-size: 10.5px; font-weight: 700; opacity: .8">{{ d.wd }}</span>
+<b style="font-size: 16px">{{ d.n }}</b>
+</button>
+</sc-for>
+</div>
+<div style="position: relative; display: grid; grid-template-columns: 34px repeat(7, minmax(0, 1fr)); gap: 3px; height: {{ gridH }}">
+<div style="position: relative">
+<sc-for list="{{ hours }}" as="h" hint-placeholder-count="7"><span class="xs" style="position: absolute; top: {{ h.top }}; right: 4px; font-size: 10px; line-height: 10px; transform: translateY(-5px)">{{ h.label }}</span></sc-for>
+</div>
+<sc-for list="{{ cal }}" as="d" hint-placeholder-count="7">
+<div style="position: relative; background: {{ d.bg }}; border-radius: 8px; background-image: repeating-linear-gradient(to bottom, #E6E9EE 0, #E6E9EE 1px, transparent 1px, transparent 60px); background-size: 100% 60px">
+<sc-for list="{{ d.blocks }}" as="b" hint-placeholder-count="2">
+<button type="button" class="blk" onClick="{{ b.go }}" title="{{ b.tip }}" style="top: {{ b.top }}; height: {{ b.h }}; left: {{ b.left }}; width: {{ b.w }}; background: {{ b.bg }}; color: {{ b.fg }}; border: {{ b.bd }}; opacity: {{ b.op }}; text-decoration: {{ b.strike }}; box-shadow: {{ b.ring }}">{{ b.title }}</button>
+</sc-for>
+<sc-if value="{{ d.isToday }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: -2px; right: 0; top: {{ nowTop }}; height: 2px; background: #BA1A1A; z-index: 2"><span style="position: absolute; left: -3px; top: -3px; width: 8px; height: 8px; border-radius: 4px; background: #BA1A1A; animation: pulse 1.6s infinite"></span></span></sc-if>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; padding-top: 4px">
+<span class="xs" style="display: inline-flex; align-items: center; gap: 5px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #006493"></span>You're going</span>
+<span class="xs" style="display: inline-flex; align-items: center; gap: 5px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #EAF4FB; border: 1px solid #006493"></span>Not answered</span>
+<span class="xs" style="display: inline-flex; align-items: center; gap: 5px"><span style="width: 12px; height: 12px; border-radius: 3px; border: 2px solid #E7A33E"></span>Overlap</span>
+</div>
+</aside>
+</sc-if>
+</div>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 32px; bottom: 24px; min-width: 360px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<button type="button" class="btn" onClick="{{ undo }}" style="min-height: 38px; background: transparent; color: #8CCEFF">Undo</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'up', cat: 'all', day: null, sel: null, week: 0, going: { lunch: true }, toast: null }; this.t = {}; }
+  componentWillUnmount() { clearTimeout(this.t.toast); }
+  scrollTo(id) { try { const el = document.getElementById(id), main = el && el.closest('main'); if (main) main.scrollTo({ top: el.offsetTop - 40, behavior: 'smooth' }); } catch (e) {} }
+  renderVals() {
+    const s = this.state;
+    const CAT = { social: ['Celebration', '#E2605A', '#FDE7E6'], learning: ['Learning', '#006493', '#E2F0F9'], sports: ['Sports', '#2E7D4F', '#E1F2E7'], culture: ['Culture', '#E7A33E', '#FCF0DC'], company: ['Company', '#65587B', '#EEE8F6'] };
+    // [id, date, start (min), end (min), title, category, place, going count, cancelled]
+    const EV = [
+      ['lunch', '2026-12-11', 780, 870, 'Year-end lunch', 'social', 'Terrace, 5th floor', 13],
+      ['talk', '2026-12-11', 840, 900, 'Brown-bag: designing for slow Wi-Fi', 'learning', 'Meeting room', 9],
+      ['carrom', '2026-12-11', 1020, 1110, 'Carrom finals', 'sports', 'Pantry', 11],
+      ['santa', '2026-12-14', 1050, 1110, 'Secret-santa draw', 'social', 'Desk area', 21],
+      ['allhands', '2026-12-16', 660, 720, 'All-hands: 2027 plans', 'company', 'Meeting room + Meet', 30],
+      ['onam', '2026-12-17', 960, 1020, 'Christmas tree decorating', 'culture', 'Reception', 7],
+      ['cricket', '2026-12-19', 420, 540, 'Box cricket', 'sports', 'Turf, Kakkanad', 12, true]
+    ].map(([id, date, a, b, title, cat, place, n, cancelled]) => ({ id, date, a, b, title, cat, place, n, cancelled: !!cancelled }));
+    const PAST = [['diwali', '2026-11-06', 960, 1080, 'Diwali potluck', 'culture', 'Pantry', 26], ['quiz', '2026-12-04', 1020, 1080, 'Friday quiz', 'social', 'Meeting room', 15]].map(([id, date, a, b, title, cat, place, n]) => ({ id, date, a, b, title, cat, place, n, past: true }));
+    const fmt = m => ((Math.floor(m / 60) + 11) % 12 + 1) + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : '') + (m < 720 ? ' am' : ' pm');
+    const lab = (d, o) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'UTC' }, o)).format(new Date(d + 'T00:00:00Z'));
+    const TODAY = '2026-12-10', NOW = 662;
+    const match = e => s.cat === 'all' || (s.cat === 'mine' ? s.going[e.id] : e.cat === s.cat);
+    const list = (s.tab === 'up' ? EV : PAST).filter(match);
+    const overlaps = (x, y) => x.date === y.date && x.a < y.b && y.a < x.b;
+    const clashOf = (e, going) => going[e.id] && !e.cancelled ? EV.find(o => o.id !== e.id && going[o.id] && !o.cancelled && overlaps(e, o)) : null;
+    const dates = [...new Set(list.map(e => e.date))].sort(s.tab === 'up' ? undefined : (a, b) => a < b ? 1 : -1);
+    const FACES = [['PR', '#CDEBD6'], ['MK', '#EBDCFF'], ['RK', '#CAE6FF']];
+    const rsvp = e => () => {
+      const before = s.going, now = !before[e.id], going = Object.assign({}, before, { [e.id]: now });
+      const clash = now ? clashOf(e, going) : null;
+      this.setState({ going, sel: e.id, toast: { text: now ? (clash ? 'Going · heads up, it overlaps ' + clash.title : 'You’re going to ' + e.title) : 'Not going to ' + e.title, before: { going: before } } });
+      clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+    };
+    const days = dates.map(d => { const items = list.filter(e => e.date === d).sort((x, y) => x.a - y.a);
+      const rel = d === TODAY ? 'Today' : d === '2026-12-11' ? 'Tomorrow' : lab(d, { weekday: 'long' });
+      const mine = items.filter(e => s.going[e.id] && !e.cancelled).length;
+      return { id: 'day-' + d, title: (rel + ' · ' + lab(d, { day: 'numeric', month: 'short' })).toUpperCase(), sub: items.length + (items.length === 1 ? ' event' : ' events') + (mine ? ' · you’re going to ' + mine : ''),
+        items: items.map(e => { const g = !!s.going[e.id], c = clashOf(e, s.going);
+          return { domId: 'ev-' + e.id, title: e.title, time: fmt(e.a), len: Math.round((e.b - e.a) / 60 * 10) / 10 + ' h', cat: CAT[e.cat][0], place: e.place, band: e.cancelled ? '#C1C7CE' : CAT[e.cat][1],
+            op: e.cancelled || e.past ? .6 : 1, strike: e.cancelled ? 'line-through' : 'none', cancelled: e.cancelled, past: !!e.past, n: e.n,
+            ring: s.sel === e.id ? '0 0 0 2px #006493' : 'none', anim: s.sel === e.id ? 'flash 1s ease-out' : 'none',
+            clash: !!c, clashWith: c ? c.title : '', canAnswer: !e.cancelled && !e.past,
+            faces: (g ? [['AJ', '#CAE6FF', 1]] : []).concat(FACES).slice(0, 3).map(([ini, bg, me], k) => ({ ini, bg, ml: k ? '-7px' : '0', anim: me ? 'pop .4s cubic-bezier(.3,1.5,.5,1)' : 'none' })), more: e.n - 3 + (g ? 1 : 0),
+            rLabel: g ? '✓ Going' : 'I’m in', rBg: g ? '#006493' : '#fff', rFg: g ? '#fff' : '#006493', rBd: g ? '#006493' : '#71787E', rAnim: g ? 'pop .35s cubic-bezier(.3,1.5,.5,1)' : 'none', rsvp: rsvp(e) }; }) }; });
+    // Week calendar: 7 am – 8 pm, 30 px an hour
+    const H0 = 7, H1 = 20, PX = 30;
+    const y = m => ((m - H0 * 60) / 60 * PX) + 'px';
+    const week = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2026, 11, 10 + i + s.week * 7)).toISOString().slice(0, 10));
+    const cal = week.map(d => { const evs = EV.filter(e => e.date === d).sort((p, q) => p.a - q.a);
+      return { isToday: d === TODAY, bg: s.day === d ? '#EAF4FB' : '#F8F9FC',
+        blocks: evs.map(e => { const lanes = evs.filter(o => overlaps(e, o)); const lane = lanes.indexOf(e), n = lanes.length;
+          const g = !!s.going[e.id] && !e.cancelled, c = clashOf(e, s.going), col = CAT[e.cat];
+          return { title: e.title, tip: e.title + ' · ' + fmt(e.a) + '–' + fmt(e.b) + (e.cancelled ? ' · cancelled' : g ? ' · you’re going' : ''),
+            top: y(e.a), h: ((e.b - e.a) / 60 * PX - 2) + 'px', left: (lane / n * 100) + '%', w: 'calc(' + (100 / n) + '% - 2px)',
+            bg: e.cancelled ? '#EEF0F3' : g ? col[1] : col[2], fg: e.cancelled ? '#71787E' : g ? '#fff' : '#181C20',
+            bd: c ? '2px solid #E7A33E' : e.cancelled ? '1px dashed #9AA0A6' : '1px solid ' + col[1], strike: e.cancelled ? 'line-through' : 'none',
+            op: match(e) ? 1 : .25, ring: s.sel === e.id ? '0 0 0 2px #181C20' : 'none',
+            go: () => { this.setState({ sel: e.id, day: d, cat: match(e) ? s.cat : 'all' }); this.scrollTo('ev-' + e.id); } }; }) }; });
+    return {
+      nav: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedDesktop.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 1 ? '#CAE6FF' : 'transparent', fg: i === 1 ? '#001E30' : '#41474D' })),
+      upcoming: s.tab === 'up', cols: s.tab === 'up' ? 'minmax(0, 7fr) minmax(0, 5fr)' : 'minmax(0, 760px)',
+      tabs: [['up', 'Upcoming'], ['past', 'Past']].map(([k, label]) => ({ label, bg: s.tab === k ? '#fff' : 'transparent', go: () => this.setState({ tab: k, cat: 'all', sel: null }) })),
+      strip: week.map(d => { const evs = EV.filter(e => e.date === d && !e.cancelled), on = s.day === d;
+        return { wd: d === TODAY ? 'Today' : lab(d, { weekday: 'short' }), n: Number(d.slice(8)), bg: on ? '#006493' : d === TODAY ? '#EAF4FB' : 'transparent', fg: on ? '#fff' : '#181C20',
+          aria: lab(d, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + evs.length + ' events',
+          go: () => { this.setState({ day: on ? null : d }); if (evs.length) this.scrollTo('day-' + d); } }; }),
+      weekLabel: s.week === 0 ? 'This week · 10 – 16 Dec' : 'Next week · 17 – 23 Dec',
+      prevWeek: () => this.setState({ week: 0 }), nextWeek: () => this.setState({ week: 1 }), thisWeek: () => this.setState({ week: 0, day: null }),
+      prevOp: s.week === 0 ? .4 : 1, nextOp: s.week === 1 ? .4 : 1,
+      hours: Array.from({ length: (H1 - H0) / 2 + 1 }, (_, i) => { const h = H0 + i * 2; return { top: ((h - H0) * PX) + 'px', label: ((h + 11) % 12 + 1) + (h < 12 ? 'a' : 'p') }; }),
+      gridH: ((H1 - H0) * PX) + 'px', nowTop: y(NOW), cal,
+      cats: [['all', 'All'], ['mine', 'I’m going']].concat(Object.keys(CAT).map(k => [k, CAT[k][0]])).map(([k, label]) => ({ label, dot: CAT[k] ? CAT[k][1] : 'transparent', dotShow: CAT[k] ? 'inline-block' : 'none', bg: s.cat === k ? '#D3E5F5' : 'transparent', fg: s.cat === k ? '#0C1D29' : '#41474D', bd: s.cat === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ cat: k }) })),
+      days, empty: days.length === 0, emptyText: s.cat === 'mine' ? 'You haven’t said yes to anything yet.' : 'Nothing here.',
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '',
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

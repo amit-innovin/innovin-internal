@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tea &amp; snacks — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:19px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none;transition:filter .15s,transform .15s}
+.btn:hover{filter:brightness(.95)}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;color:#41474D;text-decoration:none}
+.tab:hover{background:#EBEEF4}
+.fchip{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer}
+.veg{width:12px;height:12px;border:1.5px solid;border-radius:2px;display:inline-grid;place-items:center;box-sizing:border-box;flex:none}
+.veg i{width:6px;height:6px;border-radius:3px;display:block}
+.dg{display:inline-block;height:1.2em;overflow:hidden;vertical-align:bottom}
+.dg span{display:block;line-height:1.2em}
+.mrow{display:flex;align-items:center;gap:14px;min-height:66px;padding:8px 14px 8px 18px;border-top:1px solid #EEF0F3;transition:background .15s}
+.mrow:hover{background:#F7F9FD}
+.mrow .pk{transition:transform .2s cubic-bezier(.3,1.5,.5,1),box-shadow .15s}
+.mrow:hover .pk{box-shadow:0 2px 8px -2px rgba(0,100,147,.35)}
+.rail{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:12px;font:600 14px Figtree,system-ui,sans-serif;cursor:pointer;text-align:left;transition:background .15s}
+.rail:hover{background:#E4E8EF}
+.bk{display:flex;flex-direction:column;gap:4px;padding:0 0 6px;border-radius:14px;overflow:hidden;background:#fff;font:inherit;cursor:pointer;text-align:left;transition:transform .2s cubic-bezier(.3,1.5,.5,1)}
+.bk:hover{transform:translateY(-2px)}
+kbd{font:700 11px Figtree,system-ui,sans-serif;padding:2px 7px;border-radius:6px;background:#EBEEF4;color:#41474D}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:none}}
+@keyframes steam{0%{opacity:0;transform:translateY(4px) scaleY(.8)}40%{opacity:.9}100%{opacity:0;transform:translateY(-14px) scaleY(1.2)}}
+@keyframes dlg{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div tabindex="0" onKeyDown="{{ key }}" style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column; outline: none">
+<header style="display: flex; align-items: center; gap: 18px; height: 68px; padding: 0 32px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 22px; color: #006493; letter-spacing: -0.02em">inhouse</b>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</a></sc-for></nav>
+<a href="NotificationsPhone.dc.html" aria-label="Notifications, 3 new" style="position: relative; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; text-decoration: none; font-size: 18px">🔔<span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #fff"></span></a>
+<span style="width: 38px; height: 38px; border-radius: 19px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main id="snk-main-d" style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="max-width: 1180px; margin: 0 auto; padding: 26px 32px 40px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+
+<!-- Title + search (always open on desktop) -->
+<section style="display: flex; align-items: flex-end; gap: 24px">
+<span style="flex: 1"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">DAILY OFFICE PERKS</span><h1 style="margin: 2px 0 0; font-size: 36px; letter-spacing: -0.02em">Tea &amp; snacks</h1></span>
+<label style="width: 380px; display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 24px; padding: 0 16px; height: 46px; border: 2px solid {{ qBd }}; box-sizing: border-box; transition: border-color .2s">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<input id="snk-q" value="{{ q }}" onInput="{{ onQ }}" placeholder="{{ qHint }}" aria-label="Search the snack menu" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 15px Figtree, system-ui, sans-serif">
+<sc-if value="{{ hasQ }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ clearQ }}" style="border: 0; background: none; font: 600 13px Figtree, system-ui, sans-serif; color: #006493; cursor: pointer">Clear</button></sc-if>
+<sc-if value="{{ noQ }}" hint-placeholder-val="{{ true }}"><kbd>/</kbd></sc-if>
+</label>
+</section>
+
+<sc-if value="{{ gated }}" hint-placeholder-val="{{ true }}">
+<section style="background: #006493; color: #fff; border-radius: 22px; padding: 14px 18px; display: flex; align-items: center; gap: 16px">
+<span style="font-size: 24px">📍</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Mark attendance to pick</b><span style="font-size: 13px; color: #CAE6FF">You can browse the menu; picking and tea need you marked in today.</span></span>
+<button type="button" class="btn" onClick="{{ markOffice }}" style="background: #fff; color: #006493">In the office</button><button type="button" class="btn" onClick="{{ markRemote }}" style="background: transparent; color: #fff; border: 1px solid #9CCBEA">Remote</button>
+</section>
+</sc-if>
+
+<div style="display: grid; grid-template-columns: 196px minmax(0, 1fr) 320px; gap: 20px; align-items: start">
+
+<!-- Left rail: the menu's sections (the phone's Menu jumper) -->
+<nav aria-label="Menu sections" style="position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 4px">
+<span class="xs" style="font-weight: 800; letter-spacing: .04em; padding: 0 12px 6px">MENU</span>
+<sc-for list="{{ jumps }}" as="j" hint-placeholder-count="7"><button type="button" class="rail" onClick="{{ j.go }}" style="background: {{ j.bg }}; color: {{ j.fg }}; box-shadow: {{ j.sh }}"><span>{{ j.label }}</span><span style="font-size: 12px; font-weight: 700; color: {{ j.nc }}">{{ j.n }}</span></button></sc-for>
+<span class="xs" style="padding: 10px 12px 0">{{ railNote }}</span>
+</nav>
+
+<!-- Centre: tea, menu header, chips, sections, ideas -->
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<section style="display: flex; align-items: center; gap: 12px; background: #EBDCFF; color: #20142F; border-radius: 20px; padding: 10px 14px; opacity: {{ lockOp }}">
+<span style="position: relative; width: 32px; height: 32px; flex: none; display: grid; place-items: center; font-size: 22px">☕<sc-if value="{{ teaYes }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -6px; left: 10px; width: 3px; height: 10px; border-radius: 2px; background: #8E7FA6; animation: steam 1.6s ease-out infinite"></span><span style="position: absolute; top: -8px; left: 18px; width: 3px; height: 10px; border-radius: 2px; background: #8E7FA6; animation: steam 1.6s ease-out .5s infinite"></span></sc-if></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><b style="font-size: 14px">{{ teaTitle }}</b><span style="font-size: 12px">{{ teaLine }}</span></span>
+<sc-if value="{{ teaAsk }}" hint-placeholder-val="{{ true }}"><span style="display: flex; gap: 6px; flex: none"><button type="button" class="btn" onClick="{{ teaGo }}" style="min-height: 34px; padding: 0 16px; font-size: 13px; background: #65587B; color: #fff">Yes</button><button type="button" class="btn" onClick="{{ teaSkip }}" style="min-height: 34px; padding: 0 14px; font-size: 13px; background: transparent; color: #65587B; border: 1px solid #65587B">Skip</button></span></sc-if>
+<sc-if value="{{ teaChange }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ teaReset }}" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: transparent; color: #65587B">Change</button></sc-if>
+</section>
+
+<section class="card" style="gap: 8px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px"><b style="font-size: 19px">Today's snack menu</b><span style="font-size: 14px; font-weight: 700; color: {{ cutColor }}; font-variant-numeric: tabular-nums">{{ countdown }}</span></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #41474D"><span>⏱ {{ cutSub }}</span><span>·</span><span>₹50 a head</span><span>·</span><span>Nobody sees who picked what</span></div>
+<sc-if value="{{ extended }}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #CAE6FF; color: #001E30; animation: rise .35s ease-out">Extended +{{ extMin }} min by an admin</span></sc-if>
+<sc-if value="{{ result }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 12px; background: {{ resBg }}; border-radius: 14px; padding: 10px 12px; animation: rise .45s cubic-bezier(.3,1.4,.5,1)">
+<span style="width: 44px; height: 44px; border-radius: 12px; background: {{ resColor }}; flex: none; display: grid; place-items: center; font-size: 24px">{{ resEmoji }}</span>
+<span style="flex: 1"><b style="font-size: 15px">{{ resTitle }}</b><span class="xs" style="display: block">{{ resLine }}</span></span>
+</div>
+</sc-if>
+</section>
+
+<div style="position: sticky; top: 0; z-index: 3; background: #F1F4FA; padding: 6px 0 8px; display: flex; gap: 8px; flex-wrap: wrap; box-shadow: 0 6px 8px -8px rgba(0,0,0,.3)">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="4"><button type="button" class="fchip" onClick="{{ f.go }}" aria-pressed="{{ f.pressed }}" style="border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}<sc-if value="{{ f.on }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true">✕</span></sc-if></button></sc-for>
+</div>
+
+<sc-for list="{{ sections }}" as="sec" hint-placeholder-count="4">
+<section id="{{ sec.id }}" style="background: #fff; border-radius: 22px; overflow: hidden">
+<button type="button" onClick="{{ sec.toggle }}" aria-expanded="{{ sec.exp }}" style="width: 100%; display: flex; align-items: center; gap: 8px; padding: 14px 18px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column"><b style="font-size: 17px">{{ sec.title }} <span style="font-weight: 600; color: #41474D">({{ sec.n }})</span></b><span class="xs" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ sec.preview }}</span></span>
+<span style="font-size: 18px; color: #41474D; transform: rotate({{ sec.rot }}); transition: transform .3s cubic-bezier(.3,1.3,.5,1)">⌄</span>
+</button>
+<sc-if value="{{ sec.open }}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{ sec.items }}" as="it" hint-placeholder-count="3">
+<div class="mrow" style="background: {{ it.rowBg }}">
+<span style="width: 50px; height: 50px; border-radius: 12px; background: {{ it.bg }}; flex: none; display: grid; place-items: center; font-size: 27px">{{ it.emoji }}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; align-items: center; gap: 6px; min-width: 0"><span class="veg" style="border-color: {{ it.vc }}"><i style="background: {{ it.vc }}"></i></span><b style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ it.name }}</b><sc-if value="{{ it.popular }}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 11px; font-weight: 800; color: #B3261E">★</span></sc-if></span>
+<sc-if value="{{ it.plain }}" hint-placeholder-val="{{ true }}"><span class="xs" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><b style="color: #181C20">₹{{ it.price }}</b> · {{ it.note }}</span></sc-if>
+<sc-if value="{{ it.group }}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 8px"><b class="xs" style="color: #181C20">₹{{ it.price }}</b><span style="width: 64px; height: 5px; border-radius: 3px; background: #EBEEF4; overflow: hidden"><span style="display: block; height: 100%; width: {{ it.gw }}; background: {{ it.gc }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span></span><span style="font-size: 12px; font-weight: 800; color: {{ it.gc }}; white-space: nowrap">{{ it.gl }}</span><span class="xs" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">· {{ it.note }}</span></span></sc-if>
+</span>
+<button type="button" class="pk" onClick="{{ it.pick }}" aria-pressed="{{ it.pressed }}" aria-label="{{ it.aria }}" title="{{ it.tip }}" style="flex: none; min-width: 84px; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid {{ it.bBd }}; background: {{ it.bBg }}; color: {{ it.bFg }}; font: 800 13px Figtree, system-ui, sans-serif; letter-spacing: .03em; cursor: {{ it.cur }}; animation: {{ it.anim }}; opacity: {{ it.op }}">{{ it.bLabel }}</button>
+</div>
+</sc-for>
+</sc-if>
+</section>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border-radius: 22px; padding: 28px; text-align: center; font-size: 14px; color: #41474D">Nothing matches. <button type="button" onClick="{{ clearAll }}" style="border: 0; background: none; color: #006493; font: 600 14px Figtree, system-ui, sans-serif; cursor: pointer">Clear filters</button></div></sc-if>
+
+<section id="sec-ideas" style="background: #fff; border-radius: 22px; padding: 4px 18px 16px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; padding: 12px 0 4px"><b style="font-size: 17px">Didn't find it? Ideas ({{ ideaCount }})</b><span class="xs">Anonymous</span></div>
+<sc-for list="{{ ideas }}" as="i" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 50px; border-top: {{ i.bt }}; animation: {{ i.anim }}">
+<span style="flex: 1; min-width: 0"><span style="font-size: 15px; font-weight: 600">{{ i.name }}</span><sc-if value="{{ i.hasTag }}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 12px; font-weight: 700; color: #2E7D4F">{{ i.tag }}</span></sc-if></span>
+<button type="button" onClick="{{ i.vote }}" aria-pressed="{{ i.pressed }}" style="height: 34px; min-width: 58px; padding: 0 12px; border-radius: 17px; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer; border: {{ i.bd }}; background: {{ i.bg }}; color: {{ i.fg }}; font-variant-numeric: tabular-nums">▲ <span class="dg"><span style="transform: translateY({{ i.y }}); transition: transform .45s cubic-bezier(.3,1.3,.5,1)">{{ i.a }}<br>{{ i.b }}</span></span></button>
+</div>
+</sc-for>
+<div style="display: flex; gap: 8px; margin-top: 8px">
+<input value="{{ draft }}" onInput="{{ onDraft }}" onKeyDown="{{ draftKey }}" placeholder="Suggest a snack" aria-label="Suggest a snack" style="flex: 1; min-width: 0; min-height: 42px; border-radius: 12px; border: 1px solid #71787E; background: #fff; padding: 0 12px; font: 15px Figtree, system-ui, sans-serif; box-sizing: border-box">
+<button type="button" class="btn" onClick="{{ addIdea }}" style="min-height: 42px; background: {{ addBg }}; color: {{ addFg }}">Add</button>
+</div>
+</section>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span class="xs" style="flex: 1"><b>Board control</b> (not in the app)</span>
+<button type="button" class="btn" onClick="{{ extend }}" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: #EBEEF4; color: #181C20">Admin adds 30 min</button>
+<button type="button" class="btn" onClick="{{ jump }}" style="min-height: 34px; padding: 0 12px; font-size: 13px; background: #EBEEF4; color: #181C20">{{ jumpLabel }}</button>
+</div>
+</div>
+
+<!-- Right: Your pick, like a cart (the phone's pick bar) -->
+<aside style="position: sticky; top: 0; display: flex; flex-direction: column; gap: 12px">
+<section class="card" style="gap: 12px; padding: 18px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px">Your pick</b><span style="font-size: 13px; font-weight: 700; color: {{ cutColor }}; font-variant-numeric: tabular-nums">{{ cartClock }}</span></div>
+<div style="display: flex; align-items: center; gap: 12px; background: {{ cartBg }}; border-radius: 16px; padding: 10px; transition: background .3s">
+<span style="width: 60px; height: 60px; border-radius: 14px; background: {{ barThumb }}; display: grid; place-items: center; font-size: 32px; flex: none; animation: {{ barAnim }}">{{ barEmoji }}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">{{ barTitle }}</b><span class="xs">{{ barSub }}</span></span>
+</div>
+<sc-if value="{{ cartGroup }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; gap: 4px"><sc-for list="{{ cartSlots }}" as="g" hint-placeholder-count="6"><span style="flex: 1; height: 8px; border-radius: 4px; background: {{ g.bg }}; border: {{ g.bd }}; box-sizing: border-box"></span></sc-for></div>
+<span style="font-size: 13px; font-weight: 700; color: {{ cartGc }}">{{ cartGl }}</span>
+<span class="xs">Backup if it falls short: <b style="color: #181C20">{{ cartBackup }}</b></span>
+</div>
+</sc-if>
+<sc-if value="{{ cartPicked }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{ barTap }}" style="flex: 1; background: #D3E5F5; color: #0C1D29">See in menu</button><button type="button" class="btn" onClick="{{ removePick }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Remove</button></div>
+</sc-if>
+<sc-if value="{{ cartEmpty }}" hint-placeholder-val="{{ true }}"><span class="xs">{{ cartHint }}</span></sc-if>
+<div style="height: 1px; background: #EEF0F3"></div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px">
+<span style="display: flex; justify-content: space-between"><span style="color: #41474D">Budget</span><b>₹50 a head</b></span>
+<span style="display: flex; justify-content: space-between"><span style="color: #41474D">Tea</span><b>{{ cartTea }}</b></span>
+<span style="display: flex; justify-content: space-between"><span style="color: #41474D">Who sees it</span><b>Nobody</b></span>
+</div>
+</section>
+</aside>
+</div>
+</div>
+</main>
+
+<!-- Group deal: a centred dialog -->
+<sc-if value="{{ dialog }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ cancelGroup }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div onClick="{{ stop }}" role="dialog" aria-label="Group deal" style="width: 560px; background: #F7F9FD; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px; animation: dlg .35s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="width: 60px; height: 60px; border-radius: 16px; background: {{ gThumb }}; display: grid; place-items: center; font-size: 32px; flex: none">{{ gEmoji }}</span>
+<span style="flex: 1"><b style="font-size: 20px">{{ gTitle }}</b><span class="xs" style="display: block; font-size: 13px">{{ gSub }}</span></span>
+</div>
+<div style="display: flex; gap: 4px"><sc-for list="{{ gSlots }}" as="g" hint-placeholder-count="6"><span style="flex: 1; height: 10px; border-radius: 5px; background: {{ g.bg }}; border: {{ g.bd }}; box-sizing: border-box"></span></sc-for></div>
+<b style="font-size: 15px">If it falls short, give me</b>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; max-height: 236px; overflow-y: auto; padding: 2px">
+<sc-for list="{{ backups }}" as="b" hint-placeholder-count="6"><button type="button" class="bk" onClick="{{ b.go }}" aria-pressed="{{ b.on }}" style="border: {{ b.bd }}"><span style="height: 48px; display: grid; place-items: center; font-size: 24px; background: {{ b.bg }}">{{ b.emoji }}</span><span style="padding: 0 6px; font-size: 12px; font-weight: 700; line-height: 15px; height: 30px; overflow: hidden">{{ b.label }}</span></button></sc-for>
+</div>
+<div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center">
+<span class="xs" style="flex: 1"><kbd>Enter</kbd> joins · <kbd>Esc</kbd> closes</span>
+<button type="button" class="btn" onClick="{{ cancelGroup }}" style="background: transparent; color: #006493">Not this one</button>
+<button type="button" class="btn" onClick="{{ confirmGroup }}" style="background: {{ okBg }}; color: {{ okFg }}">{{ okLabel }}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 32px; bottom: 24px; min-width: 360px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s ease-out; z-index: 10">
+<span>{{ toastText }}</span><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { ext: 0, marked: null, tea: null, pick: null, backup: null, pending: null, pbackup: null, f: {}, closed: {}, q: '', after: false, at: 'popular',
+      votes: {}, extra: null, draft: '', fresh: null, toast: null, t0: Date.now(), now: Date.now() };
+    this.t = {};
+  }
+  componentDidMount() { this.t.clock = setInterval(() => this.setState({ now: Date.now() }), 1000); }
+  componentWillUnmount() { clearInterval(this.t.clock); clearTimeout(this.t.toast); }
+  act(patch, text) {
+    const s = this.state, before = {}; Object.keys(patch).forEach(k => before[k] = s[k]);
+    this.setState(Object.assign({}, patch, { toast: { text, before } }));
+    clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+  }
+  scrollTo(id) { try { const el = document.getElementById(id), main = document.getElementById('snk-main-d'); if (el && main) main.scrollTo({ top: el.offsetTop - 60, behavior: 'smooth' }); } catch (e) {} }
+  focusQ() { try { const el = document.getElementById('snk-q'); if (el) el.focus(); } catch (e) {} }
+  renderVals() {
+    const s = this.state;
+    // [name, section, price, emoji, photo bg, veg, popular, note, min, others' picks]
+    const SN = [
+      ['Samosa', 'savoury', 20, '🥟', '#F6D8A8', 1, 1, 'Two pieces with green chutney'], ['Masala vada', 'savoury', 15, '🧆', '#E8C9A0', 1, 0, 'Crisp, with coconut chutney'], ['Banana chips', 'savoury', 15, '🍌', '#F3E6A6', 1, 1, 'Kerala style, 100 g'],
+      ['Pazham pori', 'savoury', 20, '🍤', '#F2D29B', 1, 0, 'Two banana fritters'], ['Kachori', 'savoury', 20, '🥮', '#EBCB9A', 1, 0, 'With sweet chutney'], ['Murukku', 'savoury', 15, '🥨', '#E9D3AE', 1, 0, 'Pack of 4'], ['Egg puffs', 'savoury', 25, '🥐', '#F1D9B5', 0, 1, 'From the bakery downstairs'],
+      ['Kaju katli', 'sweet', 45, '🔷', '#EDE3D3', 1, 0, '2 pieces · comes as a box', 6, 5], ['Unniyappam', 'sweet', 20, '🧁', '#E7CFC0', 1, 0, '3 pieces'], ['Gulab jamun', 'sweet', 25, '🍡', '#E9C3B0', 1, 0, '2 pieces'], ['Brownie', 'sweet', 40, '🍫', '#D9C2B3', 0, 0, 'Bakery box of 4', 4, 1],
+      ['Fruit bowl', 'healthy', 40, '🍉', '#F7CFCB', 1, 1, 'Seasonal cut fruit'], ['Sprouts chaat', 'healthy', 30, '🥗', '#D6EBC6', 1, 0, 'With lemon and onion'], ['Roasted makhana', 'healthy', 30, '🍿', '#F2ECDC', 1, 0, 'Lightly salted'], ['Protein bar', 'healthy', 50, '🍫', '#DCD3EA', 1, 0, 'Comes in packs of 3', 3, 1],
+      ['Buttermilk', 'drinks', 15, '🥛', '#E4EEF5', 1, 0, 'Spiced, 200 ml'], ['Lime soda', 'drinks', 20, '🍋', '#EAF3C6', 1, 0, 'Sweet or salted'], ['Cold coffee', 'drinks', 45, '🧋', '#E3D3C4', 1, 0, 'Café order, min 5', 5, 3]
+    ].concat([
+      ['Bonda', 'savoury', 15, '🧆', '#EBCFA6', 1], ['Parippu vada', 'savoury', 15, '🧆', '#E6C99D', 1], ['Mixture', 'savoury', 15, '🥜', '#EAD7AE', 1], ['Bread pakora', 'savoury', 20, '🍞', '#EED6A9', 1],
+      ['Onion pakoda', 'savoury', 20, '🧅', '#EFD8AE', 1], ['Cutlet', 'savoury', 25, '🥔', '#E8CBA3', 1], ['Chicken roll', 'savoury', 45, '🌯', '#EFD2B0', 0, 0, 'Comes in a tray of 6', 6, 2], ['Dabeli', 'savoury', 25, '🍔', '#EDD0A8', 1],
+      ['Rasgulla', 'sweet', 25, '⚪', '#F1E8DD', 1], ['Jalebi', 'sweet', 20, '🥨', '#F4D79A', 1], ['Mysore pak', 'sweet', 30, '🟨', '#F2DFA2', 1], ['Halwa', 'sweet', 25, '🍮', '#EFC6A0', 1], ['Ada pradhaman', 'sweet', 35, '🥣', '#EAD9C2', 1, 0, 'Pot for 10', 10, 4], ['Cupcake', 'sweet', 30, '🧁', '#F0D3DA', 0],
+      ['Corn chaat', 'healthy', 25, '🌽', '#F3E7A8', 1], ['Peanut chaat', 'healthy', 20, '🥜', '#E9D9B8', 1], ['Dry fruits mix', 'healthy', 45, '🌰', '#E5D3C0', 1], ['Boiled egg', 'healthy', 15, '🥚', '#F2EEE4', 0], ['Cucumber sticks', 'healthy', 15, '🥒', '#D9EDCB', 1], ['Ragi cookies', 'healthy', 20, '🍪', '#DCCBB6', 1],
+      ['Masala chai', 'drinks', 15, '🫖', '#E8D5C4', 1], ['Filter coffee', 'drinks', 20, '☕', '#E2CDB8', 1], ['Tender coconut', 'drinks', 40, '🥥', '#E3EFD9', 1], ['Rose milk', 'drinks', 25, '🥤', '#F6D3DD', 1], ['Juice of the day', 'drinks', 35, '🧃', '#F7E1B5', 1],
+      ['Veg sandwich', 'bakery', 30, '🥪', '#EFE0C2', 1, 1, 'Grilled, 2 halves'], ['Cream bun', 'bakery', 20, '🍞', '#F2E2C6', 1], ['Plum cake', 'bakery', 30, '🍰', '#E8CDBE', 0], ['Cheese toast', 'bakery', 35, '🧀', '#F4E3B0', 1], ['Banana bread', 'bakery', 30, '🍞', '#EAD2B4', 0], ['Butter croissant', 'bakery', 45, '🥐', '#F1DDB6', 0, 0, 'Box of 6', 6, 1], ['Garlic bread', 'bakery', 30, '🥖', '#EEDDB9', 1]
+    ].map(([name, sec, price, emoji, bg, veg, popular, note, min, picks]) => [name, sec, price, emoji, bg, veg, popular || 0, note || '', min, picks]))
+    .map(([name, sec, price, emoji, bg, veg, popular, note, min, picks], i) => ({ i, name, sec, price, emoji, bg, veg: !!veg, popular: !!popular, note, min, picks: picks || 0 }));
+    const SECS = [['popular', 'Popular today'], ['savoury', 'Savoury'], ['sweet', 'Sweet'], ['bakery', 'Bakery'], ['healthy', 'Healthy'], ['drinks', 'Drinks']];
+    const sec = 11 * 3600 + 2 * 60 + Math.floor((s.now - s.t0) / 1000), cutMin = 15 * 60 + 30 + s.ext, left = Math.max(0, cutMin * 60 - sec);
+    const open = !s.after && left > 0, gated = !s.marked;
+    const cnt = i => SN[i].picks + (s.pick === i || s.pending === i ? 1 : 0), ok = i => !SN[i].min || cnt(i) >= SN[i].min;
+    const cutClock = ((Math.floor(cutMin / 60) + 11) % 12 + 1) + ':' + String(cutMin % 60).padStart(2, '0') + ' pm';
+    const leftTxt = (left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + 'm' + (left < 3600 ? ' ' + String(left % 60).padStart(2, '0') + 's' : '');
+    const countdown = s.after ? 'Order placed' : 'Order in ' + leftTxt;
+    const q = s.q.trim().toLowerCase(), mineX = s.pick != null ? SN[s.pick] : null;
+    const FIL = [['veg', 'Veg only', x => x.veg], ['under30', 'Under ₹30', x => x.price < 30], ['group', 'Group deals', x => !!x.min], ['bakery', 'Bakery', x => x.sec === 'bakery']];
+    const filtering = !!q || Object.keys(s.f).some(f => s.f[f]);
+    const pass = x => FIL.every(([k, , fn]) => !s.f[k] || fn(x)) && (!q || x.name.toLowerCase().indexOf(q) >= 0);
+    const inSec = (x, k) => k === 'popular' ? x.popular : x.sec === k;
+    const got = s.pick == null ? null : ok(s.pick) ? SN[s.pick] : s.backup != null ? SN[s.backup] : null;
+    let resTitle = '', resLine = '', resColor = '#D3E5F5', resBg = '#F1F4FA', resEmoji = '🍽️';
+    if (s.after) {
+      if (s.pick == null) { resTitle = 'No snack for you today'; resLine = 'You didn’t pick one. The menu opens again tomorrow.'; }
+      else if (got) { resTitle = 'You’re getting ' + got.name; resEmoji = got.emoji; resColor = got.bg; resBg = got === SN[s.pick] ? '#F2FAF4' : '#FFF7EC';
+        resLine = got === SN[s.pick] ? (got.min ? 'The group deal made it: ' + cnt(s.pick) + ' of ' + got.min + '.' : 'It comes with the 4:00 tea.') : SN[s.pick].name + ' got ' + cnt(s.pick) + ' of ' + SN[s.pick].min + ', so you get your backup.'; }
+    }
+    const pend = s.pending != null ? SN[s.pending] : null;
+    const item = x => { const mine = s.pick === x.i, c = cnt(x.i), reached = ok(x.i);
+      return { name: x.name, price: x.price, note: x.note, emoji: x.emoji, bg: x.bg, vc: x.veg ? '#2E7D4F' : '#B3261E', popular: x.popular, pressed: String(mine), rowBg: mine ? '#F2F8FF' : 'transparent',
+        aria: (mine ? 'Picked: ' : 'Pick ') + x.name + ', ₹' + x.price + (x.min ? ', group deal, ' + c + ' of ' + x.min : ''),
+        tip: gated ? 'Mark attendance to pick' : !open ? 'Ordering is closed' : mine ? 'Click to remove' : x.min ? 'Group deal: choose a backup' : 'Pick this',
+        plain: !x.min, group: !!x.min, gw: x.min ? Math.min(100, c / x.min * 100) + '%' : '0%', gc: reached ? '#2E7D4F' : '#8A4A00', gl: x.min ? (reached ? 'Deal on ' + c + '/' + x.min : c + '/' + x.min + ' joined') : '',
+        bLabel: mine ? '✓ PICKED' : x.min ? 'JOIN' : 'PICK', bBg: mine ? '#006493' : '#fff', bFg: mine ? '#fff' : '#006493', bBd: mine ? '#006493' : '#C1C7CE',
+        anim: mine ? 'pop .4s cubic-bezier(.3,1.5,.5,1)' : 'none', cur: open && !gated ? 'pointer' : 'default', op: (open && !gated) || mine ? 1 : .5,
+        pick: () => { if (!open || gated) return; if (mine) return this.act({ pick: null, backup: null }, 'Removed your pick');
+          if (x.min) return this.setState({ pending: x.i, pbackup: s.backup });
+          this.act({ pick: x.i, backup: null }, (s.pick != null ? 'Switched to ' : 'Picked ') + x.name); } }; };
+    const sections = SECS.map(([k, title]) => { const items = SN.filter(x => inSec(x, k) && pass(x)); const dflt = k === 'popular' || (mineX && mineX.sec === k) || filtering || s.at === k; const isOpen = s.closed[k] === undefined ? dflt : !s.closed[k];
+      return { k, id: 'sec-' + k, title, n: items.length, items: items.map(item), open: isOpen, exp: String(isOpen), rot: isOpen ? '0deg' : '-90deg', toggle: () => this.setState({ closed: Object.assign({}, s.closed, { [k]: isOpen }) }), keep: items.length > 0, preview: isOpen ? '' : items.slice(0, 4).map(x => x.name).join(', ') + (items.length > 4 ? '…' : '') }; }).filter(x => x.keep);
+    const IDEAS = [{ id: 'm', name: 'Roasted makhana', v: 11, tag: 'On today’s menu' }, { id: 'p', name: 'Ela ada', v: 8 }, { id: 'c', name: 'Chana chaat', v: 5 }, { id: 'k', name: 'Kozhukatta', v: 2 }];
+    if (s.extra) IDEAS.push({ id: 'x', name: s.extra, v: 0 });
+    const ideas = IDEAS.map(x => Object.assign({}, x, { votes: x.v + (s.votes[x.id] ? 1 : 0) })).sort((a, b) => b.votes - a.votes);
+    const confirmGroup = () => { if (s.pbackup == null || !pend) return; this.act({ pick: pend.i, backup: s.pbackup, pending: null }, 'Joined ' + pend.name); };
+    const addIdea = () => { const name = s.draft.trim(); if (!name) return; this.act({ extra: name, draft: '', fresh: 'x', votes: Object.assign({}, s.votes, { x: true }) }, 'Added. Nobody can see it was you.'); };
+    const total = SN.filter(pass).length;
+    return {
+      tabs: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedPhone.dc.html'], ['Days', 'DaysDesktop.dc.html'], ['Snacks', 'SnacksDesktop.dc.html'], ['Browse', 'BrowseDesktop.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 3 ? '#CAE6FF' : 'transparent', fg: i === 3 ? '#001E30' : '#41474D' })),
+      key: e => { const tag = e.target && e.target.tagName;
+        if (pend) { if (e.key === 'Escape') this.setState({ pending: null }); if (e.key === 'Enter') confirmGroup(); return; }
+        if (tag === 'INPUT') { if (e.key === 'Escape' && e.target.id === 'snk-q') this.setState({ q: '' }); return; }
+        if (e.key === '/') { if (e.preventDefault) e.preventDefault(); this.focusQ(); } },
+      gated, lockOp: gated ? .5 : 1,
+      markOffice: () => this.act({ marked: 'office' }, 'In office from 11:02 am'), markRemote: () => this.act({ marked: 'remote' }, 'Remote from 11:02 am'),
+      teaYes: s.tea === 'yes', teaTitle: s.tea === 'yes' ? 'On the 4:00 tea list' : s.tea === 'skip' ? 'Skipping 4:00 tea' : 'Tea at 4:00?',
+      teaLine: s.tea ? 'Change until 3:30 · 11:00 round served' : 'Answer by 3:30 · 11:00 round served', teaAsk: !s.tea && !gated, teaChange: !!s.tea,
+      teaGo: () => this.act({ tea: 'yes' }, 'You’re on the tea list'), teaSkip: () => this.act({ tea: 'skip' }, 'Skipping tea'), teaReset: () => this.setState({ tea: null }),
+      countdown, cutColor: s.after ? '#2E7D4F' : left < 600 ? '#BA1A1A' : '#006493', cutSub: 'Order at ' + cutClock, extended: !!s.ext, extMin: s.ext,
+      result: s.after, resTitle, resLine, resColor, resBg, resEmoji,
+      q: s.q, hasQ: !!s.q, noQ: !s.q, qBd: s.q ? '#006493' : 'transparent', qHint: 'Search ' + SN.length + ' snacks', onQ: e => this.setState({ q: e.target.value }), clearQ: () => this.setState({ q: '' }),
+      filters: FIL.map(([k, label]) => { const on = !!s.f[k]; return { label, on, pressed: String(on), bg: on ? '#D3E5F5' : '#fff', fg: on ? '#0C1D29' : '#181C20', bd: on ? '#006493' : '#C1C7CE', go: () => this.setState({ f: Object.assign({}, s.f, { [k]: !on }) }) }; }),
+      sections, empty: sections.length === 0, clearAll: () => this.setState({ f: {}, q: '' }),
+      // left rail = Menu jumper
+      jumps: sections.map(x => { const on = s.at === x.k; return { label: x.title, n: x.n, bg: on ? '#fff' : 'transparent', fg: on ? '#006493' : '#181C20', nc: on ? '#006493' : '#71787E', sh: on ? '0 1px 3px rgba(0,0,0,.08)' : 'none',
+        go: () => { this.setState({ at: x.k, closed: Object.assign({}, s.closed, { [x.k]: false }) }); this.scrollTo(x.id); } }; })
+        .concat([{ label: 'Ideas', n: ideas.length, bg: s.at === 'ideas' ? '#fff' : 'transparent', fg: s.at === 'ideas' ? '#006493' : '#181C20', nc: '#71787E', sh: 'none', go: () => { this.setState({ at: 'ideas' }); this.scrollTo('sec-ideas'); } }]),
+      railNote: filtering ? total + ' of ' + SN.length + ' match' : SN.length + ' snacks today',
+      // right: your pick (the cart)
+      barTap: () => { if (!mineX) return; this.setState({ at: mineX.sec, closed: Object.assign({}, s.closed, { [mineX.sec]: false }) }); this.scrollTo('sec-' + mineX.sec); },
+      removePick: () => { if (open) this.act({ pick: null, backup: null }, 'Removed your pick'); },
+      cartBg: s.after ? '#F2FAF4' : mineX ? '#F2F8FF' : '#F1F4FA',
+      barThumb: s.after && got ? got.bg : mineX ? mineX.bg : '#E3E7EE', barEmoji: s.after && got ? got.emoji : mineX ? mineX.emoji : '🍽️', barAnim: mineX ? 'pop .45s cubic-bezier(.3,1.5,.5,1)' : 'none',
+      barTitle: s.after ? (got ? 'Getting ' + got.name : 'No snack today') : mineX ? mineX.name + ' · ₹' + mineX.price : gated ? 'Mark attendance to pick' : 'No snack picked yet',
+      barSub: s.after ? 'Order placed' : mineX ? (mineX.min ? 'Group deal · ' + mineX.note : 'Your pick · switch any time before ' + cutClock) : 'Order goes in ' + leftTxt,
+      cartClock: s.after ? 'Order placed' : leftTxt + ' left',
+      cartPicked: !!mineX && open, cartEmpty: !mineX && !s.after, cartHint: gated ? 'Mark attendance above, then pick one thing from the menu.' : 'Pick one thing from the menu. You can switch until ' + cutClock + '.',
+      cartGroup: !!mineX && !!mineX.min && !s.after,
+      cartSlots: mineX && mineX.min ? Array.from({ length: mineX.min }, (_, k) => ({ bg: k < cnt(s.pick) ? (ok(s.pick) ? '#2E7D4F' : '#8A4A00') : 'transparent', bd: k < cnt(s.pick) ? '0' : '1.5px dashed #9AA0A6' })) : [],
+      cartGl: mineX && mineX.min ? (ok(s.pick) ? 'Deal on · ' + cnt(s.pick) + ' of ' + mineX.min : cnt(s.pick) + ' of ' + mineX.min + ' joined · needs ' + (mineX.min - cnt(s.pick)) + ' more') : '', cartGc: mineX && ok(s.pick) ? '#2E7D4F' : '#8A4A00',
+      cartBackup: s.backup != null ? SN[s.backup].name : 'none',
+      cartTea: s.tea === 'yes' ? 'On the 4:00 list' : s.tea === 'skip' ? 'Skipping' : 'Not answered',
+      // group deal dialog
+      dialog: !!pend, stop: e => e.stopPropagation(),
+      gThumb: pend ? pend.bg : '#fff', gEmoji: pend ? pend.emoji : '', gTitle: pend ? pend.name + ' · group deal' : '',
+      gSub: pend ? (cnt(pend.i) >= pend.min ? 'You make it ' + cnt(pend.i) + ' of ' + pend.min + '. It’s on, unless people switch.' : cnt(pend.i) + ' of ' + pend.min + ' with you. Needs ' + (pend.min - cnt(pend.i)) + ' more by ' + cutClock + '.') : '',
+      gSlots: pend ? Array.from({ length: pend.min }, (_, k) => ({ bg: k < cnt(pend.i) - 1 ? '#8A4A00' : k === cnt(pend.i) - 1 ? '#006493' : 'transparent', bd: k < cnt(pend.i) ? '0' : '1.5px dashed #9AA0A6' })) : [],
+      backups: SN.filter(x => !x.min).map(x => ({ label: x.name, emoji: x.emoji, bg: x.bg, on: String(s.pbackup === x.i), bd: s.pbackup === x.i ? '2px solid #006493' : '1px solid #E3E7EE', go: () => this.setState({ pbackup: x.i }) })),
+      okLabel: s.pbackup != null ? 'Join, backup ' + SN[s.pbackup].name : 'Choose a backup first', okBg: s.pbackup != null ? '#006493' : '#E1E3E6', okFg: s.pbackup != null ? '#fff' : '#8B9198',
+      confirmGroup, cancelGroup: () => this.setState({ pending: null }),
+      // ideas
+      ideaCount: ideas.length,
+      ideas: ideas.map((x, k) => { const on = !!s.votes[x.id];
+        return { name: x.name, hasTag: !!x.tag, tag: x.tag || '', bt: k ? '1px solid #E6E9EE' : '0', anim: s.fresh === x.id ? 'rise .45s cubic-bezier(.3,1.4,.5,1)' : 'none', pressed: String(on),
+          a: x.v, b: x.v + 1, y: on ? '-50%' : '0', bg: on ? '#006493' : 'transparent', fg: on ? '#fff' : '#006493', bd: on ? '0' : '1px solid #71787E',
+          vote: () => this.setState({ votes: Object.assign({}, s.votes, { [x.id]: !on }), fresh: null }) }; }),
+      draft: s.draft, onDraft: e => this.setState({ draft: e.target.value }), draftKey: e => { if (e.key === 'Enter') addIdea(); },
+      addBg: s.draft.trim() ? '#006493' : '#E1E3E6', addFg: s.draft.trim() ? '#fff' : '#8B9198', addIdea,
+      extend: () => { if (!s.after) this.setState({ ext: s.ext + 30 }); },
+      jump: () => this.setState({ after: !s.after, pending: null }), jumpLabel: s.after ? 'Back to 11:02 am' : 'Jump to order time',
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '',
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reimbursements — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:19px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none;transition:filter .15s,transform .2s cubic-bezier(.3,1.4,.5,1)}
+.btn:hover{filter:brightness(.95)}
+.btn:active{transform:scale(.98)}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;color:#41474D;text-decoration:none}
+.tab:hover{background:#EBEEF4}
+.chip{flex:none;min-height:34px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;transition:background .2s,border-color .2s}
+.fld{width:100%;box-sizing:border-box;min-height:44px;border-radius:12px;border:1px solid #71787E;padding:0 12px;font:15px Figtree,system-ui,sans-serif;background:#fff}
+.fld:focus{outline:2px solid #006493;border-color:#006493}
+.crow{width:100%;display:flex;align-items:center;gap:12px;padding:10px 14px;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background .15s}
+.crow:hover{background:#F6F8FC}
+.crow .chev{opacity:.4;transition:opacity .15s,transform .2s}
+.crow:hover .chev{opacity:1;transform:translateX(2px)}
+.drop{transition:background .2s,border-color .2s,transform .3s cubic-bezier(.3,1.4,.5,1)}
+h2{margin:0;font-size:20px}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes scan{0%{top:8%}100%{top:88%}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; gap: 18px; height: 68px; padding: 0 32px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 22px; color: #006493; letter-spacing: -0.02em">inhouse</b>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</a></sc-for></nav>
+<a href="NotificationsPhone.dc.html" aria-label="Notifications, 3 new" style="position: relative; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; text-decoration: none; font-size: 18px">🔔<span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #fff"></span></a>
+<span style="width: 38px; height: 38px; border-radius: 19px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="max-width: 1180px; margin: 0 auto; padding: 24px 32px 40px; display: flex; flex-direction: column; gap: 18px">
+<section style="display: flex; align-items: flex-end; gap: 16px">
+<span style="flex: 1"><span style="font-size: 13px; font-weight: 800; color: #2E7D4F; letter-spacing: .04em">MONEY BACK</span><h1 style="margin: 2px 0 0; font-size: 34px; letter-spacing: -0.02em">Reimbursements</h1></span>
+<button type="button" class="btn" onClick="{{ openNew }}" style="min-height: 48px; padding: 0 22px; font-size: 15px; background: #006493; color: #fff; box-shadow: 0 4px 12px rgba(0,100,147,.25)">＋ New claim</button>
+</section>
+
+<div style="display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start">
+<!-- Left: totals, filters, list -->
+<div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<section style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<div class="card" style="gap: 2px; background: #FFF7EC"><span class="xs" style="font-weight: 700; color: #8A4A00">Waiting</span><b style="font-size: 26px; font-variant-numeric: tabular-nums">{{ waitAmt }}</b><span class="xs">{{ waitN }}</span></div>
+<div class="card" style="gap: 2px; background: #F2FAF4"><span class="xs" style="font-weight: 700; color: #2E7D4F">Paid in December</span><b style="font-size: 26px; font-variant-numeric: tabular-nums">₹3,560</b><span class="xs">3 claims</span></div>
+</section>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ f.go }}" style="border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button></sc-for>
+</div>
+<div style="background: #fff; border-radius: 22px; overflow: hidden">
+<sc-for list="{{ claims }}" as="c" hint-placeholder-count="4">
+<button type="button" class="crow" onClick="{{ c.pick }}" style="border-top: {{ c.bt }}; background: {{ c.rowBg }}; box-shadow: {{ c.sel }}; animation: {{ c.anim }}">
+<span style="width: 36px; height: 44px; border-radius: 7px; background: {{ c.thumb }}; flex: none; display: grid; place-items: center; font-size: 17px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.06)">🧾</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ c.purpose }}</span><span class="xs">{{ c.meta }}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><b style="font-size: 16px; font-variant-numeric: tabular-nums">{{ c.amt }}</b><span style="font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: {{ c.stBg }}; color: {{ c.stFg }}">{{ c.st }}</span></span>
+<span class="chev">›</span>
+</button>
+</sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding: 26px; text-align: center; font-size: 14px; color: #41474D">No claims here.</div></sc-if>
+</div>
+</div>
+
+<!-- Right: the selected claim, with its bill -->
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<article class="card" style="padding: 20px 22px; gap: 16px; animation: {{ dAnim }}">
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 32px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em">{{ dAmt }}</b><span style="font-size: 16px">{{ dPurpose }}</span><span class="xs">{{ dMeta }}</span></span>
+<span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 8px; background: {{ dStBg }}; color: {{ dStFg }}">{{ dSt }}</span>
+</div>
+<!-- Status timeline: Sent → Approved → Paid, or Not approved -->
+<div style="display: flex; align-items: flex-start; padding: 4px 6px 0">
+<sc-for list="{{ dSteps }}" as="t" hint-placeholder-count="3">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 5px; width: 96px; flex: none"><span style="width: 18px; height: 18px; border-radius: 9px; background: {{ t.dot }}; border: 2px solid {{ t.ring }}; box-sizing: border-box; color: #fff; font-size: 11px; line-height: 14px; text-align: center; font-weight: 800">{{ t.mark }}</span><span style="font-size: 13px; font-weight: 700; color: {{ t.fg }}">{{ t.label }}</span><span class="xs">{{ t.when }}</span></span>
+<sc-if value="{{ t.line }}" hint-placeholder-val="{{ true }}"><span style="flex: 1; height: 3px; border-radius: 2px; background: {{ t.lineC }}; margin-top: 8px"></span></sc-if>
+</sc-for>
+</div>
+<sc-if value="{{ dHasReason }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; line-height: 20px; background: #FFDAD6; color: #410002; border-radius: 12px; padding: 10px 12px"><b>Reason:</b> {{ dReason }}</span></sc-if>
+
+<div style="display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px; align-items: start">
+<a href="#bill" title="Open the bill full size" style="display: block; height: 260px; border-radius: 16px; background: #3A3F45; position: relative; overflow: hidden; text-decoration: none">
+<span style="position: absolute; left: 22px; top: 18px; width: 176px; height: 226px; background: {{ dThumb }}; transform: rotate(-2deg); box-shadow: 0 8px 22px rgba(0,0,0,.35); padding: 14px 12px; box-sizing: border-box; font: 10px/15px ui-monospace, monospace; color: #333; white-space: pre-line">{{ dBill }}</span>
+<span style="position: absolute; right: 10px; bottom: 10px; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,.55); color: #fff">{{ dFile }}</span>
+</a>
+<div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<span style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #EEF0F3"><span style="color: #41474D">For</span><b>{{ dCat }}</b></span>
+<span style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #EEF0F3"><span style="color: #41474D">Spent on</span><b>{{ dWhen }}</b></span>
+<span style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #EEF0F3"><span style="color: #41474D">Bill</span><b>{{ dFile }}</b></span>
+<span style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px">
+<a href="#bill" class="btn" style="background: #D3E5F5; color: #0C1D29">Bill ↗</a>
+<sc-if value="{{ dCanWithdraw }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ dWithdraw }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Withdraw</button></sc-if>
+<sc-if value="{{ dCanAgain }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ dAgain }}" style="background: #006493; color: #fff">Claim again with a fix</button></sc-if>
+</span>
+<sc-if value="{{ dCanWithdraw }}" hint-placeholder-val="{{ false }}"><span class="xs">You can withdraw it until an admin decides.</span></sc-if>
+</div>
+</div>
+</article>
+</sc-if>
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}"><div class="card" style="align-items: center; padding: 40px; color: #41474D; font-size: 14px">Pick a claim to see it here.</div></sc-if>
+</div>
+</div>
+</main>
+
+<!-- New claim: a wide dialog, bill on the left, the form on the right -->
+<sc-if value="{{ dialog }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closeNew }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.38); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div onClick="{{ stop }}" onKeyDown="{{ onKey }}" tabindex="0" role="dialog" aria-label="New claim" style="width: 980px; height: 720px; background: #F7F9FD; border-radius: 28px; display: flex; flex-direction: column; overflow: hidden; outline: 0; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; align-items: center; gap: 12px; padding: 16px 22px; border-bottom: 1px solid #E3E7EE">
+<b style="font-size: 20px">New claim</b>
+<span style="flex: 1; display: flex; justify-content: center; gap: 16px"><sc-for list="{{ dots }}" as="d" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: {{ d.fg }}"><span style="width: {{ d.w }}; height: 6px; border-radius: 3px; background: {{ d.c }}; transition: width .3s, background .3s"></span>{{ d.label }}</span></sc-for></span>
+<button type="button" class="btn" onClick="{{ closeNew }}" style="background: transparent; color: #006493">Cancel</button>
+</div>
+<div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr)">
+
+<!-- Bill side -->
+<div style="padding: 20px 22px; border-right: 1px solid #E3E7EE; display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{ noBill }}" hint-placeholder-val="{{ true }}">
+<div class="drop" onDragOver="{{ dragOver }}" onDragLeave="{{ dragLeave }}" onDrop="{{ dropFile }}" style="flex: 1; border-radius: 20px; border: 2px dashed {{ dropBd }}; background: {{ dropBg }}; transform: {{ dropSc }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px">
+<span style="font-size: 44px">🧾</span>
+<b style="font-size: 18px">{{ dropTitle }}</b>
+<span class="xs">A photo or PDF of the bill · up to 2 MB</span>
+<button type="button" class="btn" onClick="{{ pickFile }}" style="min-height: 44px; background: #006493; color: #fff">Choose a photo or PDF</button>
+</div>
+<div style="display: flex; gap: 10px; align-items: center; background: #fff; border-radius: 14px; padding: 10px 12px"><span style="font-size: 20px">📱</span><span class="xs">On paper? Open inhouse on your phone and use its camera: Browse → Reimbursements → New claim.</span></div>
+</sc-if>
+<sc-if value="{{ hasBill }}" hint-placeholder-val="{{ false }}">
+<div style="position: relative; flex: 1; border-radius: 20px; background: #1E2227; overflow: hidden; display: grid; place-items: center">
+<div style="position: relative; width: 230px; height: 320px; background: #FBFAF6; transform: rotate(-2deg); box-shadow: 0 10px 30px rgba(0,0,0,.4); padding: 18px 16px; box-sizing: border-box; font: 11px/16px ui-monospace, monospace; color: #333; filter: {{ billBlur }}">CITY CABS<br>Trip #48213<br>10 Dec 2026 09:12<br>——————————<br>Kakkanad → MG Road<br>Distance 14.2 km<br><br>TOTAL ₹ 450.00<br>Paid via UPI</div>
+<sc-if value="{{ checking }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 60px; right: 60px; height: 3px; background: #8CCEFF; box-shadow: 0 0 12px #8CCEFF; animation: scan 1s ease-in-out infinite alternate"></div></sc-if>
+</div>
+<div style="display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 14px; padding: 10px 12px">
+<span style="flex: 1"><b style="font-size: 14px">{{ fileName }}</b><span class="xs" style="display: block; color: {{ checkC }}; font-weight: 700">{{ checkText }}</span></span>
+<button type="button" class="btn" onClick="{{ replace }}" style="min-height: 34px; background: transparent; color: #006493">Replace</button>
+</div>
+</sc-if>
+</div>
+
+<!-- Form side -->
+<div style="padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ stBill }}" hint-placeholder-val="{{ true }}">
+<b style="font-size: 22px">Start with the bill</b>
+<span style="font-size: 14px; line-height: 20px; color: #41474D">Drop it on the left or choose a file.</span>
+<div style="display: flex; flex-direction: column; gap: 10px; opacity: .45; pointer-events: none">
+<div style="height: 64px; border-radius: 14px; border: 1px solid #C1C7CE; background: #fff"></div>
+<div style="display: flex; gap: 6px"><span class="chip" style="border: 1px solid #C1C7CE; display: inline-flex; align-items: center">Travel</span><span class="chip" style="border: 1px solid #C1C7CE; display: inline-flex; align-items: center">Meals</span><span class="chip" style="border: 1px solid #C1C7CE; display: inline-flex; align-items: center">Equipment</span></div>
+<div style="height: 44px; border-radius: 12px; border: 1px solid #C1C7CE; background: #fff"></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ stDetails }}" hint-placeholder-val="{{ false }}">
+<label style="display: flex; flex-direction: column; gap: 4px"><span class="xs" style="font-weight: 700">Amount</span>
+<span style="display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 14px; border: 2px solid {{ amtBd }}; padding: 0 14px; height: 60px"><b style="font-size: 26px; color: #41474D">₹</b><input value="{{ amount }}" onInput="{{ onAmount }}" inputmode="decimal" aria-label="Amount in rupees" style="flex: 1; min-width: 0; border: 0; outline: 0; font: 800 28px Figtree, system-ui, sans-serif; background: transparent"></span>
+<span class="xs" style="color: {{ amtHintC }}; font-weight: {{ amtHintW }}">{{ amountHint }}</span></label>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="xs" style="font-weight: 700">What was it for?</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ cats }}" as="c" hint-placeholder-count="5"><button type="button" class="chip" onClick="{{ c.go }}" style="border: 1px solid {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button></sc-for></div></div>
+<label style="display: flex; flex-direction: column; gap: 4px"><span class="xs" style="font-weight: 700">Purpose</span><input class="fld" value="{{ purpose }}" onInput="{{ onPurpose }}" placeholder="Cab to the client office"></label>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="xs" style="font-weight: 700">When</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ whens }}" as="w" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ w.go }}" style="border: 1px solid {{ w.bd }}; background: {{ w.bg }}; color: {{ w.fg }}">{{ w.label }}</button></sc-for></div>
+<sc-if value="{{ tooOld }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 700; color: #BA1A1A; animation: rise .3s ease-out">Claims must be within 90 days of spending. This one is from 2 Sep.</span></sc-if></div>
+<sc-if value="{{ dup }}" hint-placeholder-val="{{ false }}"><div style="background: #FFF1DC; color: #4A2800; border-radius: 14px; padding: 10px 12px; font-size: 13px; line-height: 18px; animation: rise .3s ease-out"><b>Looks like one you already sent:</b> ₹450 · Travel · today. Send this one anyway only if it's a different trip.</div></sc-if>
+<div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: auto"><span class="xs">Enter to review</span><button type="button" class="btn" onClick="{{ toReview }}" style="min-height: 48px; padding: 0 26px; background: {{ nextBg }}; color: {{ nextFg }}">Review</button></div>
+</sc-if>
+
+<sc-if value="{{ stReview }}" hint-placeholder-val="{{ false }}">
+<b style="font-size: 22px">Check and send</b>
+<div class="card" style="gap: 8px">
+<span style="display: flex; justify-content: space-between"><span>Amount</span><b>₹{{ amount }}</b></span>
+<span style="display: flex; justify-content: space-between"><span>For</span><b>{{ cat }}</b></span>
+<span style="display: flex; justify-content: space-between"><span>Purpose</span><b>{{ purpose }}</b></span>
+<span style="display: flex; justify-content: space-between"><span>When</span><b>{{ whenLabel }}</b></span>
+<span style="display: flex; justify-content: space-between"><span>Bill</span><b>{{ fileName }}</b></span>
+</div>
+<sc-if value="{{ dup }}" hint-placeholder-val="{{ false }}"><div style="background: #FFF1DC; color: #4A2800; border-radius: 14px; padding: 10px 12px; font-size: 13px">Same amount, category and day as a claim you already sent.</div></sc-if>
+<button type="button" class="btn" onClick="{{ addProof }}" style="min-height: 44px; background: #fff; color: #006493; border: 1px dashed #71787E">{{ proofLabel }}</button>
+<span class="xs">Any admin can approve it. You can withdraw it until then.</span>
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto">
+<button type="button" class="btn" onClick="{{ backToDetails }}" style="background: transparent; color: #006493">Back</button>
+<button type="button" class="btn" onClick="{{ sendClaim }}" style="min-height: 48px; padding: 0 26px; background: #006493; color: #fff"><sc-if value="{{ sending }}" hint-placeholder-val="{{ false }}"><span style="width: 14px; height: 14px; border-radius: 7px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; animation: spin .8s linear infinite"></span></sc-if>{{ sendLabel }}</button>
+</div>
+</sc-if>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 22px; border-top: 1px solid #E3E7EE; background: #fff">
+<span class="xs" style="flex: 1">Esc closes · Enter goes on</span>
+<span style="border: 1.5px dashed #9AA0A6; border-radius: 12px; padding: 4px 8px; display: flex; align-items: center; gap: 6px"><span class="xs"><b>Board control (not in the app)</b> bill check:</span><sc-for list="{{ checks }}" as="k" hint-placeholder-count="3"><button type="button" onClick="{{ k.go }}" style="min-height: 26px; padding: 0 8px; border: 0; border-radius: 13px; background: {{ k.bg }}; font: 600 11px Figtree, system-ui, sans-serif; cursor: pointer">{{ k.label }}</button></sc-for></span>
+</div>
+</div></div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 32px; bottom: 24px; min-width: 360px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; min-height: 44px; font-size: 14px; animation: rise .3s ease-out; z-index: 10">
+<span>{{ toastText }}</span><sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { filter: 'all', sel: 'a', step: null, bill: false, checking: false, check: 'ok', drag: false, amount: '', cat: null, purpose: '', when: 'today', proof: false, sending: false, mine: null, withdrawn: {}, toast: null }; this.t = {}; }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
+  say(text, undoPatch) { this.setState({ toast: { text, undo: undoPatch || null } }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); }
+  renderVals() {
+    const s = this.state;
+    const C = [
+      { id: 'a', amt: 1240, purpose: 'Cab to the client office and back', cat: 'Travel', when: '8 Dec', st: 'approved', thumb: '#FBFAF6', steps: ['8 Dec', '9 Dec', ''], file: 'Photo · 386 KB', bill: 'CITY CABS\nTrip #47920\n8 Dec 2026 10:05\n——————————\nKakkanad → Infopark\nand back\n\nTOTAL ₹ 1,240.00\nPaid via UPI' },
+      { id: 'b', amt: 680, purpose: 'Team lunch with the Acme folks', cat: 'Meals', when: '5 Dec', st: 'submitted', thumb: '#FFF7EC', steps: ['5 Dec', '', ''], file: 'Photo · 512 KB', bill: 'PARAGON\nTable 14 · 4 covers\n5 Dec 2026 13:40\n——————————\nMeals x4\nLime soda x4\n\nTOTAL ₹ 680.00\nCard ****2231' },
+      { id: 'c', amt: 2300, purpose: 'USB-C hub and HDMI cable', cat: 'Equipment', when: '28 Nov', st: 'paid', thumb: '#F2F8FF', steps: ['28 Nov', '29 Nov', '2 Dec'], file: 'PDF · 1.1 MB', bill: 'TAX INVOICE\nTechStore Kochi\n28 Nov 2026\n——————————\nUSB-C hub 7-in-1\nHDMI 2.1 cable 2m\n\nTOTAL ₹ 2,300.00\nGST incl.' },
+      { id: 'd', amt: 350, purpose: 'Parking at the airport', cat: 'Travel', when: '20 Nov', st: 'rejected', thumb: '#FFF4F6', reason: 'The bill is for a personal trip date (Sunday). Attach the work trip bill.', steps: ['20 Nov', '21 Nov', ''], file: 'Photo · 244 KB', bill: 'COK AIRPORT\nParking P2\n15 Nov 2026\n——————————\nIn  06:10\nOut 21:45\n\nTOTAL ₹ 350.00' }
+    ];
+    const all = (s.mine ? [s.mine] : []).concat(C).filter(c => !s.withdrawn[c.id]);
+    const ST = { submitted: ['Waiting', '#FFDDB0', '#4A2800'], approved: ['Approved', '#CAE6FF', '#001E30'], paid: ['Paid', '#CDEBD6', '#0B3D1F'], rejected: ['Not approved', '#FFDAD6', '#410002'] };
+    const shown = all.filter(c => s.filter === 'all' || (s.filter === 'waiting' ? (c.st === 'submitted' || c.st === 'approved') : c.st === s.filter));
+    const rup = n => '₹' + Number(n).toLocaleString('en-IN');
+    const wait = all.filter(c => c.st === 'submitted' || c.st === 'approved');
+    const d = shown.find(c => c.id === s.sel) || shown[0] || null;
+    const amt = parseFloat(s.amount) || 0, over = amt > 100000;
+    const billOk = s.bill && !s.checking && s.check === 'ok';
+    const ready = billOk && amt > 0 && !over && s.cat && s.purpose.trim() && s.when !== 'old';
+    const dup = amt === 450 && s.cat === 'Travel' && s.when === 'today' && !!s.mine;
+    const WHEN = [['today', 'Today'], ['yday', 'Yesterday'], ['pick', 'Mon 7 Dec'], ['old', '2 Sep']];
+    const steps = c => { const order = ['Sent', 'Approved', 'Paid'], reached = c.st === 'paid' ? 3 : c.st === 'approved' ? 2 : 1, rej = c.st === 'rejected';
+      return order.map((label, i) => { const done = rej ? i < 1 : i < reached, isRej = rej && i === 1;
+        return { label: isRej ? 'Not approved' : label, when: isRej ? c.steps[1] : (c.steps[i] || (done ? '' : 'Not yet')), mark: isRej ? '✕' : done ? '✓' : '', dot: isRej ? '#BA1A1A' : done ? '#2E7D4F' : '#fff', ring: isRej ? '#BA1A1A' : done ? '#2E7D4F' : '#C1C7CE', fg: isRej ? '#BA1A1A' : done ? '#181C20' : '#8B9198', line: i < 2, lineC: done && (i + 1 < reached) && !rej ? '#2E7D4F' : '#E3E7EE' }; }); };
+    const fresh = { step: 'bill', bill: false, checking: false, drag: false, amount: '', cat: null, purpose: '', when: 'today', proof: false };
+    const gotFile = () => { this.setState({ bill: true, checking: true, drag: false }); clearTimeout(this.t.chk); this.t.chk = setTimeout(() => this.setState({ checking: false, step: this.state.check === 'ok' ? 'details' : 'bill' }), 1300); };
+    const toReview = () => { if (ready) this.setState({ step: 'review' }); };
+    const sendClaim = () => { if (s.sending) return; this.setState({ sending: true }); clearTimeout(this.t.s); this.t.s = setTimeout(() => { this.setState({ sending: false, step: null, filter: 'all', sel: 'new', mine: { id: 'new', amt: amt, purpose: s.purpose, cat: s.cat, when: 'Today', st: 'submitted', thumb: '#FBFAF6', steps: ['10 Dec', '', ''], file: 'Photo · 412 KB', bill: 'CITY CABS\nTrip #48213\n10 Dec 2026 09:12\n——————————\nKakkanad → MG Road\nDistance 14.2 km\n\nTOTAL ₹ 450.00\nPaid via UPI' } }); this.say('Sent for approval. You can withdraw it until an admin decides.'); }, 800); };
+    const CHK = { ok: ['✓ Sharp enough · under the 2 MB limit', '#2E7D4F'], blurry: ['Too blurry to read. Choose a sharper photo.', '#BA1A1A'], big: ['This PDF is 3.4 MB. The limit is 2 MB per file.', '#BA1A1A'] };
+    return {
+      tabs: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedPhone.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' })),
+      waitAmt: rup(wait.reduce((a, c) => a + c.amt, 0)), waitN: wait.length + (wait.length === 1 ? ' claim' : ' claims'),
+      filters: [['all', 'All'], ['waiting', 'Waiting'], ['paid', 'Paid'], ['rejected', 'Not approved']].map(([k, label]) => ({ label, bg: s.filter === k ? '#D3E5F5' : 'transparent', fg: s.filter === k ? '#0C1D29' : '#41474D', bd: s.filter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ filter: k }) })),
+      claims: shown.map((c, i) => { const on = d && d.id === c.id;
+        return { amt: rup(c.amt), purpose: c.purpose, meta: c.cat + ' · ' + c.when, thumb: c.thumb, st: ST[c.st][0], stBg: ST[c.st][1], stFg: ST[c.st][2], bt: i ? '1px solid #EEF0F3' : '0', rowBg: on ? '#EEF5FC' : '#fff', sel: on ? 'inset 3px 0 0 #006493' : 'none',
+          anim: c.id === 'new' ? 'rise .5s cubic-bezier(.3,1.4,.5,1)' : 'none', pick: () => this.setState({ sel: c.id }) }; }),
+      none: shown.length === 0, hasSel: !!d, noSel: !d && shown.length > 0,
+      dAnim: 'rise .35s cubic-bezier(.3,1.4,.5,1)',
+      dAmt: d ? rup(d.amt) : '', dPurpose: d ? d.purpose : '', dMeta: d ? d.cat + ' · ' + d.when : '', dSt: d ? ST[d.st][0] : '', dStBg: d ? ST[d.st][1] : '#fff', dStFg: d ? ST[d.st][2] : '#000',
+      dSteps: d ? steps(d) : [], dHasReason: !!(d && d.reason), dReason: d && d.reason || '',
+      dThumb: d ? d.thumb : '#fff', dBill: d ? d.bill : '', dFile: d ? d.file : '', dCat: d ? d.cat : '', dWhen: d ? d.when : '',
+      dCanWithdraw: !!(d && d.st === 'submitted'), dCanAgain: !!(d && d.st === 'rejected'),
+      dWithdraw: () => { if (!d) return; const prev = s.withdrawn, id = d.id; this.setState({ withdrawn: Object.assign({}, prev, { [id]: true }) }); this.say('Claim withdrawn', { withdrawn: prev, sel: id }); },
+      dAgain: () => { if (!d) return; this.setState(Object.assign({}, fresh, { cat: d.cat, purpose: d.purpose, amount: String(d.amt) })); },
+      openNew: () => this.setState(Object.assign({}, fresh)), closeNew: () => { clearTimeout(this.t.chk); this.setState({ step: null }); }, stop: e => e.stopPropagation(),
+      onKey: e => { if (e.key === 'Escape') { clearTimeout(this.t.chk); this.setState({ step: null }); } else if (e.key === 'Enter' && e.target && e.target.tagName !== 'BUTTON') { if (s.step === 'details') toReview(); else if (s.step === 'review') sendClaim(); } },
+      dialog: !!s.step,
+      dots: [['bill', 'Bill'], ['details', 'Details'], ['review', 'Review']].map(([k, label], i) => ({ label, w: s.step === k ? '22px' : '6px', c: ['bill', 'details', 'review'].indexOf(s.step) >= i ? '#006493' : '#C1C7CE', fg: s.step === k ? '#006493' : '#8B9198' })),
+      stBill: s.step === 'bill', stDetails: s.step === 'details', stReview: s.step === 'review',
+      noBill: !s.bill, hasBill: s.bill, checking: s.checking,
+      dropBd: s.drag ? '#006493' : '#9CCBEA', dropBg: s.drag ? '#E3F1FC' : '#fff', dropSc: s.drag ? 'scale(1.02)' : 'none', dropTitle: s.drag ? 'Drop it here' : 'Drag the bill here',
+      dragOver: e => { if (e && e.preventDefault) e.preventDefault(); if (!s.drag) this.setState({ drag: true }); }, dragLeave: () => this.setState({ drag: false }),
+      dropFile: e => { if (e && e.preventDefault) e.preventDefault(); gotFile(); }, pickFile: () => gotFile(),
+      replace: () => { clearTimeout(this.t.chk); this.setState({ bill: false, checking: false, step: 'bill' }); },
+      fileName: s.check === 'big' ? 'bill-cab.pdf · 3.4 MB' : 'IMG_2041.jpg · 412 KB (shrunk on upload)',
+      checkText: s.checking ? 'Checking it’s sharp enough to read…' : CHK[s.check][0], checkC: s.checking ? '#41474D' : CHK[s.check][1], billBlur: s.check === 'blurry' ? 'blur(2.5px)' : 'none',
+      checks: [['ok', 'Passes'], ['blurry', 'Blurry'], ['big', 'PDF over 2 MB']].map(([k, label]) => ({ label, bg: s.check === k ? '#D3E5F5' : '#EBEEF4', go: () => this.setState({ check: k, step: s.step && s.bill && !s.checking ? (k === 'ok' ? (s.step === 'bill' ? 'details' : s.step) : 'bill') : s.step }) })),
+      amount: s.amount, onAmount: e => this.setState({ amount: String(e.target.value).replace(/[^\d.]/g, '') }),
+      amountHint: over ? 'That’s over ₹1,00,000, the most one claim can be.' : 'The total on the bill · up to ₹1,00,000', amtHintC: over ? '#BA1A1A' : '#41474D', amtHintW: over ? 700 : 400, amtBd: over ? '#BA1A1A' : '#006493',
+      cats: ['Travel', 'Meals', 'Equipment', 'Internet', 'Other'].map(c => ({ label: c, bg: s.cat === c ? '#006493' : '#fff', fg: s.cat === c ? '#fff' : '#181C20', bd: s.cat === c ? '#006493' : '#C1C7CE', go: () => this.setState({ cat: c }) })),
+      purpose: s.purpose, onPurpose: e => this.setState({ purpose: e.target.value }),
+      whens: WHEN.map(([k, label]) => ({ label, bg: s.when === k ? '#D3E5F5' : '#fff', fg: s.when === k ? '#0C1D29' : '#181C20', bd: s.when === k ? '#006493' : '#C1C7CE', go: () => this.setState({ when: k }) })),
+      tooOld: s.when === 'old', dup,
+      nextBg: ready ? '#006493' : '#E1E3E6', nextFg: ready ? '#fff' : '#8B9198', toReview,
+      backToDetails: () => this.setState({ step: 'details' }),
+      cat: s.cat || '', whenLabel: (WHEN.find(w => w[0] === s.when) || [])[1] || '',
+      proofLabel: s.proof ? '✓ Payment proof added · UPI screenshot, 96 KB' : '+ Add payment proof (optional)', addProof: () => this.setState({ proof: !s.proof }),
+      sending: s.sending, sendLabel: s.sending ? 'Sending…' : dup ? 'Send anyway' : 'Send for approval', sendClaim,
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.undo),
+      undo: () => { if (!s.toast || !s.toast.undo) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.undo, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

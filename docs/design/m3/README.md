@@ -58,4 +58,21 @@ working account, so these boards live on their own canvas). Files: `interactive/
 | Speak up | `interactive/SpeakUpPhone.dc.html` | 5 |
 | Sign in | `interactive/SignInPhone.dc.html` | 5 |
 | Today (desktop) | `interactive/TodayDesktop.dc.html` | 1 |
+| Feed (desktop) | `interactive/FeedDesktop.dc.html` | — |
+| Feedback (desktop) | `interactive/FeedbackDesktop.dc.html` | — |
+| Events (desktop) | `interactive/EventsDesktop.dc.html` | — |
+| Event (desktop) | `interactive/EventDesktop.dc.html` | — |
+| Days (desktop) | `interactive/DaysDesktop.dc.html` | — |
+| Tea & snacks (desktop) | `interactive/SnacksDesktop.dc.html` | — |
+| Browse (desktop) | `interactive/BrowseDesktop.dc.html` | — |
+| 10K steps (desktop) | `interactive/StepsDesktop.dc.html` | — |
+| People (desktop) | `interactive/PeopleDesktop.dc.html` | — |
+| Notifications (desktop) | `interactive/NotificationsDesktop.dc.html` | — |
+| Account (desktop) | `interactive/AccountDesktop.dc.html` | — |
+| Office Wi-Fi (desktop) | `interactive/WifiDesktop.dc.html` | — |
+| Help (desktop) | `interactive/HelpDesktop.dc.html` | — |
+| Reimbursements (desktop) | `interactive/ClaimsDesktop.dc.html` | — |
+| Devices (desktop) | `interactive/DevicesDesktop.dc.html` | — |
+| Speak up (desktop) | `interactive/SpeakUpDesktop.dc.html` | — |
+| Sign in (desktop) | `interactive/SignInDesktop.dc.html` | — |
 | Admin Today | `interactive/AdminToday.dc.html` | 6 |

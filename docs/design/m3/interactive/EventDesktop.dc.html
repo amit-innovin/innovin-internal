@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:19px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none;transition:filter .15s,transform .15s}
+.btn:hover{filter:brightness(.95)}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;color:#41474D;text-decoration:none}
+.tab:hover{background:#EBEEF4}
+.rowa{display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;padding:8px;margin:0 -8px;border-radius:14px;transition:background .15s}
+.rowa:hover{background:#F1F4FA}
+.circ{width:42px;height:42px;border-radius:21px;background:#EBEEF4;display:grid;place-items:center;flex:none;font-size:18px}
+.person{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px 0 4px;border-radius:20px;font-size:13px;font-weight:600;min-width:0}
+.also{display:flex;gap:12px;align-items:center;color:inherit;text-decoration:none;padding:8px;margin:0 -8px;border-radius:14px;transition:background .15s}
+.also:hover{background:#F1F4FA}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:none}}
+@keyframes fall{0%{transform:translateY(-10px) rotate(0)}100%{transform:translateY(860px) rotate(540deg);opacity:0}}
+@keyframes tick{from{transform:translateY(-40%);opacity:0}to{transform:none;opacity:1}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<!-- Desktop shell: events live under the Feed tab -->
+<header style="display: flex; align-items: center; gap: 18px; height: 68px; padding: 0 32px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 22px; color: #006493; letter-spacing: -0.02em">inhouse</b>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px"><sc-for list="{{ nav }}" as="t" hint-placeholder-count="5"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</a></sc-for></nav>
+<a href="NotificationsPhone.dc.html" aria-label="Notifications, 3 new" style="position: relative; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; text-decoration: none; font-size: 18px">🔔<span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #fff"></span></a>
+<span style="width: 38px; height: 38px; border-radius: 19px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="max-width: 1180px; margin: 0 auto; padding: 22px 32px 40px; display: flex; flex-direction: column; gap: 18px">
+
+<!-- Hero in the event's colour -->
+<section style="position: relative; background: {{ heroBg }}; color: {{ heroFg }}; border-radius: 28px; padding: 22px 26px; display: flex; align-items: center; gap: 22px; transition: background .3s">
+<span style="width: 92px; height: 104px; border-radius: 22px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; box-shadow: 0 4px 14px rgba(0,0,0,.08); color: #181C20"><span style="font-size: 13px; font-weight: 800; color: #BA1A1A; letter-spacing: .06em">DEC</span><span style="font-size: 42px; font-weight: 800; line-height: 46px">11</span><span style="font-size: 12px; font-weight: 700; color: #41474D">FRI</span></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0">
+<span style="display: flex; gap: 8px; align-items: center"><a href="EventsDesktop.dc.html" style="font-size: 13px; font-weight: 700; color: inherit; text-decoration: none; opacity: .8">Events ›</a><span style="font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 8px; background: rgba(255,255,255,.6)">Celebration</span></span>
+<h1 style="margin: 0; font-size: 38px; line-height: 44px; letter-spacing: -0.02em; text-decoration: {{ strike }}">Year-end lunch</h1>
+<span style="font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums">{{ countdown }}</span>
+</span>
+<sc-if value="{{ live }}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; gap: 8px; flex: none">
+<sc-for list="{{ clock }}" as="k" hint-placeholder-count="3"><span style="width: 64px; height: 70px; border-radius: 16px; background: rgba(255,255,255,.6); display: flex; flex-direction: column; align-items: center; justify-content: center"><b style="font-size: 26px; font-variant-numeric: tabular-nums; animation: {{ k.anim }}">{{ k.n }}</b><span style="font-size: 11px; font-weight: 700">{{ k.u }}</span></span></sc-for>
+</span>
+</sc-if>
+<button type="button" class="btn" onClick="{{ share }}" style="align-self: flex-start; background: rgba(255,255,255,.6); color: inherit">{{ shareLabel }}</button>
+</section>
+
+<sc-if value="{{ cancelled }}" hint-placeholder-val="{{ false }}"><div style="background: #FFDAD6; color: #410002; border-radius: 16px; padding: 14px 18px; font-weight: 700; animation: rise .35s ease-out">This event was cancelled · Fri 11 Dec</div></sc-if>
+
+<div style="display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start">
+
+<!-- LEFT: details and who's coming -->
+<div style="display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<section class="card" style="gap: 8px">
+<div class="rowa"><span class="circ">📅</span><span style="flex: 1"><b style="font-size: 15px">Fri 11 Dec, 1:00 – 2:30 pm</b><span class="xs" style="display: block">{{ calLine }}</span></span><sc-if value="{{ canCal }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ addCal }}" style="background: {{ calBg }}; color: #0C1D29">{{ calBtn }}</button></sc-if></div>
+<a href="#" onClick="{{ openMaps }}" class="rowa" title="Opens in Maps"><span class="circ">📍</span><span style="flex: 1"><b style="font-size: 15px">Terrace, 5th floor</b><span class="xs" style="display: block">Opens in Maps</span></span><span style="font-size: 18px; color: #41474D">↗</span></a>
+<p style="margin: 6px 0 0; font-size: 15px; line-height: 23px; color: #2B3036">Buffet on the terrace to close the year. Bring your secret-santa gift; we'll swap after lunch.</p>
+<span class="xs">Posted by the People team · edited yesterday</span>
+</section>
+
+<sc-if value="{{ live }}" hint-placeholder-val="{{ true }}">
+<section class="card">
+<b style="font-size: 18px">Who's coming</b>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #EBEEF4; border-radius: 14px; padding: 3px; gap: 3px">
+<sc-for list="{{ wtabs }}" as="w" hint-placeholder-count="3"><button type="button" onClick="{{ w.go }}" style="min-height: 46px; border: 0; border-radius: 11px; background: {{ w.bg }}; box-shadow: {{ w.sh }}; font: inherit; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px"><b style="font-size: 18px; color: {{ w.c }}">{{ w.n }}</b><span style="font-size: 13px; font-weight: 600; color: #41474D">{{ w.label }}</span></button></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ wpeople }}" as="p" hint-placeholder-count="8"><span class="person" style="background: {{ p.chip }}; animation: {{ p.anim }}"><span style="width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: {{ p.bg }}; flex: none">{{ p.ini }}</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ p.name }}</span></span></sc-for>
+</div>
+<sc-if value="{{ canRemind }}" hint-placeholder-val="{{ false }}"><span class="xs">They haven't answered yet. The People team sees this list too, so they can follow up.</span></sc-if>
+</section>
+</sc-if>
+<sc-if value="{{ past }}" hint-placeholder-val="{{ false }}"><section class="card" style="gap: 4px"><b style="font-size: 16px">This event has passed</b><span class="xs">Photos from it will show in the Feed if anyone posts them.</span></section></sc-if>
+</div>
+
+<!-- RIGHT: answer, what else is on -->
+<div style="display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<sc-if value="{{ live }}" hint-placeholder-val="{{ true }}">
+<section class="card">
+<b style="font-size: 18px">Are you going?</b>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<button type="button" class="btn" onClick="{{ yes }}" style="min-height: 52px; background: {{ yBg }}; color: {{ yFg }}; border: 1px solid {{ yBd }}; animation: {{ yAnim }}">{{ yLabel }}</button>
+<button type="button" class="btn" onClick="{{ no }}" style="min-height: 52px; background: {{ nBg }}; color: {{ nFg }}; border: 1px solid {{ nBd }}">Not this time</button>
+</div>
+<span class="xs">{{ answerLine }}</span>
+</section>
+</sc-if>
+
+<section class="card" style="gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 16px">Also tomorrow</b><a href="EventsDesktop.dc.html" style="font-size: 14px; font-weight: 600; color: #006493; text-decoration: none">All events ›</a></div>
+<a href="EventsDesktop.dc.html" class="also"><span style="width: 6px; height: 38px; border-radius: 3px; background: #006493; flex: none"></span><span style="flex: 1"><b style="font-size: 14px">Brown-bag: designing for slow Wi-Fi</b><span class="xs" style="display: block">2:00 pm · overlaps this lunch by 30 min</span></span><span style="color: #41474D">›</span></a>
+<a href="EventsDesktop.dc.html" class="also" style="border-top: 1px solid #EEF0F3"><span style="width: 6px; height: 38px; border-radius: 3px; background: #2E7D4F; flex: none"></span><span style="flex: 1"><b style="font-size: 14px">Carrom finals</b><span class="xs" style="display: block">5:00 pm · Pantry</span></span><span style="color: #41474D">›</span></a>
+</section>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span style="flex: 1; font-size: 12px; color: #41474D"><b>Board control (not in the app)</b></span>
+<sc-for list="{{ modes }}" as="m" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{ m.go }}" style="min-height: 30px; padding: 0 10px; font-size: 12px; background: {{ m.bg }}; color: #181C20">{{ m.label }}</button></sc-for>
+</div>
+</div>
+</div>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 32px; bottom: 24px; min-width: 360px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ party }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; pointer-events: none; z-index: 9"><sc-for list="{{ confetti }}" as="f" hint-placeholder-count="12"><span style="position: absolute; top: 0; left: {{ f.x }}; width: 8px; height: 12px; border-radius: 2px; background: {{ f.c }}; animation: fall {{ f.d }} ease-in {{ f.delay }} forwards"></span></sc-for></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { wtab: 'yes', mode: 'upcoming', ans: null, cal: false, shared: false, toast: null, party: false, t0: Date.now(), now: Date.now() }; this.t = {}; }
+  componentDidMount() { this.t.clock = setInterval(() => this.setState({ now: Date.now() }), 1000); }
+  componentWillUnmount() { clearInterval(this.t.clock); clearTimeout(this.t.toast); clearTimeout(this.t.party); }
+  toast(text, before, undo) { this.setState({ toast: { text, before, undo: undo !== false } }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); }
+  renderVals() {
+    const s = this.state, live = s.mode === 'upcoming';
+    // board clock: Thu 10 Dec, 11:02 am → event Fri 11 Dec, 1:00 pm
+    const left = Math.max(0, (26 * 3600 - 2 * 60) - Math.floor((s.now - s.t0) / 1000));
+    const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sec = left % 60;
+    const PEOPLE = [['Priya', 'PR', '#CDEBD6', 'yes'], ['Meera', 'MK', '#EBDCFF', 'yes'], ['Rahul', 'RK', '#CAE6FF', 'yes'], ['Lina', 'LM', '#FFD9E2', 'yes'], ['Dev', 'DV', '#FFDDB0', 'yes'], ['Vinod', 'VS', '#CDEBD6', 'yes'], ['Tess', 'TS', '#EBDCFF', 'yes'], ['Bala', 'BK', '#FFDDB0', 'yes'], ['Gautham', 'GH', '#CAE6FF', 'yes'], ['Nikhil', 'NA', '#FFD9E2', 'yes'], ['Anil', 'AT', '#CDEBD6', 'yes'], ['Joel', 'JO', '#FFDDB0', 'yes'],
+      ['Sana', 'SN', '#FFD9E2', 'no'], ['Arjun', 'AR', '#CAE6FF', 'no'], ['Fathima', 'FA', '#EBDCFF', 'no'],
+      ['Kiran', 'KI', '#FFDDB0', 'none'], ['Neha', 'NE', '#CDEBD6', 'none'], ['Rohit', 'RO', '#CAE6FF', 'none'], ['Divya', 'DI', '#FFD9E2', 'none'], ['Manu', 'MA', '#EBDCFF', 'none']];
+    const me = ['You', 'AJ', '#CAE6FF', s.ans || 'none', true];
+    const groups = { yes: [], no: [], none: [] }; [me].concat(PEOPLE).forEach(p => groups[p[3]].push([p[0], p[1], p[2], !!p[4]]));
+    const cols = ['#006493', '#E7A33E', '#2E7D4F', '#65587B', '#E2605A'];
+    return {
+      nav: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedDesktop.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 1 ? '#CAE6FF' : 'transparent', fg: i === 1 ? '#001E30' : '#41474D' })),
+      heroBg: s.mode === 'cancelled' ? '#E5E8EE' : '#FFD9E2', heroFg: s.mode === 'cancelled' ? '#41474D' : '#3F0017', strike: s.mode === 'cancelled' ? 'line-through' : 'none',
+      countdown: s.mode === 'past' ? 'Happened on Fri 11 Dec' : s.mode === 'cancelled' ? 'Cancelled' : 'Tomorrow · starts in ' + h + 'h ' + String(m).padStart(2, '0') + 'm',
+      clock: [[h, 'hours'], [m, 'min'], [sec, 'sec']].map(([n, u]) => ({ n: String(n).padStart(2, '0'), u, anim: u === 'sec' ? 'tick .35s cubic-bezier(.3,1.4,.5,1)' : 'none' })),
+      cancelled: s.mode === 'cancelled', live, past: s.mode === 'past',
+      shareLabel: s.shared ? '✓ Link copied' : 'Copy link', share: () => { this.setState({ shared: true }); this.toast('Link copied. It opens this event.', null, false); },
+      canCal: live, calBtn: s.cal ? 'Added ✓' : 'Add to calendar', calBg: s.cal ? '#CDEBD6' : '#D3E5F5', calLine: s.cal ? 'In your calendar' : 'Not in your calendar yet',
+      addCal: e => { if (e && e.preventDefault) e.preventDefault(); if (s.cal) return; this.setState({ cal: true }); this.toast('Added to your calendar', { cal: false }); },
+      openMaps: e => { if (e && e.preventDefault) e.preventDefault(); this.toast('Opening Maps in a new tab…', null, false); },
+      wtabs: [['yes', 'Going'], ['no', 'Not going'], ['none', 'No answer']].map(([k, label]) => ({ label, n: groups[k].length, c: k === 'yes' ? '#2E7D4F' : k === 'no' ? '#BA1A1A' : '#41474D', bg: s.wtab === k ? '#fff' : 'transparent', sh: s.wtab === k ? '0 1px 3px rgba(0,0,0,.12)' : 'none', go: () => this.setState({ wtab: k }) })),
+      wpeople: groups[s.wtab].map(p => ({ ini: p[1], name: p[0], bg: p[2], chip: p[3] ? '#CAE6FF' : '#F1F4FA', anim: p[3] ? 'pop .45s cubic-bezier(.3,1.5,.5,1)' : 'none' })),
+      canRemind: s.wtab === 'none',
+      yLabel: s.ans === 'yes' ? '✓ You’re going' : 'I’m going', yBg: s.ans === 'yes' ? '#006493' : '#fff', yFg: s.ans === 'yes' ? '#fff' : '#006493', yBd: s.ans === 'yes' ? '#006493' : '#71787E', yAnim: s.ans === 'yes' ? 'pop .4s cubic-bezier(.3,1.5,.5,1)' : 'none',
+      nBg: s.ans === 'no' ? '#41474D' : '#fff', nFg: s.ans === 'no' ? '#fff' : '#006493', nBd: s.ans === 'no' ? '#41474D' : '#71787E',
+      yes: () => { const was = { ans: s.ans, wtab: s.wtab }; if (was.ans === 'yes') return; this.setState({ ans: 'yes', wtab: 'yes', party: true }); this.toast('You’re going. See you tomorrow!', was); clearTimeout(this.t.party); this.t.party = setTimeout(() => this.setState({ party: false }), 1800); },
+      no: () => { const was = { ans: s.ans, wtab: s.wtab }; if (was.ans === 'no') return; this.setState({ ans: 'no', wtab: 'no' }); this.toast('Not this time', was); },
+      answerLine: (s.ans ? 'You can change it until it starts. ' : 'Helps the People team order enough food. ') + 'Everyone can see your answer.',
+      modes: [['upcoming', 'Upcoming'], ['cancelled', 'Cancelled'], ['past', 'Past']].map(([k, label]) => ({ label, bg: s.mode === k ? '#D3E5F5' : '#EBEEF4', go: () => this.setState({ mode: k }) })),
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.undo && s.toast.before),
+      undo: () => { if (!s.toast || !s.toast.before) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null, party: false })); },
+      party: s.party, confetti: Array.from({ length: 28 }, (_, i) => ({ x: (3 + (i * 41) % 94) + '%', c: cols[i % 5], d: (1.3 + (i % 4) * .2) + 's', delay: (i % 7) * .05 + 's' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

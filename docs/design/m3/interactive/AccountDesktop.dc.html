@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:4px 18px;display:flex;flex-direction:column;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:20px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none;transition:filter .15s}
+.btn:hover{filter:brightness(.95)}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;color:#41474D;text-decoration:none}
+.tab:hover{background:#EBEEF4}
+.row{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;color:inherit;text-decoration:none}
+a.row:hover{background:#F7F9FD;margin:0 -18px;padding:8px 18px}
+.sw{position:relative;flex:none;width:52px;height:32px;border-radius:16px;padding:0;cursor:pointer;transition:background .25s,border-color .25s}
+.sw i{position:absolute;top:50%;border-radius:12px;transform:translateY(-50%);transition:left .4s cubic-bezier(.3,1.5,.5,1),width .3s,height .3s,background .25s}
+.h{margin:6px 4px 0;font-size:13px;font-weight:800;color:#41474D;letter-spacing:.02em}
+.pic .edit{opacity:.0;transition:opacity .15s}
+.pic:hover .edit{opacity:1}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.1)}100%{transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; gap: 18px; height: 68px; padding: 0 32px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 22px; color: #006493; letter-spacing: -0.02em">inhouse</b>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</a></sc-for></nav>
+<a href="NotificationsDesktop.dc.html" aria-label="Notifications, 5 new" style="position: relative; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; text-decoration: none; font-size: 18px">🔔<span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #fff"></span></a>
+<span aria-label="Account" aria-current="page" style="width: 38px; height: 38px; border-radius: 19px; background: {{ picBg }}; color: {{ picFg }}; display: grid; place-items: center; font-weight: 800; font-size: {{ miniSize }}; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #006493; overflow: hidden">{{ picText }}</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="max-width: 1180px; margin: 0 auto; padding: 26px 32px 90px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start">
+
+<!-- Left: profile card -->
+<div style="display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0">
+<span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em; padding: 0 4px">ACCOUNT</span>
+<section style="background: #fff; border-radius: 22px; padding: 28px 20px 22px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+<button type="button" class="pic" onClick="{{ openPic }}" aria-label="Change your photo or avatar" title="Change picture" style="position: relative; width: 120px; height: 120px; border: 0; padding: 0; border-radius: 60px; background: none; cursor: pointer">
+<span style="width: 120px; height: 120px; border-radius: 60px; background: {{ picBg }}; color: {{ picFg }}; display: grid; place-items: center; font-size: {{ picSize }}; font-weight: 800; overflow: hidden; animation: {{ picAnim }}">{{ picText }}</span>
+<span class="edit" style="position: absolute; inset: 0; border-radius: 60px; background: rgba(0,0,0,.4); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700">Change</span>
+<span style="position: absolute; right: 0; bottom: 0; width: 36px; height: 36px; border-radius: 18px; background: #006493; color: #fff; display: grid; place-items: center; font-size: 16px; border: 3px solid #fff">📷</span>
+</button>
+<h1 style="margin: 6px 0 0; font-size: 28px; letter-spacing: -0.01em">Amit Jaison</h1>
+<span class="xs" style="font-size: 14px">Engineering · amit@innovin.in</span>
+<a href="DaysPhone.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 17px; background: #EBDCFF; color: #20142F; font-size: 13px; font-weight: 700; text-decoration: none">Usually in Tue &amp; Thu ›</a>
+<span class="xs">Name, team and email come from Zoho People.</span>
+</section>
+<button type="button" class="btn" onClick="{{ signOut }}" style="min-height: 50px; background: #fff; color: #BA1A1A; border-radius: 22px">{{ outLabel }}</button>
+</div>
+
+<!-- Right: settings -->
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 22px">
+<span class="h">NOTIFICATIONS</span>
+<section class="card">
+<div class="row">
+<span style="flex: 1"><b style="font-size: 15px">On this browser</b><span class="xs" style="display: block">{{ pushSub }}</span></span>
+<button type="button" role="switch" aria-checked="{{ pushOn }}" aria-label="Notifications on this browser" class="sw" onClick="{{ togglePush }}" style="border: {{ pushBd }}; background: {{ pushBg }}; opacity: {{ pushOp }}; cursor: {{ pushCur }}"><i style="left: {{ pushL }}; width: {{ pushK }}; height: {{ pushK }}; background: {{ pushKBg }}"></i></button>
+</div>
+<sc-if value="{{ blocked }}" hint-placeholder-val="{{ false }}"><div style="margin: 0 0 10px; background: #FFDAD6; color: #410002; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 18px; animation: rise .3s ease-out">Blocked in this browser's settings. Click the lock icon next to the address, allow notifications for inhouse, then come back.</div></sc-if>
+<div class="row" style="border-top: 1px solid #EEF0F3">
+<span style="flex: 1"><b style="font-size: 15px">Say hi</b><span class="xs" style="display: block">{{ hiSub }}</span></span>
+<button type="button" role="switch" aria-checked="{{ hiOn }}" aria-label="Say hi" class="sw" onClick="{{ toggleHi }}" style="border: {{ hiBd }}; background: {{ hiBg }}"><i style="left: {{ hiL }}; width: {{ hiK }}; height: {{ hiK }}; background: {{ hiKBg }}"></i></button>
+</div>
+<span class="xs" style="padding: 0 0 12px">Speak up updates are never sent as notifications.</span>
+</section>
+
+<span class="h">BIRTHDAY</span>
+<section class="card">
+<div class="row">
+<span style="flex: 1"><b style="font-size: 15px">Show my birthday on the Feed</b><span class="xs" style="display: block">14 March · from Zoho People · never the year</span></span>
+<button type="button" role="switch" aria-checked="{{ bdOn }}" aria-label="Show my birthday on the Feed" class="sw" onClick="{{ toggleBd }}" style="border: {{ bdBd }}; background: {{ bdBg }}"><i style="left: {{ bdL }}; width: {{ bdK }}; height: {{ bdK }}; background: {{ bdKBg }}"></i></button>
+</div>
+<span class="xs" style="padding: 0 0 12px">{{ bdLine }}</span>
+</section>
+
+<span class="h">MORE</span>
+<section class="card">
+<a href="DaysPhone.dc.html" class="row"><span style="flex: 1"><b style="font-size: 15px">Usual office days</b><span class="xs" style="display: block">Tue &amp; Thu · change on Days</span></span><span style="color: #41474D">›</span></a>
+<a href="HelpDesktop.dc.html" class="row" style="border-top: 1px solid #EEF0F3"><span style="flex: 1"><b style="font-size: 15px">How inhouse works</b><span class="xs" style="display: block">Install, privacy, what we measure</span></span><span style="color: #41474D">›</span></a>
+<a href="AdminToday.dc.html" class="row" style="border-top: 1px solid #EEF0F3"><span style="flex: 1"><b style="font-size: 15px">Admin app</b><span class="xs" style="display: block">Only admins see this row</span></span><span style="color: #41474D">›</span></a>
+</section>
+
+<div style="margin-top: 6px; border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span class="xs" style="flex: 1"><b>Board control (not in the app)</b>: browser permission</span>
+<sc-for list="{{ perms }}" as="m" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{ m.go }}" style="min-height: 30px; padding: 0 10px; font-size: 12px; background: {{ m.bg }}; color: #181C20">{{ m.label }}</button></sc-for>
+</div>
+</div>
+</div>
+</main>
+
+<!-- Picture picker: centred dialog (the phone's sheet) -->
+<sc-if value="{{ dialog }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closePic }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div onClick="{{ stop }}" style="width: 520px; max-height: 760px; overflow-y: auto; background: #F7F9FD; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+
+<sc-if value="{{ stMenu }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: flex-start"><span style="flex: 1"><b style="font-size: 22px">Your picture</b><span class="xs" style="display: block; margin-top: 2px">Everyone at Innovin sees it next to your name.</span></span><button type="button" onClick="{{ closePic }}" aria-label="Close" title="Close (Esc)" style="width: 34px; height: 34px; border-radius: 17px; border: 0; background: #EBEEF4; cursor: pointer; font-size: 16px; color: #41474D">✕</button></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<button type="button" onClick="{{ pickPhoto }}" style="min-height: 72px; border: 1px solid #C1C7CE; border-radius: 16px; background: #fff; font: 600 14px Figtree, system-ui, sans-serif; cursor: pointer">📷 Take a photo<span class="xs" style="display: block; font-weight: 500">Uses your webcam</span></button>
+<button type="button" onClick="{{ pickPhoto }}" style="min-height: 72px; border: 1.5px dashed #71787E; border-radius: 16px; background: #fff; font: 600 14px Figtree, system-ui, sans-serif; cursor: pointer">🖼 Choose a photo<span class="xs" style="display: block; font-weight: 500">or drop one here</span></button>
+</div>
+<b style="font-size: 15px">Or pick an avatar</b>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ avatars }}" as="a" hint-placeholder-count="12"><button type="button" onClick="{{ a.go }}" aria-label="{{ a.aria }}" style="aspect-ratio: 1; border-radius: 50%; border: {{ a.bd }}; background: {{ a.bg }}; font-size: 26px; cursor: pointer; padding: 0; transform: {{ a.sc }}; transition: transform .3s cubic-bezier(.3,1.5,.5,1)">{{ a.e }}</button></sc-for>
+</div>
+<b style="font-size: 15px">Or just your initials</b>
+<div style="display: flex; gap: 10px">
+<sc-for list="{{ inits }}" as="i" hint-placeholder-count="6"><button type="button" onClick="{{ i.go }}" aria-label="{{ i.aria }}" style="width: 48px; height: 48px; border-radius: 24px; border: {{ i.bd }}; background: {{ i.bg }}; color: {{ i.fg }}; font: 800 14px Figtree, system-ui, sans-serif; cursor: pointer; padding: 0">AJ</button></sc-for>
+</div>
+<sc-if value="{{ hasPhoto }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ removePhoto }}" style="align-self: flex-start; border: 0; background: none; padding: 0; color: #BA1A1A; font: 600 14px Figtree, system-ui, sans-serif; cursor: pointer">Remove photo</button></sc-if>
+</sc-if>
+
+<sc-if value="{{ stCrop }}" hint-placeholder-val="{{ false }}">
+<b style="font-size: 22px">Move and zoom</b>
+<div style="display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start">
+<div style="position: relative; height: 280px; border-radius: 20px; background: #20242A; overflow: hidden; display: grid; place-items: center">
+<div onPointerDown="{{ cDown }}" onPointerMove="{{ cMove }}" onPointerUp="{{ cUp }}" onPointerCancel="{{ cUp }}" onWheel="{{ onWheel }}" style="position: absolute; width: 380px; height: 285px; background: radial-gradient(circle at 50% 40%, #F2C9A5 0 22%, transparent 23%), radial-gradient(ellipse at 50% 95%, #3A6EA5 0 38%, transparent 39%), linear-gradient(160deg, #9CC8E8, #E9D8C4); transform: translate({{ cx }}, {{ cy }}) scale({{ cz }}); cursor: grab; touch-action: none"></div>
+<div style="position: absolute; width: 210px; height: 210px; border-radius: 105px; box-shadow: 0 0 0 999px rgba(0,0,0,.55); border: 2px solid #fff; pointer-events: none"></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span class="xs">Drag to move. Scroll or use the slider to zoom.</span>
+<div style="display: flex; align-items: center; gap: 10px"><span class="xs">−</span><input type="range" min="100" max="250" value="{{ zoomVal }}" onInput="{{ onZoom }}" aria-label="Zoom" style="flex: 1; accent-color: #006493"><span class="xs">+</span></div>
+<div style="background: #fff; border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; justify-content: space-between; font-size: 13px"><span>Your photo</span><b>4032 × 3024 · 3.8 MB</b></span>
+<span style="display: flex; justify-content: space-between; font-size: 13px"><span>Saved as</span><b style="color: #2E7D4F">512 × 512 · {{ outSize }}</b></span>
+<span class="xs">Cropped to a circle, shrunk on your computer before it uploads, and location data is removed.</span>
+</div>
+<span style="display: flex; align-items: center; gap: 10px"><span style="width: 56px; height: 56px; border-radius: 28px; background: radial-gradient(circle at 50% 40%, #F2C9A5 0 30%, transparent 31%), radial-gradient(ellipse at 50% 110%, #3A6EA5 0 45%, transparent 46%), linear-gradient(160deg, #9CC8E8, #E9D8C4)"></span><span class="xs">Preview next to your name</span></span>
+</div>
+</div>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ backMenu }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Back</button><button type="button" class="btn" onClick="{{ savePhoto }}" style="min-width: 170px; background: #006493; color: #fff"><sc-if value="{{ saving }}" hint-placeholder-val="{{ false }}"><span style="width: 14px; height: 14px; border-radius: 7px; border: 2px solid #9CCBEA; border-top-color: #fff; animation: spin .8s linear infinite"></span></sc-if>{{ saveLabel }}</button></div>
+</sc-if>
+<span class="xs">Esc closes · Enter confirms</span>
+</div></div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 32px; bottom: 24px; min-width: 360px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 10">
+<span>{{ toastText }}</span><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { push: true, hi: false, bd: true, perm: 'allowed', out: false, toast: null, pic: { kind: 'initials', bg: '#CAE6FF', fg: '#001E30' }, sheet: null, zoom: 140, px: 0, py: 0, saving: false }; this.t = {}; }
+  componentWillUnmount() { clearTimeout(this.t.toast); clearTimeout(this.t.out); clearTimeout(this.t.save); }
+  toastIt(patch, text, before) { this.setState(Object.assign({}, patch, { toast: { text, before } })); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 4000); }
+  flip(k, text) { const s = this.state; this.toastIt({ [k]: !s[k] }, text, { [k]: s[k] }); }
+  sw(on, disabled) { return { L: on ? '24px' : '6px', K: on ? '24px' : '16px', KBg: on ? '#fff' : '#71787E', Bg: on ? '#006493' : '#DFE3E8', Bd: on ? '0' : '2px solid #71787E', Op: disabled ? .45 : 1 }; }
+  renderVals() {
+    const s = this.state, P = s.pic;
+    const AV = [['🦊', '#FFE0CC'], ['🐼', '#E3E7EE'], ['🦉', '#EBDCFF'], ['🐢', '#CDEBD6'], ['🐙', '#FFD9E2'], ['🦁', '#FFE8A3'], ['🐳', '#CAE6FF'], ['🌻', '#FFF1C2'], ['🚀', '#D3E5F5'], ['🎧', '#E6DDF5'], ['☕', '#EAD7C3'], ['🌿', '#D6EBC6']];
+    const IN = [['#CAE6FF', '#001E30'], ['#EBDCFF', '#20142F'], ['#CDEBD6', '#0B3D1F'], ['#FFDDB0', '#4A2800'], ['#FFD9E2', '#5C1130'], ['#24222F', '#fff']];
+    const kb = Math.round(22 + (s.zoom - 100) / 150 * 10);
+    const blocked = s.perm === 'blocked', unsup = s.perm === 'unsupported';
+    const push = this.sw(s.push && !blocked && !unsup, blocked || unsup), hi = this.sw(s.hi), bd = this.sw(s.bd);
+    const setPic = (pic, text) => this.toastIt({ pic, picKey: Date.now(), sheet: null }, text, { pic: P });
+    return {
+      tabs: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedPhone.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' })),
+      pushOn: String(s.push && !blocked && !unsup), pushL: push.L, pushK: push.K, pushKBg: push.KBg, pushBg: push.Bg, pushBd: push.Bd, pushOp: push.Op, pushCur: blocked || unsup ? 'not-allowed' : 'pointer', blocked,
+      pushSub: unsup ? 'This browser can’t show them. Try Chrome or Edge, or install inhouse from Help.' : 'Tea round, events, kudos, invites, leave decisions',
+      togglePush: () => { if (blocked || unsup) return; this.flip('push', s.push ? 'Notifications off on this browser' : 'Notifications on for this browser'); },
+      hiOn: String(s.hi), hiL: hi.L, hiK: hi.K, hiKBg: hi.KBg, hiBg: hi.Bg, hiBd: hi.Bd,
+      hiSub: s.hi ? 'People in the office can wave or invite you, and you them. 10 a day.' : 'Off: nobody can wave at or invite you, and you can’t either.',
+      toggleHi: () => this.flip('hi', s.hi ? 'Say hi is off' : 'Say hi is on. Try it on People.'),
+      bdOn: String(s.bd), bdL: bd.L, bdK: bd.K, bdKBg: bd.KBg, bdBg: bd.Bg, bdBd: bd.Bd,
+      bdLine: s.bd ? 'On your birthday, the Feed shows a card and people can send wishes.' : 'Hidden: no birthday card, and People shows “Hidden”.',
+      toggleBd: () => this.flip('bd', s.bd ? 'Birthday hidden from the Feed' : 'Birthday shows on the Feed'),
+      outLabel: s.out ? 'Signing out…' : 'Sign out', signOut: () => { this.setState({ out: true }); this.t.out = setTimeout(() => this.setState({ out: false }), 1500); },
+      picBg: P.kind === 'photo' ? 'radial-gradient(circle at 50% 40%, #F2C9A5 0 30%, transparent 31%), radial-gradient(ellipse at 50% 110%, #3A6EA5 0 45%, transparent 46%), linear-gradient(160deg, #9CC8E8, #E9D8C4)' : P.bg, picFg: P.fg || '#001E30',
+      picText: P.kind === 'avatar' ? P.e : P.kind === 'photo' ? '' : 'AJ', picSize: P.kind === 'avatar' ? '58px' : '36px', miniSize: P.kind === 'avatar' ? '20px' : '13px', picAnim: s.picKey ? 'pop .45s cubic-bezier(.3,1.5,.5,1)' : 'none',
+      openPic: () => this.setState({ sheet: 'menu' }), closePic: () => this.setState({ sheet: null, saving: false }), stop: e => e.stopPropagation(),
+      dialog: !!s.sheet, stMenu: s.sheet === 'menu', stCrop: s.sheet === 'crop',
+      avatars: AV.map(([e, bg]) => ({ e, bg, aria: 'Avatar ' + e, bd: P.kind === 'avatar' && P.e === e ? '3px solid #006493' : '1px solid #E3E7EE', sc: P.kind === 'avatar' && P.e === e ? 'scale(1.1)' : 'none',
+        go: () => setPic({ kind: 'avatar', e, bg }, 'Avatar updated') })),
+      inits: IN.map(([bg, fg]) => ({ bg, fg, aria: 'Initials on ' + bg, bd: P.kind === 'initials' && P.bg === bg ? '3px solid #006493' : '1px solid #E3E7EE',
+        go: () => setPic({ kind: 'initials', bg, fg }, 'Using your initials') })),
+      hasPhoto: P.kind === 'photo', removePhoto: () => setPic({ kind: 'initials', bg: '#CAE6FF', fg: '#001E30' }, 'Photo removed'),
+      pickPhoto: () => this.setState({ sheet: 'crop', zoom: 140, px: 0, py: 0 }), backMenu: () => this.setState({ sheet: 'menu' }),
+      cx: s.px + 'px', cy: s.py + 'px', cz: s.zoom / 100, zoomVal: s.zoom, onZoom: e => this.setState({ zoom: Number(e.target.value) }),
+      onWheel: e => { if (e.preventDefault) e.preventDefault(); this.setState({ zoom: Math.max(100, Math.min(250, s.zoom - Math.sign(e.deltaY) * 10)) }); },
+      cDown: e => { this.p0 = [e.clientX - s.px, e.clientY - s.py]; if (e.currentTarget && e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); },
+      cMove: e => { if (!this.p0) return; this.setState({ px: Math.max(-80, Math.min(80, e.clientX - this.p0[0])), py: Math.max(-60, Math.min(60, e.clientY - this.p0[1])) }); },
+      cUp: () => { this.p0 = null; },
+      outSize: '~' + kb + ' KB WebP', saving: s.saving, saveLabel: s.saving ? 'Compressing…' : 'Use this photo',
+      savePhoto: () => { if (s.saving) return; this.setState({ saving: true }); this.t.save = setTimeout(() => { this.setState({ saving: false }); setPic({ kind: 'photo' }, 'Photo updated · ' + kb + ' KB'); }, 900); },
+      perms: [['allowed', 'Allowed'], ['blocked', 'Blocked'], ['unsupported', 'Not supported']].map(([k, label]) => ({ label, bg: s.perm === k ? '#D3E5F5' : '#EBEEF4', go: () => this.setState({ perm: k }) })),
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '',
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

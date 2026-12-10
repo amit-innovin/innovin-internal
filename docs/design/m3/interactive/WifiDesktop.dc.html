@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Office Wi-Fi — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:20px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none;transition:filter .15s}
+.btn:hover{filter:brightness(.95)}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;color:#41474D;text-decoration:none}
+.tab:hover{background:#EBEEF4}
+.chip{flex:none;min-height:36px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer}
+.bar{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}
+.bar .tip{position:absolute;bottom:calc(100% + 4px);opacity:0;transform:translateY(4px);transition:opacity .15s,transform .2s;background:#2D3135;color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:3px 6px;white-space:nowrap;pointer-events:none}
+.bar:hover .tip{opacity:1;transform:none}
+h2{margin:0;font-size:20px}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(0,100,147,.45)}100%{box-shadow:0 0 0 10px rgba(0,100,147,0)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; gap: 18px; height: 68px; padding: 0 32px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 22px; color: #006493; letter-spacing: -0.02em">inhouse</b>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</a></sc-for></nav>
+<a href="NotificationsDesktop.dc.html" aria-label="Notifications, 5 new" style="position: relative; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; text-decoration: none; font-size: 18px">🔔<span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #fff"></span></a>
+<a href="AccountDesktop.dc.html" aria-label="Account" style="width: 38px; height: 38px; border-radius: 19px; background: #CAE6FF; color: #001E30; display: grid; place-items: center; font-weight: 800; font-size: 13px; text-decoration: none">AJ</a>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="max-width: 1180px; margin: 0 auto; padding: 26px 32px 90px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start">
+
+<!-- Left: the test -->
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<section><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">AROUND THE OFFICE</span><h1 style="margin: 2px 0 0; font-size: 34px; letter-spacing: -0.02em">Office Wi-Fi</h1></section>
+
+<section class="card" style="flex-direction: row; align-items: center; gap: 28px; padding: 26px 28px">
+<div style="position: relative; width: 300px; height: 168px; overflow: hidden; flex: none">
+<div style="position: absolute; left: 0; top: 0; width: 300px; height: 300px; border-radius: 150px; background: conic-gradient(from 270deg, {{ gColor }} {{ gDeg }}, #E3E7EE 0 180deg, transparent 0); transition: background .25s"></div>
+<div style="position: absolute; left: 24px; top: 24px; width: 252px; height: 252px; border-radius: 126px; background: #fff"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center">
+<span style="font-size: 56px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 60px">{{ big }}</span>
+<span class="xs" style="font-weight: 700">{{ unit }}</span>
+</div>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; gap: 6px"><sc-for list="{{ steps }}" as="p" hint-placeholder-count="3"><span style="flex: 1; display: flex; flex-direction: column; gap: 5px"><span style="height: 5px; border-radius: 3px; background: {{ p.c }}; transition: background .3s"></span><span style="font-size: 12px; font-weight: 700; color: {{ p.fc }}">{{ p.label }}</span></span></sc-for></div>
+<span style="font-size: 16px; font-weight: 700; color: {{ phaseColor }}">{{ phaseText }}</span>
+<sc-if value="{{ showRun }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ run }}" style="align-self: flex-start; min-width: 200px; min-height: 52px; background: #006493; color: #fff; font-size: 16px; animation: {{ runAnim }}">{{ runLabel }}</button></sc-if>
+<sc-if value="{{ running }}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 10px"><span style="width: 22px; height: 22px; border-radius: 11px; border: 3px solid #CAE6FF; border-top-color: #006493; animation: spin .8s linear infinite"></span><span class="xs">About 5 seconds. Keep this tab open.</span></span></sc-if>
+</div>
+</section>
+
+<sc-if value="{{ running }}" hint-placeholder-val="{{ false }}">
+<section class="card" style="gap: 6px; animation: rise .3s ease-out">
+<div style="display: flex; justify-content: space-between"><span class="xs" style="font-weight: 700; color: #181C20">While you wait: catch the packets</span><b style="font-size: 13px; color: #006493">{{ caught }} caught</b></div>
+<div style="position: relative; height: 170px; border-radius: 16px; background: #EBEEF4; overflow: hidden">
+<button type="button" onClick="{{ catchIt }}" aria-label="Catch the packet" style="position: absolute; left: {{ px }}; top: {{ py }}; width: 44px; height: 44px; border-radius: 12px; border: 0; background: #006493; color: #fff; font-weight: 800; cursor: pointer; transition: left .3s cubic-bezier(.3,1.4,.5,1), top .3s cubic-bezier(.3,1.4,.5,1)">01</button>
+</div>
+<span class="xs">Just for fun, the test runs either way</span>
+</section>
+</sc-if>
+
+<sc-if value="{{ done }}" hint-placeholder-val="{{ false }}">
+<section class="card" style="animation: rise .4s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; text-align: center">
+<sc-for list="{{ results }}" as="r" hint-placeholder-count="3"><span style="display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-radius: 14px; background: #F1F4FA"><b style="font-size: 26px; font-variant-numeric: tabular-nums; color: {{ r.c }}">{{ r.v }}</b><span class="xs">{{ r.k }}</span></span></sc-for>
+</div>
+<sc-if value="{{ slow }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; background: #FFF7EC; border-radius: 16px; padding: 12px 14px">
+<b style="font-size: 14px; color: #4A2800">Reported automatically as slow. Where are you sitting?</b>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ areas }}" as="a" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ a.go }}" style="border: 1px solid {{ a.bd }}; background: {{ a.bg }}; color: {{ a.fg }}">{{ a.label }}</button></sc-for></div>
+<span class="xs">{{ areaLine }}</span>
+</div>
+</sc-if>
+<sc-if value="{{ good }}" hint-placeholder-val="{{ true }}"><span class="xs">Good for calls and uploads. <button type="button" onClick="{{ openReport }}" style="border: 0; background: none; padding: 0; color: #006493; font: 600 12px Figtree, system-ui, sans-serif; cursor: pointer">Still having trouble? Report it</button></span></sc-if>
+</section>
+</sc-if>
+</div>
+
+<!-- Right: office today, your checks, report -->
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0; padding-top: 58px">
+<section class="card">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="font-size: 17px">Office Wi-Fi today</h2><span class="xs">From everyone's checks</span></div>
+<sc-for list="{{ office }}" as="o" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 10px">
+<span style="width: 104px; font-size: 14px; font-weight: 600">{{ o.area }}</span>
+<span style="flex: 1; height: 8px; border-radius: 4px; background: #EEF0F3; overflow: hidden"><span style="display: block; height: 100%; width: {{ o.w }}; background: {{ o.c }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span></span>
+<span style="width: 96px; text-align: right; font-size: 12px; font-weight: 700; color: {{ o.c }}">{{ o.v }}</span>
+</div>
+</sc-for>
+<span class="xs">Every check is saved with the name of who ran it, so admins can follow up.</span>
+</section>
+
+<section class="card">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="font-size: 17px">Your checks</h2><span class="xs">Saved to your account</span></div>
+<div style="display: flex; align-items: flex-end; gap: 6px; height: 84px; padding-top: 4px">
+<sc-for list="{{ hist }}" as="h" hint-placeholder-count="8"><span class="bar"><span class="tip">{{ h.tip }}</span><span style="width: 100%; height: {{ h.h }}; border-radius: 5px; background: {{ h.c }}; animation: {{ h.anim }}; transition: height .5s"></span><span style="font-size: 10px; color: #71787E">{{ h.d }}</span></span></sc-for>
+</div>
+<span class="xs">{{ histLine }}</span>
+</section>
+
+<button type="button" class="btn" onClick="{{ openReport }}" style="background: #fff; color: #006493; border: 1px solid #71787E; min-height: 46px">Report a problem without testing</button>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px">
+<span class="xs" style="flex: 1"><b>Board control (not in the app)</b>: next test result</span>
+<sc-for list="{{ nexts }}" as="m" hint-placeholder-count="2"><button type="button" class="btn" onClick="{{ m.go }}" style="min-height: 30px; padding: 0 10px; font-size: 12px; background: {{ m.bg }}; color: #181C20">{{ m.label }}</button></sc-for>
+</div>
+</div>
+</div>
+</main>
+
+<!-- Report form: centred dialog -->
+<sc-if value="{{ dialog }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closeReport }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div onClick="{{ stop }}" style="width: 480px; background: #fff; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<b style="font-size: 22px">Report a Wi-Fi problem</b>
+<span class="xs" style="font-weight: 700">Where are you?</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ rAreas }}" as="a" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ a.go }}" style="border: 1px solid {{ a.bd }}; background: {{ a.bg }}; color: {{ a.fg }}">{{ a.label }}</button></sc-for></div>
+<span class="xs" style="font-weight: 700">What’s happening?</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ rWhats }}" as="a" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ a.go }}" style="border: 1px solid {{ a.bd }}; background: {{ a.bg }}; color: {{ a.fg }}">{{ a.label }}</button></sc-for></div>
+<textarea value="{{ note }}" onInput="{{ onNote }}" placeholder="A note (optional)" aria-label="A note" rows="3" style="border: 1px solid #C1C7CE; border-radius: 14px; padding: 10px 12px; font: 14px Figtree, system-ui, sans-serif; resize: none; outline-color: #006493"></textarea>
+<span class="xs">Sent with your name so admins can follow up.</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ closeReport }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ sendReport }}" style="background: {{ sendBg }}; color: {{ sendFg }}">Send report</button></div>
+<span class="xs">Esc closes · Enter sends</span>
+</div></div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 32px; bottom: 24px; min-width: 360px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; min-height: 40px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 10">
+<span>{{ toastText }}</span>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { phase: 'idle', live: 0, down: null, up: null, delay: null, nextSlow: false, area: null, caught: 0, px: 40, py: 30, hist: [72, 88, 64, 91, 23, 80, 86], fresh: false, toast: null, dialog: false, rArea: null, rWhat: null, note: '', reports: 0 }; this.t = {}; }
+  componentWillUnmount() { clearInterval(this.t.tick); clearInterval(this.t.pk); clearTimeout(this.t.toast); }
+  say(text, held, before) { this.setState({ toast: { text, held: !!held, before } }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), held ? 5000 : 3500); }
+  run() {
+    const target = this.state.nextSlow ? { down: 18.4, up: 6.2, delay: 140 } : { down: 86.3, up: 41.7, delay: 22 };
+    clearInterval(this.t.tick); clearInterval(this.t.pk);
+    this.setState({ phase: 'down', live: 0, down: null, up: null, delay: null, area: null, fresh: false, caught: 0 });
+    this.t.pk = setInterval(() => this.setState({ px: (8 + Math.round(Math.random() * 84)) + '%', py: (8 + Math.round(Math.random() * 62)) + '%' }), 800);
+    let k = 0;
+    this.t.tick = setInterval(() => {
+      k++;
+      const s = this.state;
+      if (s.phase === 'down') { const v = target.down * (0.55 + 0.45 * Math.min(1, k / 14)) * (0.9 + Math.random() * 0.2); this.setState({ live: v }); if (k >= 16) { k = 0; this.setState({ phase: 'up', down: target.down, live: 0 }); } }
+      else if (s.phase === 'up') { const v = target.up * (0.5 + 0.5 * Math.min(1, k / 10)) * (0.9 + Math.random() * 0.2); this.setState({ live: v }); if (k >= 12) { k = 0; this.setState({ phase: 'delay', up: target.up, live: 0 }); } }
+      else if (s.phase === 'delay') { this.setState({ live: target.delay * (0.8 + Math.random() * 0.4) }); if (k >= 6) { clearInterval(this.t.tick); clearInterval(this.t.pk);
+        this.setState({ phase: 'done', delay: target.delay, live: target.down, hist: s.hist.slice(1).concat(Math.round(target.down)), fresh: true }); } }
+    }, 160);
+  }
+  renderVals() {
+    const s = this.state, running = ['down', 'up', 'delay'].indexOf(s.phase) >= 0, done = s.phase === 'done';
+    const slow = done && s.down < 30, max = s.phase === 'delay' ? 300 : 120;
+    const v = done ? s.down : s.live;
+    const AREAS = ['Desk area', 'Meeting room', 'Pantry', 'Balcony'];
+    const OFF = [['Desk area', 84, 'good'], ['Meeting room', 31, '2 slow reports'], ['Pantry', 62, 'good'], ['Balcony', 0, 'no checks']];
+    const DAYS = ['Mon 10:12', 'Tue 9:58', 'Tue 3:40', 'Wed 11:05', 'Thu 10:40', 'Fri 2:15', 'Mon 9:40', 'Today'];
+    const order = ['down', 'up', 'delay'], pi = order.indexOf(s.phase);
+    const chip = (sel, label, go) => ({ label, bg: sel ? '#006493' : '#fff', fg: sel ? '#fff' : '#181C20', bd: sel ? '#006493' : '#C1C7CE', go });
+    const canSend = !!s.rArea && !!s.rWhat;
+    return {
+      tabs: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedPhone.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' })),
+      gDeg: Math.min(180, (running || done ? v : 0) / max * 180) + 'deg', gColor: slow ? '#E7A33E' : s.phase === 'delay' ? '#65587B' : '#006493',
+      big: s.phase === 'idle' ? '—' : (s.phase === 'delay' ? Math.round(v) : v.toFixed(1)), unit: s.phase === 'delay' ? 'ms delay' : s.phase === 'up' ? 'Mbps upload' : 'Mbps download',
+      steps: [['Download', 'down'], ['Upload', 'up'], ['Delay', 'delay']].map(([label, k], i) => { const on = done || (pi > i), now = pi === i;
+        return { label, c: on ? '#2E7D4F' : now ? '#006493' : '#E3E7EE', fc: on || now ? '#181C20' : '#71787E' }; }),
+      phaseText: s.phase === 'idle' ? 'Last check 86 Mbps at 10:40 · Good' : s.phase === 'down' ? 'Testing download…' : s.phase === 'up' ? 'Testing upload…' : s.phase === 'delay' ? 'Testing delay…' : slow ? 'Slow for video calls' : 'Good',
+      phaseColor: done ? (slow ? '#8A4A00' : '#2E7D4F') : '#41474D',
+      showRun: !running, running, done, runLabel: done ? 'Check again' : 'Check the Wi-Fi', runAnim: s.phase === 'idle' ? 'pulse 1.8s infinite' : 'none', run: () => this.run(),
+      px: typeof s.px === 'number' ? s.px + '%' : s.px, py: typeof s.py === 'number' ? s.py + '%' : s.py, caught: s.caught, catchIt: () => this.setState({ caught: s.caught + 1 }),
+      results: [['Download', s.down != null ? s.down.toFixed(1) : '—', slow ? '#8A4A00' : '#181C20'], ['Upload', s.up != null ? s.up.toFixed(1) : '—', '#181C20'], ['Delay', s.delay != null ? s.delay + ' ms' : '—', s.delay > 100 ? '#8A4A00' : '#181C20']].map(([k, v, c]) => ({ k, v, c })),
+      slow, good: done && !slow,
+      areas: AREAS.map(a => chip(s.area === a, a, () => { this.setState({ area: a }); this.say('Added “' + a + '” to the report'); })),
+      areaLine: s.area ? 'Thanks. Admins see it came from you and where, so they can follow up.' : 'Optional, but it tells admins where to look.',
+      office: OFF.map(([area, mbps, v]) => ({ area, w: Math.min(100, mbps) + '%', c: v === 'good' ? '#2E7D4F' : v === 'no checks' ? '#9AA0A6' : '#8A4A00', v: mbps ? (v === 'good' ? mbps + ' Mbps' : v) : v })),
+      hist: s.hist.map((n, i) => ({ h: Math.max(6, n / 100 * 62) + 'px', c: n < 30 ? '#E7A33E' : '#9CCBEA', anim: s.fresh && i === s.hist.length - 1 ? 'rise .5s cubic-bezier(.3,1.4,.5,1)' : 'none', tip: n + ' Mbps · ' + DAYS[i + (s.fresh ? 1 : 0)], d: (DAYS[i + (s.fresh ? 1 : 0)] || '').split(' ')[0] })),
+      histLine: 'Last ' + s.hist.length + ' checks · ' + s.hist.filter(n => n < 30).length + ' slow' + (s.reports ? ' · ' + s.reports + ' report' + (s.reports > 1 ? 's' : '') + ' sent' : ''),
+      nexts: [[false, 'Good (86 Mbps)'], [true, 'Slow (18 Mbps)']].map(([k, label]) => ({ label, bg: s.nextSlow === k ? '#D3E5F5' : '#EBEEF4', go: () => this.setState({ nextSlow: k }) })),
+      dialog: s.dialog, openReport: () => this.setState({ dialog: true, rArea: s.area, rWhat: null, note: '' }), closeReport: () => this.setState({ dialog: false }), stop: e => e.stopPropagation(),
+      rAreas: AREAS.map(a => chip(s.rArea === a, a, () => this.setState({ rArea: a }))),
+      rWhats: ['Slow', 'Keeps dropping', 'Can’t connect', 'Calls break up'].map(w => chip(s.rWhat === w, w, () => this.setState({ rWhat: w }))),
+      note: s.note, onNote: e => this.setState({ note: e.target.value }),
+      sendBg: canSend ? '#006493' : '#E1E3E6', sendFg: canSend ? '#fff' : '#8B9198',
+      sendReport: () => { if (!canSend) return; const n = s.reports, text = 'Reporting “' + s.rWhat + '” in ' + s.rArea + '…'; this.setState({ dialog: false, reports: n + 1 }); this.say(text, true, { reports: n }); },
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before || {}, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

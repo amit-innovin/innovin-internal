@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>10K steps — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:19px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none;transition:filter .15s,transform .15s}
+.btn:hover{filter:brightness(.95)}
+.btn:active{transform:scale(.96)}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;color:#41474D;text-decoration:none}
+.tab:hover{background:#EBEEF4}
+.dg{display:inline-block;height:1.15em;overflow:hidden;vertical-align:bottom}
+.dg span{display:block;line-height:1.15em}
+.bar{border:0;border-radius:10px;cursor:pointer;padding:0;transition:height .6s cubic-bezier(.3,1.25,.5,1),background .3s,filter .15s}
+.bar:hover{filter:brightness(.92)}
+.lrow{display:flex;align-items:center;gap:12px;padding:8px 10px;margin:0 -10px;border-radius:14px}
+.lrow:hover{background:#F6F8FB}
+kbd{font:700 11px Figtree,system-ui,sans-serif;padding:2px 7px;border-radius:6px;background:#EBEEF4;color:#41474D}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes fall{0%{transform:translateY(-10px) rotate(0)}100%{transform:translateY(880px) rotate(540deg);opacity:0}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes up{0%{transform:translateY(44px)}100%{transform:none}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; gap: 18px; height: 68px; padding: 0 32px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 22px; color: #006493; letter-spacing: -0.02em">inhouse</b>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</a></sc-for></nav>
+<a href="NotificationsPhone.dc.html" aria-label="Notifications, 3 new" style="position: relative; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; text-decoration: none; font-size: 18px">🔔<span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #fff"></span></a>
+<span style="width: 38px; height: 38px; border-radius: 19px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="max-width: 1180px; margin: 0 auto; padding: 26px 32px 40px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+
+<!-- Breadcrumb instead of a back arrow -->
+<section style="display: flex; align-items: flex-end; gap: 16px">
+<span style="flex: 1"><span style="font-size: 13px; font-weight: 800; letter-spacing: .04em"><a href="BrowseDesktop.dc.html" style="color: #41474D; text-decoration: none">BROWSE</a><span style="color: #9AA0A6"> / </span><span style="color: #2E7D4F">ACTIVITY</span></span><h1 style="margin: 2px 0 0; font-size: 36px; letter-spacing: -0.02em">10K steps</h1></span>
+</section>
+
+<div style="display: grid; grid-template-columns: 340px minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start">
+
+<!-- Left: ring + add -->
+<div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+<section class="card" style="align-items: center; gap: 12px; padding: 22px 18px">
+<div style="position: relative; width: 236px; height: 236px; border-radius: 118px; background: conic-gradient({{ ringColor }} {{ ringDeg }}, #E3EFE6 0); display: grid; place-items: center; transition: background .7s">
+<div style="width: 198px; height: 198px; border-radius: 99px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+<span class="xs" style="font-weight: 700">{{ dayLabel }}</span>
+<span style="font-size: 46px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums"><sc-for list="{{ digits }}" as="d" hint-placeholder-count="5"><span class="dg"><span style="transform: translateY({{ d.y }}); transition: transform .6s cubic-bezier(.3,1.3,.5,1)">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</span></span></sc-for></span>
+<span class="xs">{{ toGo }}</span>
+</div>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center">
+<span style="font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 16px; background: #FFE8CC; color: #4A2800">🔥 {{ streak }}-day streak</span>
+<sc-if value="{{ inLeague }}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 16px; background: #CAE6FF; color: #001E30">#{{ myRank }} this week</span></sc-if>
+</div>
+</section>
+
+<sc-if value="{{ hit }}" hint-placeholder-val="{{ false }}">
+<section class="card" style="flex-direction: row; align-items: center; gap: 12px; background: #CDEBD6; color: #0B3D1F; animation: rise .5s cubic-bezier(.3,1.4,.5,1)">
+<span style="font-size: 36px">🎉</span>
+<span style="flex: 1"><b style="font-size: 16px">10,000 today</b><span style="display: block; font-size: 13px">That's your goal. Anything more is a bonus.</span></span>
+</section>
+</sc-if>
+
+<section class="card">
+<b style="font-size: 15px">Add steps {{ addFor }}</b>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{ quick }}" as="k" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{ k.go }}" style="flex: 1; padding: 0 8px; background: #CDEBD6; color: #0B3D1F">+{{ k.label }}</button></sc-for>
+</div>
+<div style="display: flex; gap: 8px">
+<input value="{{ val }}" onInput="{{ onVal }}" onKeyDown="{{ valKey }}" inputmode="numeric" placeholder="Or type from your phone's counter" aria-label="Steps to add" style="flex: 1; min-width: 0; height: 42px; border-radius: 12px; border: 1px solid #71787E; padding: 0 12px; font: 15px Figtree, system-ui, sans-serif; box-sizing: border-box">
+<button type="button" class="btn" onClick="{{ addTyped }}" style="height: 42px; background: {{ addBg }}; color: {{ addFg }}">Add</button>
+</div>
+<span class="xs"><kbd>Enter</kbd> adds</span>
+</section>
+</div>
+
+<!-- Middle: 7-day chart -->
+<section class="card" tabindex="0" onKeyDown="{{ chartKey }}" style="outline: none; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 17px">Last 7 days</b><span class="xs">Click a day to see or add to it</span></div>
+<div style="position: relative; height: 300px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; align-items: end">
+<span style="position: absolute; left: 0; right: 0; bottom: {{ goalLine }}; border-top: 1px dashed #9AA0A6"></span>
+<span style="position: absolute; right: 0; bottom: {{ goalLine }}; font-size: 10px; font-weight: 700; color: #41474D; transform: translateY(-2px)">10K</span>
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="7"><span style="position: relative; height: 100%; display: flex; align-items: flex-end"><button type="button" class="bar" onClick="{{ b.go }}" title="{{ b.aria }}" aria-label="{{ b.aria }}" style="width: 100%; height: {{ b.h }}; min-height: 6px; background: {{ b.bg }}; outline: {{ b.ol }}; outline-offset: 2px"></button></span></sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; text-align: center; font-size: 12px">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="7"><span style="display: flex; flex-direction: column; gap: 1px"><b style="color: {{ b.nc }}; font-variant-numeric: tabular-nums">{{ b.short }}</b><span style="color: #41474D; font-weight: {{ b.fw }}">{{ b.d }}</span></span></sc-for>
+</div>
+<span class="xs"><kbd>←</kbd> <kbd>→</kbd> move between days</span>
+</section>
+
+<!-- Right: league -->
+<div style="min-width: 0">
+<sc-if value="{{ inLeague }}" hint-placeholder-val="{{ true }}">
+<section class="card" style="gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between"><b style="font-size: 17px">Step league</b>
+<span style="display: flex; background: #EBEEF4; border-radius: 16px; padding: 3px"><sc-for list="{{ periods }}" as="p" hint-placeholder-count="2"><button type="button" onClick="{{ p.go }}" style="min-height: 30px; padding: 0 12px; border: 0; border-radius: 13px; background: {{ p.bg }}; font: 600 13px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer">{{ p.label }}</button></sc-for></span>
+</div>
+<span style="font-size: 13px; font-weight: 700; color: {{ gapColor }}">{{ gapLine }}</span>
+<sc-for list="{{ table }}" as="r" hint-placeholder-count="6">
+<div class="lrow" style="background: {{ r.bg }}; animation: {{ r.anim }}">
+<span style="width: 18px; text-align: right; font-weight: 800; color: {{ r.rc }}">{{ r.rank }}</span>
+<span style="width: 34px; height: 34px; border-radius: 17px; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: {{ r.av }}; flex: none">{{ r.ini }}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; justify-content: space-between; gap: 8px; font-size: 14px"><b style="font-weight: {{ r.fw }}">{{ r.name }}</b><span style="font-variant-numeric: tabular-nums">{{ r.steps }}</span></span>
+<span style="height: 6px; border-radius: 3px; background: #EEF0F3"><span style="display: block; height: 6px; border-radius: 3px; width: {{ r.w }}; background: {{ r.bc }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span></span>
+</span>
+<sc-if value="{{ r.canNudge }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ r.nudge }}" style="min-height: 30px; padding: 0 10px; font-size: 12px; flex: none; background: {{ r.nBg }}; color: {{ r.nFg }}; border: 1px solid {{ r.nBd }}">{{ r.nLabel }}</button></sc-if>
+</div>
+</sc-for>
+<span class="xs">A nudge sends one friendly "time for a walk?", only to people in the league, once a day each.</span>
+<button type="button" onClick="{{ leave }}" style="align-self: flex-start; border: 0; background: none; padding: 0; font: 600 13px Figtree, system-ui, sans-serif; color: #006493; cursor: pointer">Leave the league</button>
+</section>
+</sc-if>
+<sc-if value="{{ outLeague }}" hint-placeholder-val="{{ false }}">
+<section class="card" style="animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<b style="font-size: 17px">Step league</b>
+<span style="font-size: 14px; line-height: 20px">Compare your week with others who join, and nudge each other. Leave any time.</span>
+<button type="button" class="btn" onClick="{{ join }}" style="align-self: flex-start; background: #006493; color: #fff">Join the league</button>
+</section>
+</sc-if>
+</div>
+</div>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 32px; bottom: 24px; min-width: 360px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s ease-out; z-index: 8">
+<span>{{ toastText }}</span><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ party }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; pointer-events: none; z-index: 9"><sc-for list="{{ confetti }}" as="f" hint-placeholder-count="12"><span style="position: absolute; top: 0; left: {{ f.x }}; width: 9px; height: 13px; border-radius: 2px; background: {{ f.c }}; animation: fall {{ f.d }} ease-in {{ f.delay }} forwards"></span></sc-for></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { days: [8200, 6100, 10450, 11200, 10020, 10300, 7020], sel: 6, val: '', league: true, period: 'week', nudged: {}, toast: null, party: false, passed: null };
+    this.t = {};
+  }
+  componentWillUnmount() { clearTimeout(this.t.toast); clearTimeout(this.t.party); }
+  week(days) { return days.slice(3).reduce((a, b) => a + b, 0); }
+  table(s) {
+    const me = s.period === 'week' ? this.week(s.days) : s.days[6];
+    const OTHERS = s.period === 'week' ? [['Meera K.', 'MK', '#EBDCFF', 44100], ['Dev P.', 'DV', '#FFDDB0', 41950], ['Priya R.', 'PR', '#CDEBD6', 39200], ['Rahul K.', 'RK', '#CAE6FF', 36500], ['Lina M.', 'LM', '#FFD9E2', 18400]]
+      : [['Meera K.', 'MK', '#EBDCFF', 9100], ['Dev P.', 'DV', '#FFDDB0', 7400], ['Priya R.', 'PR', '#CDEBD6', 7050], ['Rahul K.', 'RK', '#CAE6FF', 5200], ['Lina M.', 'LM', '#FFD9E2', 3900]];
+    return OTHERS.map(([name, ini, av, steps]) => ({ name, ini, av, steps, me: false })).concat([{ name: 'You', ini: 'AJ', av: '#CAE6FF', steps: me, me: true }]).sort((a, b) => b.steps - a.steps);
+  }
+  add(n) {
+    const s = this.state, days = s.days.slice(); days[s.sel] = Math.min(99999, days[s.sel] + n);
+    const before = this.table(s), after = this.table(Object.assign({}, s, { days }));
+    const rb = before.findIndex(r => r.me), ra = after.findIndex(r => r.me);
+    const passed = ra < rb ? before[ra].name : null;
+    const hitNow = s.sel === 6 && s.days[6] < 10000 && days[6] >= 10000;
+    const text = 'Added ' + n.toLocaleString('en-IN') + (s.sel === 6 ? '' : ' to ' + ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed'][s.sel]) + (passed ? ' · you passed ' + passed.split(' ')[0] + '!' : '');
+    this.setState({ days, val: '', passed: passed ? 'You' : null, toast: { text, before: { days: s.days }, held: false }, party: hitNow || !!passed });
+    clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+    clearTimeout(this.t.party); this.t.party = setTimeout(() => this.setState({ party: false, passed: null }), 2400);
+  }
+  renderVals() {
+    const s = this.state, v = s.days[s.sel], top = Math.max(12000, ...s.days);
+    const D = ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Today'];
+    const short = n => n < 1000 ? String(n) : (n / 1000).toFixed(1).replace('.0', '') + 'k';
+    let streak = 0; for (let i = 6; i >= 0; i--) { if (s.days[i] >= 10000) streak++; else if (i === 6) continue; else break; }
+    const table = this.table(s), myIdx = table.findIndex(r => r.me), ahead = myIdx > 0 ? table[myIdx - 1] : null, lead = Math.max(1, table[0].steps);
+    const cols = ['#006493','#E7A33E','#2E7D4F','#65587B','#E2605A'];
+    return {
+      tabs: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedPhone.dc.html'], ['Days', 'DaysDesktop.dc.html'], ['Snacks', 'SnacksDesktop.dc.html'], ['Browse', 'BrowseDesktop.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' })),
+      dayLabel: s.sel === 6 ? 'Today' : D[s.sel] + (6 - s.sel === 1 ? ', yesterday' : ''),
+      digits: String(v).padStart(5, '0').split('').map(x => ({ y: '-' + x * 10 + '%' })),
+      ringDeg: Math.min(360, v / 10000 * 360) + 'deg', ringColor: v >= 10000 ? '#2E7D4F' : '#4FA36F',
+      toGo: v >= 10000 ? 'Goal reached' : (10000 - v).toLocaleString('en-IN') + ' to 10K',
+      streak, inLeague: s.league, outLeague: !s.league, myRank: myIdx + 1, hit: s.sel === 6 && s.days[6] >= 10000,
+      addFor: s.sel === 6 ? 'for today' : 'for ' + D[s.sel],
+      quick: [500, 1000, 2500].map(n => ({ label: n.toLocaleString('en-IN'), go: () => this.add(n) })),
+      val: s.val, onVal: e => this.setState({ val: String(e.target.value).replace(/[^\d]/g, '') }),
+      valKey: e => { if (e.key === 'Enter' && Number(s.val) > 0) this.add(Number(s.val)); },
+      addBg: s.val ? '#006493' : '#E1E3E6', addFg: s.val ? '#fff' : '#8B9198', addTyped: () => { const n = Number(s.val); if (n > 0) this.add(n); },
+      chartKey: e => { if (e.key === 'ArrowLeft' && s.sel > 0) this.setState({ sel: s.sel - 1 }); if (e.key === 'ArrowRight' && s.sel < 6) this.setState({ sel: s.sel + 1 }); },
+      goalLine: (10000 / top * 100) + '%',
+      bars: s.days.map((n, i) => ({ h: Math.max(2, n / top * 100) + '%', bg: n >= 10000 ? '#2E7D4F' : i === s.sel ? '#4FA36F' : '#B9DCC5', ol: i === s.sel ? '2px solid #181C20' : 'none',
+        short: short(n), nc: n >= 10000 ? '#2E7D4F' : '#181C20', d: D[i], fw: i === s.sel ? 800 : 500, aria: D[i] + ', ' + n.toLocaleString('en-IN') + ' steps', go: () => this.setState({ sel: i }) })),
+      periods: [['week', 'This week'], ['today', 'Today']].map(([k, label]) => ({ label, bg: s.period === k ? '#fff' : 'transparent', go: () => this.setState({ period: k }) })),
+      gapLine: ahead ? (ahead.steps - table[myIdx].steps + 1).toLocaleString('en-IN') + ' steps to pass ' + ahead.name.split(' ')[0] + (s.period === 'week' ? ' this week' : ' today') : 'You’re leading. Enjoy the view.',
+      gapColor: ahead ? '#006493' : '#2E7D4F',
+      table: table.map((r, i) => { const nd = !!s.nudged[r.name];
+        return { rank: i + 1, rc: i === 0 ? '#B8860B' : '#41474D', name: r.me ? 'You' : r.name, ini: r.ini, av: r.av, steps: r.steps.toLocaleString('en-IN'), w: r.steps / lead * 100 + '%', bc: r.me ? '#2E7D4F' : '#9CCAE8', fw: r.me ? 800 : 600,
+          bg: r.me ? '#F2FAF4' : 'transparent', anim: r.me && s.passed ? 'up .6s cubic-bezier(.3,1.3,.5,1)' : 'none', canNudge: !r.me,
+          nLabel: nd ? 'Nudged' : 'Nudge', nBg: nd ? '#D3E5F5' : 'transparent', nFg: nd ? '#0C1D29' : '#006493', nBd: nd ? '#D3E5F5' : '#71787E',
+          nudge: () => { if (nd || r.me) return; const before = { nudged: s.nudged }; this.setState({ nudged: Object.assign({}, s.nudged, { [r.name]: true }), toast: { text: 'Nudging ' + r.name.split(' ')[0] + '…', before, held: true } }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); } }; }),
+      leave: () => this.setState({ league: false }), join: () => this.setState({ league: true }),
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null, party: false })); },
+      party: s.party, confetti: Array.from({ length: 30 }, (_, i) => ({ x: (3 + (i * 37) % 94) + '%', c: cols[i % 5], d: (1.4 + (i % 4) * .25) + 's', delay: (i % 7) * .05 + 's' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

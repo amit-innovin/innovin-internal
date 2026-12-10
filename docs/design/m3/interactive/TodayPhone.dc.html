@@ -114,12 +114,12 @@ body{margin:0}
 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
 </button>
 
-<button type="button" class="tap" onClick="{{ openSnack }}" aria-label="Today's snack">
+<a href="SnacksPhone.dc.html" class="tap" style="text-decoration: none" aria-label="Today's snack, opens Tea and snacks">
 <span style="width: 44px; height: 44px; border-radius: 14px; background: {{ snackThumb }}; flex: none; display: grid; place-items: center; color: #fff; font-weight: 800; transition: background .3s">{{ snackIcon }}</span>
 <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span class="xs" style="font-weight: 700">Today's snack</span><b style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ snackTitle }}</b></span>
 <span style="display: flex; flex-direction: column; align-items: flex-end; flex: none"><b style="font-size: 14px; font-variant-numeric: tabular-nums">{{ countdown }}</b><span class="xs">to order</span></span>
 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
-</button>
+</a>
 </section>
 
 <!-- 4. Up next, with your day on top -->

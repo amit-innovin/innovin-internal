@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin People — batch 6</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sub{background:#F6F8FB;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.sm{min-height:28px;padding:0 10px;font-size:12px;border-radius:14px}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.lbl{font-size:12px;font-weight:700;color:#41474D;letter-spacing:.02em}
+.tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:#41474D;text-decoration:none}
+.badge{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#BA1A1A;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.kbd{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:4px;border:1px solid currentColor;font:700 10px/1 ui-monospace,Menlo,monospace;opacity:.7}
+.field{box-sizing:border-box;border:1px solid #71787E;border-radius:10px;height:38px;padding:0 12px;font:14px Figtree,system-ui,sans-serif;background:#fff;color:#181C20;outline:0}
+.tag{font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.cell:hover{background:#E8F1FA}
+.prow:hover{background:#F6F8FB}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,125,79,.5)}100%{box-shadow:0 0 0 8px rgba(46,125,79,0)}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes saved{0%{opacity:0;transform:scale(.8)}60%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 20px; color: #006493">inhouse</b><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; background: #24222F; color: #fff">Admin</span>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.n }}</span></sc-if></a></sc-for>
+</nav>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #C1C7CE; font-size: 13px; color: #6B7177">⌘K Jump to…</span>
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<div style="flex: 1; min-height: 0; display: flex; gap: 20px; padding: 18px 28px 0">
+<!-- Left: tabs + content -->
+<div style="flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding-bottom: 24px">
+<div style="display: flex; align-items: center; gap: 14px">
+<h1 style="margin: 0; font-size: 28px; flex: 1">People</h1>
+<div style="display: inline-flex; background: #E3E7EE; border-radius: 20px; padding: 3px"><sc-for list="{{ vtabs }}" as="v" hint-placeholder-count="2"><button type="button" onClick="{{ v.go }}" style="height: 34px; padding: 0 16px; border-radius: 17px; border: 0; background: {{ v.bg }}; color: {{ v.fg }}; box-shadow: {{ v.sh }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ v.label }}</button></sc-for></div>
+</div>
+
+<!-- ATTENDANCE & DIRECTORY -->
+<sc-if value="{{ isAtt }}" hint-placeholder-val="{{ true }}">
+<section class="card" style="padding: 14px 16px; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px; border: 1px solid #71787E; border-radius: 22px; padding: 0 14px; height: 42px"><span style="color: #41474D">⌕</span><input value="{{ q }}" onInput="{{ onQ }}" placeholder="Search by name or email" aria-label="Find people" style="flex: 1; border: 0; outline: 0; font: 15px Figtree, system-ui, sans-serif; background: transparent"></div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ chips }}" as="c" hint-placeholder-count="7"><button type="button" onClick="{{ c.go }}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ c.label }}</button></sc-for></div>
+</section>
+
+<sc-if value="{{ gridErr }}" hint-placeholder-val="{{ false }}"><section class="card" style="flex-direction: row; align-items: center"><span style="flex: 1; color: #BA1A1A; font-size: 14px">Couldn’t load office days. Check the connection.</span><button type="button" class="btn" onClick="{{ retry }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Try again</button></section></sc-if>
+<sc-if value="{{ gridOk }}" hint-placeholder-val="{{ true }}">
+<section class="card" style="padding: 0; gap: 0; position: relative">
+<div style="display: flex; align-items: center; gap: 6px; height: 56px; padding: 0 10px 0 18px; box-sizing: border-box">
+<b style="font-size: 17px; flex: 1">{{ gridTitle }}</b>
+<sc-if value="{{ hasFixLine }}" hint-placeholder-val="{{ true }}"><a href="AdminReview.dc.html" style="font-size: 12px; font-weight: 700; color: #8A4A00; background: #FFDDB0; border-radius: 8px; padding: 5px 10px; text-decoration: none">{{ fixLine }} ›</a></sc-if>
+<button type="button" onClick="{{ prevMonth }}" aria-label="Previous month" style="width: 36px; height: 36px; border-radius: 18px; border: 0; background: transparent; font-size: 18px; cursor: pointer; opacity: {{ prevOp }}">‹</button>
+<button type="button" onClick="{{ nextMonth }}" aria-label="Next month" style="width: 36px; height: 36px; border-radius: 18px; border: 0; background: transparent; font-size: 18px; cursor: pointer; opacity: {{ nextOp }}">›</button>
+</div>
+<div style="overflow-x: auto; padding: 0 8px">
+<div style="width: max-content">
+<div style="display: flex; height: 40px; align-items: flex-end">
+<span style="position: sticky; left: 0; width: 176px; flex: none; background: #fff; z-index: 1"></span>
+<sc-for list="{{ heads }}" as="h" hint-placeholder-count="31"><span style="width: 18px; flex: none; text-align: center; font-size: 10px; line-height: 13px; color: {{ h.c }}; font-weight: {{ h.w }}; padding-bottom: 6px">{{ h.l }}<br>{{ h.n }}</span></sc-for>
+</div>
+<sc-for list="{{ grid }}" as="g" hint-placeholder-count="10">
+<div style="display: flex; height: 40px; align-items: center; background: {{ g.bg }}; animation: rise .3s ease-out">
+<button type="button" onClick="{{ g.pick }}" style="position: sticky; left: 0; z-index: 1; width: 176px; flex: none; height: 40px; display: flex; align-items: center; gap: 7px; padding: 0 6px 0 10px; border: 0; background: {{ g.bg }}; font: 600 13px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer; text-align: left; box-shadow: {{ g.ring }}">
+<span style="width: 24px; height: 24px; border-radius: 12px; background: {{ g.av }}; display: grid; place-items: center; font-size: 9px; font-weight: 800; flex: none">{{ g.ini }}</span>
+<span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ g.name }}</span>
+<sc-if value="{{ g.hasFix }}" hint-placeholder-val="{{ false }}"><span title="Fix requested" style="width: 8px; height: 8px; border-radius: 4px; background: #E7A33E; flex: none"></span></sc-if>
+<span class="tag" style="background: {{ g.pBg }}; color: {{ g.pFg }}; font-weight: 700">{{ g.prog }}</span>
+</button>
+<sc-for list="{{ g.cells }}" as="c" hint-placeholder-count="31"><span class="cell" onClick="{{ c.go }}" title="{{ c.tip }}" style="width: 18px; height: 40px; flex: none; display: grid; place-items: center; position: relative; cursor: {{ c.cur }}; background: {{ c.colBg }}"><span style="width: 12px; height: 12px; border-radius: 6px; box-sizing: border-box; background: {{ c.fill }}; border: {{ c.bd }}; box-shadow: {{ c.ring }}"></span><sc-if value="{{ c.z }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 0; top: 9px; width: 6px; height: 6px; border-radius: 3px; background: #BA1A1A; border: 1px solid #fff"></span></sc-if></span></sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ noMatch }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 16px 20px; font-size: 14px; color: #41474D">No one matches. Try another name or filter.</p></sc-if>
+<div class="xs" style="display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 18px 14px; background: #FAFBFD; border-top: 1px solid #EEF0F3; border-radius: 0 0 20px 20px">
+<sc-for list="{{ legend }}" as="k" hint-placeholder-count="7"><span style="display: inline-flex; align-items: center; gap: 6px"><i style="width: 12px; height: 12px; border-radius: 6px; box-sizing: border-box; background: {{ k.fill }}; border: {{ k.bd }}; box-shadow: {{ k.ring }}"></i>{{ k.l }}</span></sc-for>
+<span style="flex: 1"></span><span>Tap a day to fix it</span>
+</div>
+
+<!-- Day popover (tap a cell) -->
+<sc-for list="{{ pop }}" as="f" hint-placeholder-count="1">
+<div style="position: absolute; left: {{ f.left }}; top: {{ f.top }}; width: 290px; background: #fff; border-radius: 18px; box-shadow: 0 10px 34px rgba(0,0,0,.2); padding: 14px; display: flex; flex-direction: column; gap: 10px; z-index: 6; animation: pop .25s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; align-items: center; gap: 8px"><b style="flex: 1; font-size: 15px">{{ f.title }}</b><span class="xs" style="color: #2E7D4F; font-weight: 700; animation: {{ f.svAnim }}">{{ f.saved }}</span><button type="button" onClick="{{ f.close }}" aria-label="Close" style="width: 28px; height: 28px; border-radius: 14px; border: 0; background: #EBEEF4; cursor: pointer">×</button></div>
+<sc-if value="{{ f.blocked }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #41474D; background: #F6F8FB; border-radius: 10px; padding: 10px 12px">{{ f.blockMsg }}</span></sc-if>
+<sc-if value="{{ f.canEdit }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; border: 1px solid #71787E; border-radius: 18px; overflow: hidden"><sc-for list="{{ f.seg }}" as="m" hint-placeholder-count="3"><button type="button" onClick="{{ m.go }}" style="flex: 1; height: 36px; border: 0; border-left: {{ m.bl }}; background: {{ m.bg }}; color: {{ m.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ m.l }}</button></sc-for></div>
+<sc-if value="{{ f.hasTime }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 8px"><span class="lbl" style="flex: 1">Check-in (IST)</span><button type="button" onClick="{{ f.minus }}" style="width: 32px; height: 32px; border-radius: 16px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">−</button><b style="min-width: 70px; text-align: center; font-variant-numeric: tabular-nums">{{ f.time }}</b><button type="button" onClick="{{ f.plus }}" style="width: 32px; height: 32px; border-radius: 16px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">+</button></div></sc-if>
+</sc-if>
+<sc-if value="{{ f.hasZ }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; background: {{ f.zBg }}; color: {{ f.zFg }}; border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 16px"><span style="flex: 1">{{ f.zLine }}</span><sc-if value="{{ f.canUseZ }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sm" onClick="{{ f.useZ }}" style="background: #410002; color: #fff">Use Zoho’s</button></sc-if></div></sc-if>
+<sc-if value="{{ f.hasReq }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFF1DC; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; line-height: 18px"><b>{{ f.reqWho }} asked:</b> {{ f.reqLine }}</span><span class="xs">Recorded: {{ f.reqRec }} · “{{ f.reqReason }}”</span>
+<sc-if value="{{ f.declining }}" hint-placeholder-val="{{ false }}"><input class="field" value="{{ f.declVal }}" onInput="{{ f.onDecl }}" maxlength="200" placeholder="Note they see (required)" style="height: 34px; width: 100%"></sc-if>
+<div style="display: flex; gap: 6px"><sc-for list="{{ f.reqActs }}" as="a" hint-placeholder-count="2"><button type="button" class="btn sm" onClick="{{ a.go }}" style="background: {{ a.bg }}; color: {{ a.fg }}; border: {{ a.bd }}">{{ a.l }}</button></sc-for></div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</section>
+</sc-if>
+</sc-if>
+
+<!-- LEAVES & BALANCES -->
+<sc-if value="{{ isLv }}" hint-placeholder-val="{{ false }}">
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 19px; flex: 1; color: {{ pendC }}">{{ pendTitle }}</h2><sc-if value="{{ hasPend }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ lvSelAll }}" style="border: 0; background: none; font: 600 13px Figtree, system-ui, sans-serif; color: #006493; cursor: pointer">{{ lvSelAllLabel }}</button><a href="AdminReview.dc.html" class="btn" style="background: #24222F; color: #fff">Review one by one ›</a></sc-if></div>
+<sc-if value="{{ lvBulk }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; background: #24222F; color: #fff; border-radius: 14px; animation: rise .3s cubic-bezier(.3,1.4,.5,1)"><b style="flex: 1; font-size: 13px">{{ lvBulkLabel }}</b><button type="button" class="btn" onClick="{{ lvClear }}" style="background: transparent; color: #CAE6FF">Clear</button><button type="button" class="btn" onClick="{{ lvBulkApprove }}" style="background: #8CCEFF; color: #001E30">Approve all</button></div></sc-if>
+<sc-if value="{{ hasPend }}" hint-placeholder-val="{{ true }}">
+<div class="card" style="padding: 4px 0; gap: 0">
+<sc-for list="{{ pend }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: {{ r.bt }}; animation: rise .3s ease-out">
+<button type="button" onClick="{{ r.toggle }}" aria-label="{{ r.ckLabel }}" style="width: 20px; height: 20px; flex: none; border-radius: 5px; border: 2px solid {{ r.ckBd }}; background: {{ r.ckBg }}; color: #fff; font: 800 12px/1 Figtree, system-ui, sans-serif; display: grid; place-items: center; padding: 0; cursor: pointer">{{ r.ck }}</button>
+<span style="width: 40px; height: 40px; border-radius: 20px; background: {{ r.av }}; display: grid; place-items: center; font-size: 12px; font-weight: 800; flex: none">{{ r.ini }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 14px">{{ r.title }}</b><span class="xs" style="display: block">{{ r.line }}</span><span class="xs" style="display: block; color: #181C20">“{{ r.reason }}”</span></span>
+<span class="xs" style="font-weight: 700; color: {{ r.waitC }}">{{ r.wait }}</span>
+<button type="button" class="btn" onClick="{{ r.approve }}" style="background: #006493; color: #fff">Approve</button>
+<button type="button" class="btn" onClick="{{ r.reject }}" style="background: #fff; color: #BA1A1A; border: 1px solid #C1C7CE">Reject</button>
+</div>
+</sc-for>
+<sc-for list="{{ zpend }}" as="r" hint-placeholder-count="1">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 50px; border-top: 1px solid #EEF0F3">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: {{ r.av }}; display: grid; place-items: center; font-size: 12px; font-weight: 800; flex: none">{{ r.ini }}</span>
+<span style="flex: 1"><b style="font-size: 14px">{{ r.title }}</b><span class="xs" style="display: block">{{ r.line }}</span></span>
+<span class="tag" style="background: #FFDDB0; color: #4A2800">Zoho pending</span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ noPend }}" hint-placeholder-val="{{ false }}"><div class="card" style="flex-direction: row; align-items: center; gap: 12px"><span style="width: 36px; height: 36px; border-radius: 18px; background: #CDEBD6; color: #0B3D1F; display: grid; place-items: center; font-weight: 800">✓</span><span><b>No pending leave requests</b><span class="xs" style="display: block">Requests from Zoho People sync automatically; in-app requests appear here.</span></span></div></sc-if>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 19px; flex: 1">Team balances · 2026</h2><input class="field" value="{{ lq }}" onInput="{{ onLq }}" placeholder="Search employee" style="width: 240px; border-radius: 19px"></div>
+<div class="card" style="padding: 4px 0; gap: 0">
+<sc-for list="{{ bals }}" as="b" hint-placeholder-count="6">
+<button type="button" class="prow" onClick="{{ b.go }}" style="display: flex; align-items: center; gap: 12px; padding: 10px 18px; border: 0; border-top: {{ b.bt }}; background: {{ b.bg }}; text-align: left; font-family: inherit; cursor: pointer; width: 100%">
+<span style="width: 36px; height: 36px; border-radius: 18px; background: {{ b.av }}; display: grid; place-items: center; font-size: 12px; font-weight: 800; flex: none">{{ b.ini }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 14px; color: #181C20">{{ b.name }}</b><span class="xs" style="display: block; color: {{ b.subC }}">{{ b.sub }}</span></span>
+<span style="display: flex; gap: 5px"><sc-for list="{{ b.tags }}" as="t" hint-placeholder-count="4"><span class="tag" style="background: #F1F4FA; color: #181C20; font-weight: 600">{{ t.k }}: <b>{{ t.v }}</b></span></sc-for></span>
+<span style="color: #41474D">›</span>
+</button>
+</sc-for>
+<sc-if value="{{ noBals }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 16px 20px; font-size: 14px; color: #41474D">No matching employees.</p></sc-if>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 19px">Recent leave decisions</h2>
+<div class="card" style="padding: 4px 0; gap: 0">
+<sc-for list="{{ hist }}" as="h" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-top: {{ h.bt }}; animation: {{ h.anim }}"><span style="flex: 1"><b style="font-size: 14px">{{ h.title }}</b><span class="xs" style="display: block">{{ h.sub }}</span></span><span class="tag" style="background: {{ h.bg }}; color: {{ h.fg }}">{{ h.st }}</span></div></sc-for>
+</div>
+</section>
+</sc-if>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span class="xs" style="flex: 1"><b>Board control</b> (not in the app)</span>
+<button type="button" class="btn sm" onClick="{{ toggleZoho }}" style="background: {{ zohoBg }}; color: #181C20">{{ zohoLabel }}</button>
+<button type="button" class="btn sm" onClick="{{ toggleErr }}" style="background: {{ errBg }}; color: #181C20">Month grid fails to load</button>
+</div>
+</div>
+
+<!-- Right: person panel -->
+<aside style="width: 440px; flex: none; min-height: 0; display: flex; flex-direction: column; padding-bottom: 24px">
+<sc-if value="{{ noPanel }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="align-items: center; justify-content: center; text-align: center; padding: 40px 30px; gap: 10px; border: 1.5px dashed #C1C7CE; background: transparent">
+<span style="width: 48px; height: 48px; border-radius: 24px; background: #D3E5F5; display: grid; place-items: center; font-size: 20px">👥</span>
+<b style="font-size: 17px">Pick an employee</b>
+<span class="xs" style="font-size: 13px; line-height: 18px">View their check-in/out times, remote &amp; office calendar, leave balances, joining date, steps, and access settings.</span>
+</div>
+</sc-if>
+<sc-for list="{{ panel }}" as="p" hint-placeholder-count="1">
+<section class="card" style="flex: 1; min-height: 0; padding: 0; gap: 0; overflow: hidden; animation: slide .3s cubic-bezier(.3,1.4,.5,1)">
+<!-- nav strip -->
+<div style="display: flex; align-items: center; gap: 6px; padding: 10px 12px 0 16px">
+<button type="button" onClick="{{ p.prev }}" class="btn sm" style="background: #EBEEF4; color: #181C20; opacity: {{ p.prevOp }}"><span class="kbd">k</span> ‹</button>
+<button type="button" onClick="{{ p.next }}" class="btn sm" style="background: #EBEEF4; color: #181C20; opacity: {{ p.nextOp }}">› <span class="kbd">j</span></button>
+<span class="xs" style="flex: 1; font-variant-numeric: tabular-nums">{{ p.pos }}</span>
+<button type="button" onClick="{{ p.close }}" aria-label="Close" style="width: 36px; height: 36px; border-radius: 18px; border: 0; background: transparent; font-size: 20px; color: #41474D; cursor: pointer">×</button>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 6px 18px 20px; display: flex; flex-direction: column; gap: 14px">
+<!-- header -->
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<span style="width: 48px; height: 48px; border-radius: 24px; background: {{ p.av }}; display: grid; place-items: center; font-weight: 800; flex: none">{{ p.ini }}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap"><b style="font-size: 21px">{{ p.name }}</b><sc-for list="{{ p.tags }}" as="t" hint-placeholder-count="1"><span class="tag" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.l }}</span></sc-for></span>
+<span class="xs">{{ p.email }}</span>
+<sc-if value="{{ p.hasZmeta }}" hint-placeholder-val="{{ true }}"><span class="xs">{{ p.zmeta }}</span></sc-if>
+<span class="xs">{{ p.usualLine }}</span>
+</span>
+</div>
+<!-- live banner -->
+<div style="background: {{ p.liveBg }}; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px"><span style="width: 8px; height: 8px; border-radius: 4px; background: {{ p.liveDot }}; animation: {{ p.livePulse }}"></span>{{ p.live }}</span>
+<span style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ p.sum }}" as="t" hint-placeholder-count="3"><span class="tag" style="background: #fff; border: 1px solid #DDE2E9; color: {{ t.c }}; font-size: 12px">{{ t.l }}</span></sc-for></span>
+</div>
+<!-- pending fix requests on this person -->
+<sc-for list="{{ p.reqs }}" as="r" hint-placeholder-count="1">
+<div style="background: #FFF1DC; border: 1px solid #F5D29E; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; animation: rise .3s ease-out">
+<span style="font-size: 13px; line-height: 18px"><b>Fix requested · {{ r.day }}</b><br>{{ r.line }}</span>
+<span class="xs">Recorded: {{ r.rec }} · “{{ r.reason }}” · {{ r.wait }}</span>
+<sc-if value="{{ r.declining }}" hint-placeholder-val="{{ false }}"><input class="field" value="{{ r.declVal }}" onInput="{{ r.onDecl }}" maxlength="200" placeholder="Note they see (required)" style="height: 34px"></sc-if>
+<div style="display: flex; gap: 6px"><sc-for list="{{ r.acts }}" as="a" hint-placeholder-count="2"><button type="button" class="btn sm" onClick="{{ a.go }}" style="background: {{ a.bg }}; color: {{ a.fg }}; border: {{ a.bd }}">{{ a.l }}</button></sc-for></div>
+</div>
+</sc-for>
+<!-- calendar -->
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between"><b style="font-size: 16px">{{ p.calTitle }}</b><button type="button" class="btn sm" onClick="{{ p.fixADay }}" style="background: #fff; color: #006493; border: 1px solid #C1C7CE">Fix a day</button></div>
+<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px"><sc-for list="{{ p.wd }}" as="w" hint-placeholder-count="7"><span class="xs" style="text-align: center; font-weight: {{ w.w }}">{{ w.l }}</span></sc-for></div>
+<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px"><sc-for list="{{ p.cal }}" as="c" hint-placeholder-count="35"><span onClick="{{ c.go }}" title="{{ c.tip }}" style="height: 36px; border-radius: 10px; box-sizing: border-box; display: grid; place-items: center; position: relative; font-size: 13px; font-weight: 600; background: {{ c.bg }}; color: {{ c.fg }}; border: {{ c.bd }}; box-shadow: {{ c.ring }}; cursor: {{ c.cur }}; opacity: {{ c.op }}">{{ c.n }}<sc-if value="{{ c.z }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; right: 3px; top: 3px; width: 7px; height: 7px; border-radius: 4px; background: #BA1A1A; border: 1px solid #fff"></span></sc-if></span></sc-for></div>
+<div class="xs" style="display: flex; flex-wrap: wrap; gap: 6px 12px"><sc-for list="{{ p.legend }}" as="k" hint-placeholder-count="5"><span style="display: inline-flex; align-items: center; gap: 5px"><i style="width: 11px; height: 11px; border-radius: 4px; box-sizing: border-box; background: {{ k.fill }}; border: {{ k.bd }}; box-shadow: {{ k.ring }}"></i>{{ k.l }}</span></sc-for></div>
+<!-- inline Fix a day editor -->
+<sc-for list="{{ p.fx }}" as="f" hint-placeholder-count="1">
+<div style="border: 2px solid #006493; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; animation: pop .25s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; align-items: center; gap: 6px"><button type="button" onClick="{{ f.dPrev }}" class="btn sm" style="background: #EBEEF4; color: #181C20">‹</button><b style="flex: 1; text-align: center; font-size: 14px">{{ f.title }}</b><button type="button" onClick="{{ f.dNext }}" class="btn sm" style="background: #EBEEF4; color: #181C20">›</button><span class="xs" style="color: #2E7D4F; font-weight: 700; min-width: 54px; text-align: right; animation: {{ f.svAnim }}">{{ f.saved }}</span><button type="button" onClick="{{ f.close }}" aria-label="Close" style="width: 28px; height: 28px; border-radius: 14px; border: 0; background: #EBEEF4; cursor: pointer">×</button></div>
+<sc-if value="{{ f.blocked }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #41474D; background: #F6F8FB; border-radius: 10px; padding: 10px 12px">{{ f.blockMsg }}</span></sc-if>
+<sc-if value="{{ f.canEdit }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; border: 1px solid #71787E; border-radius: 18px; overflow: hidden"><sc-for list="{{ f.seg }}" as="m" hint-placeholder-count="3"><button type="button" onClick="{{ m.go }}" style="flex: 1; height: 36px; border: 0; border-left: {{ m.bl }}; background: {{ m.bg }}; color: {{ m.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ m.l }}</button></sc-for></div>
+<sc-if value="{{ f.hasTime }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 8px"><span class="lbl" style="flex: 1">Check-in (IST)</span><button type="button" onClick="{{ f.minus }}" style="width: 32px; height: 32px; border-radius: 16px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">−</button><b style="min-width: 70px; text-align: center; font-variant-numeric: tabular-nums">{{ f.time }}</b><button type="button" onClick="{{ f.plus }}" style="width: 32px; height: 32px; border-radius: 16px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">+</button></div></sc-if>
+</sc-if>
+<sc-if value="{{ f.hasZ }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; background: {{ f.zBg }}; color: {{ f.zFg }}; border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 16px"><span style="flex: 1">{{ f.zLine }}</span><sc-if value="{{ f.canUseZ }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sm" onClick="{{ f.useZ }}" style="background: #410002; color: #fff">Use Zoho’s</button></sc-if></div></sc-if>
+</div>
+</sc-for>
+</section>
+<!-- check-in log -->
+<section class="sub">
+<div style="display: flex; justify-content: space-between"><span class="lbl">{{ p.logTitle }}</span><span class="xs">{{ p.logN }}</span></div>
+<sc-for list="{{ p.log }}" as="l" hint-placeholder-count="6"><div style="display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid #E8ECF1"><span style="flex: 1; min-width: 0"><b style="font-size: 13px">{{ l.day }}</b><span class="xs" style="display: block; color: {{ l.srcC }}">{{ l.src }}</span></span><span class="xs" style="font-weight: 600; color: #181C20">{{ l.time }}</span></div></sc-for>
+<sc-if value="{{ p.noLog }}" hint-placeholder-val="{{ false }}"><span class="xs">No check-ins recorded in {{ p.monthName }}.</span></sc-if>
+<sc-if value="{{ p.hasEdits }}" hint-placeholder-val="{{ true }}"><div style="border-top: 1px solid #DDE2E9; padding-top: 8px; display: flex; flex-direction: column; gap: 3px"><span class="lbl">Admin edits</span><sc-for list="{{ p.edits }}" as="e" hint-placeholder-count="2"><span class="xs">• {{ e.l }}</span></sc-for></div></sc-if>
+<sc-if value="{{ p.hasZ }}" hint-placeholder-val="{{ true }}"><div style="border-top: 1px solid #DDE2E9; padding-top: 8px; display: flex; flex-direction: column; gap: 3px"><span class="lbl">{{ p.zTitle }}</span><sc-for list="{{ p.zlist }}" as="z" hint-placeholder-count="5"><span class="xs" style="display: flex; gap: 6px; align-items: center">• {{ z.l }}<sc-if value="{{ z.diff }}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: #FFDAD6; color: #410002">≠ app: {{ z.app }}</span></sc-if></span></sc-for></div></sc-if>
+<sc-if value="{{ p.noZ }}" hint-placeholder-val="{{ false }}"><span class="xs" style="border-top: 1px solid #DDE2E9; padding-top: 8px">No Zoho People attendance for {{ p.monthName }}, so nothing to compare.</span></sc-if>
+</section>
+<!-- leaves -->
+<section class="sub" style="gap: 10px">
+<div style="display: flex; align-items: center; justify-content: space-between"><b style="font-size: 14px; color: #65587B">🌴 Leaves (2026)</b><button type="button" class="btn sm" onClick="{{ p.snapToggle }}" style="background: transparent; color: #006493">{{ p.snapLabel }}</button></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ p.bal }}" as="b" hint-placeholder-count="4"><div style="background: #fff; border: 1px solid #E2E7EF; border-radius: 12px; padding: 8px 10px"><span class="xs" style="display: block">{{ b.name }}</span><b style="font-size: 16px">{{ b.rem }}</b> <span class="xs">{{ b.of }}</span><span class="xs" style="display: block; font-size: 11px">{{ b.note }}</span></div></sc-for></div>
+<sc-if value="{{ p.hasEarned }}" hint-placeholder-val="{{ true }}"><span class="xs">{{ p.earned }}</span></sc-if>
+<span class="xs">{{ p.src }}</span>
+<sc-if value="{{ p.snapOpen }}" hint-placeholder-val="{{ false }}">
+<div style="border-top: 1px solid #DDE2E9; padding-top: 10px; display: flex; flex-direction: column; gap: 8px; animation: rise .3s ease-out">
+<span style="display: flex; justify-content: space-between"><span class="lbl">Copy Zoho available balances</span><span class="xs" style="color: #2E7D4F; font-weight: 700; animation: {{ p.snapAnim }}">{{ p.snapSaved }}</span></span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><sc-for list="{{ p.snap }}" as="n" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 10px; padding: 6px 8px"><span class="xs" style="flex: 1">{{ n.l }}</span><button type="button" onClick="{{ n.minus }}" style="width: 26px; height: 26px; border-radius: 13px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">−</button><b style="min-width: 30px; text-align: center">{{ n.v }}</b><button type="button" onClick="{{ n.plus }}" style="width: 26px; height: 26px; border-radius: 13px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">+</button></div></sc-for></div>
+<span class="xs">Saves as you change it. Only requests after today count on top.</span>
+</div>
+</sc-if>
+<sc-if value="{{ p.hasHist }}" hint-placeholder-val="{{ true }}">
+<div style="border-top: 1px solid #DDE2E9; padding-top: 8px; display: flex; flex-direction: column; gap: 6px"><span class="lbl">Leave history</span>
+<sc-for list="{{ p.hist }}" as="h" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 6px"><span style="flex: 1; min-width: 0"><b style="font-size: 13px">{{ h.line }}</b><sc-if value="{{ h.hasReason }}" hint-placeholder-val="{{ false }}"><span class="xs" style="display: block">{{ h.reason }}</span></sc-if></span><span class="tag" style="background: {{ h.bg }}; color: {{ h.fg }}">{{ h.st }}</span><sc-if value="{{ h.pending }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sm" onClick="{{ h.approve }}" style="background: #D3E5F5; color: #0C1D29">Approve</button><button type="button" class="btn sm" onClick="{{ h.reject }}" style="background: transparent; color: #BA1A1A">Reject</button></sc-if></div></sc-for>
+</div>
+</sc-if>
+</section>
+<!-- profile -->
+<section class="sub" style="gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between"><label class="lbl">Joining date</label><span class="xs" style="color: #2E7D4F; font-weight: 700; animation: {{ p.joinAnim }}">{{ p.joinSaved }}</span></span><input type="date" class="field" value="{{ p.joined }}" onInput="{{ p.onJoined }}" style="width: 100%"><sc-if value="{{ p.joinMissing }}" hint-placeholder-val="{{ false }}"><span class="xs" style="color: #8A4A00">Joining date missing: Earned leave can’t be worked out without it.</span></sc-if></div>
+<div style="border-top: 1px solid #DDE2E9; padding-top: 10px; display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between"><span class="lbl">Usual office days</span><span class="xs" style="color: #2E7D4F; font-weight: 700; animation: {{ p.daysAnim }}">{{ p.daysSaved }}</span></span><div style="display: flex; gap: 5px; flex-wrap: wrap"><sc-for list="{{ p.days }}" as="w" hint-placeholder-count="7"><button type="button" onClick="{{ w.go }}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{ w.bd }}; background: {{ w.bg }}; color: {{ w.fg }}; font: 600 12px Figtree, system-ui, sans-serif; cursor: pointer">{{ w.l }}</button></sc-for></div></div>
+<div style="border-top: 1px solid #DDE2E9; padding-top: 10px; display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 13px; color: #2E7D4F">👣 10K steps</b><span class="xs" style="font-weight: 600">{{ p.steps }}</span></span>
+<span style="display: flex; align-items: center; gap: 8px"><label class="xs" style="white-space: nowrap">Prior days offset</label><input type="number" min="0" max="10000" class="field" value="{{ p.offset }}" onInput="{{ p.onOffset }}" style="width: 96px; height: 34px; border-color: {{ p.offBd }}"><span class="xs" style="color: {{ p.offC }}; font-weight: 700; animation: {{ p.offAnim }}">{{ p.offSaved }}</span></span>
+<span class="xs">{{ p.optins }}</span>
+</div>
+</section>
+<!-- rules & access -->
+<section class="sub" style="padding: 4px 14px; gap: 0">
+<sc-for list="{{ p.sw }}" as="w" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: {{ w.bt }}; flex-wrap: wrap">
+<span style="flex: 1; min-width: 0"><b style="font-size: 14px; display: block">{{ w.l }}</b><sc-if value="{{ w.hasNote }}" hint-placeholder-val="{{ false }}"><span class="xs">{{ w.note }}</span></sc-if></span>
+<button type="button" role="switch" onClick="{{ w.go }}" aria-label="{{ w.l }}" style="width: 52px; height: 32px; border-radius: 16px; border: 2px solid {{ w.bd }}; background: {{ w.bg }}; position: relative; cursor: {{ w.cur }}; opacity: {{ w.op }}; transition: background .2s; padding: 0; flex: none"><span style="position: absolute; top: 50%; left: {{ w.kx }}; width: {{ w.ks }}; height: {{ w.ks }}; margin-top: {{ w.km }}; border-radius: 50%; background: {{ w.kb }}; transition: left .25s cubic-bezier(.3,1.4,.5,1)"></span></button>
+<sc-if value="{{ w.confirm }}" hint-placeholder-val="{{ false }}"><div style="flex-basis: 100%; display: flex; gap: 8px; align-items: center; background: #FFDAD6; color: #410002; border-radius: 12px; padding: 8px 12px; animation: rise .25s ease-out"><span style="flex: 1; font-size: 13px">{{ w.cText }}</span><button type="button" class="btn sm" onClick="{{ w.cNo }}" style="background: transparent; color: #410002">Cancel</button><button type="button" class="btn sm" onClick="{{ w.cYes }}" style="background: #BA1A1A; color: #fff">Mark as left</button></div></sc-if>
+</div>
+</sc-for>
+</section>
+<!-- birthday -->
+<section style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #E3E7EE; padding-top: 14px">
+<span style="display: flex; justify-content: space-between"><b style="font-size: 16px">Birthday</b><span class="xs" style="color: #2E7D4F; font-weight: 700; animation: {{ p.bdAnim }}">{{ p.bdSaved }}</span></span>
+<sc-if value="{{ p.bdZoho }}" hint-placeholder-val="{{ false }}"><span class="xs" style="font-size: 13px">{{ p.bdZLine }}</span></sc-if>
+<sc-if value="{{ p.bdEdit }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 10px; align-items: flex-end">
+<span style="display: flex; flex-direction: column; gap: 4px; flex: 1"><label class="lbl">Day</label><select class="field" value="{{ p.bdD }}" onChange="{{ p.onBdD }}"><sc-for list="{{ p.dOpts }}" as="o" hint-placeholder-count="32"><option value="{{ o.v }}" selected="{{ o.sel }}">{{ o.l }}</option></sc-for></select></span>
+<span style="display: flex; flex-direction: column; gap: 4px; flex: 2"><label class="lbl">Month</label><select class="field" value="{{ p.bdM }}" onChange="{{ p.onBdM }}"><sc-for list="{{ p.mOpts }}" as="o" hint-placeholder-count="13"><option value="{{ o.v }}" selected="{{ o.sel }}">{{ o.l }}</option></sc-for></select></span>
+<sc-if value="{{ p.canClear }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ p.bdClear }}" style="background: transparent; color: #006493">Clear</button></sc-if>
+</div>
+<sc-if value="{{ p.hasBdErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; color: #BA1A1A">{{ p.bdErr }}</span></sc-if>
+</sc-if>
+<div style="display: flex; align-items: center; gap: 12px"><span style="flex: 1; font-size: 14px">Show on their birthday in the Feed</span><button type="button" role="switch" onClick="{{ p.bdShowGo }}" aria-label="Show birthday" style="width: 52px; height: 32px; border-radius: 16px; border: 2px solid {{ p.bsBd }}; background: {{ p.bsBg }}; position: relative; cursor: pointer; padding: 0; flex: none"><span style="position: absolute; top: 50%; left: {{ p.bsKx }}; width: {{ p.bsKs }}; height: {{ p.bsKs }}; margin-top: {{ p.bsKm }}; border-radius: 50%; background: {{ p.bsKb }}; transition: left .25s cubic-bezier(.3,1.4,.5,1)"></span></button></div>
+</section>
+</div>
+</section>
+</sc-for>
+</aside>
+</div>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 24px; bottom: 24px; min-width: 380px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { tab: 'att', q: '', lq: '', filter: 'all', mk: 'dec', sel: 'DV', pop: null, pfix: null, edits: {}, fixDone: {}, decl: null, declNote: '', lv: {}, lsel: {},
+      prof: {}, snapOpen: false, snap: {}, confirmLeft: false, sv: {}, svN: 0, toast: null, zoho: true, err: false };
+    this.t = {}; this.keys = {};
+  }
+  componentDidMount() {
+    if (typeof window === 'undefined' || !window.addEventListener) return;
+    this.kd = e => { const tg = (e.target && e.target.tagName) || ''; if (e.metaKey || e.ctrlKey || e.altKey) return; if (/INPUT|TEXTAREA|SELECT/.test(tg) && e.key !== 'Escape') return; const f = this.keys[e.key === 'Escape' ? 'esc' : e.key]; if (f) { e.preventDefault(); f(); } };
+    window.addEventListener('keydown', this.kd);
+  }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); if (this.kd && typeof window !== 'undefined') window.removeEventListener('keydown', this.kd); }
+  key(k) { const f = this.keys[k === 'Escape' ? 'esc' : k]; if (f) f(); }
+  toastOn(t) { this.setState({ toast: t }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), t.held ? 5000 : 3500); }
+  // Autosave: mark a field saving, then "Saved ✓".
+  saving(k) { this.setState({ sv: Object.assign({}, this.state.sv, { [k]: 'saving' }) }); clearTimeout(this.t['sv_' + k]); this.t['sv_' + k] = setTimeout(() => this.saved(k), 600); }
+  saved(k) { this.setState({ sv: Object.assign({}, this.state.sv, { [k]: 'ok' }), svN: this.state.svN + 1 }); }
+  renderVals() {
+    const s = this.state;
+    const P = '#006493', W = '#fff', RED = '#BA1A1A';
+    const WDS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const MAXD = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const fmt = m => { const h = Math.floor(m / 60), mm = m % 60; return ((h + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
+    const MON = { dec: { name: 'December', sh: 'Dec', days: 31, dow1: 2, today: 10, prev: 'nov', next: null }, nov: { name: 'November', sh: 'Nov', days: 30, dow1: 0, today: 99, prev: null, next: 'dec' } };
+    const M = MON[s.mk];
+    const dow = d => (M.dow1 + d - 1) % 7;
+    const closedWhy = d => { const w = dow(d); if (w === 0) return 'Sunday'; if (w === 6 && (Math.ceil(d / 7) === 2 || Math.ceil(d / 7) === 4)) return (Math.ceil(d / 7) === 2 ? '2nd' : '4th') + ' Saturday'; if (s.mk === 'dec' && d === 25) return 'Christmas'; return null; };
+    const dl = d => WDS[dow(d)] + ' ' + d + ' ' + M.sh;
+    // People: id, name, colour, email, role, exempt, left, usual weekdays (0 Sun..6 Sat), December 1–10, today's source
+    const PP = [
+      ['PR', 'Priya R.', '#CDEBD6', 'priya', 'member', false, false, [2, 4], 'ooroo-oroo', 'GPS'],
+      ['MK', 'Meera K.', '#EBDCFF', 'meera', 'admin', false, false, [1, 3, 5], 'rooon-oooo', 'Office Wi-Fi'],
+      ['RK', 'Rahul K.', '#CAE6FF', 'rahul', 'member', false, false, [2, 3, 4], 'oornn-rooo', 'GPS'],
+      ['DV', 'Dev P.', '#FFDDB0', 'dev', 'member', false, false, [1, 4], 'rrorn-rnrr', 'Remote self'],
+      ['JO', 'Joel O.', '#FFD9E2', 'joel', 'member', false, false, [1, 2], 'ooron-roll', ''],
+      ['KI', 'Kiran S.', '#CAE6FF', 'kiran', 'member', false, false, [2, 4], 'onron-nonn', ''],
+      ['NE', 'Neha T.', '#CDEBD6', 'neha', 'member', false, false, [1, 4], 'nnoor-orrn', ''],
+      ['AR', 'Arjun M.', '#EBDCFF', 'arjun', 'member', false, false, [], 'nnnnn-nnnn', ''],
+      ['SN', 'Sana N.', '#FFD9E2', 'sana', 'member', false, false, [2, 4], 'oorrn-roor', 'Remote self'],
+      ['AJ', 'Amit J.', '#CAE6FF', 'amit', 'admin', false, false, [1, 2, 3, 4, 5], 'oooon-oooo', 'GPS'],
+      ['LM', 'Lina M.', '#CDEBD6', 'lina', 'member', false, false, [2, 5], 'orrro-rorr', 'Remote self'],
+      ['TM', 'Tess M.', '#FFD9E2', 'tess', 'member', true, false, [], 'rrrrn-rrrr', 'Remote self'],
+      ['VS', 'Vinod S.', '#CAE6FF', 'vinod', 'member', false, false, [1, 3], 'oorrn-oroo', 'Office Wi-Fi'],
+      ['FZ', 'Fatima Z.', '#EBEEF4', 'fatima', 'member', false, true, [1, 3], 'nnnnn-nnnn', '']
+    ].map((r, i) => ({ i, id: r[0], name: r[1], av: r[2], email: r[3] + '@innovinlabs.com', role: r[4], exempt: r[5], left: r[6], usual: r[7], dec: r[8], src: r[9] }));
+    const EX = {
+      PR: { z: 'INV-021 · Product Designer · Design', joined: '2022-03-14', bdZ: '14 March', steps: [212, 6, 8420], bal: [2.5, 6, 11, 2], extra: ['Comp off', 1] },
+      MK: { z: 'INV-007 · Engineering Manager · Engineering', joined: '2019-07-01', bdZ: '2 August', steps: [340, 12, 10210], bal: [3, 5, 14, 1] },
+      RK: { z: 'INV-033 · QA Engineer · Quality', joined: '2023-01-09', bd: ['11', '4'], steps: [96, 0, 3100], bal: [1, 6, 7, 2] },
+      DV: { z: 'INV-041 · Frontend Developer · Engineering', joined: '2024-06-03', bd: ['', ''], steps: [41, 2, 6020], bal: [3, 6, 4.5, 2], offset: 12, hideBd: false },
+      AR: { z: '', joined: '', bd: ['', ''], steps: [0, 0, 0], bal: [4, 6, null, 2], earned: 'Earned leave: joining date missing.' },
+      TM: { z: 'INV-038 · Content Lead · Marketing', joined: '2023-09-18', bdZ: '30 June', steps: [150, 3, 7700], bal: [2, 4, 10, 2] },
+      SN: { z: 'INV-045 · Data Analyst · Analytics', joined: '2025-02-10', bdZ: '9 January', steps: [60, 1, 5000], bal: [2, 6, 5, 2], earned: 'Earned leave can be availed after 6 months: from 10 Aug 2025.' }
+    };
+    const ex = p => Object.assign({ z: 'INV-0' + (50 + p.i) + ' · Engineer · Engineering', joined: '2023-04-0' + (1 + p.i % 8), bd: ['', ''], steps: [80 + p.i * 7, p.i % 4, 4000 + p.i * 300], bal: [3, 6, 9, 2], offset: 0, hideBd: false }, EX[p.id] || {});
+    const LV = [
+      { id: 'L1', pid: 'SN', short: 'CL', when: 'Thu 31 Dec', days: '1 day', reason: 'Family function in Thrissur', wait: '1 d', wd: 1 },
+      { id: 'L2', pid: 'VS', short: 'EL', when: 'Mon 21 – Wed 23 Dec', days: '3 days', reason: 'Going home for Christmas', wait: '3 d', wd: 3 },
+      { id: 'L3', pid: 'NE', short: 'CL', when: 'Fri 11 Dec', days: 'Half day', reason: 'Doctor’s appointment in the morning', wait: '2 h', wd: 0 }
+    ];
+    const ZPEND = [{ pid: 'LM', type: 'Sick Leave', when: 'Mon 14 Dec', days: '1 day' }];
+    const HIST = [['JO', 'EL', 'Wed 9 – Thu 10 Dec', '2d', 'approved', 'Meera K.'], ['KI', 'CL', 'Fri 4 Dec', '1d', 'approved', 'Amit J.'], ['RK', 'SL', 'Mon 30 Nov', '1d', 'approved', 'Meera K.'], ['PR', 'CL', 'Mon 23 Nov', '1d', 'rejected', 'Amit J.'], ['DV', 'CL', 'Fri 20 Nov', '1d', 'cancelled', '']];
+    const FR = { 'MK-dec-9': { m: 'o', inT: 555, outT: 1080, rec: 'In office 9:20 am – 1:05 pm', reason: 'Checked out by mistake', wait: 'waiting 1 d' }, 'DV-dec-8': { m: 'o', inT: 570, outT: 1110, rec: 'Not marked', reason: 'Forgot to check in', wait: 'waiting 5 h' }, 'AR-dec-7': { m: 'r', inT: 600, outT: 1140, rec: 'Not marked', reason: 'Phone was off', wait: 'waiting 3 d' } };
+    const ZO = { 'RK-dec-3': ['Absent', null], 'DV-dec-8': ['Present', 568] };
+    const NOZOHO = { AR: true };
+    const ML = { o: 'In office', r: 'Remote', l: 'Leave', n: 'Not in', c: 'Office closed', f: '' };
+    const base = (p, d) => {
+      if (s.mk === 'dec') return p.dec[d - 1] || 'n';
+      const h = (p.i * 31 + d * 17) % 10, w = dow(d);
+      if (p.exempt) return 'r';
+      if (p.id === 'JO' && (d === 16 || d === 17)) return 'l';
+      if (!p.usual.length) return h < 3 ? 'o' : 'n';
+      return p.usual.indexOf(w) >= 0 ? (h < 7 ? 'o' : h < 9 ? 'r' : 'n') : (h < 4 ? 'r' : h < 8 ? 'n' : 'o');
+    };
+    const ck = (p, d) => p.id + '-' + s.mk + '-' + d;
+    const kind = (p, d) => { if (closedWhy(d)) return 'c'; if (d > M.today) return 'f'; const e = s.edits[ck(p, d)]; return e ? e.m : base(p, d); };
+    const baseTime = (p, d) => 540 + ((d * 7 + p.i * 13) % 45);
+    const timeOf = (p, d) => { const e = s.edits[ck(p, d)]; return e && e.t ? e.t : baseTime(p, d); };
+    const req = (p, d) => { const k = ck(p, d); return FR[k] && !s.fixDone[k] ? FR[k] : null; };
+    const zohoOf = (p, d) => {
+      if (!s.zoho || NOZOHO[p.id] || p.left || closedWhy(d) || d >= M.today) return null;
+      const o = ZO[ck(p, d)]; if (o) return { st: o[0], t: o[1] };
+      const b = base(p, d); return b === 'l' ? { st: 'Leave', t: null } : b === 'n' ? { st: 'Absent', t: null } : { st: 'Present', t: baseTime(p, d) - 2 };
+    };
+    const differs = (p, d) => { const z = zohoOf(p, d); if (!z) return false; const k = kind(p, d); return (z.st === 'Present' && (k === 'n' || k === 'l')) || (z.st === 'Absent' && (k === 'o' || k === 'r')) || (z.st === 'Leave' && k !== 'l'); };
+    const MARK = { o: [P, '0'], r: ['#D3E5F5', '1px solid #6BA2C8'], l: ['#EBDCFF', '1px solid #7D5BA6'], c: ['transparent', '1px dashed #71787E'], n: ['transparent', '1px solid #C1C7CE'], f: ['transparent', '0'] };
+    const pr = p => { const e = ex(p); return Object.assign({ exempt: p.exempt, admin: p.role === 'admin', left: p.left, joined: e.joined, days: p.usual.slice(), offset: String(e.offset || 0), bdD: e.bd[0], bdM: e.bd[1], hideBd: !!e.hideBd }, s.prof[p.id] || {}); };
+    const setProf = (p, patch, k, text, undoable) => {
+      const before = { prof: s.prof };
+      this.setState({ prof: Object.assign({}, s.prof, { [p.id]: Object.assign({}, pr(p), s.prof[p.id] || {}, patch) }) });
+      if (k) this.saving(k);
+      if (text) this.toastOn({ text, undo: !!undoable, before });
+    };
+    const svLine = k => s.sv[k] === 'saving' ? 'Saving…' : s.sv[k] === 'ok' ? 'Saved ✓' : '';
+    const svAnim = k => s.sv[k] === 'ok' ? 'saved .4s cubic-bezier(.3,1.4,.5,1)' : 'none';
+    const active = PP.filter(p => !pr(p).left);
+    const todayOf = p => s.mk === 'dec' ? kind(p, 10) : p.dec[9];
+    const cnt = { all: active.length, office: active.filter(p => todayOf(p) === 'o').length, remote: active.filter(p => todayOf(p) === 'r').length, leave: active.filter(p => todayOf(p) === 'l').length,
+      exempt: active.filter(p => pr(p).exempt).length, admin: active.filter(p => pr(p).admin).length, left: PP.filter(p => pr(p).left).length };
+    const needle = s.q.trim().toLowerCase();
+    const shown = PP.filter(p => {
+      const x = pr(p);
+      const pass = s.filter === 'left' ? x.left : x.left ? false : s.filter === 'all' ? true : s.filter === 'exempt' ? x.exempt : s.filter === 'admin' ? x.admin : todayOf(p) === { office: 'o', remote: 'r', leave: 'l' }[s.filter];
+      return pass && (!needle || p.name.toLowerCase().indexOf(needle) >= 0 || p.email.indexOf(needle) >= 0);
+    });
+    const officeN = p => { let n = 0; for (let d = 1; d <= M.days; d++) if (kind(p, d) === 'o') n++; return n; };
+    const countK = (p, k) => { let n = 0; for (let d = 1; d <= M.days; d++) if (kind(p, d) === k) n++; return n; };
+    const byId = id => PP.find(p => p.id === id);
+    // Fix a day: one editor used by the grid popover and the panel.
+    const editDay = (p, d, m, t, text) => {
+      const k = ck(p, d); const before = { edits: s.edits };
+      this.setState({ edits: Object.assign({}, s.edits, { [k]: { m, t: m === 'n' ? null : t } }) });
+      this.saving('fx');
+      this.toastOn({ text: text || dl(d) + ' → ' + ML[m] + (m !== 'n' ? ' ' + fmt(t) : '') + ' for ' + p.name.split(' ')[0], undo: true, before });
+    };
+    const reqActs = (p, d, r) => {
+      const k = ck(p, d); const declining = s.decl === k;
+      const approve = () => { const before = { edits: s.edits, fixDone: s.fixDone }; this.setState({ edits: Object.assign({}, s.edits, { [k]: { m: r.m, t: r.inT, o: r.outT } }), fixDone: Object.assign({}, s.fixDone, { [k]: 'approved' }), decl: null }); this.toastOn({ text: 'Approving ' + p.name.split(' ')[0] + '’s fix for ' + dl(d) + '…', held: true, undo: true, before }); };
+      const send = () => { if (!s.declNote.trim()) return; const before = { fixDone: s.fixDone }; this.setState({ fixDone: Object.assign({}, s.fixDone, { [k]: 'declined' }), decl: null, declNote: '' }); this.toastOn({ text: 'Declining with your note…', held: true, undo: true, before }); };
+      return { declining, declVal: s.declNote, onDecl: e => this.setState({ declNote: e.target.value }),
+        acts: declining ? [{ l: 'Send decline', bg: s.declNote.trim() ? RED : '#E1E3E6', fg: s.declNote.trim() ? W : '#8B9198', bd: '0', go: send }, { l: 'Cancel', bg: 'transparent', fg: '#41474D', bd: '0', go: () => this.setState({ decl: null, declNote: '' }) }]
+          : [{ l: 'Approve request', bg: P, fg: W, bd: '0', go: approve }, { l: 'Decline…', bg: W, fg: RED, bd: '1px solid #C1C7CE', go: () => this.setState({ decl: k, declNote: '' }) }] };
+    };
+    const fixer = (p, d, close) => {
+      const k = kind(p, d); const cw = closedWhy(d); const r = req(p, d); const z = zohoOf(p, d); const t = timeOf(p, d);
+      const blockMsg = cw ? 'Office closed: ' + cw + '.' : k === 'f' ? 'You can’t mark a future day.' : k === 'l' ? 'That day is leave from Zoho People. It can only change there.' : '';
+      const canEdit = !blockMsg;
+      const dif = differs(p, d);
+      const o = { title: dl(d) + ' · ' + p.name, blocked: !!blockMsg, blockMsg, canEdit, saved: svLine('fx'), svAnim: svAnim('fx'), close,
+        seg: [['o', 'In office'], ['r', 'Remote'], ['n', 'Not in']].map(([m, l], i) => ({ l: (k === m ? '✓ ' : '') + l, bl: i ? '1px solid #71787E' : '0', bg: k === m ? '#D3E5F5' : W, fg: k === m ? '#0C1D29' : '#41474D', go: () => { if (k !== m) editDay(p, d, m, t); } })),
+        hasTime: canEdit && k !== 'n', time: fmt(t), minus: () => editDay(p, d, k, t - 15), plus: () => editDay(p, d, k, t + 15),
+        hasZ: !!z, zLine: z ? 'Zoho People: ' + z.st + (z.t ? ' · in ' + fmt(z.t) : '') + (dif ? ' · the app says ' + ML[k] : ' · matches') : '', zBg: dif ? '#FFDAD6' : '#CDEBD6', zFg: dif ? '#410002' : '#0B3D1F',
+        canUseZ: dif && canEdit && !!z && z.st !== 'Leave', useZ: () => z && editDay(p, d, z.st === 'Present' ? 'o' : 'n', z.t || t, dl(d) + ' set to match Zoho People'),
+        hasReq: !!r, reqWho: p.name.split(' ')[0], reqLine: r ? ML[r.m] + ' ' + fmt(r.inT) + ' – ' + fmt(r.outT) : '', reqRec: r ? r.rec : '', reqReason: r ? r.reason : '' };
+      if (r) { const ra = reqActs(p, d, r); o.declining = ra.declining; o.declVal = ra.declVal; o.onDecl = ra.onDecl; o.reqActs = ra.acts; } else { o.declining = false; o.reqActs = []; o.declVal = ''; o.onDecl = () => {}; }
+      return o;
+    };
+    // Grid
+    const selP = s.sel ? byId(s.sel) : null;
+    const grid = shown.map((p, ri) => {
+      const on = selP && selP.id === p.id; const x = pr(p); const on8 = officeN(p);
+      const hasFix = Object.keys(FR).some(k => k.indexOf(p.id + '-' + s.mk + '-') === 0 && !s.fixDone[k]);
+      return { name: p.name, ini: p.id, av: p.av, bg: on ? '#E8F1FA' : W, ring: on ? 'inset 3px 0 0 #006493' : 'none', hasFix,
+        prog: x.exempt ? on8 + 'd' : on8 + '/8', pBg: x.exempt ? '#EBEEF4' : on8 >= 8 ? '#CDEBD6' : '#EEF3F8', pFg: on8 >= 8 && !x.exempt ? '#0B3D1F' : '#181C20',
+        pick: () => this.setState({ sel: on ? null : p.id, pop: null, pfix: null }),
+        cells: Array.from({ length: M.days }, (_, j) => { const d = j + 1; const k = kind(p, d); const [fill, bd] = MARK[k]; const r = req(p, d); const isPop = s.pop && s.pop.pid === p.id && s.pop.d === d;
+          return { fill, bd, ring: r ? '0 0 0 2px #E7A33E' : isPop ? '0 0 0 2px #006493' : 'none', z: differs(p, d), cur: k === 'f' ? 'default' : 'pointer', colBg: isPop ? '#D3E5F5' : d === M.today ? 'rgba(0,100,147,.06)' : 'transparent',
+            tip: dl(d) + (ML[k] ? ': ' + ML[k] : '') + ((k === 'o' || k === 'r') ? ' (' + fmt(timeOf(p, d)) + (d < M.today ? ' · Checked out' : '') + ')' : '') + (r ? ' · fix requested' : '') + (differs(p, d) ? ' · Zoho differs' : ''),
+            go: () => { if (k === 'f') return; this.setState({ pop: isPop ? null : { pid: p.id, d, ri }, sel: p.id, decl: null }); } }; }) };
+    });
+    let pop = [];
+    if (s.pop && !s.err) { const p = byId(s.pop.pid); const ri = shown.findIndex(x => x.id === p.id); if (p && ri >= 0) { const f = fixer(p, s.pop.d, () => this.setState({ pop: null, decl: null }));
+      const left = Math.max(8, Math.min(8 + 176 + (s.pop.d - 1) * 18 + 9 - 145, 8 + 176 + 31 * 18 - 290));
+      const top = ri >= 7 ? 56 + 40 + ri * 40 - 8 - (f.hasReq ? 330 : 220) : 56 + 40 + (ri + 1) * 40 + 6;
+      pop = [Object.assign(f, { left: left + 'px', top: top + 'px' })]; } }
+    const openFixes = Object.keys(FR).filter(k => !s.fixDone[k] && k.indexOf('-' + s.mk + '-') > 0).length;
+    // Leaves tab
+    const lvOpen = LV.filter(l => !s.lv[l.id]);
+    const lsel = Object.keys(s.lsel).filter(k => s.lsel[k] && lvOpen.some(l => l.id === k));
+    const decideLv = (ids, st) => { const before = { lv: s.lv, lsel: s.lsel }; const n = Object.assign({}, s.lv); ids.forEach(i => { n[i] = st; }); this.setState({ lv: n, lsel: {} });
+      const who = ids.length === 1 ? byId(LV.find(l => l.id === ids[0]).pid).name.split(' ')[0] + '’s leave' : ids.length + ' leaves';
+      this.toastOn({ text: (st === 'approved' ? 'Approving ' : 'Rejecting ') + who + '… they’re told when this closes', held: true, undo: true, before }); };
+    const lneedle = s.lq.trim().toLowerCase();
+    const LN = ['cl', 'sl', 'el', 'fl'], LNAME = { cl: 'Casual', sl: 'Sick', el: 'Earned', fl: 'Flexible' }, ENT = { cl: 4, sl: 6, el: 15, fl: 2 };
+    const balOf = p => { const e = ex(p); const sn = s.snap[p.id]; return LN.map((k, i) => sn && sn[k] !== undefined ? sn[k] : e.bal[i]); };
+    // Panel
+    let panel = [];
+    if (selP) {
+      const p = selP, x = pr(p), e = ex(p), fn = p.name.split(' ')[0];
+      const order = shown.some(q => q.id === p.id) ? shown : active.some(q => q.id === p.id) ? active : PP;
+      const oi = order.findIndex(q => q.id === p.id);
+      const goP = q => q && this.setState({ sel: q.id, pop: null, pfix: null, snapOpen: false, confirmLeft: false, decl: null });
+      const isSelf = p.id === 'AJ';
+      const tk = s.mk === 'dec' ? kind(p, 10) : p.dec[9];
+      const tt = s.mk === 'dec' ? timeOf(p, 10) : baseTime(p, 10);
+      const live = tk === 'o' || tk === 'r' ? (tk === 'o' ? 'In office' : 'Remote') + ' · In ' + fmt(tt) + ' · Active now' + (p.src ? ' (' + p.src + ')' : '') : tk === 'l' ? 'On leave · EL' : 'Not checked in today';
+      const lead = (M.dow1 + 6) % 7;
+      const cal = Array.from({ length: lead }, () => ({ n: '', bg: 'transparent', fg: '#181C20', bd: '0', ring: 'none', z: false, cur: 'default', op: 1, tip: '', go: () => {} }));
+      for (let d = 1; d <= M.days; d++) {
+        const k = kind(p, d); const r = req(p, d); const planned = k === 'f' && x.days.indexOf(dow(d)) >= 0; const isOpen = s.pfix && s.pfix.d === d;
+        const C = { o: [P, W, '0'], r: ['#D3E5F5', '#0C1D29', '1px solid #6BA2C8'], l: ['#EBDCFF', '#20142F', '1px solid #7D5BA6'], c: ['#E5E8EE', '#71787E', '1px dashed #71787E'], n: [W, '#181C20', '1px solid #C1C7CE'], f: ['transparent', planned ? P : '#9AA0A6', planned ? '2px solid #006493' : '0'] }[k];
+        cal.push({ n: d, bg: C[0], fg: C[1], bd: C[2], ring: isOpen ? '0 0 0 3px #001E30' : r ? '0 0 0 2px #E7A33E' : d === M.today ? '0 0 0 2px #65587B' : 'none', z: differs(p, d), cur: k === 'f' ? 'default' : 'pointer', op: k === 'f' && !planned ? .6 : 1,
+          tip: dl(d) + ': ' + (ML[k] || (planned ? 'planned office day' : 'nothing marked')) + ((k === 'o' || k === 'r') ? ' · ' + fmt(timeOf(p, d)) : ''),
+          go: () => { if (k !== 'f') this.setState({ pfix: isOpen ? null : { d }, decl: null }); } });
+      }
+      const lastWork = () => { for (let d = Math.min(M.today, M.days) - 1; d >= 1; d--) if (!closedWhy(d)) return d; return 1; };
+      const fx = s.pfix ? [Object.assign(fixer(p, s.pfix.d, () => this.setState({ pfix: null, decl: null })), {
+        dPrev: () => s.pfix.d > 1 && this.setState({ pfix: { d: s.pfix.d - 1 }, decl: null }), dNext: () => s.pfix.d < Math.min(M.days, M.today) && this.setState({ pfix: { d: s.pfix.d + 1 }, decl: null }) })] : [];
+      const logDays = []; for (let d = Math.min(M.today, M.days); d >= 1; d--) { const k = kind(p, d); if (k === 'o' || k === 'r') logDays.push(d); }
+      const myEdits = Object.keys(s.edits).filter(k => k.indexOf(p.id + '-' + s.mk + '-') === 0).map(k => { const d = Number(k.split('-')[2]); return { l: dl(d) + ' → ' + ML[s.edits[k].m] + ' · amit' }; });
+      const preset = p.id === 'RK' && s.mk === 'dec' ? [{ l: 'Thu 3 Dec → Remote · meera' }] : [];
+      const zl = []; for (let d = Math.min(M.today, M.days); d >= 1; d--) { const z = zohoOf(p, d); if (z) zl.push({ d, z }); }
+      const zlist = zl.sort((a, b) => differs(p, b.d) - differs(p, a.d)).slice(0, 6).map(({ d, z }) => ({ l: dl(d) + ' · ' + z.st + (z.t ? ' · In ' + fmt(z.t) : ''), diff: differs(p, d), app: ML[kind(p, d)] }));
+      const bal = balOf(p);
+      const myLv = LV.filter(l => l.pid === p.id);
+      const myHist = HIST.filter(h => h[0] === p.id);
+      const hist = myLv.map(l => { const st = s.lv[l.id] || 'pending'; return { line: l.short + ' · ' + l.when + ' (' + l.days + ')', hasReason: true, reason: l.reason, st, pending: st === 'pending',
+          bg: st === 'approved' ? '#CDEBD6' : st === 'pending' ? '#FFDDB0' : '#EBEEF4', fg: st === 'approved' ? '#0B3D1F' : st === 'pending' ? '#4A2800' : '#41474D', approve: () => decideLv([l.id], 'approved'), reject: () => decideLv([l.id], 'rejected') }; })
+        .concat(ZPEND.filter(z => z.pid === p.id).map(z => ({ line: z.type + ' · ' + z.when + ' (' + z.days + ')', hasReason: false, reason: '', st: 'Zoho pending', pending: false, bg: '#FFDDB0', fg: '#4A2800', approve: () => {}, reject: () => {} })))
+        .concat(myHist.map(h => ({ line: h[1] + ' · ' + h[2] + ' (' + h[3] + ')', hasReason: false, reason: '', st: h[4] === 'approved' ? 'Zoho' : h[4], pending: false, bg: h[4] === 'approved' ? '#EBDCFF' : '#EBEEF4', fg: h[4] === 'approved' ? '#20142F' : '#41474D', approve: () => {}, reject: () => {} })));
+      const offN = Number(x.offset); const offOk = x.offset !== '' && Number.isInteger(offN) && offN >= 0 && offN <= 10000;
+      const bdBad = x.bdD && x.bdM && Number(x.bdD) > MAXD[Number(x.bdM) - 1]; const bdHalf = !!x.bdD !== !!x.bdM;
+      const setBd = patch => { const n = Object.assign({}, x, patch); const bad = n.bdD && n.bdM && Number(n.bdD) > MAXD[Number(n.bdM) - 1]; const half = !!n.bdD !== !!n.bdM; setProf(p, patch, bad || half ? null : 'bd'); };
+      const SW = (on, dis) => ({ bg: on ? P : '#E1E3E6', bd: on ? P : '#71787E', kx: on ? '23px' : '5px', ks: on ? '24px' : '16px', km: on ? '-12px' : '-8px', kb: on ? W : '#71787E', cur: dis ? 'not-allowed' : 'pointer', op: dis ? .45 : 1 });
+      const swl = [
+        Object.assign({ l: 'Exempt from the 8 days', hasNote: false, note: '', confirm: false, go: () => setProf(p, { exempt: !x.exempt }, null, x.exempt ? 'Exemption removed' : 'Marked exempt from the 8 days', true) }, SW(x.exempt)),
+        Object.assign({ l: 'Admin', hasNote: isSelf, note: 'You can’t remove yourself. Ask another admin.', confirm: false, go: () => { if (!isSelf) setProf(p, { admin: !x.admin }, null, x.admin ? 'Admin removed' : 'Made an admin', true); } }, SW(x.admin, isSelf)),
+        Object.assign({ l: 'Left the company', hasNote: x.left || isSelf, note: x.left ? 'No calendar invites' : 'You can’t mark yourself as left.', confirm: s.confirmLeft && !x.left, cText: 'Remove ' + p.name + '’s access and stop calendar invites?',
+          cNo: () => this.setState({ confirmLeft: false }), cYes: () => { this.setState({ confirmLeft: false }); setProf(p, { left: true }, null, 'Marked as left'); },
+          go: () => { if (isSelf) return; if (x.left) setProf(p, { left: false }, null, 'Marked as back', true); else this.setState({ confirmLeft: !s.confirmLeft }); } }, SW(x.left || s.confirmLeft, isSelf))
+      ].map((w, i) => Object.assign(w, { bt: i ? '1px solid #E2E7EF' : '0', cText: w.cText || '', cNo: w.cNo || (() => {}), cYes: w.cYes || (() => {}) }));
+      const bs = SW(!x.hideBd);
+      const myReqs = Object.keys(FR).filter(k => k.indexOf(p.id + '-' + s.mk + '-') === 0 && !s.fixDone[k]).map(k => { const d = Number(k.split('-')[2]); const r = FR[k]; const ra = reqActs(p, d, r);
+        return { day: dl(d), line: 'Asked for ' + ML[r.m] + ' ' + fmt(r.inT) + ' – ' + fmt(r.outT), rec: r.rec, reason: r.reason, wait: r.wait, declining: ra.declining, declVal: ra.declVal, onDecl: ra.onDecl, acts: ra.acts }; });
+      panel = [{
+        prev: () => goP(order[oi - 1]), next: () => goP(order[oi + 1]), prevOp: oi > 0 ? 1 : .4, nextOp: oi < order.length - 1 ? 1 : .4, pos: (oi + 1) + ' of ' + order.length, close: () => this.setState({ sel: null, pop: null, pfix: null }),
+        av: p.av, ini: p.id, name: p.name, email: p.email, hasZmeta: !!e.z, zmeta: e.z,
+        tags: (x.admin ? [{ l: 'Admin', bg: '#CAE6FF', fg: '#001E30' }] : []).concat(x.left ? [{ l: 'Left', bg: '#FFDAD6', fg: '#410002' }] : [], x.exempt ? [{ l: 'Exempt', bg: '#EBEEF4', fg: '#41474D' }] : []),
+        usualLine: (x.exempt ? 'Fully remote' : x.days.length ? 'Usually ' + x.days.slice().sort().map(w => WDS[w]).join(', ') : 'Usual days not set') + ' · ' + (x.joined ? 'Joined ' + Number(x.joined.slice(8)) + ' ' + MONTHS[Number(x.joined.slice(5, 7)) - 1].slice(0, 3) + ' ' + x.joined.slice(0, 4) : 'Joining date not set'),
+        live, liveBg: { o: '#F0F8F3', r: '#F0F6FC', l: '#F7F3FC' }[tk] || '#F8FAFD', liveDot: { o: '#2E7D4F', r: '#6BA2C8', l: '#7D5BA6' }[tk] || '#C1C7CE', livePulse: tk === 'o' || tk === 'r' ? 'pulse 1.6s infinite' : 'none',
+        sum: [{ l: officeN(p) + (x.exempt ? '' : '/8') + ' office days', c: P }, { l: countK(p, 'r') + ' remote', c: '#0C1D29' }, { l: countK(p, 'l') + ' leave', c: '#65587B' }],
+        reqs: myReqs,
+        calTitle: M.name + ' attendance', fixADay: () => this.setState({ pfix: { d: lastWork() }, decl: null }),
+        wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((l, i) => ({ l, w: i < 5 ? 700 : 400 })), cal,
+        legend: [['In office', P, '0', 'none'], ['Remote', '#D3E5F5', '1px solid #6BA2C8', 'none'], ['Leave', '#EBDCFF', '1px solid #7D5BA6', 'none'], ['Closed', '#E5E8EE', '1px dashed #71787E', 'none'], ['Not in', W, '1px solid #C1C7CE', 'none'], ['Fix requested', W, '1px solid #C1C7CE', '0 0 0 2px #E7A33E']].concat(s.zoho && !NOZOHO[p.id] ? [['Zoho differs', RED, '0', 'none']] : []).map(([l, fill, bd, ring]) => ({ l, fill, bd, ring })),
+        fx,
+        logTitle: 'Check-in log (' + M.name + ')', logN: logDays.length + (logDays.length === 1 ? ' day' : ' days'), monthName: M.name, noLog: !logDays.length,
+        log: logDays.slice(0, 8).map(d => { const k = kind(p, d); const ed = !!s.edits[ck(p, d)];
+          return { day: dl(d) + ' · ' + (k === 'o' ? 'Office' : 'Remote'), src: ed ? 'Admin' : k === 'r' ? 'Remote self' : (d + p.i) % 3 ? 'GPS' : 'Office Wi-Fi', srcC: ed ? '#8A4A00' : '#41474D', time: fmt(timeOf(p, d)) + (d === M.today ? ' · Active' : ' · Checked out ' + fmt((s.edits[ck(p, d)] && s.edits[ck(p, d)].o) || 1080 + (d * 5 + p.i * 3) % 60)) }; }),
+        hasEdits: myEdits.length + preset.length > 0, edits: preset.concat(myEdits),
+        hasZ: zl.length > 0, noZ: zl.length === 0, zTitle: 'Zoho People attendance (' + zl.length + ')' + (zl.some(z => differs(p, z.d)) ? ' · ' + zl.filter(z => differs(p, z.d)).length + ' differ' : ''), zlist,
+        snapToggle: () => this.setState({ snapOpen: !s.snapOpen }), snapLabel: s.snapOpen ? 'Done' : 'Update snapshot', snapOpen: s.snapOpen, snapSaved: svLine('snap'), snapAnim: svAnim('snap'),
+        bal: LN.map((k, i) => ({ name: LNAME[k] + ' leave', rem: bal[i] === null ? '—' : bal[i], of: '/ ' + ENT[k] + ' left', note: (ENT[k] - (bal[i] || 0)) + ' used · ' + (myLv.filter(l => l.short === k.toUpperCase() && !s.lv[l.id]).length) + ' pending' }))
+          .concat(e.extra ? [{ name: e.extra[0], rem: e.extra[1], of: 'day', note: '0 booked in Zoho' }] : []),
+        hasEarned: !!e.earned, earned: e.earned || '',
+        src: 'Source: ' + (s.snap[p.id] ? 'Copied Zoho snapshot · today' : NOZOHO[p.id] ? 'App requests' : 'Copied Zoho snapshot · 1 Dec'),
+        snap: LN.map((k, i) => ({ l: LNAME[k] + ' (' + k.toUpperCase() + ')', v: bal[i] === null ? '—' : bal[i],
+          minus: () => { const v = Math.max(0, (bal[i] || 0) - .5); this.setState({ snap: Object.assign({}, s.snap, { [p.id]: Object.assign({}, s.snap[p.id], { [k]: v }) }) }); this.saving('snap'); },
+          plus: () => { const v = Math.min(365, (bal[i] || 0) + .5); this.setState({ snap: Object.assign({}, s.snap, { [p.id]: Object.assign({}, s.snap[p.id], { [k]: v }) }) }); this.saving('snap'); } })),
+        hasHist: hist.length > 0, hist,
+        joined: x.joined, onJoined: ev => setProf(p, { joined: ev.target.value }, 'join'), joinSaved: svLine('join'), joinAnim: svAnim('join'), joinMissing: !x.joined,
+        days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((l, i) => { const w = (i + 1) % 7; const on = x.days.indexOf(w) >= 0; return { l: (on ? '✓ ' : '') + l, bg: on ? '#D3E5F5' : W, fg: on ? '#0C1D29' : '#41474D', bd: on ? '#D3E5F5' : '#C1C7CE', go: () => setProf(p, { days: on ? x.days.filter(v => v !== w) : x.days.concat([w]) }, 'days') }; }),
+        daysSaved: svLine('days'), daysAnim: svAnim('days'),
+        steps: e.steps[0] + ' days · ' + e.steps[1] + 'd streak · Today: ' + e.steps[2].toLocaleString('en-IN'),
+        offset: x.offset, onOffset: ev => { const v = ev.target.value; const n = Number(v); const ok = v !== '' && Number.isInteger(n) && n >= 0 && n <= 10000; setProf(p, { offset: v }, ok ? 'off' : null); },
+        offBd: offOk ? '#71787E' : RED, offC: offOk ? '#2E7D4F' : RED, offSaved: offOk ? svLine('off') : 'Whole number, 0–10,000', offAnim: svAnim('off'),
+        optins: 'Say hi: ' + (p.i % 3 ? 'On' : 'Off') + ' · Steps league: ' + (p.i % 2 ? 'Joined' : 'Off'),
+        sw: swl,
+        bdZoho: !!e.bdZ, bdZLine: (e.bdZ || '') + ' · from Zoho People', bdEdit: !e.bdZ, bdD: x.bdD, bdM: x.bdM, bdSaved: svLine('bd'), bdAnim: svAnim('bd'),
+        dOpts: [{ v: '', l: 'Not set', sel: !x.bdD }].concat(Array.from({ length: 31 }, (_, i) => ({ v: String(i + 1), l: String(i + 1), sel: x.bdD === String(i + 1) }))),
+        mOpts: [{ v: '', l: 'Not set', sel: !x.bdM }].concat(MONTHS.map((m, i) => ({ v: String(i + 1), l: m, sel: x.bdM === String(i + 1) }))),
+        onBdD: ev => setBd({ bdD: ev.target.value }), onBdM: ev => setBd({ bdM: ev.target.value }),
+        canClear: !!(x.bdD || x.bdM), bdClear: () => setProf(p, { bdD: '', bdM: '' }, 'bd'),
+        hasBdErr: !!(bdBad || bdHalf), bdErr: bdBad ? MONTHS[Number(x.bdM) - 1] + ' doesn’t have ' + x.bdD + ' days.' : bdHalf ? 'Pick both a day and a month, or clear both.' : '',
+        bdShowGo: () => setProf(p, { hideBd: !x.hideBd }, null, x.hideBd ? 'Birthday will show' : 'Birthday hidden', true),
+        bsBg: bs.bg, bsBd: bs.bd, bsKx: bs.kx, bsKs: bs.ks, bsKm: bs.km, bsKb: bs.kb
+      }];
+      this.keys = { j: () => goP(order[oi + 1]), k: () => goP(order[oi - 1]), esc: () => s.pop ? this.setState({ pop: null, decl: null }) : s.pfix ? this.setState({ pfix: null, decl: null }) : this.setState({ sel: null }) };
+    } else {
+      this.keys = { esc: () => this.setState({ pop: null }) };
+    }
+    const pendLeaves = lvOpen.length;
+    const fixCount = Object.keys(FR).filter(k => !s.fixDone[k]).length;
+    const decided = LV.filter(l => s.lv[l.id]).map(l => ({ title: byId(l.pid).name + ' · ' + l.short + ' (' + l.days + ')', sub: l.when + ' · Decided by Amit J.', st: s.lv[l.id], anim: 'rise .4s cubic-bezier(.3,1.4,.5,1)' }));
+    return {
+      tabs: [['Today', 'AdminToday.dc.html', 0], ['People', 'AdminPeople.dc.html', pendLeaves + fixCount], ['Speak up', 'AdminReview.dc.html', 1], ['Publish', '#', 0], ['Office', '#', 0], ['Wi-Fi', '#', 2], ['Claims', 'AdminReview.dc.html', 3], ['Devices', '#', 0]].map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 1 ? '#CAE6FF' : 'transparent', fg: i === 1 ? '#001E30' : '#41474D' })),
+      vtabs: [['att', 'Attendance & directory'], ['lv', pendLeaves ? 'Leaves & balances · ' + pendLeaves : 'Leaves & balances']].map(([k, label]) => ({ label, bg: s.tab === k ? W : 'transparent', fg: s.tab === k ? '#181C20' : '#41474D', sh: s.tab === k ? '0 1px 3px rgba(0,0,0,.12)' : 'none', go: () => this.setState({ tab: k, pop: null }) })),
+      isAtt: s.tab === 'att', isLv: s.tab === 'lv',
+      q: s.q, onQ: e => this.setState({ q: e.target.value, pop: null }),
+      chips: [['all', 'Everyone'], ['office', 'In office'], ['remote', 'Remote'], ['leave', 'On leave'], ['exempt', 'Exempt'], ['admin', 'Admins'], ['left', 'Left']].map(([k, l]) => ({ label: l + ' ' + cnt[k], bg: s.filter === k ? '#D3E5F5' : 'transparent', fg: s.filter === k ? '#0C1D29' : '#41474D', bd: s.filter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ filter: k, pop: null }) })),
+      gridErr: s.err, gridOk: !s.err, retry: () => this.setState({ err: false }),
+      gridTitle: 'Office days · ' + M.name + (s.mk === 'dec' ? '' : ' 2026'),
+      hasFixLine: openFixes > 0, fixLine: openFixes + ' fix request' + (openFixes === 1 ? '' : 's') + ' waiting',
+      prevMonth: () => M.prev && this.setState({ mk: M.prev, pop: null, pfix: null }), nextMonth: () => M.next && this.setState({ mk: M.next, pop: null, pfix: null }), prevOp: M.prev ? 1 : .3, nextOp: M.next ? 1 : .3,
+      heads: Array.from({ length: M.days }, (_, j) => { const d = j + 1; return { l: 'SMTWTFS'[dow(d)], n: d, c: d === M.today ? P : '#41474D', w: d === M.today ? 800 : 600 }; }),
+      grid, noMatch: shown.length === 0, pop,
+      legend: [['In office', P, '0', 'none'], ['Remote', '#D3E5F5', '1px solid #6BA2C8', 'none'], ['Leave', '#EBDCFF', '1px solid #7D5BA6', 'none'], ['Closed', 'transparent', '1px dashed #71787E', 'none'], ['Not in', 'transparent', '1px solid #C1C7CE', 'none'], ['Fix requested', 'transparent', '1px solid #C1C7CE', '0 0 0 2px #E7A33E']].concat(s.zoho ? [['Zoho differs', RED, '0', 'none']] : []).map(([l, fill, bd, ring]) => ({ l, fill, bd, ring })),
+      // leaves tab
+      pendTitle: 'Pending approvals' + (pendLeaves + ZPEND.length ? ' · ' + (pendLeaves + ZPEND.length) : ''), pendC: pendLeaves + ZPEND.length ? '#65587B' : '#181C20',
+      hasPend: pendLeaves + ZPEND.length > 0, noPend: pendLeaves + ZPEND.length === 0,
+      lvSelAllLabel: lsel.length === lvOpen.length && lvOpen.length ? 'Select none' : 'Select all', lvSelAll: () => { const all = lsel.length === lvOpen.length; const n = {}; if (!all) lvOpen.forEach(l => { n[l.id] = true; }); this.setState({ lsel: n }); },
+      lvBulk: lsel.length > 0, lvBulkLabel: lsel.length + ' selected', lvClear: () => this.setState({ lsel: {} }), lvBulkApprove: () => lsel.length && decideLv(lsel, 'approved'),
+      pend: lvOpen.map((l, i) => { const p = byId(l.pid); const c = !!s.lsel[l.id]; return { ini: p.id, av: p.av, title: p.name + ' · ' + l.short, line: l.when + ' · ' + l.days, reason: l.reason, wait: 'waiting ' + l.wait, waitC: l.wd >= 2 ? RED : '#6B7177', bt: i ? '1px solid #EEF0F3' : '0',
+        ck: c ? '✓' : '', ckBg: c ? P : W, ckBd: c ? P : '#71787E', ckLabel: (c ? 'Unselect ' : 'Select ') + p.name, toggle: () => this.setState({ lsel: Object.assign({}, s.lsel, { [l.id]: !c }) }),
+        approve: () => decideLv([l.id], 'approved'), reject: () => decideLv([l.id], 'rejected') }; }),
+      zpend: ZPEND.map(z => { const p = byId(z.pid); return { ini: p.id, av: p.av, title: p.name + ' · ' + z.type, line: z.when + ' · ' + z.days + ' · Decides in Zoho People' }; }),
+      lq: s.lq, onLq: e => this.setState({ lq: e.target.value }),
+      bals: active.filter(p => !lneedle || p.name.toLowerCase().indexOf(lneedle) >= 0 || p.email.indexOf(lneedle) >= 0).map((p, i) => { const x = pr(p); const b = balOf(p); const e = ex(p);
+        return { ini: p.id, av: p.av, name: p.name, sub: (x.joined ? 'Joined ' + Number(x.joined.slice(8)) + ' ' + MONTHS[Number(x.joined.slice(5, 7)) - 1].slice(0, 3) + ' ' + x.joined.slice(0, 4) : 'Joining date missing') + ' · ' + (NOZOHO[p.id] ? 'App requests' : 'Zoho snapshot'), subC: x.joined ? '#41474D' : '#8A4A00',
+          tags: LN.map((k, j) => ({ k: k.toUpperCase(), v: b[j] === null ? '—' : b[j] })).concat(e.extra ? [{ k: 'CO', v: e.extra[1] }] : []), bt: i ? '1px solid #EEF0F3' : '0', bg: s.sel === p.id ? '#E8F1FA' : W, go: () => this.setState({ sel: p.id }) }; }),
+      noBals: !active.some(p => !lneedle || p.name.toLowerCase().indexOf(lneedle) >= 0),
+      hist: decided.concat(HIST.map(h => ({ title: byId(h[0]).name + ' · ' + h[1] + ' (' + h[3] + ')', sub: h[2] + (h[5] ? ' · Decided by ' + h[5] : ''), st: h[4], anim: 'none' }))).map((h, i) => Object.assign(h, { bt: i ? '1px solid #EEF0F3' : '0', bg: h.st === 'approved' ? '#CDEBD6' : '#EBEEF4', fg: h.st === 'approved' ? '#0B3D1F' : '#41474D' })),
+      toggleZoho: () => this.setState({ zoho: !s.zoho }), zohoBg: s.zoho ? '#CDEBD6' : '#EBEEF4', zohoLabel: s.zoho ? 'Zoho attendance: synced' : 'Zoho attendance: none',
+      toggleErr: () => this.setState({ err: !s.err, pop: null }), errBg: s.err ? '#FFDAD6' : '#EBEEF4',
+      noPanel: !selP, panel,
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.undo), held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast || !s.toast.before) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

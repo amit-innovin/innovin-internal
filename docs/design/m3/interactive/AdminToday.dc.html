@@ -122,7 +122,7 @@ class Component extends DCLogic {
     const B = (label, bg, fg, bd, go) => ({ label, bg, fg, bd: bd || '0', go });
     const P = '#006493', W = '#fff';
     const I = [
-      { id: 'sp', icon: '💬', icBg: '#24222F', title: '1 urgent Speak up message', sub: 'Facilities · “The 3rd-floor fire exit is blocked by boxes…”', wait: '2 h', urgent: true,
+      { id: 'sp', icon: '💬', icBg: '#24222F', title: '1 urgent Speak up message', sub: 'Facilities · “The 3rd-floor fire exit is blocked by boxes…”', wait: 'since today', urgent: true,
         acts: [B('Open in review', P, W, 0, () => {}), B('Mark in progress', W, P, '1px solid #C1C7CE', () => this.done('sp', 'Status set to In progress. The sender sees it.', true, true))] },
       { id: 'lv', icon: '🌴', icBg: '#EBDCFF', title: 'Sana N. · Casual leave · Thu 31 Dec', sub: '1 day · “Family function in Thrissur”', wait: '1 d',
         acts: [B('Approve', P, W, 0, () => this.done('lv', 'Approved Sana’s leave', true, true)), B('Reject…', W, '#BA1A1A', '1px solid #C1C7CE', () => this.done('lv', 'Rejected Sana’s leave', true, true))] },
@@ -156,7 +156,7 @@ class Component extends DCLogic {
       tabs: [['Today', 'AdminToday.dc.html', 0], ['People', 'AdminPeople.dc.html', 1], ['Speak up', 'AdminReview.dc.html', 1], ['Publish', '#', 0], ['Office', '#', 0], ['Wi-Fi', '#', 2], ['Claims', 'AdminReview.dc.html', 3], ['Devices', '#', 0]].map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 0 ? '#CAE6FF' : 'transparent', fg: i === 0 ? '#001E30' : '#41474D' })),
       leftLine: live.length ? 'Most act right here. “Later” brings it back tomorrow.' : '',
       needN: live.length || '', clear: live.length === 0,
-      items: live.map(i => ({ icon: i.icon, icBg: i.icBg, title: i.title, sub: i.sub, wait: 'waiting ' + i.wait, waitC: i.waitWarn || i.urgent ? '#BA1A1A' : '#6B7177',
+      items: live.map(i => ({ icon: i.icon, icBg: i.icBg, title: i.title, sub: i.sub, wait: i.wait === 'since today' ? i.wait : 'waiting ' + i.wait, waitC: i.waitWarn || i.urgent ? '#BA1A1A' : '#6B7177',
         bd: i.urgent ? '2px solid #BA1A1A' : '1px solid transparent', anim: s.gone[i.id] === 'leaving' ? 'out .35s ease-in forwards' : 'rise .35s ease-out',
         hasActs: true, acts: i.acts, snooze: () => this.done(i.id, 'Snoozed until tomorrow 9 am', true) })),
       rf: [['all', 'All ' + roster.length], ['office', 'In office ' + roster.filter(r => r[3] === 'office').length], ['remote', 'Remote ' + roster.filter(r => r[3] === 'remote').length], ['leave', 'On leave 1'], ['none', 'Not in ' + roster.filter(r => r[3] === 'none').length]]

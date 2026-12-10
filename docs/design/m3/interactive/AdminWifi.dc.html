@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin Wi-Fi</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.sm{min-height:30px;padding:0 11px;font-size:12px}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:#41474D;text-decoration:none}
+.badge{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#BA1A1A;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.chip{height:32px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cell{height:30px;border-radius:7px;border:0;cursor:pointer;font:700 11px Figtree,system-ui,sans-serif;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.cell:hover{transform:scale(1.12)}
+.rowx:hover .hov{opacity:1}
+.hov{opacity:.0;transition:opacity .15s}
+kbd{font:700 11px Figtree,system-ui,sans-serif;background:#EBEEF4;border-radius:5px;padding:1px 6px;color:#41474D}
+textarea,input{font-family:Figtree,system-ui,sans-serif}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.85)}100%{transform:scale(1)}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(186,26,26,.45)}100%{box-shadow:0 0 0 8px rgba(186,26,26,0)}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</helmet>
+<div tabindex="0" onKeyDown="{{ onKey }}" style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column; outline: none">
+<!-- Shell -->
+<header style="display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 20px; color: #006493">inhouse</b><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; background: #24222F; color: #fff">Admin</span>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.n }}</span></sc-if></a></sc-for>
+</nav>
+<a href="AdminCommandK.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #C1C7CE; font-size: 13px; color: #6B7177; text-decoration: none">⌘K Jump to…</a>
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 20px 28px 28px">
+<div style="display: flex; align-items: flex-end; gap: 12px; margin-bottom: 14px">
+<span style="flex: 1"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">ADMIN · CONNECTIVITY</span><h1 style="margin: 2px 0 0; font-size: 30px">Wi-Fi reports</h1><span class="xs" style="font-size: 13px">Slow speed reports and checks from across the office, with who sent them.</span></span>
+<span class="xs" style="display: flex; gap: 10px; align-items: center"><span><kbd>j</kbd> <kbd>k</kbd> move</span><span><kbd>a</kbd> acknowledge</span><span><kbd>e</kbd> escalate</span><span><kbd>f</kbd> follow up</span><span><kbd>x</kbd> select</span></span>
+</div>
+
+<sc-if value="{{ failed }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="align-items: center; text-align: center; padding: 40px; animation: rise .3s ease-out"><span style="font-size: 30px">📶</span><b style="font-size: 18px">Couldn’t load Wi-Fi reports</b><span class="xs">Check your connection and try again.</span><button type="button" class="btn" onClick="{{ retry }}" style="background: #006493; color: #fff">Retry</button></div>
+</sc-if>
+
+<sc-if value="{{ loaded }}" hint-placeholder-val="{{ true }}">
+<!-- Summary pins (kept from the current screen) -->
+<section style="display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 14px; margin-bottom: 14px">
+<div class="card" style="gap: 2px; padding: 14px 18px"><span style="font-size: 12px; font-weight: 800; color: #006493">Today</span><b style="font-size: 30px; font-variant-numeric: tabular-nums">{{ todayN }}</b><span class="xs">Slow reports today · {{ openN }} open</span></div>
+<div class="card" style="gap: 2px; padding: 14px 18px"><span style="font-size: 12px; font-weight: 800; color: #65587B">This week</span><b style="font-size: 30px; font-variant-numeric: tabular-nums">{{ weekN }}</b><span class="xs">Last 7 days</span></div>
+<button type="button" onClick="{{ pickHot }}" class="card" style="gap: 2px; padding: 14px 18px; border: 0; text-align: left; cursor: pointer; font-family: inherit; background: #D3E5F5; color: #0C1D29"><span style="font-size: 12px; font-weight: 800">Hotspot</span><b style="font-size: 22px; margin-top: 4px">{{ hotName }}</b><span class="xs" style="color: #0C1D29">{{ hotSub }}</span></button>
+</section>
+
+<!-- Open now: the item Admin Today shows -->
+<sc-if value="{{ showIncident }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 14px; background: #fff; border: 2px solid {{ incBd }}; border-radius: 18px; padding: 12px 16px; margin-bottom: 14px; animation: rise .35s ease-out">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: {{ incIcBg }}; display: grid; place-items: center; font-size: 19px; flex: none; animation: {{ incPulse }}">{{ incIcon }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 15px">{{ incTitle }}</b><span class="xs" style="display: block; font-size: 13px">{{ incSub }}</span></span>
+<sc-if value="{{ incOpen }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="btn" onClick="{{ ackIncident }}" style="background: #006493; color: #fff">Acknowledge both</button>
+<button type="button" class="btn" onClick="{{ escIncident }}" style="background: #fff; color: #006493; border: 1px solid #C1C7CE">Escalate to IT…</button>
+</sc-if>
+</div>
+</sc-if>
+
+<div style="display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start">
+
+<!-- Reports -->
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+<h2 style="margin: 0 8px 0 0; font-size: 20px">Reports</h2>
+<sc-for list="{{ rangeChips }}" as="f" hint-placeholder-count="2"><button type="button" class="chip" onClick="{{ f.go }}" style="border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button></sc-for>
+<span style="width: 1px; height: 22px; background: #D5DAE1; margin: 0 4px"></span>
+<sc-for list="{{ statusChips }}" as="f" hint-placeholder-count="2"><button type="button" class="chip" onClick="{{ f.go }}" style="border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button></sc-for>
+<sc-if value="{{ hasAreaF }}" hint-placeholder-val="{{ false }}"><button type="button" class="chip" onClick="{{ clearArea }}" style="border: 1px solid #006493; background: #CAE6FF; color: #001E30">{{ areaFLabel }} ✕</button></sc-if>
+</div>
+
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; background: #24222F; color: #fff; border-radius: 14px; padding: 8px 10px 8px 16px; animation: rise .25s cubic-bezier(.3,1.4,.5,1)">
+<b style="flex: 1; font-size: 14px">{{ selN }} selected</b>
+<button type="button" class="btn sm" onClick="{{ ackSel }}" style="background: #fff; color: #24222F">Acknowledge {{ selN }}</button>
+<button type="button" class="btn sm" onClick="{{ escSel }}" style="background: transparent; color: #fff; border: 1px solid #6B7177">Escalate {{ selN }} to IT…</button>
+<button type="button" class="btn sm" onClick="{{ clearSel }}" style="background: transparent; color: #C1C7CE">Clear</button>
+</div>
+</sc-if>
+
+<div class="card" style="padding: 6px 0; gap: 0">
+<sc-for list="{{ reports }}" as="r" hint-placeholder-count="5">
+<article class="rowx" onClick="{{ r.focus }}" style="display: flex; gap: 12px; padding: 12px 18px; border-top: {{ r.bt }}; background: {{ r.bg }}; box-shadow: {{ r.ring }}; animation: rise .35s ease-out; cursor: default">
+<span style="display: flex; flex-direction: column; align-items: center; gap: 8px; flex: none">
+<sc-if value="{{ r.canSel }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ r.toggle }}" aria-label="Select" style="width: 20px; height: 20px; border-radius: 6px; border: 2px solid {{ r.cbBd }}; background: {{ r.cbBg }}; color: #fff; font-size: 12px; line-height: 1; cursor: pointer; padding: 0">{{ r.cb }}</button></sc-if>
+<span style="width: 34px; height: 34px; border-radius: 17px; background: {{ r.av }}; display: grid; place-items: center; font-size: 11px; font-weight: 800">{{ r.ini }}</span>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px">
+<span style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<b style="font-size: 15px">{{ r.who }}</b><span class="xs">{{ r.when }}</span>
+<span style="flex: 1"></span>
+<span class="tag" style="background: {{ r.spBg }}; color: {{ r.spFg }}">{{ r.speed }}</span>
+<span class="tag" style="background: {{ r.stBg }}; color: {{ r.stFg }}">{{ r.stLabel }}</span>
+</span>
+<span style="font-size: 13px; font-weight: 600">{{ r.area }} <span style="color: #41474D; font-weight: 500">· {{ r.issue }}</span></span>
+<span style="font-size: 13px; line-height: 18px; color: {{ r.noteC }}">{{ r.note }}</span>
+<sc-if value="{{ r.hasTrail }}" hint-placeholder-val="{{ false }}"><span class="xs" style="color: #41474D">{{ r.trail }}</span></sc-if>
+<span style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px">
+<sc-if value="{{ r.isOpen }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn sm" onClick="{{ r.ack }}" style="background: #006493; color: #fff">Acknowledge</button><button type="button" class="btn sm" onClick="{{ r.esc }}" style="background: #fff; color: #006493; border: 1px solid #C1C7CE">Escalate to IT…</button></sc-if>
+<button type="button" class="btn sm" onClick="{{ r.follow }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">{{ r.fuLabel }}</button>
+</span>
+</span>
+</article>
+</sc-for>
+<sc-if value="{{ noReports }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; padding: 18px 20px; color: #41474D; animation: rise .3s ease-out"><span style="font-size: 18px">📶</span><span style="font-size: 14px">{{ emptyText }}</span></div>
+</sc-if>
+</div>
+</section>
+
+<!-- Right: patterns + today's checks -->
+<section style="display: flex; flex-direction: column; gap: 14px">
+<div class="card">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><b style="font-size: 17px">Patterns</b><span class="xs">Median download · last 7 days</span></div>
+<div style="display: grid; grid-template-columns: 92px repeat(10, minmax(0, 1fr)); gap: 4px; align-items: center">
+<span></span>
+<sc-for list="{{ hours }}" as="h" hint-placeholder-count="10"><span class="xs" style="text-align: center; font-size: 11px; font-weight: 700">{{ h.label }}</span></sc-for>
+<sc-for list="{{ grid }}" as="row" hint-placeholder-count="4">
+<span style="font-size: 12px; font-weight: 700; color: {{ row.c }}">{{ row.area }}</span>
+<sc-for list="{{ row.cells }}" as="c" hint-placeholder-count="10"><button type="button" class="cell" onClick="{{ c.go }}" title="{{ c.tip }}" style="background: {{ c.bg }}; color: {{ c.fg }}; outline: {{ c.ol }}; outline-offset: 1px">{{ c.txt }}</button></sc-for>
+</sc-for>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap" class="xs">
+<sc-for list="{{ legend }}" as="l" hint-placeholder-count="4"><span style="display: inline-flex; align-items: center; gap: 5px"><span style="width: 12px; height: 12px; border-radius: 3px; background: {{ l.bg }}"></span>{{ l.label }}</span></sc-for>
+</div>
+<div style="background: {{ cellBg }}; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; animation: rise .3s ease-out">
+<span style="flex: 1; font-size: 13px; line-height: 18px"><b>{{ cellTitle }}</b><span style="display: block; color: #41474D">{{ cellSub }}</span></span>
+<sc-if value="{{ cellCan }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn sm" onClick="{{ cellShow }}" style="background: #fff; color: #006493; border: 1px solid #C1C7CE">Show reports</button></sc-if>
+</div>
+</div>
+
+<div class="card" style="gap: 8px">
+<div style="display: flex; align-items: center; gap: 6px"><b style="font-size: 17px; flex: 1">Today’s checks <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #2E7D4F; vertical-align: middle"><span style="width: 7px; height: 7px; border-radius: 4px; background: #2E7D4F"></span>Live</span></b>
+<sc-for list="{{ checkChips }}" as="f" hint-placeholder-count="2"><button type="button" class="chip" onClick="{{ f.go }}" style="height: 28px; font-size: 12px; border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button></sc-for>
+</div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ checks }}" as="k" hint-placeholder-count="6">
+<div class="rowx" style="display: flex; align-items: center; gap: 10px; min-height: 46px; border-top: {{ k.bt }}; animation: {{ k.anim }}">
+<span style="width: 28px; height: 28px; border-radius: 14px; background: {{ k.av }}; display: grid; place-items: center; font-size: 10px; font-weight: 800; flex: none">{{ k.ini }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 13px">{{ k.who }}</b> <span class="xs">· {{ k.time }}</span><span class="xs" style="display: block">{{ k.area }} · {{ k.nums }}</span></span>
+<span class="tag" style="background: {{ k.vBg }}; color: {{ k.vFg }}">{{ k.verdict }}</span>
+<button type="button" class="btn sm hov" onClick="{{ k.follow }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE; opacity: {{ k.op }}">{{ k.fuLabel }}</button>
+</div>
+</sc-for>
+</div>
+</div>
+
+<!-- Board control -->
+<div style="border: 2px dashed #9AA0A6; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<b style="font-size: 12px; color: #6B7177; letter-spacing: .04em">BOARD CONTROL (NOT IN THE APP)</b>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ bc }}" as="b" hint-placeholder-count="3"><button type="button" class="chip" onClick="{{ b.go }}" style="height: 28px; font-size: 12px; border: 1px solid {{ b.bd }}; background: {{ b.bg }}; color: {{ b.fg }}">{{ b.label }}</button></sc-for></div>
+<sc-if value="{{ bcLive }}" hint-placeholder-val="{{ true }}"><button type="button" class="chip" onClick="{{ newCheck }}" style="height: 28px; font-size: 12px; border: 1px solid #C1C7CE; background: #fff; color: #41474D; align-self: flex-start">Simulate a new slow check (Arjun, Meeting room)</button></sc-if>
+</div>
+</section>
+</div>
+</sc-if>
+</main>
+
+<!-- Escalate to IT -->
+<sc-if value="{{ escOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div style="width: 480px; background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 12px; animation: pop .3s cubic-bezier(.3,1.4,.5,1)">
+<b style="font-size: 18px">Escalate to IT</b>
+<span style="font-size: 14px; color: #41474D">{{ escSub }}</span>
+<label style="display: flex; flex-direction: column; gap: 4px"><span class="xs" style="font-weight: 700">Note for IT</span>
+<textarea onInput="{{ onEscNote }}" rows="4" style="border: 1px solid #C1C7CE; border-radius: 12px; padding: 10px 12px; font-size: 14px; resize: none">{{ escNote }}</textarea></label>
+<button type="button" onClick="{{ toggleTell }}" style="display: flex; align-items: center; gap: 10px; border: 0; background: #F1F4FA; border-radius: 12px; padding: 10px 12px; font: 600 14px Figtree, system-ui, sans-serif; cursor: pointer; text-align: left"><span style="width: 20px; height: 20px; border-radius: 6px; background: {{ tellBg }}; color: #fff; display: grid; place-items: center; font-size: 12px">{{ tellMark }}</span>{{ tellLabel }}</button>
+<span class="xs">Clears the Wi-Fi item on Today. <kbd>Enter</kbd> to send, <kbd>Esc</kbd> to cancel.</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ closeDlg }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ sendEsc }}" style="background: {{ escBtnBg }}; color: {{ escBtnFg }}">Escalate</button></div>
+</div></div>
+</sc-if>
+
+<!-- Follow up -->
+<sc-if value="{{ fuOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 64px; right: 0; bottom: 0; width: 400px; background: #fff; box-shadow: -12px 0 32px rgba(0,0,0,.12); z-index: 9; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; animation: rise .25s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 40px; height: 40px; border-radius: 20px; background: {{ fuAv }}; display: grid; place-items: center; font-weight: 800; font-size: 13px">{{ fuIni }}</span><span style="flex: 1"><b style="font-size: 17px">Follow up with {{ fuName }}</b><span class="xs" style="display: block">{{ fuCtx }}</span></span><button type="button" class="btn" onClick="{{ closeDlg }}" style="background: transparent; color: #41474D; padding: 0 10px">✕</button></div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ quick }}" as="q" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ q.go }}" style="height: 30px; font-size: 12px; border: 1px solid {{ q.bd }}; background: {{ q.bg }}; color: {{ q.fg }}">{{ q.label }}</button></sc-for></div>
+<textarea onInput="{{ onFu }}" rows="6" style="border: 1px solid #C1C7CE; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 20px; resize: none">{{ fuText }}</textarea>
+<span class="xs">Sent as a notification from you. It arrives after 5 seconds, so you can undo.</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ closeDlg }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ sendFu }}" style="background: {{ fuBtnBg }}; color: {{ fuBtnFg }}">Send to {{ fuFirst }}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 24px; bottom: 24px; min-width: 380px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s ease-out; z-index: 10">
+<span>{{ toastText }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { data: 'ok', range: 'today', sf: 'open', areaF: null, sel: {}, focus: 'r1', st: {}, extra: false,
+      cell: [1, 6], cf: 'all', esc: null, escNote: '', tell: true, fu: null, fuText: '', toast: null };
+    this.t = {};
+  }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
+  held(text, before, patch) {
+    this.setState(Object.assign({}, patch, { toast: { text, before, held: true, undo: true } }));
+    clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+  }
+  renderVals() {
+    const s = this.state, P = '#006493';
+    const R = [
+      { id: 'r9', who: 'Arjun M.', ini: 'AR', av: '#EBDCFF', area: 'Meeting room', issue: 'Slow speed', down: 16.2, up: 5.4, day: 'today', when: 'Today, 11:20 am', note: '', extra: true },
+      { id: 'r2', who: 'Tess M.', ini: 'TM', av: '#FFD9E2', area: 'Meeting room', issue: 'Slow speed', down: 22, up: 8.1, day: 'today', when: 'Today, 10:41 am', note: '' },
+      { id: 'r1', who: 'Vinod S.', ini: 'VS', av: '#CDEBD6', area: 'Meeting room', issue: 'Slow speed', down: 18.4, up: 6.2, day: 'today', when: 'Today, 10:32 am', note: 'Client call keeps freezing. Moved to the desk area and it was fine.' },
+      { id: 'r3', who: 'Meera K.', ini: 'MK', av: '#EBDCFF', area: 'Pantry', issue: 'Keeps dropping', down: 34, up: 12, day: 'today', when: 'Today, 9:15 am', note: 'Dropped twice while making tea', st: 'ack', trail: 'Acknowledged by you at 9:40 am' },
+      { id: 'r8', who: 'Neha T.', ini: 'NE', av: '#CDEBD6', area: null, issue: 'Slow speed', down: 27, up: 11, day: 'Wed 9 Dec', when: 'Wed 9 Dec, 4:52 pm', note: '', st: 'ack', trail: 'Acknowledged by Priya R. on Wed' },
+      { id: 'r6', who: 'Dev P.', ini: 'DV', av: '#FFDDB0', area: 'Desk area', issue: 'No internet', down: null, up: null, day: 'Wed 9 Dec', when: 'Wed 9 Dec, 2:05 pm', note: 'Out for about 10 minutes, everyone at the window desks', st: 'esc', trail: 'Escalated to IT by you · “ISP outage, ticket 4471”' },
+      { id: 'r5', who: 'Rahul K.', ini: 'RK', av: '#CAE6FF', area: 'Meeting room', issue: 'High delay', down: 41, up: 9, delay: 780, day: 'Tue 8 Dec', when: 'Tue 8 Dec, 3:15 pm', note: 'Calls lag a second behind', st: 'esc', trail: 'Escalated to IT by you · “Meeting room access point overloaded after 3”' },
+      { id: 'r4', who: 'Lina M.', ini: 'LM', av: '#FFD9E2', area: 'Meeting room', issue: 'Slow speed', down: 24, up: 9, day: 'Mon 7 Dec', when: 'Mon 7 Dec, 3:40 pm', note: 'After 3 it’s unusable for video', st: 'ack', trail: 'Acknowledged by you on Mon' },
+      { id: 'r7', who: 'Joel O.', ini: 'JO', av: '#FFD9E2', area: 'Balcony', issue: 'Keeps dropping', down: 9.8, up: 2.1, day: 'Fri 4 Dec', when: 'Fri 4 Dec, 11:10 am', note: '', st: 'ack', trail: 'Acknowledged by Priya R. on Fri' }
+    ].filter(r => !r.extra || s.extra);
+    const empty = s.data === 'empty';
+    const all = empty ? [] : R;
+    const stOf = r => s.st[r.id] || r.st || 'open';
+    const sp = v => v == null ? '–' : v < 10 ? v.toFixed(1) : String(Math.round(v));
+    const today = all.filter(r => r.day === 'today');
+    const open = all.filter(r => stOf(r) === 'open');
+    const areaCount = {}; all.forEach(r => { if (r.area) areaCount[r.area] = (areaCount[r.area] || 0) + 1; });
+    const hot = Object.keys(areaCount).sort((a, b) => areaCount[b] - areaCount[a])[0];
+    let rows = (s.range === 'today' ? today : all).filter(r => s.sf === 'all' || stOf(r) === 'open').filter(r => !s.areaF || r.area === s.areaF);
+    rows = rows.slice().sort((a, b) => (stOf(a) === 'open' ? 0 : 1) - (stOf(b) === 'open' ? 0 : 1));
+    const selIds = Object.keys(s.sel).filter(k => s.sel[k] && open.some(r => r.id === k));
+    const first = n => n.split(' ')[0];
+    const names = list => { const f = list.map(r => first(r.who)); return f.length <= 2 ? f.join(' and ') : f.slice(0, -1).join(', ') + ' and ' + f[f.length - 1]; };
+    const ack = ids => { const list = all.filter(r => ids.indexOf(r.id) >= 0 && stOf(r) === 'open'); if (!list.length) return;
+      const st = Object.assign({}, s.st); list.forEach(r => { st[r.id] = 'ack'; });
+      this.held('Acknowledged · ' + names(list) + (list.length > 1 ? ' see it' : ' sees it'), { st: s.st, sel: s.sel }, { st, sel: {} }); };
+    const openEsc = ids => { const list = all.filter(r => ids.indexOf(r.id) >= 0 && stOf(r) === 'open'); if (!list.length) return;
+      const area = list[0].area || 'Area not given';
+      const lowest = Math.min.apply(null, list.map(r => r.down == null ? 999 : r.down));
+      this.setState({ esc: list.map(r => r.id), tell: true, escNote: area + ': ' + list.length + (list.length > 1 ? ' slow reports' : ' slow report') + ' today since ' + list[list.length - 1].when.replace('Today, ', '') + (lowest < 999 ? ', down to ' + sp(lowest) + ' Mbps' : '') + '. It slows after 3 pm most days this week.' }); };
+    const openFu = (who, ctx) => this.setState({ fu: { who, ctx }, fuText: 'Hi ' + first(who) + ', thanks for the report' + (ctx.area ? ' from the ' + ctx.area : '') + '. Is it still slow for you?' });
+    const focusIdx = Math.max(0, rows.findIndex(r => r.id === s.focus));
+    const fr = rows[focusIdx];
+    // patterns
+    const AREAS = ['Desk area', 'Meeting room', 'Pantry', 'Balcony'];
+    const HL = ['9', '10', '11', '12', '1', '2', '3', '4', '5', '6'];
+    const MED = [[88, 84, 80, 76, 82, 79, 74, 72, 78, 85], [70, 64, 58, 61, 55, 48, 24, 21, 27, 52], [72, 66, 62, 38, 33, 60, 58, 61, 63, 70], [null, 45, 41, null, 39, 28, 31, null, null, null]];
+    const CNT = [[14, 22, 19, 12, 10, 18, 16, 15, 11, 6], [4, 8, 11, 7, 3, 9, 12, 10, 6, 2], [5, 6, 4, 9, 11, 3, 5, 6, 2, 1], [0, 2, 3, 0, 2, 3, 2, 0, 0, 0]];
+    const SLOW = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 5, 6, 3, 0], [0, 0, 0, 2, 3, 0, 0, 0, 0, 0], [0, 1, 1, 0, 1, 2, 1, 0, 0, 0]];
+    const hr = i => { const h = 9 + i, f = x => (x > 12 ? x - 12 : x) + (x >= 12 ? ' pm' : ' am'); return f(h) + '–' + f(h + 1); };
+    const colour = m => m == null ? ['#F1F4FA', '#9AA0A6'] : m < 30 ? ['#E7A33E', '#4A2800'] : m < 60 ? ['#CAE6FF', '#001E30'] : ['#6BA2C8', '#fff'];
+    const [ca, ch] = s.cell || [null, null];
+    const cm = s.cell ? MED[ca][ch] : null;
+    const timeline = [['Rahul K.', 'RK', '#CAE6FF', '9:08', 'Desk area', 91, 44, 18], ['Priya R.', 'PR', '#CDEBD6', '9:14', 'Desk area', 86, 41, 22], ['Meera K.', 'MK', '#EBDCFF', '9:15', 'Pantry', 34, 12, 60, 'reported'], ['Dev P.', 'DV', '#FFDDB0', '9:47', 'Desk area', 79, 38, 25],
+      ['Joel O.', 'JO', '#FFD9E2', '10:02', 'Balcony', 44, 15, 90], ['Vinod S.', 'VS', '#CDEBD6', '10:32', 'Meeting room', 18.4, 6.2, 140, 'reported'], ['Tess M.', 'TM', '#FFD9E2', '10:41', 'Meeting room', 22, 8.1, 120, 'reported'],
+      ['Kiran S.', 'KI', '#CAE6FF', '11:08', 'Desk area', 84, 40, 21], ['Lina M.', 'LM', '#FFD9E2', '11:12', 'Pantry', 66, 30, 35]];
+    if (s.extra) timeline.push(['Arjun M.', 'AR', '#EBDCFF', '11:20', 'Meeting room', 16.2, 5.4, 160, 'reported', true]);
+    const checksAll = empty ? [] : timeline.slice().reverse();
+    const slowCheck = c => c[5] < 30 || c[7] > 600;
+    const checks = checksAll.filter(c => s.cf === 'all' || slowCheck(c));
+    const incList = open.filter(r => r.area === 'Meeting room');
+    const fu = s.fu, QUICK = ['Is it still slow?', 'IT is on it', 'Fixed now, check again?', 'Try the desk area for calls'];
+    const handled = !empty && today.length > 0 && incList.length === 0;
+    return {
+      tabs: [['Today', 'AdminToday.dc.html', 0], ['People', '#', 1], ['Speak up', '#', 1], ['Publish', '#', 0], ['Office', '#', 0], ['Wi-Fi', 'AdminWifi.dc.html', open.length], ['Claims', '#', 3], ['Devices', 'AdminDevices.dc.html', 0]].map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 5 ? '#CAE6FF' : 'transparent', fg: i === 5 ? '#001E30' : '#41474D' })),
+      failed: s.data === 'error', loaded: s.data !== 'error', retry: () => this.setState({ data: 'ok' }),
+      todayN: today.length, openN: open.length, weekN: all.length,
+      hotName: hot || 'No hotspot yet', hotSub: hot ? 'Most reported zone this week · ' + areaCount[hot] + ' reports · tap to filter' : 'Most reported zone this week',
+      pickHot: () => { if (hot) this.setState({ areaF: hot, range: 'week', sf: 'all' }); },
+      showIncident: incList.length > 0 || handled, incOpen: incList.length > 0,
+      incBd: incList.length ? '#E7A33E' : '#CDEBD6', incIcBg: incList.length ? '#FFDDB0' : '#CDEBD6', incIcon: incList.length ? '📶' : '✓', incPulse: incList.length ? 'pulse 1.8s infinite' : 'none',
+      incTitle: incList.length ? incList.length + ' slow Wi-Fi reports · Meeting room' : 'Nothing open · the Wi-Fi item on Today is cleared',
+      incSub: incList.length ? incList.map(r => r.who + ' ' + sp(r.down) + ' Mbps').join(', ') + ' · since ' + incList[incList.length - 1].when.replace('Today, ', '') + ' · shows on Today until handled' : 'Reporters see what you did. New reports bring it back.',
+      ackIncident: () => ack(incList.map(r => r.id)), escIncident: () => openEsc(incList.map(r => r.id)),
+      rangeChips: [['today', 'Today ' + today.length], ['week', 'This week ' + all.length]].map(([k, label]) => ({ label, bg: s.range === k ? '#D3E5F5' : 'transparent', fg: s.range === k ? '#0C1D29' : '#41474D', bd: s.range === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ range: k }) })),
+      statusChips: [['open', 'Open ' + open.length], ['all', 'All']].map(([k, label]) => ({ label, bg: s.sf === k ? '#D3E5F5' : 'transparent', fg: s.sf === k ? '#0C1D29' : '#41474D', bd: s.sf === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ sf: k }) })),
+      hasAreaF: !!s.areaF, areaFLabel: s.areaF || '', clearArea: () => this.setState({ areaF: null }),
+      hasSel: selIds.length > 0, selN: selIds.length, ackSel: () => ack(selIds), escSel: () => openEsc(selIds), clearSel: () => this.setState({ sel: {} }),
+      reports: rows.map((r, i) => { const st = stOf(r), on = !!s.sel[r.id], slow = r.down != null && r.down < 30, f = fr && fr.id === r.id;
+        return { who: r.who, ini: r.ini, av: r.av, when: r.when, area: r.area || 'Area not given', issue: r.issue,
+          speed: sp(r.down) + ' / ' + sp(r.up) + ' Mbps' + (r.delay ? ' · ' + r.delay + ' ms' : ''), spBg: slow || (r.delay > 600) ? '#FFDDB0' : '#EBEEF4', spFg: slow || r.delay > 600 ? '#4A2800' : '#181C20',
+          stLabel: st === 'open' ? 'New' : st === 'ack' ? 'Acknowledged' : 'With IT', stBg: st === 'open' ? '#FFDAD6' : st === 'ack' ? '#CDEBD6' : '#EBDCFF', stFg: st === 'open' ? '#410002' : st === 'ack' ? '#0B3D1F' : '#20142F',
+          note: r.note || (r.down != null && r.down < 30 ? 'Auto-reported: download below 30 Mbps' : 'No note'), noteC: r.note ? '#181C20' : '#6B7177',
+          hasTrail: st !== 'open', trail: s.st[r.id] === 'ack' ? 'Acknowledged by you just now' : s.st[r.id] === 'esc' ? 'Escalated to IT by you just now' : (r.trail || ''),
+          bt: i ? '1px solid #EEF0F3' : '0', bg: on ? '#EEF6FD' : '#fff', ring: f ? 'inset 3px 0 0 #006493' : 'none',
+          isOpen: st === 'open', canSel: st === 'open', cb: on ? '✓' : '', cbBg: on ? P : '#fff', cbBd: on ? P : '#9AA0A6',
+          toggle: () => this.setState({ sel: Object.assign({}, s.sel, { [r.id]: !on }) }),
+          focus: () => this.setState({ focus: r.id }), ack: () => ack([r.id]), esc: () => openEsc([r.id]),
+          fuLabel: 'Follow up with ' + first(r.who), follow: () => openFu(r.who, { area: r.area, line: r.area ? r.area + ' · ' + r.when : r.when, ini: r.ini, av: r.av }) }; }),
+      noReports: rows.length === 0, emptyText: s.areaF ? 'No ' + (s.sf === 'open' ? 'open ' : '') + 'reports from ' + s.areaF + (s.range === 'today' ? ' today.' : ' this week.') : 'No ' + (s.sf === 'open' && all.length ? 'open ' : 'slow ') + 'reports ' + (s.range === 'today' ? 'today.' : 'this week.'),
+      hours: HL.map(label => ({ label })),
+      grid: AREAS.map((area, ai) => ({ area, c: s.areaF === area ? P : '#181C20', cells: HL.map((h, hi) => { const m = MED[ai][hi], [bg, fg] = colour(m), on = s.cell && ca === ai && ch === hi;
+        return { bg: empty ? '#F1F4FA' : bg, fg, txt: empty || m == null ? '' : SLOW[ai][hi] ? SLOW[ai][hi] : '', ol: on ? '2px solid #181C20' : '0', tip: area + ' ' + hr(hi), go: () => this.setState({ cell: [ai, hi] }) }; }) })),
+      legend: [['#6BA2C8', '60+ Mbps'], ['#CAE6FF', '30–60'], ['#E7A33E', 'Under 30'], ['#F1F4FA', 'No checks']].map(([bg, label]) => ({ bg, label: label })).concat([{ bg: 'transparent', label: 'Number = slow reports' }]),
+      cellBg: cm != null && cm < 30 ? '#FFF1DE' : '#F1F4FA',
+      cellTitle: empty ? 'No checks yet this week' : s.cell ? AREAS[ca] + ' · ' + hr(ch) : 'Pick a cell',
+      cellSub: empty ? 'Patterns appear once people run checks.' : s.cell ? (cm == null ? 'No checks at this time this week.' : 'Median ' + cm + ' Mbps · ' + CNT[ca][ch] + ' checks, ' + SLOW[ca][ch] + ' slow' + (cm < 30 ? ' · slow on 4 of 5 days this week' : '')) : '',
+      cellCan: !empty && !!s.cell && SLOW[ca][ch] > 0, cellShow: () => this.setState({ areaF: AREAS[ca], range: 'week', sf: 'all' }),
+      checkChips: [['all', 'All ' + checksAll.length], ['slow', 'Slow ' + checksAll.filter(slowCheck).length]].map(([k, label]) => ({ label, bg: s.cf === k ? '#D3E5F5' : 'transparent', fg: s.cf === k ? '#0C1D29' : '#41474D', bd: s.cf === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ cf: k }) })),
+      checks: checks.map((c, i) => { const slow = slowCheck(c);
+        return { who: c[0], ini: c[1], av: c[2], time: c[3], area: c[4], nums: sp(c[5]) + ' / ' + sp(c[6]) + ' Mbps · ' + c[7] + ' ms', bt: i ? '1px solid #EEF0F3' : '0', anim: c[9] ? 'rise .5s cubic-bezier(.3,1.4,.5,1)' : 'none',
+          verdict: (slow ? 'Slow' : 'Good') + (c[8] ? ' · reported' : ''), vBg: slow ? '#FFDDB0' : '#CDEBD6', vFg: slow ? '#4A2800' : '#0B3D1F', op: slow ? 1 : '',
+          fuLabel: 'Follow up', follow: () => openFu(c[0], { area: c[4], line: c[4] + ' · today ' + c[3] + ' · ' + sp(c[5]) + ' Mbps', ini: c[1], av: c[2] }) }; }),
+      bc: [['ok', 'Normal'], ['empty', 'No reports'], ['error', 'Couldn’t load']].map(([k, label]) => ({ label, bg: s.data === k ? '#24222F' : '#fff', fg: s.data === k ? '#fff' : '#41474D', bd: s.data === k ? '#24222F' : '#C1C7CE', go: () => this.setState({ data: k, areaF: null, sel: {} }) })),
+      bcLive: s.data === 'ok' && !s.extra, newCheck: () => this.setState({ extra: true }),
+      // escalate dialog
+      escOpen: !!s.esc, escSub: s.esc ? (() => { const l = all.filter(r => s.esc.indexOf(r.id) >= 0); return (l[0] && l[0].area || 'Area not given') + ' · ' + l.length + (l.length > 1 ? ' reports · ' : ' report · ') + l.map(r => r.who).join(', '); })() : '',
+      escNote: s.escNote, onEscNote: e => this.setState({ escNote: e.target.value }),
+      tellBg: s.tell ? P : '#C1C7CE', tellMark: s.tell ? '✓' : '', tellLabel: s.esc ? 'Tell ' + (s.esc.length > 1 ? 'the ' + s.esc.length + ' reporters' : 'the reporter') + ' it’s with IT' : '', toggleTell: () => this.setState({ tell: !s.tell }),
+      escBtnBg: s.escNote.trim().length >= 3 ? P : '#E1E3E6', escBtnFg: s.escNote.trim().length >= 3 ? '#fff' : '#8B9198',
+      sendEsc: () => { if (!s.esc || s.escNote.trim().length < 3) return; const list = all.filter(r => s.esc.indexOf(r.id) >= 0); const st = Object.assign({}, s.st); list.forEach(r => { st[r.id] = 'esc'; });
+        this.held('Escalated to IT' + (s.tell ? ' · ' + names(list) + (list.length > 1 ? ' see it' : ' sees it') : ''), { st: s.st, sel: s.sel }, { st, sel: {}, esc: null }); },
+      closeDlg: () => this.setState({ esc: null, fu: null }),
+      // follow up
+      fuOpen: !!fu, fuName: fu ? fu.who : '', fuFirst: fu ? first(fu.who) : '', fuCtx: fu ? fu.ctx.line : '', fuIni: fu ? fu.ctx.ini : '', fuAv: fu ? fu.ctx.av : '#fff',
+      fuText: s.fuText, onFu: e => this.setState({ fuText: e.target.value }),
+      quick: QUICK.map(q => { const on = s.fuText.indexOf(q) >= 0; return { label: q, bg: on ? '#D3E5F5' : '#fff', fg: on ? '#0C1D29' : '#41474D', bd: on ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ fuText: fu ? 'Hi ' + first(fu.who) + '. ' + q : q }) }; }),
+      fuBtnBg: s.fuText.trim() ? P : '#E1E3E6', fuBtnFg: s.fuText.trim() ? '#fff' : '#8B9198',
+      sendFu: () => { if (!fu || !s.fuText.trim()) return; this.held('Sending to ' + first(fu.who) + '…', { fu: null }, { fu: null }); },
+      onKey: e => { const k = e.key;
+        if (k === 'Escape') { this.setState({ esc: null, fu: null }); return; }
+        if (s.esc && k === 'Enter') { if (s.escNote.trim().length >= 3) { const list = all.filter(r => s.esc.indexOf(r.id) >= 0); const st = Object.assign({}, s.st); list.forEach(r => { st[r.id] = 'esc'; }); this.held('Escalated to IT · ' + names(list) + (list.length > 1 ? ' see it' : ' sees it'), { st: s.st, sel: s.sel }, { st, sel: {}, esc: null }); } return; }
+        if (s.esc || s.fu || (e.target && e.target.tagName === 'TEXTAREA')) return;
+        if (k === 'j' || k === 'k') { const n = rows[Math.min(rows.length - 1, Math.max(0, focusIdx + (k === 'j' ? 1 : -1)))]; if (n) this.setState({ focus: n.id }); }
+        else if (fr && k === 'a') ack([fr.id]);
+        else if (fr && k === 'e') openEsc([fr.id]);
+        else if (fr && k === 'x' && stOf(fr) === 'open') this.setState({ sel: Object.assign({}, s.sel, { [fr.id]: !s.sel[fr.id] }) });
+        else if (fr && k === 'f') openFu(fr.who, { area: fr.area, line: (fr.area || 'Area not given') + ' · ' + fr.when, ini: fr.ini, av: fr.av }); },
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.undo), held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin Review one by one — batch 6</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.big{min-height:44px;padding:0 20px;border-radius:22px;font-size:15px}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:#41474D;text-decoration:none}
+.badge{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#BA1A1A;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.kbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:5px;border:1px solid currentColor;font:700 11px/1 ui-monospace,Menlo,monospace;opacity:.7}
+.lbl{font-size:12px;font-weight:700;color:#41474D;letter-spacing:.02em}
+.field{width:100%;box-sizing:border-box;border:1px solid #71787E;border-radius:12px;padding:10px 14px;font:15px/22px Figtree,system-ui,sans-serif;background:#fff;color:#181C20;outline:0}
+.field:focus{border:2px solid #006493;padding:9px 13px}
+.row:hover{background:#F6F8FB}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes riseA{from{opacity:0;transform:translateX(30px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes riseB{from{opacity:0;transform:translateX(30px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes out{to{opacity:0;transform:translateX(-60px) scale(.96)}}
+@keyframes rowout{to{opacity:0;transform:translateX(-30px);max-height:0;padding-top:0;padding-bottom:0}}
+@keyframes popA{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes popB{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes fall{0%{transform:translateY(-30px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translateY(240px) rotate(300deg);opacity:0}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<!-- Shell (same as Admin Today) -->
+<header style="display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 20px; color: #006493">inhouse</b><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; background: #24222F; color: #fff">Admin</span>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.n }}</span></sc-if></a></sc-for>
+</nav>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #C1C7CE; font-size: 13px; color: #6B7177">⌘K Jump to…</span>
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<!-- Review bar: back, queues, keys -->
+<div style="display: flex; align-items: center; gap: 14px; height: 60px; padding: 0 28px; flex: none">
+<a href="{{ backHref }}" onClick="{{ goBack }}" class="btn" style="background: #fff; color: #181C20; border: 1px solid #C1C7CE">← {{ backLabel }} <span class="kbd">Esc</span></a>
+<b style="font-size: 18px; white-space: nowrap">Review one by one</b>
+<nav style="display: flex; gap: 6px; margin-left: 6px">
+<sc-for list="{{ qtabs }}" as="q" hint-placeholder-count="5"><button type="button" onClick="{{ q.go }}" style="display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ q.bd }}; background: {{ q.bg }}; color: {{ q.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer; transition: all .2s">{{ q.label }}<span style="min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: {{ q.nBg }}; color: {{ q.nFg }}; font-size: 12px; font-weight: 800; display: inline-grid; place-items: center">{{ q.n }}</span></button></sc-for>
+</nav>
+<span style="flex: 1"></span>
+<span class="xs" style="display: inline-flex; gap: 10px; align-items: center; white-space: nowrap"><span><span class="kbd">j</span> <span class="kbd">k</span> next / prev</span><span><span class="kbd">a</span> approve</span><span><span class="kbd">r</span> reject</span><span><span class="kbd">x</span> select</span></span>
+</div>
+
+<main style="flex: 1; min-height: 0; display: flex; gap: 20px; padding: 0 28px 24px">
+
+<!-- All clear (every queue empty) -->
+<sc-if value="{{ allClear }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="flex: 1; align-items: center; justify-content: center; text-align: center; gap: 14px; position: relative; overflow: hidden; animation: rise .5s cubic-bezier(.3,1.4,.5,1)">
+<sc-for list="{{ confetti }}" as="c" hint-placeholder-count="10"><span style="position: absolute; top: 40px; left: {{ c.x }}; width: 10px; height: 14px; border-radius: 3px; background: {{ c.bg }}; animation: fall {{ c.dur }} {{ c.delay }} ease-in both"></span></sc-for>
+<!-- Lappy: allowed on empty states -->
+<div style="position: relative; width: 150px; height: 104px; animation: bob 3.2s ease-in-out infinite">
+<div style="position: absolute; left: 15px; top: 0; width: 120px; height: 84px; border-radius: 14px; background: #006493; display: grid; place-items: center">
+<div style="width: 104px; height: 68px; border-radius: 8px; background: #CAE6FF; display: flex; align-items: center; justify-content: center; gap: 18px; position: relative">
+<span style="width: 14px; height: 7px; border-radius: 7px 7px 0 0; border: 3px solid #001E30; border-bottom: 0"></span><span style="width: 14px; height: 7px; border-radius: 7px 7px 0 0; border: 3px solid #001E30; border-bottom: 0"></span>
+<span style="position: absolute; left: 39px; top: 40px; width: 26px; height: 10px; border-radius: 0 0 13px 13px; background: #001E30"></span>
+</div></div>
+<div style="position: absolute; left: 0; top: 86px; width: 150px; height: 14px; border-radius: 4px 4px 10px 10px; background: #004C70"></div>
+</div>
+<h1 style="margin: 0; font-size: 32px; letter-spacing: -.02em">All clear</h1>
+<span style="font-size: 15px; color: #41474D; max-width: 420px">{{ clearSub }}</span>
+<a href="{{ backHref }}" class="btn big" style="background: #006493; color: #fff">← {{ backLabel }}</a>
+</div>
+</sc-if>
+
+<sc-if value="{{ notClear }}" hint-placeholder-val="{{ true }}">
+<!-- Queue list -->
+<aside style="width: 340px; flex: none; display: flex; flex-direction: column; gap: 12px; min-height: 0">
+<div class="card" style="flex: 1; min-height: 0; padding: 0; gap: 0; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px">
+<span style="flex: 1; min-width: 0"><b style="font-size: 16px">{{ qTitle }}</b><span class="xs" style="display: block">{{ qSub }}</span></span>
+<sc-if value="{{ showPay }}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; flex-direction: column; align-items: flex-end; background: #CDEBD6; color: #0B3D1F; border-radius: 12px; padding: 6px 10px"><span style="font-size: 11px; font-weight: 700">To pay</span><b style="font-size: 17px; font-variant-numeric: tabular-nums; display: inline-block; animation: {{ payAnim }}">{{ toPay }}</b></span></sc-if>
+<sc-if value="{{ showSelAll }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ selAll }}" style="border: 0; background: none; font: 600 13px Figtree, system-ui, sans-serif; color: #006493; cursor: pointer">{{ selAllLabel }}</button></sc-if>
+</div>
+<sc-if value="{{ bulk }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 8px 8px 8px 14px; background: #24222F; color: #fff; border-radius: 14px; animation: rise .3s cubic-bezier(.3,1.4,.5,1)">
+<b style="flex: 1; font-size: 13px">{{ bulkLabel }}</b>
+<button type="button" class="btn" onClick="{{ clearSel }}" style="background: transparent; color: #CAE6FF">Clear</button>
+<button type="button" class="btn" onClick="{{ bulkApprove }}" style="background: #8CCEFF; color: #001E30">Approve all</button>
+</div>
+</sc-if>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+<sc-if value="{{ r.hasHead }}" hint-placeholder-val="{{ false }}"><div class="lbl" style="padding: 12px 16px 4px; text-transform: uppercase; font-size: 11px">{{ r.head }}</div></sc-if>
+<div class="row" onClick="{{ r.go }}" style="display: flex; align-items: flex-start; gap: 10px; padding: 11px 14px 11px 12px; margin: 0 6px; border-radius: 14px; background: {{ r.bg }}; box-shadow: {{ r.ring }}; cursor: pointer; overflow: hidden; animation: {{ r.anim }}">
+<sc-if value="{{ r.hasCheck }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ r.toggle }}" aria-label="{{ r.ckLabel }}" style="width: 20px; height: 20px; margin-top: 8px; flex: none; border-radius: 5px; border: 2px solid {{ r.ckBd }}; background: {{ r.ckBg }}; color: #fff; font: 800 12px/1 Figtree, system-ui, sans-serif; display: grid; place-items: center; padding: 0; cursor: pointer">{{ r.ck }}</button></sc-if>
+<span style="width: 36px; height: 36px; flex: none; border-radius: 18px; background: {{ r.av }}; display: grid; place-items: center; font-size: {{ r.avFs }}; font-weight: 800">{{ r.ini }}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; gap: 6px; align-items: center"><b style="font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.title }}</b><sc-if value="{{ r.hasTag }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: {{ r.tagBg }}; color: {{ r.tagFg }}; flex: none">{{ r.tag }}</span></sc-if></span>
+<span class="xs" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.sub }}</span>
+<span class="xs" style="font-weight: 700; color: {{ r.waitC }}">{{ r.wait }}</span>
+</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<span class="xs"><b>Board control</b> (not in the app) · opened from</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ entries }}" as="e" hint-placeholder-count="4"><button type="button" class="btn" onClick="{{ e.go }}" style="min-height: 28px; padding: 0 10px; font-size: 12px; background: {{ e.bg }}; color: {{ e.fg }}">{{ e.label }}</button></sc-for></div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<button type="button" class="btn" onClick="{{ toggleConflict }}" style="min-height: 28px; padding: 0 10px; font-size: 12px; background: {{ conflictBg }}; color: #181C20">Another admin decides a claim first</button>
+<button type="button" class="btn" onClick="{{ toggleEmpty }}" style="min-height: 28px; padding: 0 10px; font-size: 12px; background: {{ emptyBg }}; color: #181C20">Every queue empty</button>
+</div>
+</div>
+</aside>
+
+<!-- The one item, big -->
+<section class="card" style="flex: 1; min-height: 0; padding: 0; gap: 0; overflow: hidden; position: relative">
+<sc-if value="{{ qEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; animation: rise .4s cubic-bezier(.3,1.4,.5,1)">
+<span style="width: 64px; height: 64px; border-radius: 32px; background: #CDEBD6; color: #0B3D1F; display: grid; place-items: center; font-size: 30px; font-weight: 800">✓</span>
+<b style="font-size: 22px">{{ qEmptyTitle }}</b>
+<span class="xs" style="font-size: 14px">Next up</span>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; justify-content: center"><sc-for list="{{ nextQs }}" as="n" hint-placeholder-count="2"><button type="button" class="btn big" onClick="{{ n.go }}" style="background: #D3E5F5; color: #0C1D29">{{ n.label }} ›</button></sc-for></div>
+</div>
+</sc-if>
+
+<sc-for list="{{ cur }}" as="d" hint-placeholder-count="1">
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 24px 30px; display: flex; flex-direction: column; gap: 18px; animation: {{ d.anim }}">
+<!-- head -->
+<div style="display: flex; gap: 14px; align-items: center">
+<span style="width: 52px; height: 52px; border-radius: 26px; background: {{ d.av }}; display: grid; place-items: center; font-size: {{ d.avFs }}; font-weight: 800; flex: none">{{ d.ini }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 20px">{{ d.name }}</b><span class="xs" style="display: block; font-size: 13px">{{ d.meta }}</span></span>
+<span style="font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 8px; background: {{ d.kBg }}; color: {{ d.kFg }}">{{ d.kind }}</span>
+<span style="font-size: 13px; font-weight: 700; color: {{ d.waitC }}; white-space: nowrap">{{ d.wait }}</span>
+</div>
+
+<!-- Leave request -->
+<sc-if value="{{ d.isLeave }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 800; color: #65587B; letter-spacing: .05em">{{ d.typeUp }}</span><b style="font-size: 36px; line-height: 42px; letter-spacing: -.02em">{{ d.when }}</b><span style="font-size: 15px; color: #41474D">{{ d.days }} · {{ d.applied }}</span></div>
+<sc-if value="{{ d.hasReason }}" hint-placeholder-val="{{ true }}"><div style="padding: 14px 18px; background: #F7F3FC; border-radius: 16px; font-size: 18px; line-height: 26px">“{{ d.reason }}”</div></sc-if>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px"><sc-for list="{{ d.ctx }}" as="c" hint-placeholder-count="3"><div style="background: #F6F8FB; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span class="lbl">{{ c.k }}</span><b style="font-size: 15px; color: {{ c.c }}">{{ c.v }}</b><span class="xs">{{ c.s }}</span></div></sc-for></div>
+<sc-if value="{{ d.isZoho }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 12px; background: #FFDDB0; color: #4A2800; border-radius: 16px; padding: 14px 16px"><span style="font-size: 22px">⏳</span><span style="flex: 1; font-size: 14px; line-height: 20px"><b>Waiting in Zoho People.</b> It was applied there, so it's decided there; the result syncs here.</span><a href="#" class="btn" style="background: #4A2800; color: #fff">Open Zoho People ↗</a></div></sc-if>
+</sc-if>
+
+<!-- Attendance fix request -->
+<sc-if value="{{ d.isFix }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 800; color: #8A4A00; letter-spacing: .05em">ASKED TO FIX</span><b style="font-size: 36px; line-height: 42px; letter-spacing: -.02em">{{ d.day }}</b><span style="font-size: 15px; color: #41474D">{{ d.askLine }}</span></div>
+<div style="display: grid; grid-template-columns: 110px 1fr 1fr; border: 1px solid #E3E7EE; border-radius: 16px; overflow: hidden">
+<span class="lbl" style="padding: 10px 14px; background: #F6F8FB"></span><span class="lbl" style="padding: 10px 14px; background: #F6F8FB">Recorded</span><span class="lbl" style="padding: 10px 14px; background: #F6F8FB">Asked for</span>
+<sc-for list="{{ d.rows }}" as="r" hint-placeholder-count="3"><span class="xs" style="padding: 12px 14px; font-size: 13px; font-weight: 700; border-top: 1px solid #EEF0F3">{{ r.k }}</span><span style="padding: 12px 14px; font-size: 16px; color: {{ r.recC }}; text-decoration: {{ r.strike }}; border-top: 1px solid #EEF0F3">{{ r.rec }}</span><b style="padding: 12px 14px; font-size: 16px; background: {{ r.askBg }}; border-top: 1px solid #EEF0F3">{{ r.ask }}</b></sc-for>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center"><span style="font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 8px; background: #EBEEF4">Reason · {{ d.reason }}</span><sc-if value="{{ d.hasZoho }}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 8px; background: {{ d.zBg }}; color: {{ d.zFg }}">Zoho People that day: {{ d.zoho }} · {{ d.zVerdict }}</span></sc-if></div>
+<span class="xs" style="font-size: 13px">{{ d.effect }}</span>
+<sc-if value="{{ d.declining }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 6px; animation: rise .3s ease-out"><label class="lbl">Note to {{ d.first }} (required, they see it)</label><textarea class="field" rows="2" maxlength="200" value="{{ d.noteVal }}" onInput="{{ d.onNote }}" placeholder="The Wi-Fi log shows you left at 1:05 pm. Mark it from Today next time." style="resize: none"></textarea><span class="xs" style="align-self: flex-end">{{ d.noteCount }}</span></div>
+</sc-if>
+</sc-if>
+
+<!-- Claim -->
+<sc-if value="{{ d.isClaim }}" hint-placeholder-val="{{ false }}">
+<sc-if value="{{ d.conflict }}" hint-placeholder-val="{{ false }}"><div role="alert" style="display: flex; align-items: center; gap: 10px; background: #FFDAD6; color: #410002; border-radius: 14px; padding: 10px 14px; font-size: 14px"><b style="flex: 1">Someone already changed this claim. Refresh.</b><button type="button" class="btn" onClick="{{ d.refresh }}" style="background: #410002; color: #fff">Refresh</button></div></sc-if>
+<div style="display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 24px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{ d.hasImg }}" hint-placeholder-val="{{ true }}">
+<div style="background: #F1F3F7; border-radius: 16px; padding: 18px; display: grid; place-items: center">
+<div style="width: 200px; background: #FFFEFA; box-shadow: 0 2px 10px rgba(0,0,0,.12); padding: 16px 16px 20px; font: 12px/18px ui-monospace, Menlo, monospace; color: #333; transform: rotate(-1.5deg)">
+<div style="text-align: center; font-weight: 800; font-size: 14px">{{ d.billHead }}</div><div style="text-align: center; color: #888; margin-bottom: 8px">{{ d.billDate }}</div>
+<sc-for list="{{ d.bill }}" as="b" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between"><span>{{ b.k }}</span><span>{{ b.v }}</span></div></sc-for>
+<div style="border-top: 1px dashed #999; margin-top: 8px; padding-top: 6px; display: flex; justify-content: space-between; font-weight: 800"><span>TOTAL</span><span>{{ d.amt }}</span></div>
+</div></div>
+</sc-if>
+<sc-if value="{{ d.pdfOnly }}" hint-placeholder-val="{{ false }}"><div style="background: #F1F3F7; border-radius: 16px; height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px"><span style="width: 64px; height: 80px; border-radius: 6px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.1); display: grid; place-items: center; font-weight: 800; color: #BA1A1A">PDF</span><span class="xs">No preview · open the file</span></div></sc-if>
+<sc-for list="{{ d.files }}" as="f" hint-placeholder-count="2"><a href="#" style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #006493; text-decoration: none">📎 {{ f.n }}<span class="xs">{{ f.s }}</span></a></sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+<b style="font-size: 44px; line-height: 48px; letter-spacing: -.02em; font-variant-numeric: tabular-nums">{{ d.amt }}</b>
+<span style="font-size: 18px; line-height: 26px">{{ d.purpose }}</span>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><span style="font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 8px; border: 1px solid #71787E">{{ d.cat }}</span><span style="font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 8px; background: {{ d.stBg }}; color: {{ d.stFg }}">{{ d.stLabel }}</span></div>
+<div style="display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14px"><span class="xs" style="font-size: 13px">Spent</span><b>{{ d.spent }}</b><span class="xs" style="font-size: 13px">Claimed</span><b>{{ d.claimed }}</b></div>
+<sc-if value="{{ d.hasDecided }}" hint-placeholder-val="{{ false }}"><span class="xs" style="font-size: 13px">{{ d.decided }}</span></sc-if>
+<sc-if value="{{ d.hasDup }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 10px; background: #FFDDB0; color: #4A2800; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 20px"><span style="font-size: 18px">⚠️</span><span><b>Looks like a duplicate.</b> {{ d.dup }}</span></div></sc-if>
+<sc-if value="{{ d.own }}" hint-placeholder-val="{{ false }}"><div style="background: #EBEEF4; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 20px">This is your own claim, so another admin decides it.</div></sc-if>
+<sc-if value="{{ d.rejecting }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px; animation: rise .3s ease-out"><label class="lbl">Why is it rejected? {{ d.first }} sees this</label><input class="field" maxlength="200" value="{{ d.reasonVal }}" onInput="{{ d.onReason }}" placeholder="No bill for the return trip"><span class="xs" style="align-self: flex-end">{{ d.reasonCount }}</span></div></sc-if>
+<sc-if value="{{ d.toPayNow }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl">Payment reference (optional)</label><input class="field" maxlength="80" value="{{ d.refVal }}" onInput="{{ d.onRef }}" placeholder="UTR or UPI reference"></div></sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- Speak up message -->
+<sc-if value="{{ d.isSpeak }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ d.tags }}" as="t" hint-placeholder-count="3"><span style="font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 8px; background: {{ t.bg }}; color: {{ t.fg }}; border: {{ t.bd }}">{{ t.l }}</span></sc-for></div>
+<p style="margin: 0; font-size: 20px; line-height: 30px; white-space: pre-wrap">{{ d.body }}</p>
+<sc-if value="{{ d.hasImg }}" hint-placeholder-val="{{ false }}"><div style="width: 260px; height: 160px; border-radius: 14px; background: linear-gradient(135deg, #E3E7EE, #CFD6DF); display: grid; place-items: center; font-size: 42px">📷</div></sc-if>
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span class="lbl">Status they see</span><div style="display: inline-flex; border: 1px solid #71787E; border-radius: 20px; overflow: hidden"><sc-for list="{{ d.seg }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ g.go }}" style="height: 40px; padding: 0 16px; border: 0; border-left: {{ g.bl }}; background: {{ g.bg }}; color: {{ g.fg }}; font: 600 14px Figtree, system-ui, sans-serif; cursor: pointer">{{ g.l }}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl">Note the sender sees</label><textarea class="field" rows="2" maxlength="1000" value="{{ d.noteVal }}" onInput="{{ d.onNote }}" placeholder="For example: Facilities are looking at it this week" style="resize: none"></textarea><span class="xs" style="color: {{ d.savedC }}; font-weight: 600">{{ d.savedLine }}</span></div>
+</sc-if>
+
+<!-- Reported Feed post -->
+<sc-if value="{{ d.isPost }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; background: #FFF5F4; border: 1px solid #F3D3CF; border-radius: 14px; padding: 10px 14px"><span style="width: 32px; height: 32px; border-radius: 16px; background: #FFDAD6; display: grid; place-items: center">🚩</span><b style="flex: 1; font-size: 15px">{{ d.reports }}</b><span class="xs">Reporters stay private</span></div>
+<div style="border: 1px solid #E3E7EE; border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 8px"><span class="xs" style="font-size: 13px">{{ d.postMeta }}</span><p style="margin: 0; font-size: 22px; line-height: 30px">{{ d.body }}</p></div>
+<span class="xs" style="font-size: 13px">Keep clears the reports and the post stays. Remove deletes it from the Feed for everyone.</span>
+</sc-if>
+
+<!-- Feedback post -->
+<sc-if value="{{ d.isFb }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ d.tags }}" as="t" hint-placeholder-count="3"><span style="font-size: 12px; font-weight: 800; padding: 5px 10px; border-radius: 8px; background: {{ t.bg }}; color: {{ t.fg }}; border: {{ t.bd }}">{{ t.l }}</span></sc-for></div>
+<p style="margin: 0; font-size: 22px; line-height: 30px">{{ d.body }}</p>
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span class="lbl">Status everyone sees</span><div style="display: inline-flex; border: 1px solid #71787E; border-radius: 20px; overflow: hidden"><sc-for list="{{ d.seg }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ g.go }}" style="height: 40px; padding: 0 16px; border: 0; border-left: {{ g.bl }}; background: {{ g.bg }}; color: {{ g.fg }}; font: 600 14px Figtree, system-ui, sans-serif; cursor: pointer">{{ g.l }}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl">One-line reply (public)</label><input class="field" maxlength="140" value="{{ d.replyVal }}" onInput="{{ d.onReply }}" placeholder="Doing this in January: the AC timer moves to 3 pm"><span class="xs" style="align-self: flex-end">{{ d.replyCount }}</span></div>
+<sc-if value="{{ d.hasPrev }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 10px; background: #F1F4FA; border-radius: 14px; padding: 10px 14px; font-size: 13px; line-height: 18px; animation: rise .3s ease-out"><span style="width: 4px; border-radius: 2px; background: #006493; flex: none"></span><span><b>Admin</b> · {{ d.replyPrev }}</span></div></sc-if>
+<span class="xs" style="font-size: 13px">{{ d.fbNote }}</span>
+</sc-if>
+</div>
+
+<!-- Action bar -->
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-top: 1px solid #EEF0F3; background: #FBFCFE">
+<sc-for list="{{ d.acts }}" as="a" hint-placeholder-count="2"><button type="button" class="btn big" onClick="{{ a.go }}" style="background: {{ a.bg }}; color: {{ a.fg }}; border: {{ a.bd }}; cursor: {{ a.cur }}">{{ a.label }}<sc-if value="{{ a.hasK }}" hint-placeholder-val="{{ true }}"><span class="kbd">{{ a.k }}</span></sc-if></button></sc-for>
+<span class="xs" style="font-size: 13px">{{ d.actNote }}</span>
+<span style="flex: 1"></span>
+<button type="button" class="btn" onClick="{{ d.prev }}" style="background: transparent; color: #41474D; border: 1px solid #C1C7CE"><span class="kbd">k</span> Prev</button>
+<span class="xs" style="font-variant-numeric: tabular-nums; min-width: 44px; text-align: center">{{ d.pos }}</span>
+<button type="button" class="btn" onClick="{{ d.next }}" style="background: transparent; color: #41474D; border: 1px solid #C1C7CE">Next <span class="kbd">j</span></button>
+</div>
+</sc-for>
+</section>
+</sc-if>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 24px; bottom: 24px; min-width: 400px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ confirm }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div style="width: 440px; background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 12px; animation: rise .3s cubic-bezier(.3,1.4,.5,1)">
+<b style="font-size: 18px">{{ confirmTitle }}</b><span style="font-size: 14px; line-height: 20px; color: #41474D">{{ confirmBody }}</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ cancelConfirm }}" style="background: transparent; color: #006493">Cancel <span class="kbd">Esc</span></button><button type="button" class="btn" onClick="{{ doConfirm }}" style="background: {{ confirmBg }}; color: #fff">{{ confirmBtn }} <span class="kbd">↵</span></button></div>
+</div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { entry: 'today', q: 'leave', cur: null, next: null, leaving: null, done: {}, sel: {}, cst: {}, gst: {}, gnote: {}, saved: null, fpick: {}, freply: {},
+      mode: null, reason: '', note: '', paidRef: '', toast: null, confirm: null, conflict: false, empty: false, payN: 0 };
+    this.t = {}; this.keys = {}; this.vis = [];
+  }
+  componentDidMount() {
+    if (typeof window === 'undefined' || !window.addEventListener) return;
+    this.kd = e => { const tg = (e.target && e.target.tagName) || ''; if (e.metaKey || e.ctrlKey || e.altKey) return; if (/INPUT|TEXTAREA|SELECT/.test(tg) && e.key !== 'Escape') return; if (this.key(e.key)) e.preventDefault(); };
+    window.addEventListener('keydown', this.kd);
+  }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); if (this.kd && typeof window !== 'undefined') window.removeEventListener('keydown', this.kd); }
+  key(k) { const f = this.keys[k === 'Escape' ? 'esc' : k === 'Enter' ? 'enter' : k]; if (f) { f(); return true; } return false; }
+  snap(cur, q) { const s = this.state; return { done: s.done, cst: s.cst, gst: s.gst, fpick: s.fpick, freply: s.freply, sel: s.sel, cur, q }; }
+  toastOn(t) { this.setState({ toast: t }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), t.held ? 5000 : 3500); }
+  // Decide the current item: it animates out, then the next one comes in.
+  decide(id, outcome, toast, patch) {
+    const i = this.vis.indexOf(id); const next = this.vis[i + 1] || this.vis[i - 1] || null;
+    const before = this.snap(id, this.state.q);
+    this.setState({ leaving: id, next, mode: null, reason: '', note: '', paidRef: '', confirm: null });
+    if (toast) this.toastOn(Object.assign({ before }, toast));
+    clearTimeout(this.t.adv); this.t.adv = setTimeout(() => this.finish(id, outcome, patch), 380);
+  }
+  finish(id, outcome, patch) {
+    const s = this.state; const st = { leaving: null, cur: s.next };
+    if (outcome) st.done = Object.assign({}, s.done, { [id]: outcome });
+    if (patch) Object.keys(patch).forEach(k => { st[k] = Object.assign({}, s[k], patch[k]); });
+    if (patch && patch.cst) st.payN = s.payN + 1;
+    this.setState(st);
+  }
+  saveNote() { const sv = this.state.saved; if (sv) this.setState({ saved: { id: sv.id, st: 'ok' } }); }
+  renderVals() {
+    const s = this.state;
+    const P = '#006493', W = '#fff', RED = '#BA1A1A';
+    const rup = n => '₹' + Number(n).toLocaleString('en-IN');
+    const first = n => n.split(' ')[0];
+    const L = [
+      { id: 'L1', q: 'leave', name: 'Sana N.', ini: 'SN', av: '#FFD9E2', type: 'Casual leave', short: 'CL', when: 'Thu 31 Dec', days: '1 day', applied: 'applied Wed 9 Dec, 4:10 pm', reason: 'Family function in Thrissur', wait: '1 d', wd: 1,
+        ctx: [['Balance', '2 of 4 CL left', '1 left after this · Zoho snapshot 1 Dec'], ['Also away that day', 'Joel O. · EL', 'Approved · 2 of 30 away'], ['Their December', 'Usually Tue, Thu', '5 of 8 office days so far']] },
+      { id: 'L2', q: 'leave', name: 'Vinod S.', ini: 'VS', av: '#CAE6FF', type: 'Earned leave', short: 'EL', when: 'Mon 21 – Wed 23 Dec', days: '3 days', applied: 'applied Mon 7 Dec, 11:02 am', reason: 'Going home for Christmas', wait: '3 d', wd: 3,
+        ctx: [['Balance', '9 of 15 EL left', '6 left after this · Zoho snapshot 1 Dec'], ['Also away those days', 'Nobody else', 'Office closed Fri 25 Dec'], ['Their December', 'Usually Mon, Wed', '6 of 8 office days so far']] },
+      { id: 'L3', q: 'leave', name: 'Neha T.', ini: 'NE', av: '#CDEBD6', type: 'Casual leave · half day', short: 'CL ½', when: 'Fri 11 Dec', days: 'Half day', applied: 'applied today, 9:40 am', reason: 'Doctor’s appointment in the morning', wait: '2 h', wd: 0,
+        ctx: [['Balance', '3 of 4 CL left', '2.5 left after this · app requests'], ['Also away that day', 'Nobody else', ' '], ['Their December', 'Usually Mon, Thu', '4 of 8 office days so far']] },
+      { id: 'L4', q: 'leave', zoho: true, name: 'Lina M.', ini: 'LM', av: '#CDEBD6', type: 'Sick leave', short: 'SL', when: 'Mon 14 Dec', days: '1 day', applied: 'applied in Zoho People', reason: '', wait: '1 d', wd: 1,
+        ctx: [['Balance', '5 of 6 SL left', 'Zoho People live'], ['Also away that day', 'Nobody else', ' '], ['Their December', 'Usually Tue, Fri', '3 of 8 office days so far']] }
+    ];
+    const F = [
+      { id: 'F1', q: 'fix', name: 'Dev P.', ini: 'DV', av: '#FFDDB0', day: 'Tue 8 Dec', mode: 'In office', inT: '9:30 am', outT: '6:30 pm', rMode: 'Not marked', rIn: '–', rOut: '–', reason: 'Forgot to check in', zoho: 'Present · in 9:28 am', zOk: true, wait: '5 h', wd: 0 },
+      { id: 'F2', q: 'fix', name: 'Meera K.', ini: 'MK', av: '#EBDCFF', day: 'Wed 9 Dec', mode: 'In office', inT: '9:15 am', outT: '6:00 pm', rMode: 'In office', rIn: '9:20 am', rOut: '1:05 pm', reason: 'Checked out by mistake', zoho: '', wait: '1 d', wd: 1 },
+      { id: 'F3', q: 'fix', name: 'Arjun M.', ini: 'AR', av: '#EBDCFF', day: 'Mon 7 Dec', mode: 'Remote', inT: '10:00 am', outT: '7:00 pm', rMode: 'Not marked', rIn: '–', rOut: '–', reason: 'Phone was off', zoho: 'Absent', zOk: false, wait: '3 d', wd: 3 }
+    ];
+    const C = [
+      { id: 'C1', q: 'claims', name: 'Rahul K.', ini: 'RK', av: '#CAE6FF', amt: 1240, cat: 'Travel', purpose: 'Cab to the client office and back', spent: 'Tue 8 Dec', claimed: 'Wed 9 Dec', st: 'submitted', img: true, billHead: 'OLA CABS', billDate: '08-12-2026 · 2 rides', bill: [['Ride 1', '₹610'], ['Ride 2', '₹570'], ['Tolls', '₹60']], files: [['bill.jpg', '412 KB'], ['ola-trip-details.pdf', '88 KB']], wait: '2 d', wd: 2 },
+      { id: 'C2', q: 'claims', name: 'Priya R.', ini: 'PR', av: '#CDEBD6', amt: 450, cat: 'Travel', purpose: 'Auto to the airport for the Kochi demo', spent: 'Mon 7 Dec', claimed: 'Today', st: 'submitted', img: true, billHead: 'AUTO · UPI', billDate: '07-12-2026 06:40', bill: [['Fare', '₹450']], files: [['receipt.png', '96 KB']], dup: 'Priya claimed ₹450 · Travel · Mon 7 Dec on 8 Dec, approved by Meera K. Same bill?', wait: '4 h', wd: 0 },
+      { id: 'C3', q: 'claims', own: true, name: 'Amit J. (you)', ini: 'AJ', av: '#CAE6FF', amt: 680, cat: 'Food', purpose: 'Team lunch with the Acme folks', spent: 'Sat 5 Dec', claimed: 'Sat 5 Dec', st: 'submitted', img: true, billHead: 'KAYAL RESTAURANT', billDate: '05-12-2026 13:52', bill: [['Meals x4', '₹600'], ['GST', '₹80']], files: [['lunch-bill.jpg', '230 KB']], wait: '5 d', wd: 5 },
+      { id: 'C4', q: 'claims', name: 'Joel O.', ini: 'JO', av: '#FFD9E2', amt: 2999, cat: 'Internet & phone', purpose: 'Home broadband for November', spent: 'Mon 30 Nov', claimed: 'Tue 1 Dec', st: 'submitted', img: false, files: [['act-fibernet-nov.pdf', '140 KB']], wait: '9 d', wd: 9 },
+      { id: 'P1', q: 'claims', name: 'Meera K.', ini: 'MK', av: '#EBDCFF', amt: 1800, cat: 'Office supplies', purpose: 'Whiteboard markers and sticky notes', spent: 'Thu 3 Dec', claimed: 'Fri 4 Dec', st: 'approved', decided: 'Approved by Amit J. · Tue 8 Dec', img: true, billHead: 'STATIONERY WORLD', billDate: '03-12-2026', bill: [['Markers x12', '₹1,080'], ['Sticky notes', '₹720']], files: [['stationery.jpg', '310 KB']], wait: 'approved 2 d ago', wd: 0 },
+      { id: 'P2', q: 'claims', name: 'Tess M.', ini: 'TM', av: '#FFD9E2', amt: 630, cat: 'Client', purpose: 'Coffee with the Lumen team', spent: 'Fri 4 Dec', claimed: 'Fri 4 Dec', st: 'approved', decided: 'Approved by Meera K. · Wed 9 Dec', img: true, billHead: 'THIRD WAVE COFFEE', billDate: '04-12-2026 16:20', bill: [['Coffee x4', '₹560'], ['Cookies', '₹70']], files: [['coffee.jpg', '180 KB']], wait: 'approved 1 d ago', wd: 0 }
+    ];
+    const S = [
+      { id: 'S1', q: 'speak', urgent: true, topic: 'Facilities', day: 'Today', body: 'The 3rd-floor fire exit is blocked by boxes from the last delivery. It has been like this since Monday and the door only opens halfway.', st: 'open', note: '', wait: 'since today', wd: 0 },
+      { id: 'R1', q: 'speak', post: true, name: 'Lina M.', ini: 'LM', av: '#CDEBD6', day: 'Today', body: 'Quote: “Make it work, then make it nice.”', reports: 2, wait: 'reported today', wd: 0 },
+      { id: 'S2', q: 'speak', topic: 'People', from: 'A night-shift tester', day: 'Thu 3 Dec', body: 'Standups at 9:30 are hard for those of us who log off at 1 am. Could they move to 11?', st: 'in_progress', note: 'We’re talking to the leads this week.', wait: 'waiting 7 d', wd: 7 },
+      { id: 'S3', q: 'speak', topic: 'Workplace', day: 'Tue 1 Dec', body: 'The pantry fridge has had the same food in it for two weeks and it smells. Can someone own a Friday clear-out?', img: true, st: 'open', note: '', wait: 'waiting 9 d', wd: 9 }
+    ];
+    const B = [
+      { id: 'B1', q: 'fb', name: 'Rahul K.', ini: 'RK', av: '#CAE6FF', cat: 'Office', body: 'Meeting room AC is too cold after 3. Can it go up to 24?', n: 4, st: 'open', wait: '5 h', wd: 0 },
+      { id: 'B2', q: 'fb', anon: true, name: 'Anonymous', ini: '?', av: '#EBEEF4', cat: 'Snacks', body: 'Whoever picks these snacks clearly hates us. Pathetic, useless people.', n: 1, st: 'open', wait: '1 d', wd: 1 },
+      { id: 'B3', q: 'fb', name: 'Sana R.', ini: 'SR', av: '#FFD9E2', cat: 'Office', body: 'Bring back filter coffee on Fridays.', n: 6, st: 'open', wait: '2 d', wd: 2 }
+    ];
+    const ALL = L.concat(F, C, S, B);
+    const cst = c => s.cst[c.id] || c.st;
+    const gst = g => s.gst[g.id] || g.st;
+    const live = x => !s.empty && !s.done[x.id];
+    const Q = {
+      leave: L.filter(live), fix: F.filter(live),
+      claims: C.filter(c => live(c) && (cst(c) === 'submitted' || cst(c) === 'approved')).sort((a, b) => (cst(a) === 'approved') - (cst(b) === 'approved')),
+      speak: S.filter(c => live(c) && (c.post || gst(c) !== 'resolved')), fb: B.filter(live)
+    };
+    const need = { leave: Q.leave.filter(x => !x.zoho).length, fix: Q.fix.length, claims: Q.claims.filter(c => !c.own).length, speak: Q.speak.length, fb: Q.fb.length };
+    const QN = [['leave', 'Leave requests'], ['fix', 'Attendance fixes'], ['claims', 'Claims'], ['speak', 'Speak up'], ['fb', 'Feedback']];
+    const totalNeed = QN.reduce((a, [k]) => a + need[k], 0);
+    const list = Q[s.q];
+    this.vis = list.map(x => x.id);
+    const cur = list.find(x => x.id === s.cur) || list[0] || null;
+    const ci = cur ? list.indexOf(cur) : -1;
+    const go = id => this.setState({ cur: id, mode: null, reason: '', note: '', paidRef: '' });
+    const nextF = () => { if (ci >= 0 && ci < list.length - 1) go(list[ci + 1].id); };
+    const prevF = () => { if (ci > 0) go(list[ci - 1].id); };
+    const pickQ = k => this.setState({ q: k, cur: null, mode: null, reason: '', note: '', paidRef: '', sel: {} });
+    const ENTRY = { today: ['Today', 'AdminToday.dc.html', 0, 'leave'], people: ['People › Leaves', 'AdminPeople.dc.html', 1, 'leave'], speak: ['Speak up', '#', 2, 'speak'], claims: ['Claims', '#', 6, 'claims'] };
+    const ent = ENTRY[s.entry];
+    const toPayN = C.filter(c => !s.empty && cst(c) === 'approved').reduce((a, c) => a + c.amt, 0);
+    const confirm = (title, body, btn, danger, run) => this.setState({ confirm: { title, body, btn, danger, run } });
+    const A = (label, kind, fn, k) => {
+      const K = { fill: [P, W, '0'], out: [W, P, '1px solid #C1C7CE'], danger: [W, RED, '1px solid #C1C7CE'], dangerFill: [RED, W, '0'], ghost: ['transparent', '#41474D', '0'], off: ['#E1E3E6', '#8B9198', '0'] }[kind];
+      return { label, bg: K[0], fg: K[1], bd: K[2], cur: kind === 'off' ? 'not-allowed' : 'pointer', go: kind === 'off' ? () => {} : fn, k: k || '', hasK: !!k, kind };
+    };
+    let d = null, keyA = null, keyR = null;
+    if (cur) {
+      const fn = cur.name ? first(cur.name) : 'the sender';
+      d = { id: cur.id, ini: cur.ini || '💬', avFs: cur.ini ? '15px' : '22px', av: cur.av || '#24222F', name: cur.name || (cur.topic + ' message'), meta: '', kind: '', kBg: '#EBEEF4', kFg: '#41474D',
+        wait: /^(since|reported|approved)/.test(cur.wait) ? cur.wait : 'waiting ' + cur.wait, waitC: cur.wd >= 2 ? RED : '#6B7177',
+        anim: s.leaving === cur.id ? 'out .38s ease-in forwards' : (ci % 2 ? 'riseA' : 'riseB') + ' .45s cubic-bezier(.3,1.4,.5,1)',
+        isLeave: false, isZoho: false, isFix: false, isClaim: false, isSpeak: false, isPost: false, isFb: false, acts: [], actNote: '', pos: (ci + 1) + ' of ' + list.length,
+        prev: prevF, next: nextF, first: fn };
+      if (cur.q === 'leave') {
+        Object.assign(d, { isLeave: true, isZoho: !!cur.zoho, meta: cur.zoho ? 'Applied in Zoho People' : 'Applied in the app', kind: cur.zoho ? 'Zoho pending' : 'Leave · ' + cur.short, kBg: cur.zoho ? '#FFDDB0' : '#EBDCFF', kFg: cur.zoho ? '#4A2800' : '#20142F',
+          typeUp: cur.type.toUpperCase(), when: cur.when, days: cur.days, applied: cur.applied, hasReason: !!cur.reason, reason: cur.reason,
+          ctx: cur.ctx.map(([k, v, x]) => ({ k, v, s: x, c: /Nobody/.test(v) ? '#2E7D4F' : '#181C20' })) });
+        if (cur.zoho) { d.acts = [A('Skip', 'out', nextF, 'j')]; d.actNote = 'Decided in Zoho People, not here'; }
+        else {
+          keyA = () => this.decide(cur.id, 'approved', { text: 'Approving ' + fn + '’s leave… ' + fn + ' is told when this closes', held: true, undo: true });
+          keyR = () => this.decide(cur.id, 'rejected', { text: 'Rejecting ' + fn + '’s leave… ' + fn + ' is told when this closes', held: true, undo: true });
+          d.acts = [A('Approve', 'fill', keyA, 'a'), A('Reject', 'danger', keyR, 'r')];
+          d.actNote = 'Sent after 5 s · Undo until then';
+        }
+      } else if (cur.q === 'fix') {
+        const ch = (a, b) => a !== b;
+        Object.assign(d, { isFix: true, meta: 'Request a fix · from Today', kind: 'Attendance fix', kBg: '#FFDDB0', kFg: '#4A2800', day: cur.day,
+          askLine: 'Wants it to read ' + cur.mode + ', ' + cur.inT + ' – ' + cur.outT,
+          rows: [['Where', cur.rMode, cur.mode], ['In', cur.rIn, cur.inT], ['Out', cur.rOut, cur.outT]].map(([k, rec, ask]) => ({ k, rec, ask, recC: ch(rec, ask) ? '#71787E' : '#181C20', strike: ch(rec, ask) && rec !== '–' ? 'line-through' : 'none', askBg: ch(rec, ask) ? '#FFF1DC' : 'transparent' })),
+          reason: cur.reason, hasZoho: !!cur.zoho, zoho: cur.zoho, zVerdict: cur.zOk ? 'matches ✓' : 'doesn’t match', zBg: cur.zOk ? '#CDEBD6' : '#FFDAD6', zFg: cur.zOk ? '#0B3D1F' : '#410002',
+          effect: 'Approve changes ' + cur.day + ' to ' + cur.mode + (cur.mode === 'In office' ? ' and it counts toward the 8 office days.' : '.') + ' Decline keeps the day as recorded.',
+          declining: s.mode === 'decline', noteVal: s.note, noteCount: s.note.length + ' / 200', onNote: e => this.setState({ note: e.target.value }) });
+        const approve = () => this.decide(cur.id, 'approved', { text: cur.day + ' → ' + cur.mode + ' ' + cur.inT + ' – ' + cur.outT + ' for ' + fn + '…', held: true, undo: true });
+        const sendDecline = () => { if (!s.note.trim()) return; this.decide(cur.id, 'declined', { text: 'Declining ' + fn + '’s fix with your note…', held: true, undo: true }); };
+        if (s.mode === 'decline') {
+          d.acts = [A('Decline and send note', s.note.trim() ? 'dangerFill' : 'off', sendDecline), A('Cancel', 'ghost', () => this.setState({ mode: null, note: '' }), 'Esc')];
+          d.actNote = s.note.trim() ? '' : 'A note is required to decline';
+        } else {
+          keyA = approve; keyR = () => this.setState({ mode: 'decline' });
+          d.acts = [A('Approve fix', 'fill', approve, 'a'), A('Decline…', 'danger', keyR, 'r')];
+          d.actNote = 'Sent after 5 s · Undo until then';
+        }
+      } else if (cur.q === 'claims') {
+        const st = cst(cur); const ST = { submitted: ['To review', '#FFDDB0', '#4A2800'], approved: ['Approved · to pay', '#CAE6FF', '#001E30'] }[st];
+        Object.assign(d, { isClaim: true, meta: cur.own ? 'Your claim' : 'Reimbursement', kind: 'Claim · ' + cur.cat, kBg: '#CDEBD6', kFg: '#0B3D1F',
+          conflict: s.conflict && !cur.own, refresh: () => this.setState({ conflict: false }),
+          hasImg: !!cur.img, pdfOnly: !cur.img, billHead: cur.billHead || '', billDate: cur.billDate || '', bill: (cur.bill || []).map(([k, v]) => ({ k, v })), files: cur.files.map(([n, x]) => ({ n, s: x })),
+          amt: rup(cur.amt), purpose: cur.purpose, cat: cur.cat, stLabel: ST[0], stBg: ST[1], stFg: ST[2], spent: cur.spent, claimed: cur.claimed,
+          hasDecided: !!cur.decided, decided: cur.decided || '', hasDup: !!cur.dup, dup: cur.dup || '', own: !!cur.own,
+          rejecting: s.mode === 'reject', reasonVal: s.reason, reasonCount: s.reason.length + ' / 200', onReason: e => this.setState({ reason: e.target.value }),
+          toPayNow: st === 'approved' && !cur.own, refVal: s.paidRef, onRef: e => this.setState({ paidRef: e.target.value }) });
+        const lost = () => { this.setState({ confirm: null, conflict: true }); this.toastOn({ text: 'Someone already changed this claim. Refresh.' }); };
+        if (cur.own) { d.acts = [A('Skip', 'out', nextF, 'j')]; d.actNote = 'Another admin decides this'; }
+        else if (st === 'approved') {
+          keyA = () => confirm('Mark ' + rup(cur.amt) + ' paid to ' + fn + '?', (s.paidRef.trim() ? 'Reference ' + s.paidRef.trim() + ' is saved with it. ' : 'No payment reference. ') + 'A claim is marked paid once: this can’t be undone.', 'Mark paid', false,
+            () => s.conflict ? lost() : this.decide(cur.id, 'paid', { text: rup(cur.amt) + ' marked paid · ' + fn + ' sees Paid' }, { cst: { [cur.id]: 'paid' } }));
+          d.acts = [A('Mark paid…', 'fill', keyA, 'a')]; d.actNote = 'Once the money has gone out';
+        } else if (s.mode === 'reject') {
+          const ok = !!s.reason.trim();
+          const rj = () => { if (!ok) return; confirm('Reject ' + rup(cur.amt) + ' from ' + fn + '?', fn + ' sees: “' + s.reason.trim() + '”. A claim is decided once: this can’t be undone.', 'Reject claim', true,
+            () => s.conflict ? lost() : this.decide(cur.id, 'rejected', { text: 'Claim rejected · ' + fn + ' sees your reason' }, { cst: { [cur.id]: 'rejected' } })); };
+          d.acts = [A('Reject…', ok ? 'dangerFill' : 'off', rj), A('Cancel', 'ghost', () => this.setState({ mode: null, reason: '' }), 'Esc')];
+          d.actNote = ok ? '' : 'Say why it’s rejected';
+        } else {
+          keyA = () => confirm('Approve ' + rup(cur.amt) + ' for ' + fn + '?', 'It moves to To pay and ' + fn + ' sees Approved. A claim is decided once: this can’t be undone.' + (cur.dup ? ' It may duplicate an approved claim.' : ''), 'Approve', false,
+            () => s.conflict ? lost() : this.decide(cur.id, null, { text: rup(cur.amt) + ' approved · added to To pay' }, { cst: { [cur.id]: 'approved' } }));
+          keyR = () => this.setState({ mode: 'reject' });
+          d.acts = [A('Approve…', 'fill', keyA, 'a'), A('Reject…', 'danger', keyR, 'r')];
+          d.actNote = 'Decided once · no undo';
+        }
+      } else if (cur.q === 'speak' && cur.post) {
+        Object.assign(d, { isPost: true, meta: 'Reported Feed post', kind: 'Reported', kBg: '#FFDAD6', kFg: '#410002', reports: cur.reports + ' people reported this post', postMeta: cur.name + ' · ' + cur.day, body: cur.body });
+        keyA = () => this.decide(cur.id, 'kept', { text: 'Post kept · reports cleared' });
+        keyR = () => confirm('Remove ' + fn + '’s post from the Feed?', 'It disappears for everyone. The ' + cur.reports + ' people who reported it aren’t told who decided. This can’t be undone.', 'Remove post', true,
+          () => this.decide(cur.id, 'removed', { text: 'Post removed from the Feed' }));
+        d.acts = [A('Keep', 'out', keyA, 'a'), A('Remove post…', 'danger', keyR, 'r')];
+      } else if (cur.q === 'speak') {
+        const now = gst(cur);
+        const SG = [['open', 'New'], ['in_progress', 'In progress'], ['resolved', 'Resolved']];
+        const setSt = k => { if (k === now) return; const l = SG.find(x => x[0] === k)[1]; this.decide(cur.id, 'status', { text: 'Status set to ' + l + '. The sender sees it when this closes.', held: true, undo: true }, { gst: { [cur.id]: k } }); };
+        const nv = s.gnote[cur.id] !== undefined ? s.gnote[cur.id] : cur.note;
+        const sv = s.saved && s.saved.id === cur.id ? s.saved.st : null;
+        Object.assign(d, { isSpeak: true, ini: '', avFs: '22px', av: cur.urgent ? '#FFDAD6' : '#24222F', name: (cur.urgent ? 'Urgent · ' : '') + cur.topic, meta: 'Anonymous · sent ' + cur.day + ' (day only, never a time)', kind: SG.find(x => x[0] === now)[1], kBg: { open: '#D3E5F5', in_progress: '#FFDDB0' }[now], kFg: { open: '#0C1D29', in_progress: '#4A2800' }[now],
+          tags: (cur.urgent ? [{ l: 'Urgent', bg: '#FFDAD6', fg: '#410002', bd: '0' }] : []).concat([{ l: cur.topic, bg: 'transparent', fg: '#181C20', bd: '1px solid #71787E' }], cur.from ? [{ l: 'From ' + cur.from, bg: '#EBEEF4', fg: '#181C20', bd: '0' }] : [], [{ l: cur.day, bg: '#EBEEF4', fg: '#41474D', bd: '0' }]),
+          body: cur.body, hasImg: !!cur.img,
+          seg: SG.map(([k, l], i) => ({ l: (k === now ? '✓ ' : '') + l, bl: i ? '1px solid #71787E' : '0', bg: k === now ? '#D3E5F5' : W, fg: k === now ? '#0C1D29' : '#41474D', go: () => setSt(k) })),
+          noteVal: nv, onNote: e => { const v = e.target.value; this.setState({ gnote: Object.assign({}, this.state.gnote, { [cur.id]: v }), saved: { id: cur.id, st: 'saving' } }); clearTimeout(this.t.note); this.t.note = setTimeout(() => this.saveNote(), 800); },
+          savedLine: sv === 'saving' ? 'Saving…' : sv === 'ok' ? 'Saved ✓ · they see it next time they open Speak up' : nv ? 'They see: “' + nv + '”' : 'Saves as you type. Only the device that sent it sees the note.',
+          savedC: sv === 'ok' ? '#2E7D4F' : '#41474D' });
+        const nx = now === 'open' ? 'in_progress' : 'resolved';
+        keyA = () => setSt(nx);
+        d.acts = [A(now === 'open' ? 'Mark in progress' : 'Mark resolved', 'fill', keyA, 'a')];
+        d.actNote = 'Status sent after 5 s · Undo until then';
+      } else if (cur.q === 'fb') {
+        const pick = s.fpick[cur.id] || cur.st; const rp = s.freply[cur.id] || '';
+        const SG = [['open', 'Open'], ['planned', 'Planned'], ['done', 'Done']];
+        const ok = pick !== cur.st || !!rp.trim();
+        const who = cur.anon ? 'everyone' : fn + ' and the ' + cur.n + ' who said me too';
+        Object.assign(d, { isFb: true, meta: cur.anon ? 'Anonymous · no author stored' : 'Feedback board · public', kind: SG.find(x => x[0] === cur.st)[1], kBg: '#EBEEF4', kFg: '#41474D',
+          tags: [{ l: cur.cat, bg: 'transparent', fg: '#181C20', bd: '1px solid #71787E' }, { l: '👍 ' + cur.n + ' me too', bg: '#EBEEF4', fg: '#181C20', bd: '0' }].concat(cur.anon ? [{ l: 'Anonymous', bg: '#24222F', fg: W, bd: '0' }] : []),
+          body: cur.body,
+          seg: SG.map(([k, l], i) => ({ l: (k === pick ? '✓ ' : '') + l, bl: i ? '1px solid #71787E' : '0', bg: k === pick ? '#D3E5F5' : W, fg: k === pick ? '#0C1D29' : '#41474D', go: () => this.setState({ fpick: Object.assign({}, s.fpick, { [cur.id]: k }) }) })),
+          replyVal: rp, replyCount: rp.length + ' / 140', onReply: e => this.setState({ freply: Object.assign({}, this.state.freply, { [cur.id]: e.target.value }) }),
+          hasPrev: !!rp.trim(), replyPrev: rp.trim(),
+          fbNote: cur.anon ? 'Anonymous post: no author is stored, so nobody can be told. Remove it if it’s abusive.' : 'The status and reply show on the board; ' + who + ' get a notification.' });
+        const post = () => { if (!ok) return; const l = SG.find(x => x[0] === pick)[1]; this.decide(cur.id, 'updated', { text: 'Posting “' + l + '”' + (rp.trim() ? ' with your reply' : '') + '… ' + who + ' see it', held: true, undo: true }); };
+        keyA = post;
+        d.acts = [A('Post update', ok ? 'fill' : 'off', post, 'a')];
+        if (cur.anon) { keyR = () => confirm('Remove this anonymous post?', 'It disappears from the board for everyone. Nobody is told: anonymous posts store no author. This can’t be undone.', 'Remove post', true, () => this.decide(cur.id, 'removed', { text: 'Post removed from the board' })); d.acts.push(A('Remove post…', 'danger', keyR, 'r')); }
+        d.actNote = ok ? 'Sent after 5 s · Undo until then' : 'Pick a status or write a reply';
+      }
+    }
+    // Rows
+    const selIds = Object.keys(s.sel).filter(k => s.sel[k] && Q.leave.some(x => x.id === k));
+    const rows = list.map((x, i) => {
+      const on = cur && x.id === cur.id;
+      const canSel = s.q === 'leave' && !x.zoho; const ck = !!s.sel[x.id];
+      let title = x.name, sub = '', tag = '', tagBg = '', tagFg = '', head = '';
+      if (x.q === 'leave') { title = x.name + ' · ' + x.short; sub = x.when + ' · ' + x.days; if (x.zoho) { tag = 'Zoho'; tagBg = '#FFDDB0'; tagFg = '#4A2800'; } }
+      if (x.q === 'fix') { sub = x.day + ' · ' + x.mode + ' ' + x.inT + ' – ' + x.outT; }
+      if (x.q === 'claims') { const st = cst(x); title = rup(x.amt) + ' · ' + first(x.name); sub = x.cat + ' · ' + x.purpose; if (x.own) { tag = 'Yours'; tagBg = '#EBEEF4'; tagFg = '#41474D'; } if (x.dup) { tag = 'Duplicate?'; tagBg = '#FFDDB0'; tagFg = '#4A2800'; }
+        const prevSt = i ? cst(list[i - 1]) : null; if (st !== prevSt) head = st === 'approved' ? 'To pay' : 'To review'; }
+      if (x.q === 'speak') { if (x.post) { title = 'Reported post'; sub = x.name + ' · ' + x.body; tag = x.reports + ' 🚩'; tagBg = '#FFDAD6'; tagFg = '#410002'; } else { title = x.topic; sub = x.body; if (x.urgent) { tag = 'Urgent'; tagBg = '#FFDAD6'; tagFg = '#410002'; } else if (gst(x) === 'in_progress') { tag = 'In progress'; tagBg = '#FFDDB0'; tagFg = '#4A2800'; } } }
+      if (x.q === 'fb') { title = x.name + ' · ' + x.cat; sub = x.body; if (x.anon) { tag = 'Anon'; tagBg = '#24222F'; tagFg = W; } }
+      return { id: x.id, ini: x.ini || (x.urgent ? '!' : '💬'), avFs: x.ini ? '12px' : '15px', av: x.av || (x.urgent ? '#FFDAD6' : '#EBEEF4'), title, sub,
+        wait: /^(since|reported|approved|waiting)/.test(x.wait) ? x.wait : 'waiting ' + x.wait, waitC: x.wd >= 2 ? RED : '#6B7177',
+        bg: on ? '#E8F1FA' : 'transparent', ring: on ? 'inset 0 0 0 2px #006493' : 'none', anim: s.leaving === x.id ? 'rowout .38s ease-in forwards' : 'rise .35s ease-out',
+        hasTag: !!tag, tag, tagBg, tagFg, hasHead: !!head, head, go: () => go(x.id),
+        hasCheck: canSel, ck: ck ? '✓' : '', ckBg: ck ? P : W, ckBd: ck ? P : '#71787E', ckLabel: (ck ? 'Unselect ' : 'Select ') + x.name,
+        toggle: e => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ sel: Object.assign({}, s.sel, { [x.id]: !ck }) }); } };
+    });
+    const selectable = Q.leave.filter(x => !x.zoho);
+    const bulkApprove = () => {
+      if (!selIds.length) return;
+      const before = this.snap(selIds[0], 'leave'); const dn = Object.assign({}, s.done); selIds.forEach(k => { dn[k] = 'approved'; });
+      this.setState({ done: dn, sel: {}, cur: null });
+      this.toastOn({ before, held: true, undo: true, text: 'Approving ' + selIds.length + ' leaves… each person is told when this closes' });
+    };
+    const Qtitle = { leave: 'Leave requests', fix: 'Attendance fix requests', claims: 'Claims', speak: 'Speak up', fb: 'Feedback board' };
+    const Qsub = { leave: 'Oldest first · x or tick to select several', fix: 'From members’ Request a fix', claims: 'To review first, then to pay', speak: 'Urgent first, then reported posts', fb: 'Open posts with no reply yet' };
+    // Keys
+    const xSel = () => { if (s.q === 'leave' && cur && !cur.zoho) this.setState({ sel: Object.assign({}, s.sel, { [cur.id]: !s.sel[cur.id] }) }); };
+    const esc = () => { if (s.confirm) this.setState({ confirm: null }); else if (s.mode) this.setState({ mode: null, reason: '', note: '' }); else this.toastOn({ text: 'Back to ' + ent[0] + ' · your decisions are kept' }); };
+    const busy = !!(s.confirm || s.leaving);
+    this.keys = { j: nextF, k: prevF, a: busy ? null : keyA, r: busy ? null : keyR, x: xSel, esc, enter: s.confirm ? () => s.confirm.run() : null };
+    const tabs = [['Today', 'AdminToday.dc.html', 0], ['People', 'AdminPeople.dc.html', need.leave + need.fix], ['Speak up', '#', need.speak], ['Publish', '#', 0], ['Office', '#', 0], ['Wi-Fi', '#', 2], ['Claims', '#', need.claims], ['Devices', '#', 0]];
+    const otherQs = QN.filter(([k]) => k !== s.q && need[k] > 0);
+    const CONF = ['#006493', '#8CCEFF', '#FFB4A9', '#CDEBD6', '#EBDCFF', '#FFDDB0', '#65587B', '#2E7D4F', '#FFD9E2', '#CAE6FF'];
+    return {
+      tabs: tabs.map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === ent[2] ? '#CAE6FF' : 'transparent', fg: i === ent[2] ? '#001E30' : '#41474D' })),
+      backHref: ent[1], backLabel: 'Back to ' + ent[0], goBack: () => {},
+      qtabs: QN.map(([k, label]) => { const on = s.q === k; return { label, n: need[k], bg: on ? '#24222F' : W, fg: on ? W : '#181C20', bd: on ? '#24222F' : '#C1C7CE', nBg: need[k] ? (on ? '#8CCEFF' : '#BA1A1A') : (on ? '#4A4858' : '#EBEEF4'), nFg: need[k] ? (on ? '#001E30' : W) : (on ? W : '#6B7177'), go: () => pickQ(k) }; }),
+      allClear: totalNeed === 0, notClear: totalNeed > 0,
+      clearSub: s.empty ? 'Nothing waits for you. New requests show up here and on Today.' : 'Nothing left that you can decide. Your ' + rup(680) + ' claim waits for another admin.',
+      confetti: CONF.map((bg, i) => ({ bg, x: (8 + i * 9) + '%', dur: (1.6 + (i % 3) * .4) + 's', delay: (i * .12) + 's' })),
+      qTitle: Qtitle[s.q], qSub: Qsub[s.q],
+      showPay: s.q === 'claims', toPay: rup(toPayN), payAnim: (s.payN % 2 ? 'popA' : 'popB') + ' .5s cubic-bezier(.3,1.4,.5,1)',
+      showSelAll: s.q === 'leave' && selectable.length > 1, selAllLabel: selIds.length === selectable.length ? 'Select none' : 'Select all',
+      selAll: () => { const all = selIds.length === selectable.length; const n = {}; if (!all) selectable.forEach(x => { n[x.id] = true; }); this.setState({ sel: n }); },
+      bulk: s.q === 'leave' && selIds.length > 0, bulkLabel: selIds.length + ' selected', clearSel: () => this.setState({ sel: {} }), bulkApprove,
+      rows,
+      entries: Object.keys(ENTRY).map(k => ({ label: ENTRY[k][0], bg: s.entry === k ? '#24222F' : '#EBEEF4', fg: s.entry === k ? W : '#181C20', go: () => this.setState({ entry: k, q: ENTRY[k][3], cur: null, mode: null, sel: {} }) })),
+      toggleConflict: () => this.setState({ conflict: !s.conflict }), conflictBg: s.conflict ? '#FFDAD6' : '#EBEEF4',
+      toggleEmpty: () => this.setState({ empty: !s.empty }), emptyBg: s.empty ? '#CDEBD6' : '#EBEEF4',
+      qEmpty: !cur, qEmptyTitle: Qtitle[s.q] + ': all clear', nextQs: otherQs.map(([k, label]) => ({ label: label + ' · ' + need[k], go: () => pickQ(k) })),
+      cur: d ? [d] : [],
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.undo), held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast || !s.toast.before) return; clearTimeout(this.t.toast); clearTimeout(this.t.adv); const b = s.toast.before; this.setState(Object.assign({}, b, { toast: null, leaving: null })); },
+      confirm: !!s.confirm, confirmTitle: s.confirm ? s.confirm.title : '', confirmBody: s.confirm ? s.confirm.body : '', confirmBtn: s.confirm ? s.confirm.btn : '', confirmBg: s.confirm && s.confirm.danger ? RED : P,
+      cancelConfirm: () => this.setState({ confirm: null }), doConfirm: () => { if (s.confirm) s.confirm.run(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

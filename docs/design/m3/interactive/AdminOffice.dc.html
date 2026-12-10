@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin Office</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:#41474D;text-decoration:none}
+.badge{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#BA1A1A;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.lbl{font-size:13px;font-weight:700;color:#181C20}
+.fld{font:15px Figtree,system-ui,sans-serif;padding:0 12px;min-height:44px;border-radius:12px;border:1px solid #71787E;background:#fff;color:#181C20;box-sizing:border-box;width:100%}
+.chip{height:32px;padding:0 12px;border-radius:8px;border:1px solid #C1C7CE;background:transparent;font:600 13px Figtree,system-ui,sans-serif;color:#41474D;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid #C1C7CE;border-radius:18px;overflow:hidden}
+.seg button{height:32px;padding:0 14px;border:0;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer}
+.stp{width:32px;height:32px;border-radius:16px;border:1px solid #C1C7CE;background:#fff;font:700 16px Figtree,system-ui,sans-serif;color:#006493;cursor:pointer}
+.row:hover{background:#F7F9FC}
+.row:hover .hov{opacity:1}
+.hov{opacity:0;transition:opacity .15s}
+.mono{font:13px/20px ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;background:#F4F6FA;border-radius:12px;padding:12px;color:#181C20}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes slide{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes shimmer{0%{opacity:.5}50%{opacity:1}100%{opacity:.5}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(138,74,0,.45)}100%{box-shadow:0 0 0 8px rgba(138,74,0,0)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<!-- Shell -->
+<header style="display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 20px; color: #006493">inhouse</b><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; background: #24222F; color: #fff">Admin</span>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.n }}</span></sc-if></a></sc-for>
+</nav>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #C1C7CE; font-size: 13px; color: #6B7177">⌘K Jump to…</span>
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 20px 28px 28px">
+<div style="display: flex; align-items: flex-end; gap: 16px; margin-bottom: 14px">
+<span style="flex: 1"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">ADMIN · OPERATIONS</span><h1 style="margin: 2px 0 0; font-size: 30px">Office</h1><span class="xs" style="font-size: 13px">Closed days, tea round timings, and daily snack orders.</span></span>
+<div class="seg" role="tablist" aria-label="Office settings"><sc-for list="{{ otabs }}" as="p" hint-placeholder-count="3"><button type="button" role="tab" onClick="{{ p.go }}" style="background: {{ p.bg }}; color: {{ p.fg }}; height: 38px; padding: 0 18px; font-size: 14px">{{ p.label }}</button></sc-for></div>
+</div>
+
+<sc-if value="{{ loadErr }}" hint-placeholder-val="{{ false }}"><div class="card" role="alert" style="align-items: flex-start; margin-bottom: 16px"><b style="color: #BA1A1A; font-size: 14px">Couldn’t load {{ loadWhat }}.</b><button type="button" class="btn" onClick="{{ retry }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Try again</button></div></sc-if>
+<sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div class="card" style="margin-bottom: 16px"><span style="height: 60px; border-radius: 12px; background: #EEF1F5; animation: shimmer 1.2s infinite"></span><span class="xs">Loading {{ loadWhat }}…</span></div></sc-if>
+
+<!-- ============ CLOSED DAYS ============ -->
+<sc-if value="{{ isClosed }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start">
+<section class="card">
+<div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 18px; flex: 1">{{ monthLabel }}</h2><button type="button" class="stp" onClick="{{ prevMonth }}" style="opacity: {{ prevOp }}" aria-label="Previous month">‹</button><button type="button" class="stp" onClick="{{ nextMonth }}" aria-label="Next month">›</button></div>
+<div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px">
+<sc-for list="{{ dows }}" as="d" hint-placeholder-count="7"><span class="xs" style="text-align: center; font-weight: 700">{{ d.l }}</span></sc-for>
+<sc-for list="{{ cells }}" as="c" hint-placeholder-count="35">
+<button type="button" onClick="{{ c.go }}" title="{{ c.tip }}" style="height: 62px; border-radius: 12px; border: {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}; opacity: {{ c.op }}; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 6px 7px; cursor: pointer; font: 700 14px Figtree, system-ui, sans-serif; visibility: {{ c.vis }}; overflow: hidden; animation: {{ c.anim }}"><span>{{ c.n }}</span><span style="font-size: 10px; line-height: 12px; font-weight: 700; color: {{ c.tagFg }}; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%">{{ c.tag }}</span></button>
+</sc-for>
+</div>
+<div style="display: flex; gap: 14px; flex-wrap: wrap" class="xs"><span>▦ Closed</span><span style="color: #8A4A00">● Public holiday</span><span>◯ Today</span><span>Weekends greyed · click a day to fill the form</span></div>
+<div style="display: flex; gap: 10px; align-items: flex-end; padding-top: 6px; border-top: 1px solid #EEF0F3">
+<label style="flex: 1; display: flex; flex-direction: column; gap: 5px"><span class="lbl">Date</span><input type="date" class="fld" min="2026-12-10" value="{{ cdDate }}" onInput="{{ onCdDate }}"></label>
+<label style="flex: 1.6; display: flex; flex-direction: column; gap: 5px"><span class="lbl">Reason</span><input class="fld" maxlength="120" value="{{ cdReason }}" onInput="{{ onCdReason }}" placeholder="Building maintenance"></label>
+<button type="button" class="btn" onClick="{{ markClosed }}" style="background: #006493; color: #fff; min-height: 44px; opacity: {{ cdOp }}">Mark closed</button>
+</div>
+<sc-if value="{{ cdErrOn }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; font-weight: 600; color: #BA1A1A">{{ cdErr }}</span></sc-if>
+</section>
+<section style="display: flex; flex-direction: column; gap: 14px">
+<div class="card" style="gap: 0; padding: 0">
+<h2 style="margin: 0; font-size: 18px; padding: 16px 18px 8px">Upcoming closed days</h2>
+<sc-for list="{{ closedRows }}" as="d" hint-placeholder-count="3">
+<div class="row" style="display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 18px; border-top: 1px solid #EEF0F3; background: {{ d.bg }}; animation: {{ d.anim }}">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: #E5E8EE; border: 1px dashed #71787E; box-sizing: border-box; display: grid; place-items: center; font-size: 14px; font-weight: 700; color: #41474D; flex: none">{{ d.n }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 14px">{{ d.label }}</b><span class="xs" style="display: block">{{ d.sub }}</span></span>
+<button type="button" class="btn" onClick="{{ d.remove }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Remove</button>
+</div>
+</sc-for>
+<sc-if value="{{ noClosed }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-top: 1px solid #EEF0F3; color: #41474D"><span>📅</span><span style="font-size: 14px">No closed days coming up.</span></div></sc-if>
+</div>
+<div class="card" style="gap: 8px">
+<b style="font-size: 15px">Public holidays not marked closed</b>
+<sc-for list="{{ hols }}" as="h" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 10px; animation: rise .3s ease-out"><span style="width: 8px; height: 8px; border-radius: 4px; background: #E7A33E; flex: none"></span><span style="flex: 1; font-size: 14px"><b>{{ h.date }}</b> · {{ h.name }}</span><button type="button" class="btn" onClick="{{ h.go }}" style="background: #D3E5F5; color: #0C1D29">Mark closed</button></div>
+</sc-for>
+<sc-if value="{{ noHols }}" hint-placeholder-val="{{ false }}"><span class="xs">Every public holiday in view is already closed.</span></sc-if>
+<span class="xs">Kerala public holidays for the next three months. Members see closed days on Days and Today.</span>
+</div>
+</section>
+</div>
+</sc-if>
+
+<!-- ============ TEA & SNACK TIMES ============ -->
+<sc-if value="{{ isTea }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: start">
+<section class="card">
+<div style="display: flex; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 18px; flex: 1">Times</h2><span class="xs">Office time (IST)</span><span style="font-size: 13px; font-weight: 700; color: {{ saveC }}">{{ saveLine }}</span></div>
+<!-- timeline -->
+<div style="position: relative; height: 54px; margin: 4px 6px 0">
+<span style="position: absolute; left: 0; right: 0; top: 22px; height: 6px; border-radius: 3px; background: #E8EDF4"></span>
+<sc-for list="{{ marks }}" as="m" hint-placeholder-count="5"><span style="position: absolute; left: {{ m.x }}; top: {{ m.top }}; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; transition: left .4s cubic-bezier(.3,1.4,.5,1)"><span style="font-size: 10px; font-weight: 800; color: {{ m.c }}; white-space: nowrap">{{ m.l }}</span><span style="width: 12px; height: 12px; border-radius: 6px; background: {{ m.c }}; border: 2px solid #fff"></span></span></sc-for>
+<span class="xs" style="position: absolute; left: 0; bottom: 0">9 am</span><span class="xs" style="position: absolute; right: 0; bottom: 0">7 pm</span>
+</div>
+<sc-for list="{{ trows }}" as="r" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: {{ r.bt }}">
+<span style="flex: 1; min-width: 0"><b style="font-size: 14px">{{ r.label }}</b><span class="xs" style="display: block">{{ r.sub }}</span></span>
+<button type="button" class="stp" onClick="{{ r.dn }}" aria-label="15 minutes earlier">−</button>
+<span style="width: 92px; text-align: center; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; color: {{ r.c }}; padding: 6px 0; border-radius: 10px; background: {{ r.bg }}">{{ r.val }}</span>
+<button type="button" class="stp" onClick="{{ r.up }}" aria-label="15 minutes later">+</button>
+</div>
+</sc-for>
+<sc-for list="{{ terrs }}" as="e" hint-placeholder-count="1"><span role="alert" style="font-size: 13px; font-weight: 600; color: #BA1A1A">{{ e.t }}</span></sc-for>
+<div style="display: flex; gap: 8px; align-items: center"><sc-if value="{{ canReset }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ resetTimes }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Reset to 11:00 · 4:00 · 3:30</button></sc-if><span class="xs">Changes save themselves and apply from tomorrow’s rounds; members see the new times right away.</span></div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 14px">
+<div class="card" style="border: 2px solid {{ extBd }}">
+<div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 18px; flex: 1">Extend today’s order</h2><span style="font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: {{ ordTagBg }}; color: {{ ordTagFg }}">{{ ordTag }}</span></div>
+<span style="font-size: 14px">{{ extLine }}</span>
+<sc-if value="{{ canExtend }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center"><sc-for list="{{ extBtns }}" as="b" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{ b.go }}" style="background: #D3E5F5; color: #0C1D29">{{ b.label }}</button></sc-for>
+<span class="xs">or</span><input type="time" class="fld" value="{{ extAt }}" onInput="{{ onExtAt }}" aria-label="New order time" style="width: 130px; min-height: 36px"><button type="button" class="btn" onClick="{{ extSet }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Set</button></div>
+<sc-if value="{{ extErrOn }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; font-weight: 600; color: #BA1A1A">{{ extErr }}</span></sc-if>
+<sc-if value="{{ extended }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ extClear }}" style="align-self: flex-start; background: transparent; color: #006493">Back to {{ baseOrder }}</button></sc-if>
+</sc-if>
+<span class="xs">Only today’s order moves. Tomorrow goes back to {{ baseOrder }}.</span>
+</div>
+<div class="card" style="gap: 0; padding: 0">
+<h2 style="margin: 0; font-size: 18px; padding: 16px 18px 8px">Tea today</h2>
+<sc-if value="{{ teaErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="padding: 0 18px 16px; font-size: 13px; font-weight: 600; color: #BA1A1A">Couldn’t load today’s tea answers.</span></sc-if>
+<sc-for list="{{ rounds }}" as="r" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 18px; border-top: 1px solid #EEF0F3">
+<div style="display: flex; align-items: center; gap: 12px"><span style="width: 32px; height: 32px; border-radius: 16px; background: #EBDCFF; display: grid; place-items: center">☕</span><span style="flex: 1"><b style="font-size: 14px">{{ r.label }}</b><span class="xs" style="display: block">{{ r.sub }}</span></span>
+<sc-if value="{{ r.has }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ r.toggle }}" style="background: transparent; color: #006493">{{ r.btn }}</button></sc-if></div>
+<sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}"><span style="font-size: 14px; color: #41474D; padding-left: 44px; animation: rise .25s ease-out">{{ r.names }}</span></sc-if>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+</sc-if>
+
+<!-- ============ SNACK SHELF ============ -->
+<sc-if value="{{ isShelf }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px">
+<div class="seg"><sc-for list="{{ subs }}" as="p" hint-placeholder-count="3"><button type="button" onClick="{{ p.go }}" style="background: {{ p.bg }}; color: {{ p.fg }}">{{ p.label }}</button></sc-for></div>
+<span class="xs">/admin/snacks opens this tab. Snack picks are anonymous: counts, never names.</span>
+</div>
+
+<!-- Today's order -->
+<sc-if value="{{ isToday }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ lateBanner }}" hint-placeholder-val="{{ false }}"><div role="alert" style="display: flex; align-items: center; gap: 10px; background: #FFDDB0; color: #4A2800; border-radius: 16px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; font-weight: 600; animation: rise .3s ease-out"><span style="width: 10px; height: 10px; border-radius: 5px; background: #8A4A00; animation: pulse 1.4s infinite"></span>Picks closed at {{ orderClock }}. Place the order with the vendor, then Mark ordered.</div></sc-if>
+<div style="display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start">
+<section class="card">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap"><h2 style="margin: 0; font-size: 18px; flex: 1">Today’s order</h2><span style="font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: {{ ordTagBg }}; color: {{ ordTagFg }}">{{ ordTag }}</span></div>
+<span style="font-size: 14px; color: #41474D">{{ sumLine }}</span>
+<sc-for list="{{ picks }}" as="p" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 5px; padding: 8px 0; border-top: 1px solid #EEF0F3; animation: {{ p.anim }}">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 10px; background: {{ p.bg }}; display: grid; place-items: center; font-size: 17px; flex: none">{{ p.emoji }}</span><b style="flex: 1; font-size: 14px">{{ p.name }}<span style="font-weight: 600; color: {{ p.tagC }}; font-size: 12px; margin-left: 8px">{{ p.tag }}</span></b><span style="font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums">{{ p.n }}</span></div>
+<div style="position: relative; height: 8px; border-radius: 4px; background: #E8EDF4; margin-left: 42px"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ p.w }}; border-radius: 4px; background: {{ p.barC }}; transition: width .6s cubic-bezier(.3,1.4,.5,1)"></span><sc-if value="{{ p.deal }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: {{ p.minX }}; top: -3px; width: 2px; height: 14px; background: #181C20"></span></sc-if></div>
+<sc-if value="{{ p.deal }}" hint-placeholder-val="{{ false }}"><span class="xs" style="margin-left: 42px; color: {{ p.tagC }}">{{ p.dealLine }}</span></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ noPicks }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 10px; color: #41474D"><span>🍪</span><span style="font-size: 14px">No snack picks today yet.</span></div></sc-if>
+<sc-if value="{{ settledOn }}" hint-placeholder-val="{{ false }}">
+<div style="background: #F2FAF4; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 4px; animation: pop .4s cubic-bezier(.3,1.4,.5,1)"><b style="font-size: 14px; color: #0B3D1F">Group deals settled</b><sc-for list="{{ settled }}" as="x" hint-placeholder-count="2"><span style="font-size: 13px">{{ x.t }}</span></sc-for></div>
+</sc-if>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+<sc-if value="{{ notOrdered }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ markOrdered }}" style="background: #006493; color: #fff; min-height: 40px">Mark ordered</button><sc-for list="{{ extBtns }}" as="b" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{ b.go }}" style="background: #D3E5F5; color: #0C1D29">{{ b.label }}</button></sc-for></sc-if>
+<sc-if value="{{ ordered }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ unorder }}" style="background: transparent; color: #006493">Undo ordered</button></sc-if>
+</div>
+<span class="xs">{{ markHint }}</span>
+</section>
+<section class="card">
+<div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 18px; flex: 1">For the vendor</h2><button type="button" class="btn" onClick="{{ copyOrder }}" style="background: {{ copyBg }}; color: {{ copyFg }}">{{ copyLabel }}</button></div>
+<div class="mono">{{ vendorText }}</div>
+<span class="xs">{{ vendorHint }}</span>
+</section>
+</div>
+</sc-if>
+
+<!-- Shelf manager -->
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+<section class="card" style="padding: 0; gap: 0">
+<div style="display: flex; align-items: center; gap: 8px; padding: 12px 14px; flex-wrap: wrap; border-bottom: 1px solid #EEF0F3">
+<span style="display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; background: #F1F4FA; width: 200px">🔍<input value="{{ q }}" onInput="{{ onQ }}" placeholder="Find a snack" aria-label="Find a snack" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 14px Figtree, system-ui, sans-serif"></span>
+<sc-for list="{{ secChips }}" as="c" hint-placeholder-count="6"><button type="button" class="chip" onClick="{{ c.go }}" style="background: {{ c.bg }}; color: {{ c.fg }}; border-color: {{ c.bd }}">{{ c.label }}</button></sc-for>
+<button type="button" class="chip" onClick="{{ toggleOnly }}" style="background: {{ onlyBg }}; color: {{ onlyFg }}; border-color: {{ onlyBd }}">Off today · {{ offN }}</button>
+<span style="flex: 1"></span>
+<button type="button" class="btn" onClick="{{ addItem }}" style="background: #006493; color: #fff">+ Add item</button>
+</div>
+<div style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 96px 70px 60px 92px 88px 72px; gap: 8px; align-items: center; padding: 8px 14px" class="xs"><span></span><b>Item</b><b>Section</b><b>Price</b><b>Veg</b><b>Group deal</b><b>Today</b><span></span></div>
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+<div style="padding: 10px 14px 4px; font-size: 12px; font-weight: 800; letter-spacing: .05em; color: #006493; border-top: 1px solid #EEF0F3">{{ g.label }}</div>
+<sc-for list="{{ g.items }}" as="x" hint-placeholder-count="4">
+<div class="row" onClick="{{ x.open }}" style="display: grid; grid-template-columns: 52px minmax(0, 1fr) 96px 70px 60px 92px 88px 72px; gap: 8px; align-items: center; padding: 5px 14px; min-height: 50px; cursor: pointer; background: {{ x.rowBg }}; opacity: {{ x.op }}; animation: {{ x.anim }}">
+<button type="button" onClick="{{ x.photo }}" title="Change photo" style="width: 40px; height: 40px; border-radius: 12px; border: 0; background: {{ x.bg }}; font-size: 20px; cursor: pointer">{{ x.emoji }}</button>
+<span style="min-width: 0"><b style="font-size: 14px">{{ x.name }}</b><span class="xs" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ x.note }}</span></span>
+<span class="xs">{{ x.sec }}</span>
+<span style="font-size: 14px; font-weight: 700">₹{{ x.price }}</span>
+<span style="width: 16px; height: 16px; border: 1.5px solid {{ x.vc }}; border-radius: 3px; display: grid; place-items: center" title="{{ x.vegT }}"><span style="width: 7px; height: 7px; border-radius: 4px; background: {{ x.vc }}"></span></span>
+<span style="font-size: 13px; font-weight: 600; color: {{ x.minC }}">{{ x.min }}</span>
+<button type="button" role="switch" aria-checked="{{ x.onA }}" onClick="{{ x.toggle }}" style="width: 44px; height: 26px; border-radius: 13px; border: 2px solid {{ x.tBd }}; background: {{ x.tBg }}; position: relative; cursor: pointer; padding: 0"><span style="position: absolute; top: {{ x.kTop }}; left: {{ x.kX }}; width: {{ x.kS }}; height: {{ x.kS }}; border-radius: 10px; background: {{ x.kBg }}; transition: all .3s cubic-bezier(.3,1.4,.5,1)"></span></button>
+<button type="button" class="btn hov" onClick="{{ x.remove }}" style="background: transparent; color: #BA1A1A; padding: 0 8px">Remove</button>
+</div>
+</sc-for>
+</sc-for>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><div style="padding: 24px; text-align: center; color: #41474D; font-size: 14px">{{ noRowsText }}</div></sc-if>
+<div class="xs" style="padding: 10px 14px; border-top: 1px solid #EEF0F3">{{ shelfFoot }}</div>
+</section>
+</sc-if>
+
+<!-- Ideas -->
+<sc-if value="{{ isIdeas }}" hint-placeholder-val="{{ false }}">
+<section class="card" style="padding: 0; gap: 0; max-width: 760px">
+<h2 style="margin: 0; font-size: 18px; padding: 16px 18px 4px">Ideas from members</h2>
+<span class="xs" style="padding: 0 18px 10px">Members suggest snacks and vote with “me too”. Votes are counts only.</span>
+<sc-for list="{{ ideas }}" as="x" hint-placeholder-count="4">
+<div class="row" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 18px; border-top: 1px solid #EEF0F3; animation: {{ x.anim }}">
+<span style="width: 38px; height: 38px; border-radius: 12px; background: {{ x.bg }}; display: grid; place-items: center; font-size: 19px">{{ x.emoji }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 14px">{{ x.name }}</b><span class="xs" style="display: block">{{ x.sub }}</span></span>
+<span style="font-size: 14px; font-weight: 800; color: #006493; min-width: 64px; text-align: right">+{{ x.votes }}</span>
+<button type="button" class="btn" onClick="{{ x.images }}" style="background: transparent; color: #006493">Images</button>
+<button type="button" class="btn" onClick="{{ x.add }}" style="background: #D3E5F5; color: #0C1D29">Add to shelf</button>
+<button type="button" class="btn" onClick="{{ x.dismiss }}" style="background: transparent; color: #41474D">Dismiss</button>
+</div>
+</sc-for>
+<sc-if value="{{ noIdeas }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 16px 18px 20px; color: #41474D; font-size: 14px; border-top: 1px solid #EEF0F3">No new suggestions.</p></sc-if>
+</section>
+</sc-if>
+</sc-if>
+
+<!-- Board control -->
+<div style="margin-top: 20px; border: 1.5px dashed #71787E; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<b style="font-size: 12px; color: #41474D">Board control (not in the app)</b>
+<sc-for list="{{ bc }}" as="g" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap"><span class="xs" style="width: 150px">{{ g.label }}</span><sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="3"><button type="button" class="chip" onClick="{{ o.go }}" style="height: 28px; font-size: 12px; background: {{ o.bg }}; color: {{ o.fg }}; border-color: {{ o.bd }}">{{ o.label }}</button></sc-for></div>
+</sc-for>
+</div>
+</main>
+
+<!-- Item editor side panel -->
+<sc-if value="{{ panel }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closePanel }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.28); z-index: 7"></div>
+<aside aria-label="{{ pTitle }}" style="position: absolute; top: 0; right: 0; bottom: 0; width: 440px; background: #fff; z-index: 8; padding: 20px 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; animation: slide .35s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; align-items: center; gap: 8px"><b style="font-size: 22px; flex: 1">{{ pTitle }}</b><span style="font-size: 13px; font-weight: 700; color: #2E7D4F">{{ pSaved }}</span><button type="button" class="btn" onClick="{{ closePanel }}" style="background: transparent; color: #41474D">Esc ✕</button></div>
+<sc-if value="{{ pNav }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 6px"><button type="button" class="btn" onClick="{{ pPrev }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE; min-height: 30px">‹ k</button><button type="button" class="btn" onClick="{{ pNext }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE; min-height: 30px">j ›</button><span class="xs" style="align-self: center">{{ pPos }}</span></div></sc-if>
+<div style="display: flex; align-items: center; gap: 14px"><span style="width: 84px; height: 84px; border-radius: 20px; background: {{ pBg }}; display: grid; place-items: center; font-size: 42px; animation: pop .35s cubic-bezier(.3,1.4,.5,1)">{{ pEmoji }}</span><button type="button" class="btn" onClick="{{ pPhoto }}" style="background: #D3E5F5; color: #0C1D29">Change photo</button></div>
+<label style="display: flex; flex-direction: column; gap: 5px"><span style="display: flex; justify-content: space-between"><span class="lbl">Name</span><span class="xs">{{ pNameN }}/60</span></span><input class="fld" maxlength="60" value="{{ pName }}" onInput="{{ onPName }}" placeholder="Roasted chana"></label>
+<sc-if value="{{ pDup }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; font-weight: 600; color: #BA1A1A">That’s already on the shelf.</span></sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Section</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ pSecs }}" as="c" hint-placeholder-count="5"><button type="button" class="chip" onClick="{{ c.go }}" style="background: {{ c.bg }}; color: {{ c.fg }}; border-color: {{ c.bd }}">{{ c.label }}</button></sc-for></div></div>
+<div style="display: flex; gap: 16px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Price</span><div style="display: flex; align-items: center; gap: 8px"><button type="button" class="stp" onClick="{{ pPriceDn }}">−</button><span style="min-width: 56px; text-align: center; font-size: 18px; font-weight: 800">₹{{ pPrice }}</span><button type="button" class="stp" onClick="{{ pPriceUp }}">+</button></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Type</span><div class="seg"><sc-for list="{{ pVeg }}" as="c" hint-placeholder-count="2"><button type="button" onClick="{{ c.go }}" style="background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button></sc-for></div></div>
+</div>
+<sc-if value="{{ pOver }}" hint-placeholder-val="{{ false }}"><span class="xs" style="color: #8A4A00; font-weight: 700">Over ₹50 a head: members can still pick it; the company covers up to ₹50.</span></sc-if>
+<label style="display: flex; flex-direction: column; gap: 5px"><span style="display: flex; justify-content: space-between"><span class="lbl">Short note</span><span class="xs">{{ pNoteN }}/60</span></span><input class="fld" maxlength="60" value="{{ pNote }}" onInput="{{ onPNote }}" placeholder="Two pieces with green chutney"></label>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: #F7F9FC">
+<div style="display: flex; align-items: center; gap: 10px"><span style="flex: 1"><b style="font-size: 14px">Group deal</b><span class="xs" style="display: block">Only ordered if enough people pick it. Pickers choose a backup.</span></span>
+<button type="button" role="switch" aria-checked="{{ pDealA }}" onClick="{{ pDealT }}" style="width: 52px; height: 32px; border-radius: 16px; border: 2px solid {{ pDealBd }}; background: {{ pDealBg }}; position: relative; cursor: pointer; padding: 0; flex: none"><span style="position: absolute; top: {{ pDealKT }}; left: {{ pDealKX }}; width: {{ pDealKS }}; height: {{ pDealKS }}; border-radius: 12px; background: {{ pDealKB }}; transition: all .3s cubic-bezier(.3,1.4,.5,1)"></span></button></div>
+<sc-if value="{{ pDeal }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; animation: rise .25s ease-out"><span style="flex: 1; font-size: 14px">Minimum picks</span><button type="button" class="stp" onClick="{{ pMinDn }}">−</button><span style="min-width: 30px; text-align: center; font-size: 18px; font-weight: 800">{{ pMin }}</span><button type="button" class="stp" onClick="{{ pMinUp }}">+</button></div></sc-if>
+</div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="flex: 1"><b style="font-size: 14px">On today’s menu</b><span class="xs" style="display: block">Off hides it for today only.</span></span>
+<button type="button" role="switch" aria-checked="{{ pOnA }}" onClick="{{ pOnT }}" style="width: 52px; height: 32px; border-radius: 16px; border: 2px solid {{ pOnBd }}; background: {{ pOnBg }}; position: relative; cursor: pointer; padding: 0; flex: none"><span style="position: absolute; top: {{ pOnKT }}; left: {{ pOnKX }}; width: {{ pOnKS }}; height: {{ pOnKS }}; border-radius: 12px; background: {{ pOnKB }}; transition: all .3s cubic-bezier(.3,1.4,.5,1)"></span></button></div>
+<div style="display: flex; gap: 8px; margin-top: auto; padding-top: 8px">
+<sc-if value="{{ pIsEdit }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ pRemove }}" style="background: transparent; color: #BA1A1A">Remove from shelf</button></sc-if>
+<span style="flex: 1"></span>
+<sc-if value="{{ pIsAdd }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ pAdd }}" style="background: #006493; color: #fff; opacity: {{ pAddOp }}">Add to shelf</button></sc-if>
+</div>
+</aside>
+</sc-if>
+
+<!-- Image picker -->
+<sc-if value="{{ pick }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div role="dialog" aria-label="{{ pickLabel }}" style="width: 620px; max-height: 760px; overflow-y: auto; background: #fff; border-radius: 24px; padding: 20px 22px; display: flex; flex-direction: column; gap: 12px; animation: pop .3s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; align-items: center"><b style="font-size: 20px; flex: 1">Possible images</b><button type="button" class="btn" onClick="{{ pickClose }}" style="background: transparent; color: #006493">Close</button></div>
+<sc-if value="{{ pickChipsOn }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px"><sc-for list="{{ pickChips }}" as="c" hint-placeholder-count="6"><button type="button" class="chip" onClick="{{ c.go }}" style="background: {{ c.bg }}; color: {{ c.fg }}; border-color: {{ c.bd }}">{{ c.label }}</button></sc-for></div></sc-if>
+<div style="display: flex; gap: 8px; align-items: flex-end"><label style="flex: 1; display: flex; flex-direction: column; gap: 5px"><span class="lbl">Snack name</span><input class="fld" maxlength="60" value="{{ pickQ }}" onInput="{{ onPickQ }}" placeholder="e.g. Roasted makhana"></label><button type="button" class="btn" onClick="{{ pickFetch }}" style="background: #D3E5F5; color: #0C1D29; min-height: 44px">Fetch</button></div>
+<sc-if value="{{ pickLoading }}" hint-placeholder-val="{{ false }}"><div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px"><span style="aspect-ratio: 1; border-radius: 16px; background: #EEF1F5; animation: shimmer 1.2s infinite"></span><span style="aspect-ratio: 1; border-radius: 16px; background: #EEF1F5; animation: shimmer 1.2s infinite"></span><span style="aspect-ratio: 1; border-radius: 16px; background: #EEF1F5; animation: shimmer 1.2s infinite"></span></div></sc-if>
+<sc-if value="{{ pickErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="display: flex; flex-direction: column; gap: 8px; align-items: flex-start"><span style="font-size: 13px; color: #BA1A1A; font-weight: 600">Image search isn’t answering right now.</span><button type="button" class="btn" onClick="{{ pickRetry }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Try again</button></div></sc-if>
+<sc-if value="{{ pickNone }}" hint-placeholder-val="{{ false }}"><span class="xs" style="font-size: 13px">No matching photos found for “{{ pickQuery }}”. Try a shorter name.</span></sc-if>
+<sc-if value="{{ pickOk }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px">
+<sc-for list="{{ imgs }}" as="m" hint-placeholder-count="6">
+<button type="button" onClick="{{ m.go }}" style="border: {{ m.bd }}; border-radius: 18px; background: #fff; padding: 6px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; font: 12px Figtree, system-ui, sans-serif; text-align: left; animation: pop .3s cubic-bezier(.3,1.4,.5,1)">
+<span style="aspect-ratio: 1.3; border-radius: 13px; background: {{ m.bg }}; display: grid; place-items: center; font-size: 44px; position: relative">{{ m.emoji }}<sc-if value="{{ m.on }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 12px; background: #006493; color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 800">✓</span></sc-if></span>
+<span style="color: #41474D; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ m.title }}</span>
+<span style="font-weight: 700; color: #006493">{{ m.cta }}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<span class="xs">Photos come from a web image search and are not stored; the shelf keeps which one you chose.</span>
+</div></div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 28px; bottom: 24px; min-width: 380px; max-width: 620px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s ease-out; z-index: 10">
+<span>{{ toastText }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const raw = [
+      ['Samosa', 'savoury', 20, '🥟', '#F6D8A8', 1, 'Two pieces with green chutney'], ['Masala vada', 'savoury', 15, '🧆', '#E8C9A0', 1, 'Crisp, with coconut chutney'], ['Banana chips', 'savoury', 15, '🍌', '#F3E6A6', 1, 'Kerala style, 100 g'],
+      ['Pazham pori', 'savoury', 20, '🍤', '#F2D29B', 1, 'Two banana fritters'], ['Kachori', 'savoury', 20, '🥮', '#EBCB9A', 1, 'With sweet chutney'], ['Murukku', 'savoury', 15, '🥨', '#E9D3AE', 1, 'Pack of 4'], ['Egg puffs', 'savoury', 25, '🥐', '#F1D9B5', 0, 'From the bakery downstairs'],
+      ['Bonda', 'savoury', 15, '🧆', '#EBCFA6', 1, ''], ['Parippu vada', 'savoury', 15, '🧆', '#E6C99D', 1, ''], ['Mixture', 'savoury', 15, '🥜', '#EAD7AE', 1, ''], ['Bread pakora', 'savoury', 20, '🍞', '#EED6A9', 1, ''],
+      ['Onion pakoda', 'savoury', 20, '🧅', '#EFD8AE', 1, ''], ['Cutlet', 'savoury', 25, '🥔', '#E8CBA3', 1, ''], ['Chicken roll', 'savoury', 45, '🌯', '#EFD2B0', 0, 'Comes in a tray of 6', 6], ['Dabeli', 'savoury', 25, '🍔', '#EDD0A8', 1, ''],
+      ['Kaju katli', 'sweet', 45, '🔷', '#EDE3D3', 1, '2 pieces · comes as a box', 6], ['Unniyappam', 'sweet', 20, '🧁', '#E7CFC0', 1, '3 pieces'], ['Gulab jamun', 'sweet', 25, '🍡', '#E9C3B0', 1, '2 pieces'], ['Brownie', 'sweet', 40, '🍫', '#D9C2B3', 0, 'Bakery box of 4', 4],
+      ['Rasgulla', 'sweet', 25, '⚪', '#F1E8DD', 1, ''], ['Jalebi', 'sweet', 20, '🥨', '#F4D79A', 1, ''], ['Mysore pak', 'sweet', 30, '🟨', '#F2DFA2', 1, ''], ['Halwa', 'sweet', 25, '🍮', '#EFC6A0', 1, ''], ['Ada pradhaman', 'sweet', 35, '🥣', '#EAD9C2', 1, 'Pot for 10', 10], ['Cupcake', 'sweet', 30, '🧁', '#F0D3DA', 0, ''],
+      ['Veg sandwich', 'bakery', 30, '🥪', '#EFE0C2', 1, 'Grilled, 2 halves'], ['Cream bun', 'bakery', 20, '🍞', '#F2E2C6', 1, ''], ['Plum cake', 'bakery', 30, '🍰', '#E8CDBE', 0, ''], ['Cheese toast', 'bakery', 35, '🧀', '#F4E3B0', 1, ''], ['Banana bread', 'bakery', 30, '🍞', '#EAD2B4', 0, ''], ['Butter croissant', 'bakery', 45, '🥐', '#F1DDB6', 0, 'Box of 6', 6], ['Garlic bread', 'bakery', 30, '🥖', '#EEDDB9', 1, ''],
+      ['Fruit bowl', 'healthy', 40, '🍉', '#F7CFCB', 1, 'Seasonal cut fruit'], ['Sprouts chaat', 'healthy', 30, '🥗', '#D6EBC6', 1, 'With lemon and onion'], ['Roasted makhana', 'healthy', 30, '🍿', '#F2ECDC', 1, 'Lightly salted'], ['Protein bar', 'healthy', 50, '🍫', '#DCD3EA', 1, 'Comes in packs of 3', 3],
+      ['Corn chaat', 'healthy', 25, '🌽', '#F3E7A8', 1, ''], ['Peanut chaat', 'healthy', 20, '🥜', '#E9D9B8', 1, ''], ['Dry fruits mix', 'healthy', 45, '🌰', '#E5D3C0', 1, ''], ['Boiled egg', 'healthy', 15, '🥚', '#F2EEE4', 0, ''], ['Cucumber sticks', 'healthy', 15, '🥒', '#D9EDCB', 1, ''], ['Ragi cookies', 'healthy', 20, '🍪', '#DCCBB6', 1, ''],
+      ['Buttermilk', 'drinks', 15, '🥛', '#E4EEF5', 1, 'Spiced, 200 ml'], ['Lime soda', 'drinks', 20, '🍋', '#EAF3C6', 1, 'Sweet or salted'], ['Cold coffee', 'drinks', 45, '🧋', '#E3D3C4', 1, 'Café order, min 5', 5],
+      ['Masala chai', 'drinks', 15, '🫖', '#E8D5C4', 1, ''], ['Filter coffee', 'drinks', 20, '☕', '#E2CDB8', 1, ''], ['Tender coconut', 'drinks', 40, '🥥', '#E3EFD9', 1, ''], ['Rose milk', 'drinks', 25, '🥤', '#F6D3DD', 1, ''], ['Juice of the day', 'drinks', 35, '🧃', '#F7E1B5', 1, '']
+    ];
+    const OFF = ['Ada pradhaman', 'Tender coconut', 'Chicken roll', 'Plum cake'];
+    this.state = {
+      tab: 'shelf', sub: 'today', data: 'ok', clock: 'am', picksOn: 'some', dealHit: false, teaErr: false, pickState: 'ok', toast: null,
+      shelf: raw.map(([name, sec, price, emoji, bg, veg, note, min], i) => ({ id: 's' + i, name, sec, price, emoji, bg, veg: !!veg, note: note || '', min: min || 0, on: OFF.indexOf(name) < 0 })),
+      picks: { Samosa: 4, 'Kaju katli': 5, 'Fruit bowl': 2, 'Veg sandwich': 2, 'Cold coffee': 3, 'Egg puffs': 1, 'Masala vada': 1 },
+      backups: { 'Kaju katli': { Samosa: 2, 'Gulab jamun': 2, 'Fruit bowl': 1 }, 'Cold coffee': { 'Lime soda': 2, Buttermilk: 1 } },
+      ordered: null, settled: null, copied: false,
+      ideas: [{ id: 'i1', name: 'Pani puri', votes: 9, emoji: '🥙', bg: '#F3E2B8', sec: 'savoury' }, { id: 'i2', name: 'Kozhukatta', votes: 6, emoji: '🍙', bg: '#EFE8DA', sec: 'sweet' }, { id: 'i3', name: 'Mango lassi', votes: 4, emoji: '🥭', bg: '#FBE0A8', sec: 'drinks' }, { id: 'i4', name: 'Roasted chana', votes: 2, emoji: '🫘', bg: '#E6D2B4', sec: 'healthy' }],
+      times: { amAt: '11:00', amClose: '10:45', pmAt: '16:00', pmClose: '15:30', orderAt: '15:30' }, saved: null, ext: null, extAt: '', extErr: '', openR: {},
+      closed: [{ date: '2026-12-24', reason: 'Christmas Eve · office party setup', by: 'amit' }, { date: '2026-12-25', reason: 'Christmas', by: 'meera' }, { date: '2027-01-01', reason: 'New Year’s Day', by: 'amit' }],
+      month: '2026-12', cdDate: '', cdReason: '', cdTouched: '', fresh: null,
+      q: '', secF: 'all', offOnly: false, panel: null, pk: null
+    };
+    this.t = {};
+  }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
+  act(patch, text, undo) {
+    const s = this.state, before = {}; Object.keys(patch).forEach(k => before[k] = s[k]);
+    clearTimeout(this.t.toast);
+    this.setState(Object.assign({}, patch, { toast: { text, before: undo === false ? null : before } }));
+    this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+  }
+  renderVals() {
+    const s = this.state, P = '#006493', W = '#fff', TODAY = '2026-12-10';
+    const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const dt = d => new Date(d + 'T00:00:00Z');
+    const fd = d => { const x = dt(d); return DOW[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + MON[x.getUTCMonth()].slice(0, 3); };
+    const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+    const toHM = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+    const f12 = t => { const n = toMin(t), h = Math.floor(n / 60), m = n % 60; return ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
+    const sw = (on, big) => ({ bg: on ? P : '#DFE3EB', bd: on ? P : '#71787E', ks: on ? (big ? '24px' : '18px') : (big ? '16px' : '12px'), kt: on ? '2px' : (big ? '6px' : '5px'), kx: on ? (big ? '22px' : '20px') : (big ? '6px' : '5px'), kb: on ? W : '#71787E' });
+    const seg = (cur, k) => ({ bg: cur === k ? '#D3E5F5' : W, fg: cur === k ? '#0C1D29' : '#41474D' });
+    const chip = on => ({ bg: on ? '#D3E5F5' : 'transparent', fg: on ? '#0C1D29' : '#41474D', bd: on ? '#D3E5F5' : '#C1C7CE' });
+    const SECS = [['savoury', 'Savoury'], ['sweet', 'Sweet'], ['bakery', 'Bakery'], ['healthy', 'Healthy'], ['drinks', 'Drinks']];
+    const secName = k => (SECS.find(x => x[0] === k) || ['', ''])[1];
+    const nowMin = s.clock === 'am' ? 11 * 60 + 2 : 15 * 60 + 45;
+    const dataOk = s.data === 'ok';
+
+    // ---- times ----
+    const T = s.times, saved = s.saved || T;
+    const amBad = T.amClose >= T.amAt, pmBad = T.pmClose >= T.pmAt, amPmBad = T.amAt > T.pmClose;
+    const valid = !amBad && !pmBad && !amPmBad;
+    const baseOrder = (valid ? T : saved).orderAt;
+    const orderAt = s.ext && s.ext > baseOrder ? s.ext : baseOrder;
+    const ordered = !!s.ordered, late = !ordered && nowMin >= toMin(orderAt);
+    const left = toMin(orderAt) - nowMin;
+    const ordTag = ordered ? 'Ordered at ' + s.ordered : late ? 'Picks closed at ' + f12(orderAt) : 'Goes in at ' + f12(orderAt) + ' · in ' + (left >= 60 ? Math.floor(left / 60) + 'h ' : '') + (left % 60) + 'm';
+    const extend = mins => { if (ordered) return; const n = Math.min(23 * 60 + 59, Math.max(toMin(orderAt), nowMin) + mins), at = toHM(n); this.act({ ext: at, extErr: '' }, 'Cutoff extended to ' + f12(at) + ' · members see the new time'); };
+    const step = (k, d) => () => {
+      const nt = Object.assign({}, T, { [k]: toHM(Math.max(6 * 60, Math.min(22 * 60, toMin(T[k]) + d))) });
+      const ok = nt.amClose < nt.amAt && nt.pmClose < nt.pmAt && nt.amAt <= nt.pmClose;
+      if (ok) this.act({ times: nt, saved: nt }, 'Times saved'); else this.setState({ times: nt });
+    };
+    const DEF = { amAt: '11:00', amClose: '10:45', pmAt: '16:00', pmClose: '15:30', orderAt: '15:30' };
+    const isDef = Object.keys(DEF).every(k => T[k] === DEF[k]);
+    const TR = [['amAt', 'Morning tea round', 'Tea is served', '#65587B'], ['amClose', 'Morning answers close', 'Last call for “Having tea?”', '#65587B'], ['pmAt', 'Afternoon tea round', 'Tea and the day’s snacks', '#006493'], ['pmClose', 'Afternoon answers close', 'Last call for “Having tea?”', '#006493'], ['orderAt', 'Snack order goes in', 'Picks close; you place the order', '#8A4A00']];
+    const badK = { amAt: amPmBad, amClose: amBad, pmAt: false, pmClose: pmBad || amPmBad, orderAt: false };
+    const terrs = [amBad || pmBad ? 'Answers must close before the round.' : '', amPmBad ? 'Morning tea must be before afternoon answers close.' : ''].filter(Boolean).map(t => ({ t }));
+    const rounds = [['am', 'Morning round', T.amAt, T.amClose, ['Priya R.', 'Meera K.', 'Rahul K.', 'Dev P.', 'Sana N.', 'Vinod S.', 'Tess M.', 'Lina M.', 'Anu J.']], ['pm', 'Afternoon round', T.pmAt, T.pmClose, ['Priya R.', 'Kiran S.', 'Neha T.', 'Arjun M.', 'Fahad A.', 'Gopika V.']]];
+
+    // ---- closed days ----
+    const HOL = { '2026-12-25': 'Christmas', '2027-01-01': 'New Year’s Day', '2027-01-02': 'Mannam Jayanthi', '2027-01-26': 'Republic Day' };
+    const closedMap = {}; s.closed.forEach(d => closedMap[d.date] = d);
+    const [yy, mm] = s.month.split('-').map(Number);
+    const first = new Date(Date.UTC(yy, mm - 1, 1)), lead = (first.getUTCDay() + 6) % 7, dim = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push({ n: '', tag: '', vis: 'hidden', go: () => {}, bd: '0', bg: 'transparent', fg: '#181C20', op: '1', tagFg: '#41474D', tip: '', anim: 'none' });
+    for (let d = 1; d <= dim; d++) {
+      const iso = yy + '-' + String(mm).padStart(2, '0') + '-' + String(d).padStart(2, '0'), wd = new Date(Date.UTC(yy, mm - 1, d)).getUTCDay();
+      const past = iso < TODAY, cl = closedMap[iso], hol = HOL[iso], sel = s.cdDate === iso, today = iso === TODAY, wkend = wd === 0 || wd === 6;
+      cells.push({ n: d, tag: cl ? (cl.reason.split(' · ')[0]) : hol || '', vis: 'visible', tip: cl ? 'Closed · ' + cl.reason : hol ? hol + ' (public holiday)' : '',
+        bd: sel ? '2px solid ' + P : cl ? '1.5px dashed #71787E' : hol ? '1.5px solid #E7A33E' : today ? '2px solid #181C20' : '1px solid transparent',
+        bg: cl ? '#E5E8EE' : hol ? '#FFF4E4' : wkend ? '#F4F6FA' : '#fff', fg: cl ? '#41474D' : '#181C20', op: past ? '.4' : '1', tagFg: cl ? '#41474D' : '#8A4A00', anim: s.fresh === iso ? 'pop .45s cubic-bezier(.3,1.4,.5,1)' : 'none',
+        go: () => { if (past) { this.setState({ cdDate: iso, cdTouched: 'cal' }); return; } this.setState({ cdDate: iso, cdReason: cl ? cl.reason : hol || s.cdReason, cdTouched: 'cal' }); } });
+    }
+    const cdPast = !!s.cdDate && s.cdDate < TODAY, cdDup = !!s.cdDate && !!closedMap[s.cdDate];
+    const cdCant = !s.cdDate || cdPast || cdDup || !s.cdReason.trim();
+    const upcoming = s.closed.filter(d => d.date >= TODAY).sort((a, b) => a.date.localeCompare(b.date));
+    const addClosed = (date, reason) => { const c = s.closed.concat([{ date, reason, by: 'amit' }]); this.act({ closed: c, cdDate: '', cdReason: '', fresh: date }, fd(date) + ' marked closed'); };
+    const hols = Object.keys(HOL).filter(d => d >= TODAY && !closedMap[d]).map(d => ({ date: fd(d), name: HOL[d], go: () => addClosed(d, HOL[d]) }));
+
+    // ---- snacks ----
+    const byName = {}; s.shelf.forEach(x => byName[x.name] = x);
+    const pk = Object.assign({}, s.picks); if (s.dealHit) pk['Kaju katli'] = (pk['Kaju katli'] || 0) + 1;
+    const pickOn = s.picksOn === 'some';
+    const final = s.settled ? s.settled.final : null;
+    const counts = final || (pickOn ? pk : {});
+    const names = Object.keys(counts).filter(n => counts[n] > 0 && byName[n]).sort((a, b) => counts[b] - counts[a]);
+    const maxN = Math.max.apply(null, [1].concat(names.map(n => Math.max(counts[n], byName[n].min || 0))));
+    const total = names.reduce((a, n) => a + counts[n], 0), rupees = names.reduce((a, n) => a + counts[n] * byName[n].price, 0);
+    const picks = names.map(n => { const x = byName[n], c = counts[n], deal = !!x.min && !final, met = c >= x.min, bk = s.backups[n];
+      return { name: n, emoji: x.emoji, bg: x.bg, n: c, w: Math.round(c / maxN * 100) + '%', minX: Math.round((x.min || 0) / maxN * 100) + '%', deal,
+        barC: deal ? (met ? '#2E7D4F' : '#E7A33E') : P, tag: deal ? (met ? 'Group deal on ✓' : c + ' of ' + x.min + ' · needs ' + (x.min - c) + ' more') : '', tagC: met ? '#2E7D4F' : '#8A4A00',
+        dealLine: deal ? (met ? 'Reached ' + x.min + '. Orders as a group deal.' : 'If it stays under ' + x.min + ', ' + c + ' people get their backups' + (bk ? ' (' + Object.keys(bk).map(k => k + ' ' + bk[k]).join(', ') + ')' : '') + '.') : '',
+        anim: final ? 'pop .45s cubic-bezier(.3,1.4,.5,1)' : 'none' }; });
+    const markOrdered = () => {
+      if (ordered || !pickOn) { if (!pickOn) this.act({ ordered: f12(toHM(nowMin)) }, 'Marked ordered · no picks today'); return; }
+      const fin = Object.assign({}, pk), lines = [];
+      Object.keys(pk).forEach(n => { const x = byName[n]; if (!x || !x.min) return; if (pk[n] >= x.min) { lines.push(n + ': ' + pk[n] + ' of ' + x.min + ', deal on ✓'); return; }
+        const bk = s.backups[n] || {}; delete fin[n]; Object.keys(bk).forEach(b => fin[b] = (fin[b] || 0) + bk[b]);
+        lines.push(n + ': ' + pk[n] + ' of ' + x.min + ', missed → ' + Object.keys(bk).map(b => b + ' +' + bk[b]).join(', ')); });
+      this.act({ ordered: f12(toHM(Math.max(nowMin, 15 * 60 + 34))), settled: { final: fin, lines }, copied: false }, 'Marked ordered · group deals settled, backups moved');
+    };
+    const vendorText = !names.length ? 'No snacks today.' : 'Innovin snacks · ' + fd(TODAY) + ' · with the ' + f12(T.pmAt) + ' tea\n\n' + names.map(n => n + ' × ' + counts[n] + (byName[n].min && !final ? '  (group deal, ' + counts[n] + ' of ' + byName[n].min + ')' : '')).join('\n') + '\n\n' + total + ' items · ₹' + rupees.toLocaleString('en-IN');
+
+    // shelf list
+    const q = s.q.trim().toLowerCase();
+    const vis = s.shelf.filter(x => (s.secF === 'all' || x.sec === s.secF) && (!q || x.name.toLowerCase().indexOf(q) >= 0) && (!s.offOnly || !x.on));
+    const row = x => { const t = sw(x.on, false);
+      return { name: x.name, note: x.note || '—', sec: secName(x.sec), price: x.price, emoji: x.emoji, bg: x.bg, vc: x.veg ? '#2E7D4F' : '#B3261E', vegT: x.veg ? 'Veg' : 'Non-veg',
+        min: x.min ? 'Min ' + x.min : '—', minC: x.min ? '#65587B' : '#C1C7CE', onA: String(x.on), tBg: t.bg, tBd: t.bd, kS: t.ks, kTop: t.kt, kX: t.kx, kBg: t.kb,
+        rowBg: s.panel && s.panel.id === x.id ? '#EEF6FD' : 'transparent', op: x.on ? '1' : '.55', anim: s.fresh === x.id ? 'pop .45s cubic-bezier(.3,1.4,.5,1)' : 'none',
+        open: () => this.setState({ panel: { id: x.id } }),
+        photo: e => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ pk: { item: x.name, q: x.name, query: x.name, sel: null } }); },
+        toggle: e => { if (e && e.stopPropagation) e.stopPropagation(); this.act({ shelf: s.shelf.map(y => y.id === x.id ? Object.assign({}, y, { on: !y.on }) : y) }, x.name + (x.on ? ' off today’s menu' : ' back on today’s menu')); },
+        remove: e => { if (e && e.stopPropagation) e.stopPropagation(); this.act({ shelf: s.shelf.filter(y => y.id !== x.id), panel: null }, x.name + ' taken off the shelf'); } }; };
+    const groups = SECS.map(([k, l]) => ({ label: l.toUpperCase() + ' · ' + vis.filter(x => x.sec === k).length, items: vis.filter(x => x.sec === k).map(row) })).filter(g => g.items.length);
+
+    // panel
+    const pan = s.panel, isAdd = !!(pan && pan.add), cur = pan ? (isAdd ? pan.draft : s.shelf.find(x => x.id === pan.id)) : null;
+    const upd = patch => { if (!cur) return; if (isAdd) { this.setState({ panel: Object.assign({}, pan, { draft: Object.assign({}, cur, patch) }) }); return; }
+      this.setState({ shelf: s.shelf.map(y => y.id === cur.id ? Object.assign({}, y, patch) : y), panel: Object.assign({}, pan, { saved: true }) }); };
+    const pDup = !!cur && !!cur.name.trim() && s.shelf.some(x => x.id !== cur.id && x.name.toLowerCase() === cur.name.trim().toLowerCase());
+    const pAddCant = !cur || !cur.name.trim() || pDup || !cur.price;
+    const pd = sw(!!(cur && cur.min), true), po = sw(!!(cur && cur.on), true);
+    const flat = vis, pIdx = cur && !isAdd ? flat.findIndex(x => x.id === cur.id) : -1;
+    const newDraft = (name, sec, ideaId) => ({ add: true, ideaId, draft: { id: 'n' + Date.now(), name: name || '', sec: sec || 'savoury', price: 20, emoji: '🍽️', bg: '#EFE8DA', veg: true, note: '', min: 0, on: true } });
+
+    // picker
+    const PIMG = [['🥟', '#F6D8A8'], ['🍽️', '#EFE0C2'], ['🧺', '#E8D5C4'], ['🥡', '#F2E2C6'], ['🍱', '#E4EEF5'], ['🫓', '#EAD7AE']];
+    const pkS = s.pk, pickItem = pkS ? (pkS.forAdd && cur ? cur : byName[pkS.item] || null) : null;
+    const choose = (emoji, bg, idx) => { if (!pkS) return;
+      if (pkS.forAdd && isAdd && cur) { this.setState({ panel: Object.assign({}, pan, { draft: Object.assign({}, cur, { emoji, bg }) }), pk: Object.assign({}, pkS, { sel: idx }) }); return; }
+      const tgt = byName[pkS.item]; if (!tgt) { this.setState({ pk: Object.assign({}, pkS, { sel: idx }) }); return; }
+      this.act({ shelf: s.shelf.map(y => y.id === tgt.id ? Object.assign({}, y, { emoji, bg }) : y), pk: Object.assign({}, pkS, { sel: idx }) }, 'Photo set for ' + tgt.name); };
+
+    const BC = (label, key, opts) => ({ label, opts: opts.map(([v, l]) => ({ label: l, bg: s[key] === v ? '#24222F' : 'transparent', fg: s[key] === v ? W : '#41474D', bd: s[key] === v ? '#24222F' : '#C1C7CE', go: () => this.setState({ [key]: v }) })) });
+    const loadWhat = s.tab === 'closed' ? 'closed days' : s.tab === 'tea' ? 'the times' : 'the snack shelf';
+    const ideaList = s.ideas.slice().sort((a, b) => b.votes - a.votes);
+
+    return {
+      tabs: [['Today', 'AdminToday.dc.html', 0], ['People', 'AdminPeople.dc.html', 1], ['Speak up', 'AdminReview.dc.html', 1], ['Publish', 'AdminPublish.dc.html', 0], ['Office', 'AdminOffice.dc.html', 0], ['Wi-Fi', '#', 2], ['Claims', 'AdminReview.dc.html', 3], ['Devices', '#', 0]].map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' })),
+      otabs: [['closed', 'Closed days'], ['tea', 'Tea & snack times'], ['shelf', 'Snack shelf']].map(([k, label]) => Object.assign({ label, go: () => this.setState({ tab: k, panel: null }) }, seg(s.tab, k))),
+      loadErr: s.data === 'error', loading: s.data === 'loading', loadWhat, retry: () => this.setState({ data: 'ok' }),
+      isClosed: dataOk && s.tab === 'closed', isTea: dataOk && s.tab === 'tea', isShelf: dataOk && s.tab === 'shelf',
+      // closed
+      monthLabel: MON[mm - 1] + ' ' + yy, prevOp: s.month === '2026-12' ? '.35' : '1',
+      prevMonth: () => { if (s.month === '2026-12') return; const d = new Date(Date.UTC(yy, mm - 2, 1)); this.setState({ month: d.toISOString().slice(0, 7) }); },
+      nextMonth: () => { const d = new Date(Date.UTC(yy, mm, 1)); this.setState({ month: d.toISOString().slice(0, 7) }); },
+      dows: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(l => ({ l })), cells,
+      cdDate: s.cdDate, onCdDate: e => this.setState({ cdDate: e.target.value }), cdReason: s.cdReason, onCdReason: e => this.setState({ cdReason: e.target.value.slice(0, 120) }),
+      cdOp: cdCant ? '.38' : '1', markClosed: () => { if (!cdCant) addClosed(s.cdDate, s.cdReason.trim()); },
+      cdErrOn: cdPast || cdDup, cdErr: cdPast ? 'Only today or upcoming dates can be marked closed.' : 'That date is already marked closed.',
+      closedRows: upcoming.map(d => ({ n: dt(d.date).getUTCDate(), label: fd(d.date) + ' · ' + d.reason, sub: 'Added by ' + d.by + (HOL[d.date] ? ' · public holiday' : ''), bg: s.cdDate === d.date ? '#EEF6FD' : 'transparent', anim: s.fresh === d.date ? 'pop .45s cubic-bezier(.3,1.4,.5,1)' : 'none',
+        remove: () => this.act({ closed: s.closed.filter(x => x.date !== d.date), cdDate: '' }, fd(d.date) + ' removed · open again') })),
+      noClosed: !upcoming.length, hols, noHols: !hols.length,
+      // times
+      saveLine: valid ? (s.saved ? 'Saved ✓' : 'Defaults') : 'Not saved · fix the time below', saveC: valid ? '#2E7D4F' : '#BA1A1A',
+      marks: TR.map(([k, l, , c]) => ({ l: f12(T[k]).replace(':00', ''), c, x: Math.max(0, Math.min(100, (toMin(T[k]) - 540) / 600 * 100)) + '%', top: k.indexOf('Close') > 0 || k === 'orderAt' ? '24px' : '0px' })),
+      trows: TR.map(([k, l, sub], i) => ({ label: l, sub, val: f12(T[k]), c: badK[k] ? '#BA1A1A' : '#181C20', bg: badK[k] ? '#FFDAD6' : '#F1F4FA', bt: i ? '1px solid #EEF0F3' : '0', dn: step(k, -15), up: step(k, 15) })),
+      terrs, canReset: !isDef, resetTimes: () => this.act({ times: DEF, saved: DEF }, 'Back to 11:00 · 4:00 · order 3:30'),
+      extBd: late ? '#E7A33E' : 'transparent', ordTag, ordTagBg: ordered ? '#CDEBD6' : late ? '#FFDAD6' : '#FFDDB0', ordTagFg: ordered ? '#0B3D1F' : late ? '#410002' : '#4A2800',
+      extLine: ordered ? 'Today’s order is in. Nothing to extend.' : 'Today’s snack order goes in at ' + f12(orderAt) + (s.ext ? ' (extended from ' + f12(baseOrder) + ')' : '') + '.' + (late ? ' Extending reopens picks.' : ''),
+      canExtend: !ordered, extended: !!s.ext && !ordered, baseOrder: f12(baseOrder), extClear: () => this.act({ ext: null }, 'Back to ' + f12(baseOrder)),
+      extBtns: [15, 30, 60].map(m => ({ label: '+' + (m === 60 ? '1 h' : m + ' min'), go: () => extend(m) })),
+      extAt: s.extAt, onExtAt: e => this.setState({ extAt: e.target.value, extErr: '' }),
+      extSet: () => { const at = s.extAt; if (!at) return; const floor = Math.max(toMin(orderAt), nowMin); if (toMin(at) <= floor) { this.setState({ extErr: 'Pick a time after ' + f12(toHM(floor)) + '.' }); return; } this.act({ ext: at, extAt: '', extErr: '' }, 'Cutoff extended to ' + f12(at) + ' · members see the new time'); },
+      extErrOn: !!s.extErr, extErr: s.extErr,
+      teaErr: s.teaErr, rounds: s.teaErr ? [] : rounds.map(([r, label, at, close, nm]) => { const n = nm.length; const op = !!s.openR[r];
+        return { label: label + ' at ' + f12(at) + ': ' + n + ' having tea', sub: nowMin < toMin(close) ? 'Answers close ' + f12(close) : nowMin < toMin(at) ? 'Answers closed · served at ' + f12(at) : 'Served', has: n > 0, open: op, btn: op ? 'Hide names' : 'Show names', names: nm.join(', '), toggle: () => this.setState({ openR: Object.assign({}, s.openR, { [r]: !op }) }) }; }),
+      // shelf
+      subs: [['today', 'Today’s order'], ['shelf', 'Shelf · ' + s.shelf.length], ['ideas', 'Ideas · ' + s.ideas.length]].map(([k, label]) => Object.assign({ label, go: () => this.setState({ sub: k, panel: null }) }, seg(s.sub, k))),
+      isToday: s.sub === 'today', isList: s.sub === 'shelf', isIdeas: s.sub === 'ideas',
+      lateBanner: late, orderClock: f12(orderAt),
+      sumLine: !names.length ? 'Members pick until ' + f12(orderAt) + '.' : total + ' picks · ₹' + rupees.toLocaleString('en-IN') + ' · up to ₹50 a head · ' + (final ? 'final, after group deals' : 'counts only'),
+      picks, noPicks: !names.length, settledOn: !!(s.settled && s.settled.lines.length), settled: s.settled ? s.settled.lines.map(t => ({ t })) : [],
+      notOrdered: !ordered, ordered, markOrdered, unorder: () => this.act({ ordered: null, settled: null }, 'Order mark removed · picks back as they were'),
+      markHint: ordered ? 'Members now see what they’re getting, including backups.' : 'Mark ordered once you’ve placed it: picks close, group deals settle, and people who missed a deal move to their backup.',
+      copyOrder: () => this.act({ copied: true }, 'Order copied · paste it to the vendor', false), copyLabel: s.copied ? 'Copied ✓' : 'Copy order', copyBg: s.copied ? '#CDEBD6' : P, copyFg: s.copied ? '#0B3D1F' : W,
+      vendorText, vendorHint: final ? 'Final list: group deals settled and backups added.' : 'Live list. Mark ordered first to settle group deals before you send it.',
+      q: s.q, onQ: e => this.setState({ q: e.target.value }),
+      secChips: [['all', 'All · ' + s.shelf.length]].concat(SECS.map(([k, l]) => [k, l + ' · ' + s.shelf.filter(x => x.sec === k).length])).map(([k, label]) => Object.assign({ label, go: () => this.setState({ secF: k }) }, chip(s.secF === k))),
+      offN: s.shelf.filter(x => !x.on).length, toggleOnly: () => this.setState({ offOnly: !s.offOnly }), onlyBg: chip(s.offOnly).bg, onlyFg: chip(s.offOnly).fg, onlyBd: chip(s.offOnly).bd,
+      addItem: () => this.setState({ panel: newDraft('', s.secF === 'all' ? 'savoury' : s.secF) }),
+      groups, noRows: !groups.length, noRowsText: s.shelf.length ? 'Nothing matches. Clear the search or filters.' : 'The shelf is empty.',
+      shelfFoot: s.shelf.length + ' items · ' + s.shelf.filter(x => x.on).length + ' on today · ' + s.shelf.filter(x => x.min).length + ' group deals · click a row to edit, j / k to move',
+      ideas: ideaList.map(x => ({ name: x.name, votes: x.votes, emoji: x.emoji, bg: x.bg, sub: x.votes + (x.votes === 1 ? ' person asked' : ' people asked') + ' · would go in ' + secName(x.sec), anim: 'rise .3s ease-out',
+        images: () => this.setState({ pk: { item: x.name, q: x.name, query: x.name, sel: null, idea: true } }),
+        add: () => this.setState({ panel: newDraft(x.name, x.sec, x.id) }),
+        dismiss: () => this.act({ ideas: s.ideas.filter(y => y.id !== x.id) }, x.name + ' dismissed') })),
+      noIdeas: !s.ideas.length,
+      // panel
+      panel: !!cur, closePanel: () => this.setState({ panel: null }), pTitle: isAdd ? 'Add to the shelf' : 'Edit item', pSaved: !isAdd && pan && pan.saved ? 'Saved ✓' : '',
+      pNav: !isAdd && pIdx >= 0, pPos: pIdx >= 0 ? (pIdx + 1) + ' of ' + flat.length : '',
+      pPrev: () => { if (pIdx > 0) this.setState({ panel: { id: flat[pIdx - 1].id } }); }, pNext: () => { if (pIdx >= 0 && pIdx < flat.length - 1) this.setState({ panel: { id: flat[pIdx + 1].id } }); },
+      pEmoji: cur ? cur.emoji : '', pBg: cur ? cur.bg : '#eee', pPhoto: () => cur && this.setState({ pk: { item: cur.name || 'New snack', q: cur.name, query: cur.name || 'snack', sel: null, forAdd: isAdd } }),
+      pName: cur ? cur.name : '', pNameN: cur ? cur.name.length : 0, onPName: e => upd({ name: e.target.value.slice(0, 60) }), pDup,
+      pSecs: SECS.map(([k, l]) => Object.assign({ label: l, go: () => upd({ sec: k }) }, chip(!!cur && cur.sec === k))),
+      pPrice: cur ? cur.price : 0, pPriceDn: () => cur && upd({ price: Math.max(5, cur.price - 5) }), pPriceUp: () => cur && upd({ price: Math.min(200, cur.price + 5) }), pOver: !!cur && cur.price > 50,
+      pVeg: [[true, '● Veg'], [false, '● Non-veg']].map(([k, label]) => Object.assign({ label, go: () => upd({ veg: k }) }, seg(cur ? cur.veg : null, k))),
+      pNote: cur ? cur.note : '', pNoteN: cur ? cur.note.length : 0, onPNote: e => upd({ note: e.target.value.slice(0, 60) }),
+      pDeal: !!(cur && cur.min), pDealA: String(!!(cur && cur.min)), pDealT: () => cur && upd({ min: cur.min ? 0 : 6 }), pDealBg: pd.bg, pDealBd: pd.bd, pDealKS: pd.ks, pDealKT: pd.kt, pDealKX: pd.kx, pDealKB: pd.kb,
+      pMin: cur ? cur.min : 0, pMinDn: () => cur && upd({ min: Math.max(2, cur.min - 1) }), pMinUp: () => cur && upd({ min: Math.min(20, cur.min + 1) }),
+      pOnA: String(!!(cur && cur.on)), pOnT: () => cur && upd({ on: !cur.on }), pOnBg: po.bg, pOnBd: po.bd, pOnKS: po.ks, pOnKT: po.kt, pOnKX: po.kx, pOnKB: po.kb,
+      pIsEdit: !isAdd, pIsAdd: isAdd, pAddOp: pAddCant ? '.38' : '1',
+      pRemove: () => cur && this.act({ shelf: s.shelf.filter(y => y.id !== cur.id), panel: null }, cur.name + ' taken off the shelf'),
+      pAdd: () => { if (pAddCant) return; const item = Object.assign({}, cur, { name: cur.name.trim() }); const patch = { shelf: s.shelf.concat([item]), panel: null, fresh: item.id, sub: 'shelf', secF: 'all', q: '' }; if (pan.ideaId) patch.ideas = s.ideas.filter(y => y.id !== pan.ideaId); this.act(patch, item.name + ' added to the shelf'); },
+      // picker
+      pick: !!pkS, pickLabel: pkS ? 'Possible images for ' + pkS.item : '', pickClose: () => this.setState({ pk: null }),
+      pickChipsOn: !!pkS && !pkS.idea && !pkS.forAdd && !!byName[pkS.item], pickChips: s.shelf.filter(x => pkS && byName[pkS.item] && x.sec === byName[pkS.item].sec).map(x => Object.assign({ label: x.name, go: () => this.setState({ pk: { item: x.name, q: x.name, query: x.name, sel: null } }) }, chip(!!pkS && pkS.item === x.name))),
+      pickQ: pkS ? pkS.q : '', onPickQ: e => this.setState({ pk: Object.assign({}, pkS, { q: e.target.value }) }), pickFetch: () => { if (pkS && pkS.q.trim()) this.setState({ pk: Object.assign({}, pkS, { query: pkS.q.trim(), sel: null }) }); },
+      pickLoading: s.pickState === 'loading', pickErr: s.pickState === 'error', pickRetry: () => this.setState({ pickState: 'ok' }), pickNone: s.pickState === 'none', pickQuery: pkS ? pkS.query : '', pickOk: s.pickState === 'ok',
+      imgs: !pkS ? [] : [pickItem ? [pickItem.emoji, pickItem.bg] : PIMG[0]].concat(PIMG.slice(1)).map(([emoji, bg], i) => { const on = pkS.sel === i;
+        return { emoji, bg, on, bd: on ? '2px solid ' + P : '1px solid #E3E7EE', title: pkS.query + ' · photo ' + (i + 1), cta: on ? '✓ Using this' : pkS.idea ? 'Preview' : 'Use this', go: () => choose(emoji, bg, i) }; }),
+      bc: [BC('Data', 'data', [['ok', 'Loaded'], ['loading', 'Loading'], ['error', 'Can’t load']]),
+        BC('Clock', 'clock', [['am', '11:02 am'], ['late', '3:45 pm (past the cutoff)']]),
+        BC('Today’s picks', 'picksOn', [['some', '18 picks'], ['none', 'No picks yet']]),
+        BC('Kaju katli', 'dealHit', [[false, '5 of 6'], [true, 'Gets its 6th pick']]),
+        BC('Tea answers', 'teaErr', [[false, 'Loaded'], [true, 'Can’t load']]),
+        BC('Image search', 'pickState', [['ok', 'Results'], ['loading', 'Searching'], ['none', 'No matches'], ['error', 'Error']])],
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.before),
+      undo: () => { if (!s.toast || !s.toast.before) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

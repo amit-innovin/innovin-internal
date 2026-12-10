@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin Speak up</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:#41474D;text-decoration:none}
+.badge{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#BA1A1A;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.tag{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap}
+.lbl{font-size:12px;font-weight:800;letter-spacing:.04em;color:#41474D;text-transform:uppercase}
+.row{cursor:pointer;transition:background .15s}
+.row:hover{background:#F6F8FC}
+.seg{display:inline-flex;border:1px solid #71787E;border-radius:20px;overflow:hidden}
+.seg button{height:38px;padding:0 16px;border:0;border-left:1px solid #71787E;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .2s}
+.seg button:first-child{border-left:0}
+.ctl{min-height:30px;padding:0 9px;border:0;border-radius:15px;font:600 11px Figtree,system-ui,sans-serif;cursor:pointer}
+textarea,input{font-family:Figtree,system-ui,sans-serif}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes out{to{opacity:0;transform:translateX(40px);height:0;margin:0;padding:0}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes tick{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+</style>
+</helmet>
+<div tabindex="0" onKeyDown="{{ onKey }}" style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column; outline: 0">
+<!-- Shell -->
+<header style="display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 20px; color: #006493">inhouse</b><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; background: #24222F; color: #fff">Admin</span>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.n }}</span></sc-if></a></sc-for>
+</nav>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #C1C7CE; font-size: 13px; color: #6B7177">⌘K Jump to…</span>
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 16px 28px 18px">
+<!-- Page head -->
+<div style="display: flex; align-items: flex-end; gap: 14px; flex: none">
+<span style="flex: 1; min-width: 0"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">ADMIN · ANONYMOUS INBOX</span><h1 style="margin: 2px 0 0; font-size: 28px">Speak up</h1><span class="xs" style="font-size: 13px">Urgent messages and reported Feed posts come first.</span></span>
+<div role="tablist" style="display: inline-flex; background: #E3E8F0; border-radius: 20px; padding: 3px">
+<sc-for list="{{ views }}" as="w" hint-placeholder-count="2"><button type="button" role="tab" onClick="{{ w.go }}" style="height: 34px; padding: 0 16px; border: 0; border-radius: 17px; background: {{ w.bg }}; color: {{ w.fg }}; box-shadow: {{ w.sh }}; font: 700 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ w.label }}</button></sc-for>
+</div>
+<a href="AdminReview.dc.html" class="btn" style="background: #24222F; color: #fff">Review one by one ›</a>
+</div>
+
+<!-- Board control -->
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 14px; padding: 5px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: none">
+<span style="font-size: 12px; color: #41474D"><b>Board control (not in the app)</b></span>
+<sc-for list="{{ ctl }}" as="b" hint-placeholder-count="5"><button type="button" class="ctl" onClick="{{ b.go }}" style="background: {{ b.bg }}; color: {{ b.fg }}">{{ b.label }}</button></sc-for>
+<span style="flex: 1"></span><span class="xs" style="font-family: ui-monospace, Menlo, monospace">{{ url }}</span>
+</div>
+
+<!-- ============ MESSAGES ============ -->
+<sc-if value="{{ onMsg }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ loadErr }}" hint-placeholder-val="{{ false }}">
+<div class="card" role="alert" style="flex-direction: row; align-items: center; gap: 12px; animation: rise .3s ease-out"><span style="font-size: 20px">⚠️</span><span style="flex: 1; font-size: 14px">Couldn’t load Speak up. Check your connection.</span><button type="button" class="btn" onClick="{{ retryLoad }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Try again</button></div>
+</sc-if>
+<sc-if value="{{ loaded }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1; min-height: 0; display: grid; grid-template-columns: {{ cols }}; gap: 16px">
+
+<!-- List -->
+<section aria-label="Messages" style="background: #fff; border-radius: 20px; display: flex; flex-direction: column; min-height: 0; overflow: hidden">
+<div style="padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #EEF0F3">
+<label style="display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 19px; background: #F1F4FA"><span aria-hidden="true" style="font-size: 13px">🔍</span><input value="{{ q }}" onInput="{{ onQ }}" placeholder="Search messages and topics" aria-label="Search messages" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 14px"><sc-if value="{{ hasQ }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ clearQ }}" aria-label="Clear search" style="border: 0; background: transparent; cursor: pointer; color: #6B7177; font-size: 14px">✕</button></sc-if></label>
+<div role="radiogroup" aria-label="Filter messages" style="display: flex; gap: 6px"><sc-for list="{{ chips }}" as="f" hint-placeholder-count="3"><button type="button" role="radio" onClick="{{ f.go }}" style="height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ f.label }}</button></sc-for></div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+<div class="row" onClick="{{ r.go }}" style="padding: 11px 14px 11px 12px; border-left: 4px solid {{ r.bl }}; background: {{ r.bg }}; border-bottom: 1px solid #EEF0F3; display: flex; flex-direction: column; gap: 5px; animation: {{ r.anim }}">
+<div style="display: flex; gap: 5px; align-items: center"><sc-if value="{{ r.urgent }}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: #FFDAD6; color: #410002; height: 20px; font-size: 11px">Urgent</span></sc-if><b style="font-size: 13px">{{ r.topic }}</b><span style="flex: 1"></span><span class="tag" style="background: {{ r.stBg }}; color: {{ r.stFg }}; height: 20px; font-size: 11px">{{ r.st }}</span></div>
+<span style="font-size: 13px; line-height: 18px; color: #2A2F34; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{ r.snip }}</span>
+<span class="xs" style="display: flex; gap: 6px"><span>{{ r.meta }}</span><span style="flex: 1"></span><span style="font-weight: 700; color: {{ r.waitC }}">{{ r.wait }}</span></span>
+</div>
+</sc-for>
+<sc-if value="{{ listEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 34px 20px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; animation: rise .3s ease-out"><span style="font-size: 30px">🛡️</span><b>{{ emptyTitle }}</b><span class="xs">{{ emptySub }}</span></div></sc-if>
+</div>
+<div class="xs" style="padding: 8px 14px; border-top: 1px solid #EEF0F3; color: #6B7177">j / k next · 1 2 3 set status · Esc closes</div>
+</section>
+
+<!-- Detail -->
+<section aria-label="Message" style="background: #fff; border-radius: 20px; min-height: 0; overflow-y: auto; border: {{ dBorder }}">
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<article style="padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 14px; animation: {{ dAnim }}">
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+<sc-if value="{{ dUrgent }}" hint-placeholder-val="{{ true }}"><span class="tag" style="background: #FFDAD6; color: #410002">Urgent</span></sc-if>
+<sc-if value="{{ dHasTopic }}" hint-placeholder-val="{{ true }}"><span class="tag" style="border: 1px solid #71787E; color: #181C20">{{ dTopic }}</span></sc-if>
+<sc-if value="{{ dHasName }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 600">From {{ dName }}</span></sc-if>
+<span class="xs" style="font-size: 13px">{{ dDay }}</span>
+<sc-if value="{{ dWaiting }}" hint-placeholder-val="{{ true }}"><span class="xs" style="font-size: 13px; font-weight: 700; color: {{ dWaitC }}">· {{ dWait }}</span></sc-if>
+<span style="flex: 1"></span>
+<span class="tag" style="background: {{ dStBg }}; color: {{ dStFg }}; animation: {{ dStAnim }}">{{ dSt }}</span>
+<span style="display: inline-flex; gap: 2px; margin-left: 4px"><button type="button" class="btn" onClick="{{ prev }}" aria-label="Previous message" style="min-height: 30px; padding: 0 10px; background: transparent; color: #006493; border: 1px solid #C1C7CE">‹</button><span class="xs" style="align-self: center; padding: 0 6px; font-variant-numeric: tabular-nums">{{ pos }}</span><button type="button" class="btn" onClick="{{ next }}" aria-label="Next message" style="min-height: 30px; padding: 0 10px; background: transparent; color: #006493; border: 1px solid #C1C7CE">›</button></span>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 26px; white-space: pre-wrap">{{ dBody }}</p>
+<sc-if value="{{ dHasImg }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="Grievance attachment" style="width: 280px; height: 170px; border-radius: 12px; background: {{ dImgBg }}; display: grid; place-items: center; font-size: 58px">{{ dImg }}</div></sc-if>
+<span class="xs" style="display: flex; align-items: center; gap: 6px; color: #6B7177">🔒 Stored with the day only. No name, email, device or time, unless they chose to sign it.</span>
+
+<div style="border-top: 1px solid #EEF0F3; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+<span class="lbl" id="sq">Status they see</span>
+<div role="radiogroup" aria-labelledby="sq" class="seg" style="align-self: flex-start">
+<sc-for list="{{ seg }}" as="o" hint-placeholder-count="3"><button type="button" role="radio" onClick="{{ o.go }}" style="background: {{ o.bg }}; color: {{ o.fg }}"><sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><span style="animation: tick .3s cubic-bezier(.3,1.4,.5,1)">✓</span></sc-if>{{ o.label }}<span style="font-size: 11px; opacity: .55">{{ o.key }}</span></button></sc-for>
+</div>
+<sc-if value="{{ dPending }}" hint-placeholder-val="{{ false }}"><span class="xs" style="color: #8A4A00; font-weight: 600">Sending in a moment · Undo in the toast keeps “{{ dPrevSt }}”</span></sc-if>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline; gap: 10px"><label for="note" class="lbl">Note the sender sees</label><span style="flex: 1"></span><span style="font-size: 12px; font-weight: 700; color: {{ noteC }}; animation: {{ noteAnim }}">{{ noteLine }}</span></div>
+<textarea id="note" rows="3" maxlength="1000" value="{{ draft }}" onInput="{{ onNote }}" placeholder="For example: Facilities are looking at it this week" style="min-height: 80px; padding: 10px 14px; border-radius: 12px; border: 1px solid #71787E; font-size: 14px; line-height: 20px; resize: vertical; outline-color: #006493"></textarea>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center">
+<sc-for list="{{ sugg }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ g.go }}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #C1C7CE; background: #fff; color: #41474D; font: 500 12px Figtree, system-ui, sans-serif; cursor: pointer">{{ g.label }}</button></sc-for>
+<span style="flex: 1"></span>
+<span class="xs">{{ noteCount }}</span>
+<button type="button" class="btn" onClick="{{ saveNow }}" style="background: {{ saveBg }}; color: {{ saveFg }}; border: 1px solid {{ saveBd }}">Save</button>
+</div>
+</div>
+
+<div style="border-radius: 16px; background: #24222F; color: #EEEAF6; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 11px; font-weight: 800; letter-spacing: .05em; color: #A9A5B8">ON THEIR PHONE, ONLY THE ONE THAT SENT IT</span>
+<span style="display: flex; gap: 8px; align-items: center"><b style="font-size: 14px">{{ dTopicOr }}</b><span class="tag" style="height: 20px; font-size: 11px; background: {{ phStBg }}; color: {{ phStFg }}">{{ phSt }}</span></span>
+<sc-if value="{{ hasSaved }}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; line-height: 19px; animation: rise .3s ease-out">They see: “{{ savedNote }}”</span></sc-if>
+<sc-if value="{{ noSaved }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #A9A5B8">No note yet. They see the status only.</span></sc-if>
+</div>
+</article>
+</sc-if>
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}"><div style="height: 100%; display: grid; place-items: center; text-align: center; color: #6B7177; font-size: 14px; padding: 40px">Pick a message on the left.</div></sc-if>
+</section>
+
+<!-- Reported posts rail -->
+<sc-if value="{{ showRail }}" hint-placeholder-val="{{ true }}">
+<aside aria-label="Moderation queue" style="background: #fff; border-radius: 20px; border: 1px solid #F3D3CF; min-height: 0; overflow-y: auto; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; gap: 10px; padding: 13px 16px; background: #FFF5F4; flex: none"><span aria-hidden="true" style="width: 30px; height: 30px; border-radius: 15px; background: #FFDAD6; display: grid; place-items: center; font-size: 14px">🚩</span><b style="font-size: 16px">Reported posts · {{ rpN }}</b></div>
+<sc-if value="{{ rpErr }}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; color: #BA1A1A">Couldn’t load reported posts: network error</span><button type="button" class="btn" onClick="{{ rpRetry }}" style="align-self: flex-start; background: transparent; color: #006493; border: 1px solid #71787E">Try again</button></div></sc-if>
+<sc-for list="{{ posts }}" as="p" hint-placeholder-count="2">
+<div style="padding: 13px 16px; border-top: 1px solid #F6E3E1; display: flex; flex-direction: column; gap: 8px; animation: {{ p.anim }}">
+<span class="xs">{{ p.meta }}</span>
+<p style="margin: 0; font-size: 14px; line-height: 21px; white-space: pre-wrap">{{ p.text }}</p>
+<sc-if value="{{ p.hasImg }}" hint-placeholder-val="{{ false }}"><div role="img" aria-label="Reported post attachment" style="width: 180px; height: 110px; border-radius: 12px; background: #FFF1C2; display: grid; place-items: center; font-size: 40px">{{ p.img }}</div></sc-if>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ p.keep }}" style="background: transparent; color: #006493">Keep</button><button type="button" class="btn" onClick="{{ p.remove }}" style="background: #BA1A1A; color: #fff">Remove post</button></div>
+</div>
+</sc-for>
+<sc-if value="{{ rpDone }}" hint-placeholder-val="{{ false }}"><div style="padding: 22px 16px; text-align: center; display: flex; flex-direction: column; gap: 4px; animation: rise .4s ease-out"><span style="font-size: 26px">✨</span><b style="font-size: 14px">No reports left</b><span class="xs">This panel hides once the queue is empty.</span></div></sc-if>
+</aside>
+</sc-if>
+</div>
+</sc-if>
+</sc-if>
+
+<!-- ============ FEEDBACK BOARD ============ -->
+<sc-if value="{{ onFb }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 16px">
+<section aria-label="Feedback posts" style="background: #fff; border-radius: 20px; display: flex; flex-direction: column; min-height: 0; overflow: hidden">
+<div style="padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid #EEF0F3">
+<label style="display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border-radius: 19px; background: #F1F4FA"><span aria-hidden="true" style="font-size: 13px">🔍</span><input value="{{ q }}" onInput="{{ onQ }}" placeholder="Search the Feedback board" aria-label="Search feedback" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 14px"></label>
+<div style="display: flex; gap: 6px; align-items: center"><sc-for list="{{ fchips }}" as="f" hint-placeholder-count="3"><button type="button" onClick="{{ f.go }}" style="height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ f.label }}</button></sc-for><span style="flex: 1"></span><button type="button" onClick="{{ flipSort }}" style="border: 0; background: transparent; color: #006493; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ sortLabel }}</button></div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto">
+<sc-for list="{{ frows }}" as="r" hint-placeholder-count="5">
+<div class="row" onClick="{{ r.go }}" style="padding: 11px 14px 11px 12px; border-left: 4px solid {{ r.bl }}; background: {{ r.bg }}; border-bottom: 1px solid #EEF0F3; display: flex; gap: 10px; animation: {{ r.anim }}">
+<span style="width: 30px; height: 30px; border-radius: 15px; background: {{ r.av }}; display: grid; place-items: center; font-size: 11px; font-weight: 800; flex: none">{{ r.ini }}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span class="xs"><b style="color: #181C20">{{ r.who }}</b> · {{ r.cat }} · {{ r.when }}</span><span style="font-size: 13px; line-height: 18px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{ r.text }}</span></span>
+<span style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none"><span class="tag" style="height: 20px; font-size: 11px; background: {{ r.stBg }}; color: {{ r.stFg }}">{{ r.st }}</span><span class="xs" style="font-weight: 700">👍 {{ r.n }}</span></span>
+</div>
+</sc-for>
+<sc-if value="{{ fEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding: 34px 20px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="font-size: 30px">📭</span><b>Nothing here</b><span class="xs">Posts land here as people write them.</span></div></sc-if>
+</div>
+<div class="xs" style="padding: 8px 14px; border-top: 1px solid #EEF0F3; color: #6B7177">Public board · everyone sees status and reply · j / k next</div>
+</section>
+
+<section aria-label="Feedback post" style="background: #fff; border-radius: 20px; min-height: 0; overflow-y: auto">
+<sc-if value="{{ fHasSel }}" hint-placeholder-val="{{ true }}">
+<article style="padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 14px; animation: {{ fAnim }}">
+<div style="display: flex; gap: 10px; align-items: center">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: {{ fAv }}; display: grid; place-items: center; font-size: 13px; font-weight: 800">{{ fIni }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 15px">{{ fWho }}</b><span class="xs" style="display: block">{{ fMeta }}</span></span>
+<span class="tag" style="background: {{ fStBg }}; color: {{ fStFg }}">{{ fSt }}</span>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 26px">{{ fText }}</p>
+<span class="xs" style="font-size: 13px">👍 {{ fN }} people want this</span>
+<div style="border-top: 1px solid #EEF0F3; padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+<span class="lbl">Status everyone sees</span>
+<div role="radiogroup" class="seg" style="align-self: flex-start"><sc-for list="{{ fseg }}" as="o" hint-placeholder-count="3"><button type="button" role="radio" onClick="{{ o.go }}" style="background: {{ o.bg }}; color: {{ o.fg }}"><sc-if value="{{ o.on }}" hint-placeholder-val="{{ false }}"><span>✓</span></sc-if>{{ o.label }}</button></sc-for></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: baseline"><label for="freply" class="lbl">Reply everyone sees</label><span style="flex: 1"></span><span style="font-size: 12px; font-weight: 700; color: {{ fNoteC }}">{{ fNoteLine }}</span></div>
+<textarea id="freply" rows="3" maxlength="500" value="{{ fDraft }}" onInput="{{ onFReply }}" placeholder="Doing this from Monday. Thanks for asking." style="min-height: 76px; padding: 10px 14px; border-radius: 12px; border: 1px solid #71787E; font-size: 14px; line-height: 20px; resize: vertical"></textarea>
+<span class="xs">Shows under the post with “Admin reply”. Saves as you pause.</span>
+</div>
+<sc-if value="{{ fCanRemove }}" hint-placeholder-val="{{ true }}">
+<div style="border-top: 1px solid #EEF0F3; padding-top: 14px; display: flex; align-items: center; gap: 12px"><span class="xs" style="flex: 1">Anonymous post · no author is stored, so nobody can be asked to edit it. Remove it if it’s abusive.</span><button type="button" class="btn" onClick="{{ fRemove }}" style="background: transparent; color: #BA1A1A; border: 1px solid #C1C7CE">Remove post…</button></div>
+</sc-if>
+</article>
+</sc-if>
+<sc-if value="{{ fNoSel }}" hint-placeholder-val="{{ false }}"><div style="height: 100%; display: grid; place-items: center; color: #6B7177; font-size: 14px">Pick a post on the left.</div></sc-if>
+</section>
+</div>
+</sc-if>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 24px; bottom: 24px; min-width: 380px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ confirm }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div role="dialog" aria-modal="true" style="width: 440px; background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 12px; animation: pop .25s cubic-bezier(.3,1.4,.5,1)">
+<b style="font-size: 18px">{{ confirmTitle }}</b><span style="font-size: 14px; line-height: 20px; color: #41474D">{{ confirmBody }}</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center"><span class="xs" style="flex: 1">Esc cancels · Enter removes</span><button type="button" class="btn" onClick="{{ cancelConfirm }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ doConfirm }}" style="background: #BA1A1A; color: #fff">Remove post</button></div>
+</div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { view: 'msg', filter: 'open', q: '', sel: 'g1', st: {}, draft: {}, saved: {}, noteState: {}, pending: null, kept: {}, removed: {}, gone: {},
+      fsel: 3, ffilter: 'open', fsort: 'top', fst: {}, fdraft: {}, fsaved: {}, fstate: {}, fremoved: {}, toast: null, confirm: null, rp: 'some', load: 'ok' };
+    this.t = {};
+  }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
+  say(text, before, held) {
+    clearTimeout(this.t.toast);
+    this.setState({ toast: { text, before: before || null, held: !!held } });
+    this.t.toast = setTimeout(() => this.setState({ toast: null, pending: null }), 5000);
+  }
+  commitNote(id) {
+    const v = (this.state.draft[id] || '').trim();
+    this.setState({ saved: Object.assign({}, this.state.saved, { [id]: v }), noteState: Object.assign({}, this.state.noteState, { [id]: v ? 'saved' : 'removed' }) });
+  }
+  commitFb(id) {
+    const v = (this.state.fdraft[id] || '').trim();
+    this.setState({ fsaved: Object.assign({}, this.state.fsaved, { [id]: v }), fstate: Object.assign({}, this.state.fstate, { [id]: v ? 'saved' : 'removed' }) });
+  }
+  renderVals() {
+    const s = this.state;
+    const TODAY = 10;
+    // createdAt is the day only (midnight IST) — never a time.
+    const G = [
+      { id: 'g1', urgent: true, topic: 'Facilities', d: 10, day: 'Today', status: 'open', body: 'The 3rd-floor fire exit is blocked by boxes from the move. If something happened we couldn’t get out that way.', img: '📦', imgBg: '#FFF1C2' },
+      { id: 'g2', urgent: true, topic: 'People', d: 7, day: 'Mon 7 Dec', status: 'in_progress', body: 'Someone keeps making jokes about people’s accents in meetings. Everyone laughs it off but it isn’t okay.', reply: 'Thank you for telling us. We are speaking with the people involved this week.' },
+      { id: 'g3', urgent: false, topic: 'Workplace', d: 4, day: 'Fri 4 Dec', status: 'open', name: 'A night-bus commuter', body: 'Late-evening meetings make it hard for people who commute far. Can they end before 6?' },
+      { id: 'g4', urgent: false, topic: 'Facilities', d: 1, day: 'Tue 1 Dec', status: 'in_progress', body: 'The washroom on the 3rd floor has been out of soap for two weeks.', reply: 'Thanks for flagging. A weekly check with housekeeping starts Monday.' },
+      { id: 'g5', urgent: false, topic: null, d: 30, m: 'Nov', day: 'Mon 30 Nov', status: 'open', body: 'Reimbursements take three weeks to arrive. Some of us pay for client cabs out of pocket every week.' },
+      { id: 'g6', urgent: false, topic: 'Process', d: 20, m: 'Nov', day: 'Fri 20 Nov', status: 'resolved', body: 'Nobody tells us when the office is closed until the morning of.', reply: 'Closures are now posted on the Feed at least a day ahead.' },
+      { id: 'g7', urgent: false, topic: 'Something else', d: 18, m: 'Nov', day: 'Wed 18 Nov', status: 'resolved', name: 'Tea lover', body: 'Can we get a second kettle? The queue at 4 pm is long.', reply: 'A second kettle is on the pantry shelf. Enjoy!' }
+    ];
+    const STATUS = [['open', 'New', '#D3E5F5', '#0C1D29'], ['in_progress', 'In progress', '#FFDDB0', '#4A2800'], ['resolved', 'Resolved', '#CDEBD6', '#0B3D1F']];
+    const SL = k => STATUS.find(x => x[0] === k);
+    const stOf = g => s.st[g.id] || g.status;
+    const age = g => g.m ? TODAY + 30 - g.d : TODAY - g.d;
+    const all = G.slice().sort((a, b) => Number(b.urgent) - Number(a.urgent) || age(a) - age(b));
+    const ql = s.q.trim().toLowerCase();
+    const match = g => !ql || (g.body + ' ' + (g.topic || '') + ' ' + (g.name || '')).toLowerCase().indexOf(ql) >= 0;
+    const openN = all.filter(g => stOf(g) !== 'resolved').length;
+    const shown = all.filter(g => (s.filter === 'all' || (s.filter === 'open' ? stOf(g) !== 'resolved' : stOf(g) === 'resolved')) && match(g));
+    const sel = all.find(g => g.id === s.sel) || null;
+    const step = d => { const L = shown; if (!L.length) return; const i = L.findIndex(g => g.id === s.sel); const n = i < 0 ? 0 : Math.max(0, Math.min(L.length - 1, i + d)); this.setState({ sel: L[n].id }); };
+    const savedOf = g => s.saved[g.id] !== undefined ? s.saved[g.id] : (g.reply || '');
+    const setStatus = (g, k) => {
+      const cur = stOf(g); if (cur === k) return;
+      const before = { st: s.st, pending: null };
+      this.setState({ st: Object.assign({}, s.st, { [g.id]: k }), pending: { id: g.id, from: cur } });
+      this.say('Status set to ' + SL(k)[1] + ' · the sender sees it in 5 s', before, true);
+    };
+    const setNote = (g, val) => {
+      this.setState({ draft: Object.assign({}, s.draft, { [g.id]: val.slice(0, 1000) }), noteState: Object.assign({}, s.noteState, { [g.id]: 'typing' }) });
+      clearTimeout(this.t.note); this.t.note = setTimeout(() => this.commitNote(g.id), 900);
+    };
+
+    // Reported Feed posts
+    const P = [
+      { id: 'p1', author: 'Lina M.', day: 'Today', reports: 2, title: 'Quote of the day', body: '“Make it work, then make it nice.” Some of you only do the first half.' },
+      { id: 'p2', author: null, day: 'Wed 9 Dec', reports: 1, title: null, body: 'Who keeps taking the last samosa and leaving the empty box? 👀', img: '🥟' }
+    ];
+    const livePosts = s.rp === 'none' ? [] : P.filter(p => s.gone[p.id] !== true);
+    const showRail = s.rp !== 'none';
+
+    // Feedback board (public)
+    const F = [
+      { id: 1, who: 'Lina M.', ini: 'LM', av: '#CDEBD6', cat: 'App', when: '2 d ago', age: 2, st: 'planned', n: 9, text: 'Check out should ask before it saves. I tapped it by accident and my time was wrong all week.', reply: 'Doing this. Check out will show your times and ask first, and you can request a fix yourself.' },
+      { id: 2, who: 'Sana R.', ini: 'SR', av: '#FFD9E2', cat: 'Snacks', when: '3 d ago', age: 3, st: 'planned', n: 7, text: 'Can we get protein bars or kaju katli sometimes, even if they cost more?', reply: 'Yes, as group items: they happen when enough people pick them, and you choose a backup.' },
+      { id: 3, who: 'Rahul K.', ini: 'RK', av: '#CAE6FF', cat: 'Office', when: '5 h ago', age: 0, st: 'open', n: 4, text: 'The meeting room AC is far too cold after 3 pm.' },
+      { id: 6, who: 'Anonymous', anon: true, ini: '?', av: '#E1E3E6', cat: 'Office', when: '6 h ago', age: 0, st: 'open', n: 6, text: 'Late-evening meetings make it hard for people who commute far. Can we keep them before 6?' },
+      { id: 7, who: 'Anonymous', anon: true, ini: '?', av: '#E1E3E6', cat: 'Other', when: '1 d ago', age: 1, st: 'open', n: 0, text: 'The people running the snack order are useless and should be replaced.' },
+      { id: 4, who: 'Meera K.', ini: 'MK', av: '#EBDCFF', cat: 'Office', when: '1 d ago', age: 1, st: 'open', n: 2, text: 'More plug points near the window desks, please.' },
+      { id: 5, who: 'Vinod S.', ini: 'VS', av: '#FFDDB0', cat: 'App', when: '1 w ago', age: 7, st: 'done', n: 11, text: 'On my phone I can only see four people in the office and no hint there are more.', reply: 'Fixed on 8 Dec: faces in one row with +N, and it updates live.' }
+    ];
+    const FS = { open: ['Open', '#EBEEF4', '#41474D'], planned: ['Planned', '#CAE6FF', '#001E30'], done: ['Done', '#CDEBD6', '#0B3D1F'] };
+    const fstOf = x => s.fst[x.id] || x.st;
+    const fLive = F.filter(x => !s.fremoved[x.id]);
+    const fmatch = x => !ql || (x.text + ' ' + x.who + ' ' + x.cat).toLowerCase().indexOf(ql) >= 0;
+    const fShown = fLive.filter(x => fstOf(x) === s.ffilter && fmatch(x)).sort((a, b) => s.fsort === 'top' ? b.n - a.n : a.age - b.age);
+    const fsel = fLive.find(x => x.id === s.fsel) || null;
+    const fSavedOf = x => s.fsaved[x.id] !== undefined ? s.fsaved[x.id] : (x.reply || '');
+    const fOpenN = fLive.filter(x => fstOf(x) === 'open').length;
+    const fstep = d => { const L = fShown; if (!L.length) return; const i = L.findIndex(x => x.id === s.fsel); const n = i < 0 ? 0 : Math.max(0, Math.min(L.length - 1, i + d)); this.setState({ fsel: L[n].id }); };
+
+    const ns = sel ? s.noteState[sel.id] : null;
+    const draft = sel ? (s.draft[sel.id] !== undefined ? s.draft[sel.id] : savedOf(sel)) : '';
+    const dirty = sel ? draft.trim() !== savedOf(sel) : false;
+    const selSt = sel ? SL(stOf(sel)) : STATUS[0];
+    const fns = fsel ? s.fstate[fsel.id] : null;
+    const pos = sel ? shown.findIndex(g => g.id === sel.id) : -1;
+    const confirmPost = s.confirm && s.confirm.kind === 'post' ? P.find(p => p.id === s.confirm.id) : null;
+
+    const doConfirm = () => {
+      const c = s.confirm; if (!c) return;
+      if (c.kind === 'post') {
+        this.setState({ confirm: null, removed: Object.assign({}, s.removed, { [c.id]: true }) });
+        this.t.g = setTimeout(() => this.setState({ gone: Object.assign({}, this.state.gone, { [c.id]: true }) }), 350);
+        this.say('Post removed from the Feed');
+      } else {
+        const L = fShown.filter(x => x.id !== c.id);
+        this.setState({ confirm: null, fremoved: Object.assign({}, s.fremoved, { [c.id]: true }), fsel: L.length ? L[0].id : null });
+        this.say('Anonymous post removed from the Feedback board');
+      }
+    };
+
+    return {
+      tabs: [['Today', 'AdminToday.dc.html', 0], ['People', 'AdminPeople.dc.html', 1], ['Speak up', 'AdminSpeakUp.dc.html', openN + livePosts.length], ['Publish', '#', 0], ['Office', '#', 0], ['Wi-Fi', '#', 2], ['Claims', 'AdminClaims.dc.html', 5], ['Devices', '#', 0]]
+        .map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 2 ? '#CAE6FF' : 'transparent', fg: i === 2 ? '#001E30' : '#41474D' })),
+      views: [['msg', 'Messages · ' + openN + ' open'], ['fb', 'Feedback board · ' + fOpenN + ' open']].map(([k, label]) => ({ label, bg: s.view === k ? '#fff' : 'transparent', fg: s.view === k ? '#181C20' : '#41474D', sh: s.view === k ? '0 1px 3px rgba(0,0,0,.12)' : 'none', go: () => this.setState({ view: k }) })),
+      url: s.view === 'fb' ? '/admin/speak-up?view=feedback' + (s.ffilter !== 'open' ? '&show=' + s.ffilter : '') : (s.filter === 'open' ? '/admin/speak-up' : '/admin/speak-up?show=' + s.filter),
+      ctl: [['Messages loaded', () => this.setState({ load: 'ok' }), s.load === 'ok'], ['Messages fail to load', () => this.setState({ load: 'err' }), s.load === 'err'],
+        ['2 reported posts', () => this.setState({ rp: 'some', gone: {}, removed: {}, kept: {} }), s.rp === 'some'], ['No reported posts', () => this.setState({ rp: 'none' }), s.rp === 'none'], ['Reports fail to load', () => this.setState({ rp: 'err' }), s.rp === 'err']]
+        .map(([label, go, on]) => ({ label, go, bg: on ? '#24222F' : '#EBEEF4', fg: on ? '#fff' : '#41474D' })),
+      onMsg: s.view === 'msg', onFb: s.view === 'fb', loadErr: s.load === 'err', loaded: s.load !== 'err', retryLoad: () => this.setState({ load: 'ok' }),
+      cols: showRail ? '330px minmax(0, 1fr) 300px' : '330px minmax(0, 1fr)',
+      q: s.q, hasQ: !!s.q, onQ: e => this.setState({ q: e.target.value }), clearQ: () => this.setState({ q: '' }),
+      chips: [['open', 'Open ' + openN], ['resolved', 'Resolved ' + (all.length - openN)], ['all', 'All ' + all.length]].map(([k, label]) => ({ label, bg: s.filter === k ? '#D3E5F5' : 'transparent', fg: s.filter === k ? '#0C1D29' : '#41474D', bd: s.filter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ filter: k }) })),
+      rows: shown.map(g => { const st = SL(stOf(g)), on = g.id === s.sel, a = age(g), res = stOf(g) === 'resolved';
+        return { urgent: g.urgent, topic: g.topic || 'No topic', st: st[1], stBg: st[2], stFg: st[3], snip: g.body, meta: (g.name ? 'From ' + g.name + ' · ' : '') + g.day,
+          wait: res ? '' : a === 0 ? 'new today' : 'waiting ' + a + ' d', waitC: !res && (g.urgent || a >= 7) ? '#BA1A1A' : '#6B7177',
+          bl: on ? '#006493' : g.urgent ? '#F3B3AE' : 'transparent', bg: on ? '#EEF6FD' : '#fff', anim: 'rise .3s ease-out', go: () => this.setState({ sel: g.id }) }; }),
+      listEmpty: shown.length === 0, emptyTitle: ql ? 'No messages match “' + s.q.trim() + '”' : 'Nothing here.', emptySub: ql ? 'Search looks at the message, topic and signed name.' : s.filter === 'open' ? 'Every message has been answered. 🎉' : 'Messages show here once they’re resolved.',
+      hasSel: !!sel, noSel: !sel, dBorder: sel && sel.urgent ? '2px solid #F3B3AE' : '2px solid transparent', dAnim: 'rise .3s ease-out',
+      dUrgent: !!(sel && sel.urgent), dHasTopic: !!(sel && sel.topic), dTopic: sel && sel.topic || '', dHasName: !!(sel && sel.name), dName: sel && sel.name || '', dDay: sel ? sel.day : '',
+      dWaiting: !!sel && stOf(sel) !== 'resolved', dWait: sel ? (age(sel) === 0 ? 'new today' : 'waiting ' + age(sel) + ' d') : '', dWaitC: sel && (sel.urgent || age(sel) >= 7) ? '#BA1A1A' : '#6B7177',
+      dSt: selSt[1], dStBg: selSt[2], dStFg: selSt[3], dStAnim: s.pending && sel && s.pending.id === sel.id ? 'pop .35s cubic-bezier(.3,1.4,.5,1)' : 'none',
+      pos: pos >= 0 ? (pos + 1) + ' of ' + shown.length : '– of ' + shown.length, prev: () => step(-1), next: () => step(1),
+      dBody: sel ? sel.body : '', dHasImg: !!(sel && sel.img), dImg: sel && sel.img || '', dImgBg: sel && sel.imgBg || '#EEF0F3',
+      seg: STATUS.map(([k, label], i) => { const on = sel && stOf(sel) === k; return { label, on: !!on, key: String(i + 1), bg: on ? '#D3E5F5' : '#fff', fg: on ? '#0C1D29' : '#41474D', go: () => sel && setStatus(sel, k) }; }),
+      dPending: !!(s.pending && sel && s.pending.id === sel.id && s.toast), dPrevSt: s.pending ? SL(s.pending.from)[1] : '',
+      draft, onNote: e => sel && setNote(sel, e.target.value),
+      noteLine: ns === 'typing' ? 'Saving when you pause…' : ns === 'saved' ? 'Saved ✓' : ns === 'removed' ? 'Note removed ✓' : '', noteC: ns === 'typing' ? '#6B7177' : '#2E7D4F', noteAnim: ns === 'saved' || ns === 'removed' ? 'tick .35s cubic-bezier(.3,1.4,.5,1)' : 'none',
+      noteCount: draft.length + ' / 1000',
+      sugg: ['We’re looking into it this week.', 'Fixed. Thank you for telling us.', 'We need a bit more detail. Send another message with what you can share.'].map(t => ({ label: t.length > 30 ? t.slice(0, 28) + '…' : t, go: () => { if (!sel) return; setNote(sel, t); } })),
+      saveNow: () => { if (!sel || !dirty) return; clearTimeout(this.t.note); this.commitNote(sel.id); },
+      saveBg: dirty ? '#fff' : '#F1F4FA', saveFg: dirty ? '#006493' : '#A0A6AC', saveBd: dirty ? '#71787E' : '#E3E7EE',
+      dTopicOr: sel && sel.topic || 'Your message', phSt: selSt[1], phStBg: selSt[0] === 'resolved' ? '#9ED9B0' : '#8CCEFF', phStFg: '#001E30',
+      hasSaved: !!(sel && savedOf(sel)), noSaved: !(sel && savedOf(sel)), savedNote: sel ? savedOf(sel) : '',
+      showRail, rpN: s.rp === 'err' ? '–' : livePosts.filter(p => !s.removed[p.id] && !s.kept[p.id]).length, rpErr: s.rp === 'err', rpRetry: () => this.setState({ rp: 'some' }),
+      rpDone: s.rp === 'some' && livePosts.filter(p => !s.removed[p.id] && !s.kept[p.id]).length === 0,
+      posts: (s.rp === 'some' ? livePosts : []).filter(p => !s.kept[p.id] || s.gone[p.id] !== true).filter(p => !s.kept[p.id]).map(p => ({
+        meta: (p.author || 'Anonymous') + ' · ' + p.day + ' · ' + p.reports + (p.reports === 1 ? ' report' : ' reports'), text: (p.title ? p.title + ': ' : '') + p.body,
+        hasImg: !!p.img, img: p.img || '', anim: s.removed[p.id] ? 'out .35s ease-in forwards' : 'rise .3s ease-out',
+        keep: () => { const before = { kept: s.kept }; this.setState({ kept: Object.assign({}, s.kept, { [p.id]: true }) }); this.say('Post kept · its reports are cleared', before); },
+        remove: () => this.setState({ confirm: { kind: 'post', id: p.id } }) })),
+
+      fchips: ['open', 'planned', 'done'].map(k => ({ label: FS[k][0] + ' ' + fLive.filter(x => fstOf(x) === k).length, bg: s.ffilter === k ? '#D3E5F5' : 'transparent', fg: s.ffilter === k ? '#0C1D29' : '#41474D', bd: s.ffilter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ ffilter: k }) })),
+      sortLabel: s.fsort === 'top' ? 'Most wanted ↓' : 'Newest ↓', flipSort: () => this.setState({ fsort: s.fsort === 'top' ? 'new' : 'top' }),
+      frows: fShown.map(x => { const on = x.id === s.fsel, st = FS[fstOf(x)]; return { who: x.who, ini: x.ini, av: x.av, cat: x.cat, when: x.when, text: x.text, n: x.n, st: st[0], stBg: st[1], stFg: st[2],
+        bl: on ? '#006493' : 'transparent', bg: on ? '#EEF6FD' : '#fff', anim: 'rise .3s ease-out', go: () => this.setState({ fsel: x.id }) }; }),
+      fEmpty: fShown.length === 0,
+      fHasSel: !!fsel, fNoSel: !fsel, fAnim: 'rise .3s ease-out', fAv: fsel ? fsel.av : '#E1E3E6', fIni: fsel ? fsel.ini : '', fWho: fsel ? fsel.who : '',
+      fMeta: fsel ? fsel.cat + ' · ' + fsel.when + (fsel.anon ? ' · no author stored' : '') : '', fText: fsel ? fsel.text : '', fN: fsel ? fsel.n : 0,
+      fSt: fsel ? FS[fstOf(fsel)][0] : '', fStBg: fsel ? FS[fstOf(fsel)][1] : '#EBEEF4', fStFg: fsel ? FS[fstOf(fsel)][2] : '#41474D',
+      fseg: ['open', 'planned', 'done'].map(k => { const on = !!fsel && fstOf(fsel) === k; return { label: FS[k][0], on, bg: on ? '#D3E5F5' : '#fff', fg: on ? '#0C1D29' : '#41474D',
+        go: () => { if (!fsel || on) return; const who = fsel.anon ? 'The poster' : fsel.who.split(' ')[0]; const before = { fst: s.fst }; this.setState({ fst: Object.assign({}, s.fst, { [fsel.id]: k }) });
+          this.say('Marked ' + FS[k][0] + '. ' + who + (fsel.n ? ' and the ' + fsel.n + ' who want it' : '') + ' see it in 5 s', before, true); } }; }),
+      fDraft: fsel ? (s.fdraft[fsel.id] !== undefined ? s.fdraft[fsel.id] : fSavedOf(fsel)) : '',
+      onFReply: e => { if (!fsel) return; const id = fsel.id; this.setState({ fdraft: Object.assign({}, s.fdraft, { [id]: e.target.value.slice(0, 500) }), fstate: Object.assign({}, s.fstate, { [id]: 'typing' }) }); clearTimeout(this.t.fb); this.t.fb = setTimeout(() => this.commitFb(id), 900); },
+      fNoteLine: fns === 'typing' ? 'Saving when you pause…' : fns === 'saved' ? 'Saved ✓ · everyone sees it' : fns === 'removed' ? 'Reply removed ✓' : '', fNoteC: fns === 'typing' ? '#6B7177' : '#2E7D4F',
+      fCanRemove: !!(fsel && fsel.anon), fRemove: () => fsel && this.setState({ confirm: { kind: 'fb', id: fsel.id } }),
+
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.before), held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast || !s.toast.before) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); },
+      confirm: !!s.confirm,
+      confirmTitle: confirmPost ? 'Remove this post from the Feed?' : 'Remove this anonymous post?',
+      confirmBody: confirmPost ? (confirmPost.author ? confirmPost.author.split(' ')[0] + '’s post' : 'The anonymous post') + ' disappears for everyone. The ' + (confirmPost.reports === 1 ? 'person who reported it isn’t' : confirmPost.reports + ' people who reported it aren’t') + ' told who decided. This can’t be undone.'
+        : 'It disappears from the Feedback board for everyone, with its Me too’s. Nobody is told, because no author is stored. This can’t be undone.',
+      cancelConfirm: () => this.setState({ confirm: null }), doConfirm,
+      onKey: e => {
+        const k = e.key;
+        if (s.confirm) { if (k === 'Escape') this.setState({ confirm: null }); if (k === 'Enter') doConfirm(); return; }
+        if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
+        if (k === 'j') return s.view === 'fb' ? fstep(1) : step(1);
+        if (k === 'k') return s.view === 'fb' ? fstep(-1) : step(-1);
+        if (s.view === 'msg' && sel && (k === '1' || k === '2' || k === '3')) return setStatus(sel, STATUS[Number(k) - 1][0]);
+        if (k === 'Escape') this.setState(s.view === 'fb' ? { fsel: null } : { sel: null });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

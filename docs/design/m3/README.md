@@ -76,3 +76,14 @@ working account, so these boards live on their own canvas). Files: `interactive/
 | Speak up (desktop) | `interactive/SpeakUpDesktop.dc.html` | — |
 | Sign in (desktop) | `interactive/SignInDesktop.dc.html` | — |
 | Admin Today | `interactive/AdminToday.dc.html` | 6 |
+| Review one by one | `interactive/AdminReview.dc.html` | 6 |
+| Admin People | `interactive/AdminPeople.dc.html` | 6 |
+| Admin Speak up (+ Feedback) | `interactive/AdminSpeakUp.dc.html` | 6 |
+| Admin Claims | `interactive/AdminClaims.dc.html` | 6 |
+| Admin Publish | `interactive/AdminPublish.dc.html` | 7 |
+| Admin Office (+ snack shelf) | `interactive/AdminOffice.dc.html` | 7 |
+| Admin Wi-Fi | `interactive/AdminWifi.dc.html` | 7 |
+| Admin Devices | `interactive/AdminDevices.dc.html` | 7 |
+| ⌘K and audit log | `interactive/AdminCommandK.dc.html` | 7 |
+
+`interactive/BRIEF.md` is the shared brief the boards were drawn from (rules, tokens, owner decisions).

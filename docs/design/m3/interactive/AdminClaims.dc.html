@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin Claims</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:#41474D;text-decoration:none}
+.badge{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#BA1A1A;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap}
+.lbl{font-size:12px;font-weight:800;letter-spacing:.04em;color:#41474D;text-transform:uppercase}
+.th{font:800 11px Figtree,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#6B7177;background:transparent;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px;text-align:left}
+.grid{display:grid;grid-template-columns:34px 104px minmax(0,1fr) 92px 74px 150px;align-items:center;gap:10px;padding:0 14px}
+.tr{min-height:58px;border-top:1px solid #EEF0F3;cursor:pointer;transition:background .15s}
+.tr:hover{background:#F6F8FC}
+.ctl{min-height:30px;padding:0 9px;border:0;border-radius:15px;font:600 11px Figtree,system-ui,sans-serif;cursor:pointer}
+.field{height:40px;padding:0 12px;border-radius:10px;border:1px solid #71787E;font:14px Figtree,system-ui,sans-serif;box-sizing:border-box;outline-color:#006493;min-width:0}
+.ck{width:20px;height:20px;border-radius:5px;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;cursor:pointer;border:2px solid;box-sizing:border-box}
+.num{font-variant-numeric:tabular-nums}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes roll{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div tabindex="0" onKeyDown="{{ onKey }}" style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column; outline: 0">
+<!-- Shell -->
+<header style="display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 20px; color: #006493">inhouse</b><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; background: #24222F; color: #fff">Admin</span>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.n }}</span></sc-if></a></sc-for>
+</nav>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #C1C7CE; font-size: 13px; color: #6B7177">⌘K Jump to…</span>
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<div style="flex: 1; min-height: 0; display: flex">
+<main style="flex: 1; min-width: 0; overflow-y: auto; padding: 16px 24px 24px 28px; display: flex; flex-direction: column; gap: 12px">
+<!-- Page head -->
+<div style="display: flex; align-items: flex-end; gap: 10px">
+<span style="flex: 1; min-width: 0"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">ADMIN · REIMBURSEMENTS</span><h1 style="margin: 2px 0 0; font-size: 28px">Claims</h1></span>
+<label for="cl-month" style="position: absolute; left: -9999px">Month to export</label>
+<select id="cl-month" class="field" value="{{ month }}" onChange="{{ onMonth }}" style="width: 150px; background: #fff"><sc-for list="{{ months }}" as="m" hint-placeholder-count="3"><option value="{{ m.v }}">{{ m.label }}</option></sc-for></select>
+<button type="button" class="btn" onClick="{{ exportCsv }}" style="height: 40px; background: #fff; color: #006493; border: 1px solid #71787E">⬇ Export CSV</button>
+<a href="AdminReview.dc.html" class="btn" style="height: 40px; background: #24222F; color: #fff">Review one by one ›</a>
+</div>
+
+<!-- Board control -->
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 14px; padding: 5px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+<span style="font-size: 12px; color: #41474D"><b>Board control (not in the app)</b></span>
+<sc-for list="{{ ctl }}" as="b" hint-placeholder-count="4"><button type="button" class="ctl" onClick="{{ b.go }}" style="background: {{ b.bg }}; color: {{ b.fg }}">{{ b.label }}</button></sc-for>
+</div>
+
+<sc-if value="{{ loadErr }}" hint-placeholder-val="{{ false }}">
+<div class="card" role="alert" style="flex-direction: row; align-items: center; gap: 12px"><span style="font-size: 20px">⚠️</span><span style="flex: 1; font-size: 14px">Couldn’t load claims. Check your connection.</span><button type="button" class="btn" onClick="{{ retry }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Try again</button></div>
+</sc-if>
+
+<sc-if value="{{ loaded }}" hint-placeholder-val="{{ true }}">
+<!-- Totals -->
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{ totals }}" as="k" hint-placeholder-count="3">
+<button type="button" onClick="{{ k.go }}" style="text-align: left; background: #fff; border: 2px solid {{ k.bd }}; border-radius: 18px; padding: 12px 16px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; font-family: inherit; color: #181C20">
+<b class="num" style="font-size: 24px; color: {{ k.c }}; animation: roll .4s cubic-bezier(.3,1.4,.5,1)">{{ k.amt }}</b><span style="font-size: 13px; font-weight: 600">{{ k.label }}</span><span class="xs">{{ k.sub }}</span>
+</button>
+</sc-for>
+</div>
+
+<!-- Chips -->
+<div role="radiogroup" aria-label="Show" style="display: flex; gap: 6px; align-items: center">
+<sc-for list="{{ chips }}" as="f" hint-placeholder-count="5"><button type="button" role="radio" onClick="{{ f.go }}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ f.label }}</button></sc-for>
+<span style="flex: 1"></span><span class="xs" style="color: #6B7177">j / k move · a approve · r reject · x select · Esc close</span>
+</div>
+
+<!-- Bulk bar -->
+<sc-if value="{{ bulk }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; background: #24222F; color: #fff; border-radius: 16px; padding: 8px 10px 8px 16px; animation: rise .3s cubic-bezier(.3,1.4,.5,1)">
+<b class="num" style="font-size: 14px">{{ bulkLine }}</b><span style="flex: 1"></span>
+<input value="{{ bulkRef }}" onInput="{{ onBulkRef }}" maxlength="80" placeholder="One payment reference (optional)" aria-label="Payment reference for all selected" class="field" style="width: 260px; height: 36px; border-color: #4A4758; background: #3A374A; color: #fff">
+<button type="button" class="btn" onClick="{{ bulkPaid }}" style="background: #8CCEFF; color: #001E30">{{ bulkBtn }}</button>
+<button type="button" class="btn" onClick="{{ clearChecks }}" style="background: transparent; color: #C9C5D6">Clear</button>
+</div>
+</sc-if>
+
+<!-- Table -->
+<section aria-label="Claims" style="background: #fff; border-radius: 20px; overflow: hidden">
+<div class="grid" style="height: 40px">
+<span><sc-if value="{{ canAll }}" hint-placeholder-val="{{ true }}"><span role="checkbox" class="ck" onClick="{{ toggleAll }}" aria-label="Select every claim to pay" style="background: {{ allBg }}; border-color: {{ allBd }}">{{ allMark }}</span></sc-if></span>
+<sc-for list="{{ cols }}" as="h" hint-placeholder-count="5"><button type="button" class="th" onClick="{{ h.go }}" style="color: {{ h.c }}; justify-content: {{ h.j }}">{{ h.label }}<span>{{ h.arrow }}</span></button></sc-for>
+<span class="th" style="cursor: default">Status</span>
+</div>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
+<div class="grid tr" onClick="{{ r.go }}" style="background: {{ r.bg }}; box-shadow: {{ r.sh }}; animation: rise .3s ease-out">
+<span><sc-if value="{{ r.canChk }}" hint-placeholder-val="{{ false }}"><span role="checkbox" class="ck" onClick="{{ r.toggle }}" style="background: {{ r.ckBg }}; border-color: {{ r.ckBd }}">{{ r.ckMark }}</span></sc-if></span>
+<b class="num" style="font-size: 15px; text-align: right">{{ r.amt }}</b>
+<span style="display: flex; gap: 10px; align-items: center; min-width: 0">
+<span style="width: 30px; height: 30px; border-radius: 15px; background: {{ r.av }}; display: grid; place-items: center; font-size: 11px; font-weight: 800; flex: none">{{ r.ini }}</span>
+<span style="min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="display: flex; gap: 6px; align-items: center"><b style="font-size: 14px">{{ r.name }}</b><sc-if value="{{ r.own }}" hint-placeholder-val="{{ false }}"><span class="tag" style="height: 18px; font-size: 10px; background: #EBDCFF; color: #20142F">You</span></sc-if><sc-if value="{{ r.dup }}" hint-placeholder-val="{{ false }}"><span class="tag" title="{{ r.dupTip }}" style="height: 18px; font-size: 10px; background: #FFDDB0; color: #4A2800">Possible repeat</span></sc-if></span><span class="xs" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ r.sub }}</span></span>
+</span>
+<span class="xs num" style="font-size: 13px; color: #181C20">{{ r.spent }}</span>
+<span class="xs num" style="font-weight: 700; color: {{ r.waitC }}">{{ r.wait }}</span>
+<span><span class="tag" style="background: {{ r.stBg }}; color: {{ r.stFg }}">{{ r.st }}</span></span>
+</div>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 30px 20px; border-top: 1px solid #EEF0F3; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; animation: rise .4s ease-out"><span style="font-size: 32px">{{ emptyIcon }}</span><b>{{ emptyText }}</b><span class="xs">{{ emptySub }}</span></div></sc-if>
+</section>
+
+<!-- Per person this month -->
+<section class="card" aria-label="This month by person" style="gap: 8px">
+<div style="display: flex; align-items: baseline"><b style="font-size: 15px">December by person</b><span style="flex: 1"></span><span class="xs">Spent in December · rejected and withdrawn left out</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 18px">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="6">
+<button type="button" onClick="{{ p.go }}" style="display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 8px; border-radius: 10px; border: 0; background: {{ p.bg }}; cursor: pointer; font-family: inherit; color: #181C20; text-align: left">
+<span style="width: 26px; height: 26px; border-radius: 13px; background: {{ p.av }}; display: grid; place-items: center; font-size: 10px; font-weight: 800; flex: none">{{ p.ini }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 13px">{{ p.name }}</b><span class="xs" style="display: block">{{ p.sub }}</span></span>
+<b class="num" style="font-size: 14px">{{ p.total }}</b>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-if>
+</main>
+
+<!-- Review panel -->
+<sc-if value="{{ panel }}" hint-placeholder-val="{{ true }}">
+<aside aria-label="{{ pLabel }}" style="width: 430px; flex: none; background: #fff; border-left: 1px solid #E3E7EE; overflow-y: auto; animation: slide .3s cubic-bezier(.3,1.4,.5,1)">
+<div style="padding: 16px 20px 22px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 4px">
+<button type="button" class="btn" onClick="{{ prev }}" aria-label="Previous claim" style="min-height: 30px; padding: 0 10px; background: transparent; color: #006493; border: 1px solid #C1C7CE">‹</button><span class="xs num" style="padding: 0 6px">{{ pos }}</span><button type="button" class="btn" onClick="{{ next }}" aria-label="Next claim" style="min-height: 30px; padding: 0 10px; background: transparent; color: #006493; border: 1px solid #C1C7CE">›</button>
+<span style="flex: 1"></span><button type="button" onClick="{{ closePanel }}" aria-label="Close" style="width: 34px; height: 34px; border-radius: 17px; border: 0; background: #F1F4FA; cursor: pointer; font-size: 15px">✕</button>
+</div>
+<div style="display: flex; align-items: center; gap: 10px"><b class="num" style="font-size: 30px">{{ pAmt }}</b><span style="flex: 1"></span><span class="tag" style="background: {{ pStBg }}; color: {{ pStFg }}">{{ pSt }}</span></div>
+<span style="font-size: 15px"><b>{{ pName }}</b> · {{ pCat }}</span>
+<span style="font-size: 15px; line-height: 22px">{{ pPurpose }}</span>
+<span class="xs" style="font-size: 13px">{{ pWhen }}</span>
+<sc-if value="{{ pHasDecided }}" hint-placeholder-val="{{ false }}"><span class="xs" style="font-size: 13px; color: #181C20">{{ pDecided }}</span></sc-if>
+<sc-if value="{{ pHasPaid }}" hint-placeholder-val="{{ false }}"><span class="xs" style="font-size: 13px; color: #181C20">{{ pPaid }}</span></sc-if>
+
+<sc-if value="{{ pDup }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFF4E5; border: 1px solid #FFDDB0; border-radius: 14px; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; animation: rise .3s ease-out">
+<span style="font-size: 16px">⚠️</span><span style="flex: 1; font-size: 13px; line-height: 19px; color: #4A2800">{{ pDupText }}</span>
+<button type="button" class="btn" onClick="{{ openDup }}" style="min-height: 30px; background: #fff; color: #8A4A00; border: 1px solid #FFDDB0">Open it</button>
+</div>
+</sc-if>
+
+<!-- Bill preview with zoom -->
+<div style="border-radius: 14px; background: #F1F3F7; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid #E3E7EE">
+<b style="font-size: 12px; flex: 1; padding-left: 4px">{{ billName }}</b>
+<sc-if value="{{ billImg }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ zoomOut }}" aria-label="Zoom out" style="width: 28px; height: 28px; border-radius: 14px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">−</button>
+<span class="xs num" style="width: 40px; text-align: center">{{ zoomLabel }}</span>
+<button type="button" onClick="{{ zoomIn }}" aria-label="Zoom in" style="width: 28px; height: 28px; border-radius: 14px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">+</button>
+<button type="button" onClick="{{ zoomFit }}" style="height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer; font: 600 12px Figtree, system-ui, sans-serif">Fit</button>
+</sc-if>
+</div>
+<sc-if value="{{ billImg }}" hint-placeholder-val="{{ true }}">
+<div onClick="{{ zoomToggle }}" style="height: 300px; overflow: auto; cursor: {{ zoomCursor }}; padding: 14px; box-sizing: border-box">
+<div role="img" aria-label="{{ billAlt }}" style="width: 240px; margin: 0 auto; transform: scale({{ zoom }}); transform-origin: top center; transition: transform .3s cubic-bezier(.3,1.4,.5,1); background: #FFFEF9; box-shadow: 0 2px 8px rgba(0,0,0,.12); padding: 16px; font: 12px/18px ui-monospace, Menlo, monospace; color: #2A2F34">
+<div style="text-align: center; font-weight: 800; font-size: 14px">{{ billMerchant }}</div>
+<div style="text-align: center; color: #6B7177; margin-bottom: 8px">{{ billDate }}</div>
+<sc-for list="{{ billLines }}" as="l" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; gap: 10px"><span>{{ l.a }}</span><span>{{ l.b }}</span></div></sc-for>
+<div style="border-top: 1px dashed #9AA0A6; margin-top: 8px; padding-top: 6px; display: flex; justify-content: space-between; font-weight: 800"><span>TOTAL</span><span>{{ pAmt }}</span></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ billPdf }}" hint-placeholder-val="{{ false }}"><div style="height: 120px; display: grid; place-items: center; text-align: center; font-size: 13px; color: #41474D"><span><span style="font-size: 34px; display: block">📄</span>PDF bill · open it to read</span></div></sc-if>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ files }}" as="f" hint-placeholder-count="2"><a href="#" class="btn" style="min-height: 32px; padding: 0 12px; font-size: 13px; background: #D3E5F5; color: #0C1D29">📎 {{ f.label }}</a></sc-for><span class="xs" style="align-self: center">Opens in a new tab, owner or admin only</span></div>
+
+<div style="background: #F6F8FC; border-radius: 12px; padding: 8px 12px; font-size: 13px; display: flex; gap: 6px"><span>👤</span><span style="flex: 1">{{ pMonth }}</span></div>
+
+<!-- Actions -->
+<sc-if value="{{ pOwn }}" hint-placeholder-val="{{ false }}"><p class="xs" style="margin: 0; font-size: 13px; background: #EBDCFF; color: #20142F; padding: 10px 12px; border-radius: 12px">This is your own claim, so another admin decides it.</p></sc-if>
+<sc-if value="{{ pCanDecide }}" hint-placeholder-val="{{ true }}">
+<div style="border-top: 1px solid #EEF0F3; padding-top: 12px; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{ notRejecting }}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{ approve }}" style="background: #006493; color: #fff; flex: 1; height: 42px">Approve <span style="opacity: .6; font-size: 11px">A</span></button><button type="button" class="btn" onClick="{{ startReject }}" style="background: #fff; color: #BA1A1A; border: 1px solid #71787E; height: 42px">Reject… <span style="opacity: .6; font-size: 11px">R</span></button></span>
+</sc-if>
+<sc-if value="{{ rejecting }}" hint-placeholder-val="{{ false }}">
+<label for="cl-reason" class="lbl">Why is it rejected?</label>
+<input id="cl-reason" class="field" maxlength="200" placeholder="No bill for the return trip" value="{{ reason }}" onInput="{{ onReason }}">
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ reasons }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ g.go }}" style="height: 28px; padding: 0 9px; border-radius: 8px; border: 1px solid #C1C7CE; background: #fff; font: 500 12px Figtree, system-ui, sans-serif; cursor: pointer">{{ g.label }}</button></sc-for></div>
+<span style="display: flex; gap: 8px; align-items: center"><button type="button" class="btn" onClick="{{ reject }}" style="background: {{ rejBg }}; color: {{ rejFg }}">Reject</button><button type="button" class="btn" onClick="{{ cancelReject }}" style="background: transparent; color: #006493">Cancel</button><span style="flex: 1"></span><span class="xs">{{ reasonCount }}</span></span>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ pCanPay }}" hint-placeholder-val="{{ false }}">
+<div style="border-top: 1px solid #EEF0F3; padding-top: 12px; display: flex; flex-direction: column; gap: 8px">
+<label for="cl-ref" class="lbl">Payment reference (optional)</label>
+<input id="cl-ref" class="field" maxlength="80" placeholder="UTR or UPI reference" value="{{ paidRef }}" onInput="{{ onRef }}">
+<button type="button" class="btn" onClick="{{ markPaid }}" style="align-self: flex-start; background: #006493; color: #fff; height: 42px">Mark paid</button>
+</div>
+</sc-if>
+</div>
+</aside>
+</sc-if>
+</div>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div role="status" style="position: absolute; left: 24px; bottom: 24px; min-width: 360px; display: flex; align-items: center; gap: 12px; background: {{ toastBg }}; color: #EEF1F5; border-radius: 12px; padding: 12px 16px; font-size: 14px; animation: rise .3s cubic-bezier(.3,1.4,.5,1); z-index: 8">{{ toastText }}</div>
+</sc-if>
+<sc-if value="{{ confirm }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div role="dialog" aria-modal="true" style="width: 450px; background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 12px; animation: pop .25s cubic-bezier(.3,1.4,.5,1)">
+<b class="num" style="font-size: 18px">{{ cTitle }}</b><span style="font-size: 14px; line-height: 20px; color: #41474D">{{ cBody }}</span>
+<sc-if value="{{ cWarn }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; line-height: 19px; background: #FFF4E5; color: #4A2800; border-radius: 10px; padding: 8px 10px">⚠️ {{ cWarnText }}</span></sc-if>
+<span class="xs" style="font-weight: 700">A claim is decided once. This can’t be undone.</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center"><span class="xs" style="flex: 1">Esc cancels · Enter confirms</span><button type="button" class="btn" onClick="{{ cancelConfirm }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ doConfirm }}" style="background: {{ cBtnBg }}; color: #fff">{{ cBtn }}</button></div>
+</div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { filter: 'review', sort: { col: 'wait', dir: -1 }, sel: 'c1', checked: {}, done: {}, rejecting: false, reason: '', paidRef: '', bulkRef: '', zoom: 1, confirm: null, toast: null, month: '2026-12', mode: 'ok' };
+    this.t = {};
+  }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
+  say(text, bad) { clearTimeout(this.t.toast); this.setState({ toast: { text, bad: !!bad } }); this.t.toast = setTimeout(() => this.setState({ toast: null }), 4000); }
+  renderVals() {
+    const s = this.state, ME = 'Amit J.';
+    const rup = n => '₹' + Number(n).toLocaleString('en-IN');
+    const PEOPLE = { 'Rahul K.': ['RK', '#CAE6FF'], 'Meera K.': ['MK', '#EBDCFF'], 'Amit J.': ['AJ', '#CAE6FF'], 'Priya R.': ['PR', '#CDEBD6'], 'Dev P.': ['DV', '#FFDDB0'], 'Lina M.': ['LM', '#CDEBD6'], 'Vinod S.': ['VS', '#FFDDB0'], 'Sana N.': ['SN', '#FFD9E2'], 'Joel O.': ['JO', '#FFD9E2'] };
+    const BILL = (m, d, lines) => ({ m, d, lines });
+    // wait = days since claimed (today Thu 10 Dec 2026)
+    const C = [
+      { id: 'c1', name: 'Rahul K.', amt: 1240, cat: 'Travel', purpose: 'Cab to the client office and back', day: '2026-12-08', spent: '8 Dec, 2:30 pm', claimed: '9 Dec, 10:05 am', wait: 1, status: 'submitted', files: ['bill'], bill: BILL('UBER', '8 Dec 2026 · 2:30 pm', [['Trip fare', '₹1,150'], ['Tolls', '₹60'], ['Booking fee', '₹30']]) },
+      { id: 'c2', name: 'Rahul K.', amt: 1240, cat: 'Travel', purpose: 'Cab to Acme office', day: '2026-12-08', spent: '8 Dec, 6:10 pm', claimed: '10 Dec, 9:40 am', wait: 0, status: 'submitted', files: ['bill'], bill: BILL('UBER', '8 Dec 2026 · 2:30 pm', [['Trip fare', '₹1,150'], ['Tolls', '₹60'], ['Booking fee', '₹30']]) },
+      { id: 'c3', name: 'Meera K.', amt: 680, cat: 'Food', purpose: 'Team lunch with the Acme folks', day: '2026-12-05', spent: '5 Dec, 1:15 pm', claimed: '5 Dec, 4:02 pm', wait: 5, status: 'submitted', files: ['bill'], bill: BILL('MALABAR CAFE', '5 Dec 2026 · 1:15 pm', [['Meals x4', '₹560'], ['Lime soda x4', '₹120']]) },
+      { id: 'c12', name: 'Meera K.', amt: 5400, cat: 'Client', purpose: 'Gifts for the client offsite', day: '2026-12-07', spent: '7 Dec, 11:20 am', claimed: '8 Dec, 9:15 am', wait: 2, status: 'submitted', files: ['bill'], pdf: true },
+      { id: 'c4', name: 'Amit J.', amt: 450, cat: 'Travel', purpose: 'Auto to the bank for the office account', day: '2026-12-09', spent: '9 Dec, 11:00 am', claimed: '9 Dec, 1:30 pm', wait: 1, status: 'submitted', files: ['bill'], bill: BILL('AUTO RECEIPT', '9 Dec 2026', [['Fare', '₹450']]) },
+      { id: 'c5', name: 'Priya R.', amt: 2300, cat: 'Office supplies', purpose: 'USB-C hub and HDMI cable', day: '2026-11-28', spent: '28 Nov, 5:40 pm', claimed: '28 Nov, 6:00 pm', wait: 12, status: 'approved', decidedBy: 'Neha T.', files: ['bill'], bill: BILL('CROMA', '28 Nov 2026', [['USB-C hub', '₹1,799'], ['HDMI cable', '₹501']]) },
+      { id: 'c6', name: 'Dev P.', amt: 899, cat: 'Internet & phone', purpose: 'Mobile data top-up for the on-call week', day: '2026-12-01', spent: '1 Dec, 9:00 am', claimed: '1 Dec, 9:10 am', wait: 9, status: 'approved', decidedBy: 'Amit J.', files: ['bill'], bill: BILL('JIO', '1 Dec 2026', [['Data pack 28 d', '₹899']]) },
+      { id: 'c7', name: 'Lina M.', amt: 3150, cat: 'Client', purpose: 'Client dinner, 3 people', day: '2026-12-02', spent: '2 Dec, 8:45 pm', claimed: '3 Dec, 10:00 am', wait: 7, status: 'approved', decidedBy: 'Neha T.', files: ['bill'], bill: BILL('THE GRAND', '2 Dec 2026 · 8:45 pm', [['Food', '₹2,600'], ['Drinks (soft)', '₹400'], ['Service', '₹150']]) },
+      { id: 'c8', name: 'Vinod S.', amt: 1500, cat: 'Travel', purpose: 'Train to Chennai for the Acme kickoff', day: '2026-11-20', spent: '20 Nov, 6:00 am', claimed: '21 Nov, 9:30 am', wait: 19, status: 'paid', decidedBy: 'Neha T.', paidBy: 'Amit J.', paidRef: 'UTR 402288110021', files: ['bill', 'proof'], bill: BILL('IRCTC', '20 Nov 2026', [['2A Ernakulam–Chennai', '₹1,500']]) },
+      { id: 'c9', name: 'Priya R.', amt: 760, cat: 'Food', purpose: 'Dinner on the late release night', day: '2026-12-03', spent: '3 Dec, 9:30 pm', claimed: '4 Dec, 9:00 am', wait: 6, status: 'paid', decidedBy: 'Amit J.', paidBy: 'Neha T.', paidRef: '', files: ['bill'], bill: BILL('SWIGGY', '3 Dec 2026', [['Order #4471', '₹760']]) },
+      { id: 'c10', name: 'Sana N.', amt: 350, cat: 'Travel', purpose: 'Parking at the airport', day: '2026-11-22', spent: '22 Nov, 7:10 am', claimed: '23 Nov, 10:00 am', wait: 17, status: 'rejected', decidedBy: 'Neha T.', reason: 'The bill is for a personal trip date (Sunday). Attach the work trip bill.', files: ['bill'], bill: BILL('CIAL PARKING', '22 Nov 2026', [['Parking 6 h', '₹350']]) },
+      { id: 'c11', name: 'Joel O.', amt: 220, cat: 'Other', purpose: 'Printer paper', day: '2026-12-04', spent: '4 Dec, 3:00 pm', claimed: '4 Dec, 3:20 pm', wait: 6, status: 'withdrawn', files: ['bill'], bill: BILL('STATIONERY HUB', '4 Dec 2026', [['A4 ream', '₹220']]) }
+    ];
+    const LABEL = { submitted: 'Waiting for approval', approved: 'Approved · to be paid', rejected: 'Rejected', paid: 'Paid', withdrawn: 'Withdrawn' };
+    const TONE = { submitted: ['#FFDDB0', '#4A2800'], approved: ['#CAE6FF', '#001E30'], paid: ['#CDEBD6', '#0B3D1F'], rejected: ['#FFDAD6', '#410002'], withdrawn: ['#EBEEF4', '#41474D'] };
+    const all = s.mode === 'empty' ? [] : C.map(c => Object.assign({}, c, s.done[c.id] || {}));
+    const IN = { review: c => c.status === 'submitted', approved: c => c.status === 'approved', paid: c => c.status === 'paid', rejected: c => c.status === 'rejected' || c.status === 'withdrawn', all: () => true };
+    const count = f => all.filter(IN[f]).length;
+    const dupOf = c => all.find(o => o.id !== c.id && o.name === c.name && o.amt === c.amt && o.day === c.day && o.status !== 'withdrawn' && o.status !== 'rejected') || null;
+    const SK = { amt: c => c.amt, name: c => c.name, spent: c => c.day + c.spent.slice(-8), wait: c => c.wait };
+    const list = all.filter(IN[s.filter]).sort((a, b) => { const x = SK[s.sort.col](a), y = SK[s.sort.col](b); return (x < y ? -1 : x > y ? 1 : 0) * s.sort.dir; });
+    const sel = all.find(c => c.id === s.sel) || null;
+    const own = c => c.name === ME;
+    const go = id => this.setState({ sel: id, rejecting: false, reason: '', paidRef: '', zoom: 1 });
+    const step = d => { if (!list.length) return; const i = list.findIndex(c => c.id === s.sel); go(list[i < 0 ? 0 : Math.max(0, Math.min(list.length - 1, i + d))].id); };
+    const checkedIds = Object.keys(s.checked).filter(id => s.checked[id] && all.find(c => c.id === id && c.status === 'approved' && !own(c)));
+    const checkedSum = checkedIds.reduce((a, id) => a + all.find(c => c.id === id).amt, 0);
+    const toApprove = all.filter(IN.review), toPay = all.filter(IN.approved);
+    const sum = L => L.reduce((a, c) => a + c.amt, 0);
+    const paidDec = all.filter(c => c.status === 'paid' && c.day.startsWith('2026-12'));
+    const monthOf = (name, m) => { const L = all.filter(c => c.name === name && c.day.startsWith(m) && c.status !== 'rejected' && c.status !== 'withdrawn'); return { n: L.length, total: sum(L), paid: sum(L.filter(c => c.status === 'paid')), toPay: sum(L.filter(c => c.status === 'approved')) }; };
+    const dup = sel ? dupOf(sel) : null;
+    const canDecide = !!sel && sel.status === 'submitted' && !own(sel);
+    const canPay = !!sel && sel.status === 'approved' && !own(sel);
+    const toggle = id => { const n = Object.assign({}, s.checked); n[id] = !n[id]; this.setState({ checked: n }); };
+    const visiblePay = list.filter(c => c.status === 'approved' && !own(c));
+    const allOn = visiblePay.length > 0 && visiblePay.every(c => s.checked[c.id]);
+    const ZOOMS = [1, 1.5, 2, 3];
+
+    const decide = (ids, patch, msg) => {
+      if (s.mode === 'conflict') { this.setState({ confirm: null }); this.say('Someone already changed this claim. Refresh.', true); return; }
+      const done = Object.assign({}, s.done); ids.forEach(id => { done[id] = Object.assign({}, patch); });
+      const after = list.map(c => ids.indexOf(c.id) >= 0 ? Object.assign({}, c, patch) : c);
+      const rest = after.filter(IN[s.filter]);
+      const i = list.findIndex(c => c.id === s.sel);
+      const keep = s.sel && rest.find(c => c.id === s.sel);
+      const nextSel = keep ? s.sel : ids.indexOf(s.sel) >= 0 && rest.length ? rest[Math.min(Math.max(0, i), rest.length - 1)].id : ids.indexOf(s.sel) >= 0 ? null : s.sel;
+      const checked = Object.assign({}, s.checked); ids.forEach(id => { delete checked[id]; });
+      this.setState({ done, confirm: null, checked, rejecting: false, reason: '', paidRef: '', bulkRef: '', sel: nextSel, zoom: 1 });
+      this.say(msg);
+    };
+    const doConfirm = () => {
+      const c = s.confirm; if (!c) return;
+      if (c.kind === 'approve') decide([c.id], { status: 'approved', decidedBy: ME, reason: '' }, rup(c.amt) + ' approved');
+      if (c.kind === 'reject') decide([c.id], { status: 'rejected', decidedBy: ME, reason: c.reason }, 'Claim rejected');
+      if (c.kind === 'paid') decide(c.ids, { status: 'paid', paidBy: ME, paidRef: c.ref }, rup(c.amt) + ' marked paid' + (c.ids.length > 1 ? ' · ' + c.ids.length + ' claims' : ''));
+    };
+    const askApprove = () => { if (canDecide) this.setState({ confirm: { kind: 'approve', id: sel.id, amt: sel.amt } }); };
+    const askReject = () => { if (canDecide && s.reason.trim()) this.setState({ confirm: { kind: 'reject', id: sel.id, amt: sel.amt, reason: s.reason.trim() } }); };
+    const conf = s.confirm, cc = conf && conf.id ? all.find(c => c.id === conf.id) : null;
+    const first = n => n.split(' ')[0];
+    const cDup = cc ? dupOf(cc) : null;
+    let cTitle = '', cBody = '', cBtn = '', cBtnBg = '#006493';
+    if (conf && conf.kind === 'approve') { cTitle = 'Approve ' + rup(cc.amt) + ' for ' + cc.name + '?'; cBody = first(cc.name) + ' sees “Approved · to be paid”, and it moves to To pay.'; cBtn = 'Approve'; }
+    if (conf && conf.kind === 'reject') { cTitle = 'Reject ' + rup(cc.amt) + ' for ' + cc.name + '?'; cBody = first(cc.name) + ' sees it as Rejected with your reason: “' + conf.reason + '”'; cBtn = 'Reject'; cBtnBg = '#BA1A1A'; }
+    if (conf && conf.kind === 'paid') { const n = conf.ids.length; const who = n === 1 ? all.find(c => c.id === conf.ids[0]).name : n + ' claims'; cTitle = 'Mark ' + rup(conf.amt) + ' paid' + (n === 1 ? ' for ' + who : ' · ' + who) + '?';
+      cBody = (conf.ref ? 'Reference ' + conf.ref + (n > 1 ? ' on all ' + n : '') + '. ' : 'No payment reference. ') + (n === 1 ? first(who) + ' sees Paid.' : 'Each person sees Paid.') + ' The money itself moves outside the app.'; cBtn = n === 1 ? 'Mark paid' : 'Mark ' + n + ' paid'; }
+
+    const months = [['2026-12', 'December 2026'], ['2026-11', 'November 2026'], ['2026-10', 'October 2026']];
+    const people = Object.keys(PEOPLE).map(n => Object.assign({ name: n }, monthOf(n, '2026-12'))).filter(p => p.n).sort((a, b) => b.total - a.total);
+    const pm = sel ? monthOf(sel.name, '2026-12') : null;
+    const EMPTY = { review: ['🎉', 'Nothing to review.', 'New claims land here with their bill.'], approved: ['✅', 'Nothing to pay.', 'Approved claims wait here until you mark them paid.'], paid: ['🧾', 'No claims here.', ''], rejected: ['🧾', 'No claims here.', ''], all: ['🧾', 'No claims yet.', 'When people send claims, they show up here.'] };
+
+    return {
+      tabs: [['Today', 'AdminToday.dc.html', 0], ['People', 'AdminPeople.dc.html', 1], ['Speak up', 'AdminSpeakUp.dc.html', 6], ['Publish', '#', 0], ['Office', '#', 0], ['Wi-Fi', '#', 2], ['Claims', 'AdminClaims.dc.html', toApprove.length], ['Devices', '#', 0]]
+        .map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 6 ? '#CAE6FF' : 'transparent', fg: i === 6 ? '#001E30' : '#41474D' })),
+      month: s.month, months: months.map(([v, label]) => ({ v, label })), onMonth: e => this.setState({ month: e.target.value }),
+      exportCsv: () => { const n = all.filter(c => (c.status === 'approved' || c.status === 'paid') && c.day.startsWith(s.month)).length; this.say('claims-' + s.month + '.csv downloaded · ' + n + ' approved and paid ' + (n === 1 ? 'claim' : 'claims')); },
+      ctl: [['Claims', 'ok'], ['No claims yet', 'empty'], ['Fails to load', 'err'], ['Someone else decided first (409)', 'conflict']].map(([label, m]) => ({ label, bg: s.mode === m ? '#24222F' : '#EBEEF4', fg: s.mode === m ? '#fff' : '#41474D', go: () => this.setState({ mode: m, sel: m === 'empty' ? null : s.sel }) })),
+      loadErr: s.mode === 'err', loaded: s.mode !== 'err', retry: () => this.setState({ mode: 'ok' }),
+      totals: [[rup(sum(toApprove)), 'to approve', toApprove.length + (toApprove.length === 1 ? ' claim' : ' claims') + (toApprove.length ? ' · oldest ' + Math.max.apply(null, toApprove.map(c => c.wait)) + ' d' : ''), 'review', '#8A4A00'],
+        [rup(sum(toPay)), 'to pay', toPay.length + (toPay.length === 1 ? ' claim' : ' claims') + ' approved', 'approved', '#006493'],
+        [rup(sum(paidDec)), 'paid for December spending', paidDec.length + (paidDec.length === 1 ? ' claim' : ' claims'), 'paid', '#2E7D4F']]
+        .map(([amt, label, sub, f, c]) => ({ amt, label, sub, c, bd: s.filter === f ? '#006493' : 'transparent', go: () => this.setState({ filter: f, checked: {} }) })),
+      chips: [['review', 'To review'], ['approved', 'To pay'], ['paid', 'Paid'], ['rejected', 'Rejected'], ['all', 'All']].map(([k, l]) => ({ label: l + ' · ' + count(k), bg: s.filter === k ? '#D3E5F5' : 'transparent', fg: s.filter === k ? '#0C1D29' : '#41474D', bd: s.filter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ filter: k, checked: {} }) })),
+      bulk: checkedIds.length > 0, bulkLine: checkedIds.length + ' selected · ' + rup(checkedSum), bulkRef: s.bulkRef, onBulkRef: e => this.setState({ bulkRef: e.target.value.slice(0, 80) }),
+      bulkBtn: 'Mark ' + checkedIds.length + ' paid…', bulkPaid: () => { if (!checkedIds.length) return; this.setState({ confirm: { kind: 'paid', ids: checkedIds, amt: checkedSum, ref: s.bulkRef.trim() } }); },
+      clearChecks: () => this.setState({ checked: {} }),
+      canAll: visiblePay.length > 0, allBg: allOn ? '#006493' : '#fff', allBd: allOn ? '#006493' : '#71787E', allMark: allOn ? '✓' : '',
+      toggleAll: e => { if (e && e.stopPropagation) e.stopPropagation(); const n = {}; if (!allOn) visiblePay.forEach(c => { n[c.id] = true; }); this.setState({ checked: n }); },
+      cols: [['amt', 'Amount', 'flex-end'], ['name', 'Person · what for', 'flex-start'], ['spent', 'Spent', 'flex-start'], ['wait', 'Waiting', 'flex-start']].map(([k, label, j]) => ({ label, j, c: s.sort.col === k ? '#006493' : '#6B7177', arrow: s.sort.col === k ? (s.sort.dir > 0 ? '↑' : '↓') : '↕',
+        go: () => this.setState({ sort: { col: k, dir: s.sort.col === k ? -s.sort.dir : (k === 'name' ? 1 : -1) } }) })),
+      rows: list.map(c => { const on = c.id === s.sel, ck = !!s.checked[c.id], d = dupOf(c), t = TONE[c.status];
+        return { amt: rup(c.amt), name: c.name, ini: PEOPLE[c.name][0], av: PEOPLE[c.name][1], own: own(c), dup: !!d && (c.status === 'submitted' || c.status === 'approved'), dupTip: d ? 'Same person, amount and day as another claim (' + LABEL[d.status] + ')' : '',
+          sub: c.cat + ' · ' + c.purpose + ' · ' + c.spent, spent: c.spent.split(',')[0], wait: c.status === 'submitted' || c.status === 'approved' ? (c.wait === 0 ? 'today' : c.wait + ' d') : '–', waitC: c.status === 'submitted' && c.wait >= 5 ? '#BA1A1A' : '#41474D',
+          st: LABEL[c.status], stBg: t[0], stFg: t[1], bg: on ? '#EEF6FD' : ck ? '#F6FAFE' : '#fff', sh: on ? 'inset 4px 0 0 #006493' : 'none',
+          canChk: c.status === 'approved' && !own(c), ckBg: ck ? '#006493' : '#fff', ckBd: ck ? '#006493' : '#71787E', ckMark: ck ? '✓' : '',
+          toggle: e => { if (e && e.stopPropagation) e.stopPropagation(); toggle(c.id); }, go: () => go(c.id) }; }),
+      empty: list.length === 0, emptyIcon: EMPTY[s.mode === 'empty' ? 'all' : s.filter][0], emptyText: EMPTY[s.mode === 'empty' ? 'all' : s.filter][1], emptySub: EMPTY[s.mode === 'empty' ? 'all' : s.filter][2],
+      people: people.map(p => ({ name: p.name, ini: PEOPLE[p.name][0], av: PEOPLE[p.name][1], total: rup(p.total), sub: p.n + (p.n === 1 ? ' claim' : ' claims') + (p.paid ? ' · ' + rup(p.paid) + ' paid' : '') + (p.toPay ? ' · ' + rup(p.toPay) + ' to pay' : ''),
+        bg: sel && sel.name === p.name ? '#EEF6FD' : 'transparent', go: () => { const L = all.filter(c => c.name === p.name && c.day.startsWith('2026-12')); this.setState({ filter: 'all', checked: {} }); if (L.length) go(L[0].id); } })),
+
+      panel: !!sel && s.mode !== 'err', pLabel: sel ? 'Claim by ' + sel.name : 'Claim',
+      pos: sel ? (list.findIndex(c => c.id === sel.id) + 1 || '–') + ' of ' + list.length : '', prev: () => step(-1), next: () => step(1), closePanel: () => this.setState({ sel: null, rejecting: false }),
+      pAmt: sel ? rup(sel.amt) : '', pSt: sel ? LABEL[sel.status] : '', pStBg: sel ? TONE[sel.status][0] : '#fff', pStFg: sel ? TONE[sel.status][1] : '#000',
+      pName: sel ? sel.name : '', pCat: sel ? sel.cat : '', pPurpose: sel ? sel.purpose : '', pWhen: sel ? 'Spent ' + sel.spent + ' · claimed ' + sel.claimed + ' · ' + LABEL[sel.status] : '',
+      pHasDecided: !!(sel && sel.decidedBy), pDecided: sel && sel.decidedBy ? (sel.status === 'rejected' ? 'Rejected' : 'Approved') + ' by ' + sel.decidedBy + (sel.reason ? ' · ' + sel.reason : '') : '',
+      pHasPaid: !!(sel && sel.status === 'paid'), pPaid: sel && sel.status === 'paid' ? 'Paid by ' + sel.paidBy + (sel.paidRef ? ' · Ref ' + sel.paidRef : '') : '',
+      pDup: !!dup, pDupText: dup ? 'Possible repeat: ' + first(sel.name) + ' also claimed ' + rup(dup.amt) + ' for ' + dup.spent.split(',')[0] + ' (' + dup.purpose + ', ' + LABEL[dup.status] + '). Check it isn’t the same bill.' : '', openDup: () => dup && go(dup.id),
+      billImg: !!(sel && !sel.pdf), billPdf: !!(sel && sel.pdf), billName: sel ? (sel.pdf ? 'bill.pdf' : 'Bill photo') : '', billAlt: sel ? 'Bill for ' + rup(sel.amt) : '',
+      billMerchant: sel && sel.bill ? sel.bill.m : '', billDate: sel && sel.bill ? sel.bill.d : '', billLines: sel && sel.bill ? sel.bill.lines.map(([a, b]) => ({ a, b })) : [],
+      zoom: String(s.zoom), zoomLabel: Math.round(s.zoom * 100) + '%', zoomCursor: s.zoom > 1 ? 'zoom-out' : 'zoom-in',
+      zoomIn: () => this.setState({ zoom: ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(s.zoom) + 1)] }), zoomOut: () => this.setState({ zoom: ZOOMS[Math.max(0, ZOOMS.indexOf(s.zoom) - 1)] }),
+      zoomFit: () => this.setState({ zoom: 1 }), zoomToggle: () => this.setState({ zoom: s.zoom > 1 ? 1 : 2 }),
+      files: sel ? sel.files.map(k => ({ label: k === 'bill' ? 'Bill' : 'Payment proof' })) : [],
+      pMonth: pm ? sel.name + ' in December: ' + rup(pm.total) + ' across ' + pm.n + (pm.n === 1 ? ' claim' : ' claims') + (pm.paid ? ' · ' + rup(pm.paid) + ' paid' : '') : '',
+      pOwn: !!sel && own(sel) && sel.status === 'submitted', pCanDecide: canDecide, pCanPay: canPay,
+      notRejecting: !s.rejecting, rejecting: s.rejecting, approve: askApprove, startReject: () => canDecide && this.setState({ rejecting: true }), cancelReject: () => this.setState({ rejecting: false, reason: '' }),
+      reason: s.reason, onReason: e => this.setState({ reason: e.target.value.slice(0, 200) }), reasonCount: s.reason.length + ' / 200',
+      reasons: ['No bill attached for this', 'Already claimed', 'Personal, not work'].map(r => ({ label: r, go: () => this.setState({ reason: r }) })),
+      rejBg: s.reason.trim() ? '#BA1A1A' : '#E1E3E6', rejFg: s.reason.trim() ? '#fff' : '#8B9198', reject: askReject,
+      paidRef: s.paidRef, onRef: e => this.setState({ paidRef: e.target.value.slice(0, 80) }),
+      markPaid: () => { if (canPay) this.setState({ confirm: { kind: 'paid', ids: [sel.id], amt: sel.amt, ref: s.paidRef.trim() } }); },
+
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', toastBg: s.toast && s.toast.bad ? '#8C1D18' : '#2D3135',
+      confirm: !!conf, cTitle, cBody, cBtn, cBtnBg,
+      cWarn: !!(conf && conf.kind === 'approve' && cDup), cWarnText: cDup ? first(cc.name) + ' has another ' + rup(cDup.amt) + ' claim for ' + cDup.spent.split(',')[0] + '.' : '',
+      cancelConfirm: () => this.setState({ confirm: null }), doConfirm,
+      onKey: e => {
+        const k = e.key;
+        if (conf) { if (k === 'Escape') this.setState({ confirm: null }); if (k === 'Enter') doConfirm(); return; }
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) { if (k === 'Escape') this.setState({ rejecting: false }); if (k === 'Enter' && s.rejecting) askReject(); return; }
+        if (k === 'j') return step(1);
+        if (k === 'k') return step(-1);
+        if (k === 'a') return askApprove();
+        if (k === 'r') return canDecide && this.setState({ rejecting: true });
+        if (k === 'x' && sel && sel.status === 'approved' && !own(sel)) return toggle(sel.id);
+        if (k === 'Escape') this.setState(s.rejecting ? { rejecting: false } : { sel: null });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

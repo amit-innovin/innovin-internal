@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin Publish</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.btn:disabled{opacity:.38;cursor:default}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:#41474D;text-decoration:none}
+.badge{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#BA1A1A;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.lbl{font-size:13px;font-weight:700;color:#181C20}
+.fld{font:15px Figtree,system-ui,sans-serif;padding:0 12px;min-height:44px;border-radius:12px;border:1px solid #71787E;background:#fff;color:#181C20;box-sizing:border-box;width:100%}
+textarea.fld{padding:10px 12px;line-height:21px;resize:none}
+.chip{height:32px;padding:0 12px;border-radius:8px;border:1px solid #C1C7CE;background:transparent;font:600 13px Figtree,system-ui,sans-serif;color:#41474D;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.seg{display:inline-flex;border:1px solid #C1C7CE;border-radius:18px;overflow:hidden}
+.seg button{height:32px;padding:0 14px;border:0;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer}
+.ppl{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px 0 3px;border-radius:13px;background:#F1F4FA;font-size:12px;font-weight:600}
+.ppl i{width:20px;height:20px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:800}
+.row:hover{background:#F7F9FC}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+@keyframes slide{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes shimmer{0%{opacity:.5}50%{opacity:1}100%{opacity:.5}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<!-- Shell -->
+<header style="display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 20px; color: #006493">inhouse</b><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; background: #24222F; color: #fff">Admin</span>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.n }}</span></sc-if></a></sc-for>
+</nav>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #C1C7CE; font-size: 13px; color: #6B7177">⌘K Jump to…</span>
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 20px 28px 28px">
+<div style="display: flex; align-items: flex-end; gap: 16px; margin-bottom: 14px">
+<span style="flex: 1"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">ADMIN · TEAM UPDATES</span><h1 style="margin: 2px 0 0; font-size: 30px">Publish</h1><span class="xs" style="font-size: 13px">Post pinned announcements and events with Google Calendar invites.</span></span>
+<div class="seg" role="tablist" aria-label="What to publish"><sc-for list="{{ ptabs }}" as="p" hint-placeholder-count="2"><button type="button" role="tab" onClick="{{ p.go }}" style="background: {{ p.bg }}; color: {{ p.fg }}; height: 38px; padding: 0 18px; font-size: 14px">{{ p.label }}</button></sc-for></div>
+</div>
+
+<!-- Google Calendar card (Events tab) -->
+<sc-if value="{{ showCal }}" hint-placeholder-val="{{ false }}">
+<section class="card" style="flex-direction: row; align-items: center; gap: 14px; margin-bottom: 16px; padding: 12px 18px; animation: rise .3s ease-out">
+<span style="width: 38px; height: 38px; border-radius: 19px; background: #D3E5F5; display: grid; place-items: center; font-size: 18px; flex: none">🗓️</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><b style="font-size: 15px">Google Calendar</b>
+<sc-if value="{{ calLineOn }}" hint-placeholder-val="{{ true }}"><span class="xs" style="font-size: 13px">{{ calLine }}</span></sc-if>
+<sc-if value="{{ calAlertOn }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; font-weight: 600; color: #BA1A1A">{{ calAlert }}</span></sc-if>
+</span>
+<sc-if value="{{ calRetry }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ calRetryGo }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Try again</button></sc-if>
+<sc-if value="{{ calConnect }}" hint-placeholder-val="{{ false }}"><a href="#connect" onClick="{{ calConnectGo }}" class="btn" style="background: #006493; color: #fff">Connect Google Calendar</a></sc-if>
+<sc-if value="{{ calDisc }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ calDiscAsk }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Disconnect</button></sc-if>
+<sc-if value="{{ calConfirm }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Confirm disconnect" style="display: flex; gap: 8px; align-items: center; background: #FFDAD6; color: #410002; border-radius: 16px; padding: 8px 10px 8px 14px; max-width: 560px; animation: pop .25s cubic-bezier(.3,1.4,.5,1)"><span style="font-size: 13px; flex: 1">{{ calWhat }}</span><button type="button" class="btn" onClick="{{ calKeep }}" style="background: transparent; color: #410002">Keep</button><button type="button" class="btn" onClick="{{ calDiscGo }}" style="background: #BA1A1A; color: #fff">Disconnect</button></div></sc-if>
+</section>
+</sc-if>
+
+<div style="display: grid; grid-template-columns: 372px 300px minmax(0, 1fr); gap: 18px; align-items: start">
+
+<!-- Column 1: composer -->
+<section class="card" style="gap: 12px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 style="margin: 0; font-size: 18px">{{ composeTitle }}</h2><sc-if value="{{ dupNote }}" hint-placeholder-val="{{ false }}"><span class="xs" style="color: #65587B; font-weight: 700">Copied from {{ dupFrom }}</span></sc-if></div>
+<!-- announcement fields -->
+<sc-if value="{{ isAn }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 5px"><span style="display: flex; justify-content: space-between"><span class="lbl">Title</span><span class="xs">{{ anTitleN }}/120</span></span><input class="fld" maxlength="120" value="{{ anTitle }}" onInput="{{ onAnTitle }}" placeholder="Office closed on Friday"></label>
+<label style="display: flex; flex-direction: column; gap: 5px"><span style="display: flex; justify-content: space-between"><span class="lbl">Message</span><span class="xs">{{ anBodyN }}/500</span></span><textarea class="fld" rows="4" maxlength="500" value="{{ anBody }}" onInput="{{ onAnBody }}" placeholder="What people need to know"></textarea></label>
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: {{ impBg }}">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 14px">Important</b><span class="xs">{{ impLine }}</span></span>
+<button type="button" role="switch" aria-checked="{{ impAria }}" onClick="{{ toggleImp }}" style="width: 52px; height: 32px; border-radius: 16px; border: 2px solid {{ impTrackBd }}; background: {{ impTrack }}; position: relative; cursor: pointer; flex: none; padding: 0"><span style="position: absolute; top: {{ impKnobTop }}; left: {{ impKnobX }}; width: {{ impKnob }}; height: {{ impKnob }}; border-radius: 12px; background: {{ impKnobBg }}; transition: all .3s cubic-bezier(.3,1.4,.5,1)"></span></button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Pin to the top of the Feed until (optional)</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ pinChips }}" as="c" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ c.go }}" style="background: {{ c.bg }}; color: {{ c.fg }}; border-color: {{ c.bd }}">{{ c.label }}</button></sc-for></div>
+<sc-if value="{{ pinPick }}" hint-placeholder-val="{{ false }}"><input type="date" class="fld" min="2026-12-10" value="{{ anUntil }}" onInput="{{ onAnUntil }}" aria-label="Pin until"></sc-if>
+<sc-if value="{{ untilBad }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; font-weight: 600; color: #BA1A1A">Pick today or a later date.</span></sc-if>
+</div>
+</div>
+</sc-if>
+<!-- event fields -->
+<sc-if value="{{ isEv }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Title</span><input class="fld" maxlength="120" value="{{ evTitle }}" onInput="{{ onEvTitle }}" placeholder="Diwali potluck"></label>
+<div style="display: flex; gap: 10px"><label style="flex: 1.3; display: flex; flex-direction: column; gap: 5px"><span class="lbl">Date</span><input type="date" class="fld" min="2026-12-10" value="{{ evDate }}" onInput="{{ onEvDate }}"></label><label style="flex: 1; display: flex; flex-direction: column; gap: 5px"><span class="lbl">Time (IST)</span><input type="time" class="fld" value="{{ evTime }}" onInput="{{ onEvTime }}"></label></div>
+<sc-if value="{{ evDateBad }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; font-weight: 600; color: #BA1A1A">Pick today or a later date.</span></sc-if>
+<label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Place</span><input class="fld" maxlength="80" value="{{ evPlace }}" onInput="{{ onEvPlace }}" placeholder="Big room"></label>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Category</span><div role="radiogroup" style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ evCats }}" as="c" hint-placeholder-count="6"><button type="button" role="radio" class="chip" onClick="{{ c.go }}" style="background: {{ c.bg }}; color: {{ c.fg }}; border-color: {{ c.bd }}">{{ c.label }}</button></sc-for></div></div>
+<label style="display: flex; flex-direction: column; gap: 5px"><span style="display: flex; justify-content: space-between"><span class="lbl">Details (optional)</span><span class="xs">{{ evBodyN }}/500</span></span><textarea class="fld" rows="3" maxlength="500" value="{{ evBody }}" onInput="{{ onEvBody }}" placeholder="What to bring, who it’s for"></textarea></label>
+<sc-if value="{{ evInviteRow }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 12px"><b style="flex: 1; font-size: 14px">Invite everyone in Google Calendar</b>
+<button type="button" role="switch" aria-checked="{{ invAria }}" onClick="{{ toggleInv }}" style="width: 52px; height: 32px; border-radius: 16px; border: 2px solid {{ invTrackBd }}; background: {{ invTrack }}; position: relative; cursor: pointer; flex: none; padding: 0"><span style="position: absolute; top: {{ invKnobTop }}; left: {{ invKnobX }}; width: {{ invKnob }}; height: {{ invKnob }}; border-radius: 12px; background: {{ invKnobBg }}; transition: all .3s cubic-bezier(.3,1.4,.5,1)"></span></button></div>
+</sc-if>
+<sc-if value="{{ evNoCal }}" hint-placeholder-val="{{ false }}"><span class="xs">No Google invites: connect Google Calendar above to send them.</span></sc-if>
+</div>
+</sc-if>
+<div style="display: flex; gap: 8px; align-items: center"><button type="button" class="btn" onClick="{{ publish }}" style="opacity: {{ pubOp }}; background: #006493; color: #fff; min-height: 40px; padding: 0 20px; font-size: 14px">{{ publishLabel }}</button><span class="xs">{{ publishHint }}</span></div>
+</section>
+
+<!-- Column 2: live preview -->
+<section class="card" style="gap: 10px; align-items: center; padding: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; width: 100%"><b style="font-size: 15px">What members see</b><div class="seg"><sc-for list="{{ devs }}" as="d" hint-placeholder-count="2"><button type="button" onClick="{{ d.go }}" style="background: {{ d.bg }}; color: {{ d.fg }}; height: 28px; padding: 0 10px; font-size: 12px">{{ d.label }}</button></sc-for></div></div>
+<!-- phone -->
+<sc-if value="{{ pvPhone }}" hint-placeholder-val="{{ true }}">
+<div style="width: 232px; height: 440px; border-radius: 32px; border: 8px solid #1B1F24; background: #F1F4FA; position: relative; overflow: hidden; box-sizing: border-box; animation: pop .3s cubic-bezier(.3,1.4,.5,1)">
+<div style="padding: 26px 12px 0; display: flex; flex-direction: column; gap: 8px">
+<b style="font-size: 13px; color: #006493">{{ pvScreen }}</b>
+<sc-if value="{{ pvFeedCard }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fff; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 4px; border: 1.5px solid {{ pvCardBd }}">
+<span style="font-size: 10px; font-weight: 800; color: {{ pvTagFg }}">{{ pvTag }}</span>
+<b style="font-size: 12px; line-height: 15px; overflow-wrap: anywhere">{{ pvTitle }}</b>
+<span style="font-size: 10.5px; line-height: 14px; color: #41474D; overflow-wrap: anywhere; white-space: pre-wrap">{{ pvBody }}</span>
+<sc-if value="{{ pvRsvp }}" hint-placeholder-val="{{ false }}"><span style="display: flex; gap: 5px; margin-top: 4px"><span style="flex: 1; text-align: center; padding: 5px 0; border-radius: 10px; background: #006493; color: #fff; font-size: 10px; font-weight: 700">Going</span><span style="flex: 1; text-align: center; padding: 5px 0; border-radius: 10px; border: 1px solid #C1C7CE; font-size: 10px; font-weight: 700; color: #006493">Not going</span></span></sc-if>
+</div>
+</sc-if>
+<span style="height: 64px; border-radius: 14px; background: #fff; opacity: .7"></span><span style="height: 90px; border-radius: 14px; background: #fff; opacity: .7"></span>
+</div>
+<sc-if value="{{ pvDialog }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.38); display: grid; place-items: center; padding: 14px">
+<div style="background: #fff; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 6px; width: 100%; box-sizing: border-box; animation: pop .35s cubic-bezier(.3,1.4,.5,1)">
+<span style="font-size: 22px">📣</span><span style="font-size: 10px; font-weight: 800; color: #006493; letter-spacing: .04em">ANNOUNCEMENT</span>
+<b style="font-size: 14px; line-height: 18px; overflow-wrap: anywhere">{{ pvTitle }}</b>
+<span style="font-size: 11px; line-height: 15px; color: #41474D; max-height: 150px; overflow: hidden; overflow-wrap: anywhere; white-space: pre-wrap">{{ pvBody }}</span>
+<span style="align-self: flex-end; margin-top: 4px; padding: 7px 14px; border-radius: 14px; background: #006493; color: #fff; font-size: 11px; font-weight: 700">Got it</span>
+</div></div>
+</sc-if>
+</div>
+</sc-if>
+<!-- desktop -->
+<sc-if value="{{ pvDesk }}" hint-placeholder-val="{{ false }}">
+<div style="width: 272px; height: 220px; border-radius: 10px; border: 1px solid #C1C7CE; background: #F1F4FA; position: relative; overflow: hidden; animation: pop .3s cubic-bezier(.3,1.4,.5,1)">
+<div style="height: 18px; background: #fff; border-bottom: 1px solid #E3E7EE; display: flex; align-items: center; gap: 6px; padding: 0 8px"><b style="font-size: 8px; color: #006493">inhouse</b><span style="font-size: 6px; color: #41474D">Today · Feed · Days · Snacks · Browse</span></div>
+<div style="padding: 8px 14px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px">
+<div style="display: flex; flex-direction: column; gap: 5px">
+<sc-if value="{{ pvFeedCard }}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 2px; border: 1px solid {{ pvCardBd }}"><span style="font-size: 6px; font-weight: 800; color: {{ pvTagFg }}">{{ pvTag }}</span><b style="font-size: 8px; line-height: 10px; overflow-wrap: anywhere">{{ pvTitle }}</b><span style="font-size: 6.5px; line-height: 9px; color: #41474D; max-height: 36px; overflow: hidden">{{ pvBody }}</span></div></sc-if>
+<span style="height: 50px; border-radius: 8px; background: #fff; opacity: .7"></span></div>
+<span style="height: 110px; border-radius: 8px; background: #fff; opacity: .7"></span>
+</div>
+<sc-if value="{{ pvDialog }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.34); display: grid; place-items: center">
+<div style="width: 150px; background: #fff; border-radius: 12px; padding: 9px; display: flex; flex-direction: column; gap: 3px; animation: pop .35s cubic-bezier(.3,1.4,.5,1)"><span style="font-size: 6px; font-weight: 800; color: #006493">📣 ANNOUNCEMENT</span><b style="font-size: 9px; line-height: 11px; overflow-wrap: anywhere">{{ pvTitle }}</b><span style="font-size: 7px; line-height: 9px; color: #41474D; max-height: 54px; overflow: hidden">{{ pvBody }}</span><span style="align-self: flex-end; padding: 3px 8px; border-radius: 8px; background: #006493; color: #fff; font-size: 7px; font-weight: 700">Got it</span></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<span class="xs" style="text-align: center">{{ pvNote }}</span>
+</section>
+
+<!-- Column 3: published / events list -->
+<section style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px"><h2 style="margin: 0; font-size: 18px">{{ listTitle }}</h2>
+<sc-if value="{{ isEv }}" hint-placeholder-val="{{ false }}"><div class="seg"><sc-for list="{{ whens }}" as="w" hint-placeholder-count="2"><button type="button" onClick="{{ w.go }}" style="background: {{ w.bg }}; color: {{ w.fg }}">{{ w.label }}</button></sc-for></div></sc-if>
+<span class="xs">j / k to move · Enter opens</span></div>
+
+<sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><div class="card" style="gap: 10px"><span style="height: 54px; border-radius: 12px; background: #EEF1F5; animation: shimmer 1.2s infinite"></span><span style="height: 54px; border-radius: 12px; background: #EEF1F5; animation: shimmer 1.2s infinite"></span><span class="xs">Loading {{ listWhat }}…</span></div></sc-if>
+<sc-if value="{{ loadErr }}" hint-placeholder-val="{{ false }}"><div class="card" role="alert" style="align-items: flex-start"><b style="color: #BA1A1A; font-size: 14px">Couldn’t load {{ listWhat }}.</b><button type="button" class="btn" onClick="{{ retry }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Try again</button></div></sc-if>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div class="card" style="align-items: center; text-align: center; padding: 28px; animation: rise .4s ease-out"><span style="font-size: 34px">{{ emptyIcon }}</span><b style="font-size: 16px">{{ emptyText }}</b><span class="xs">{{ emptySub }}</span></div></sc-if>
+
+<!-- announcements list -->
+<sc-for list="{{ ans }}" as="a" hint-placeholder-count="3">
+<article class="card" style="gap: 10px; border: {{ a.bd }}; animation: {{ a.anim }}">
+<div style="display: flex; gap: 12px; align-items: flex-start; cursor: pointer" onClick="{{ a.open }}">
+<span style="width: 36px; height: 36px; border-radius: 18px; background: {{ a.icBg }}; display: grid; place-items: center; font-size: 17px; flex: none">📣</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px; overflow-wrap: anywhere">{{ a.title }}</b><span class="xs">{{ a.meta }}</span></span>
+<span style="font-size: 18px; color: #71787E; transform: rotate({{ a.rot }}); transition: transform .3s cubic-bezier(.3,1.4,.5,1)">›</span>
+</div>
+<sc-if value="{{ a.showBody }}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px; line-height: 20px; color: #41474D; white-space: pre-wrap; padding-left: 48px">{{ a.body }}</span></sc-if>
+<div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-left: 48px">
+<sc-if value="{{ a.imp }}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #CAE6FF; color: #001E30">Pop-up</span></sc-if>
+<sc-if value="{{ a.pinned }}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #FFDDB0; color: #4A2800">📌 Pinned until {{ a.until }}</span></sc-if>
+<span style="flex: 1"></span>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700"><span style="width: 70px; height: 6px; border-radius: 3px; background: #E8EDF4; overflow: hidden"><span style="display: block; height: 100%; width: {{ a.seenPct }}; background: {{ a.seenC }}; transition: width .6s cubic-bezier(.3,1.4,.5,1)"></span></span>{{ a.seenText }}</span>
+</div>
+<sc-if value="{{ a.open1 }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 10px 0 0 48px; border-top: 1px solid #EEF0F3; animation: rise .3s ease-out">
+<sc-if value="{{ a.editing }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px; background: #F7F9FC; border-radius: 14px; padding: 12px">
+<input class="fld" maxlength="120" value="{{ edTitle }}" onInput="{{ onEdTitle }}" aria-label="Title">
+<textarea class="fld" rows="3" maxlength="500" value="{{ edBody }}" onInput="{{ onEdBody }}" aria-label="Message"></textarea>
+<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer"><input type="checkbox" checked="{{ edAgain }}" onClick="{{ toggleEdAgain }}">Show it again to the {{ a.seenN }} who already saw it</label>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ edCancel }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ edSave }}" style="opacity: {{ edOp }}; background: #006493; color: #fff">Save changes</button></div>
+<span class="xs">Members see “edited”. Nothing is re-sent unless you tick the box.</span>
+</div>
+</sc-if>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 6px"><b style="font-size: 13px; color: #2E7D4F">Seen · {{ a.seenN }}</b><div style="display: flex; gap: 4px; flex-wrap: wrap; max-height: 120px; overflow: auto"><sc-for list="{{ a.seenP }}" as="p" hint-placeholder-count="5"><span class="ppl"><i style="background: {{ p.av }}">{{ p.ini }}</i>{{ p.name }}</span></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><b style="font-size: 13px; color: #8A4A00">Not yet · {{ a.notN }}</b><div style="display: flex; gap: 4px; flex-wrap: wrap"><sc-for list="{{ a.notP }}" as="p" hint-placeholder-count="4"><span class="ppl"><i style="background: {{ p.av }}">{{ p.ini }}</i>{{ p.name }}</span></sc-for></div>
+<sc-if value="{{ a.canNudge }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ a.nudge }}" style="align-self: flex-start; background: {{ a.nBg }}; color: {{ a.nFg }}">{{ a.nLabel }}</button></sc-if>
+<span class="xs">{{ a.nLine }}</span></div>
+</div>
+<sc-if value="{{ a.delAsk }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Confirm delete" style="display: flex; gap: 8px; align-items: center; background: #FFDAD6; color: #410002; border-radius: 16px; padding: 8px 10px 8px 14px; animation: pop .25s cubic-bezier(.3,1.4,.5,1)"><span style="flex: 1; font-size: 14px">Delete it from everyone’s app?</span><button type="button" class="btn" onClick="{{ a.delKeep }}" style="background: transparent; color: #410002">Keep</button><button type="button" class="btn" onClick="{{ a.delGo }}" style="background: #BA1A1A; color: #fff">Delete</button></div></sc-if>
+<sc-if value="{{ a.acts }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ a.edit }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Edit</button><button type="button" class="btn" onClick="{{ a.del }}" style="background: transparent; color: #BA1A1A">Delete</button></div></sc-if>
+</div>
+</sc-if>
+</article>
+</sc-for>
+
+<!-- events list -->
+<sc-for list="{{ evs }}" as="e" hint-placeholder-count="4">
+<article class="card" style="gap: 10px; opacity: {{ e.op }}; border: {{ e.bd }}; animation: {{ e.anim }}">
+<div style="display: flex; gap: 12px; align-items: flex-start; cursor: pointer" onClick="{{ e.open }}">
+<span style="flex: none; width: 50px; border-radius: 14px; background: #F1F5FA; border: 1px solid #DCE4EF; text-align: center; padding: 5px 0"><span style="display: block; font-size: 11px; font-weight: 700; color: #41474D">{{ e.mon }}</span><span style="display: block; font-size: 20px; font-weight: 800; line-height: 24px">{{ e.day }}</span></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap"><b style="font-size: 15px; text-decoration: {{ e.strike }}">{{ e.title }}</b><span style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: {{ e.catBg }}; color: {{ e.catFg }}">{{ e.cat }}</span></span>
+<span class="xs" style="font-size: 13px">{{ e.when }}</span>
+<span style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+<b style="font-size: 13px">{{ e.status }}</b>
+<sc-if value="{{ e.inCal }}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: #D3E5F5; color: #0C1D29">In Google Calendar</span></sc-if>
+</span>
+<sc-if value="{{ e.warnOn }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; font-weight: 700; color: {{ e.warnC }}">{{ e.warn }}</span></sc-if>
+</span>
+<span style="font-size: 18px; color: #71787E; transform: rotate({{ e.rot }}); transition: transform .3s cubic-bezier(.3,1.4,.5,1)">›</span>
+</div>
+<sc-if value="{{ e.open1 }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid #EEF0F3; animation: rise .3s ease-out">
+<sc-if value="{{ e.hasBody }}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; line-height: 19px; color: #41474D">{{ e.body }}</span></sc-if>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px">
+<sc-for list="{{ e.cols }}" as="col" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px; background: {{ col.bg }}; border-radius: 14px; padding: 10px"><b style="font-size: 13px; color: {{ col.fg }}">{{ col.label }} · {{ col.n }}</b>
+<div style="display: flex; flex-direction: column; gap: 3px; max-height: 132px; overflow: auto"><sc-for list="{{ col.ppl }}" as="p" hint-placeholder-count="3"><span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600"><i style="width: 18px; height: 18px; border-radius: 9px; background: {{ p.av }}; display: grid; place-items: center; font-style: normal; font-size: 8px; font-weight: 800">{{ p.ini }}</i>{{ p.name }}</span></sc-for></div>
+<sc-if value="{{ col.nudgeOn }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ col.nudge }}" style="min-height: 30px; font-size: 12px; background: {{ col.nBg }}; color: {{ col.nFg }}">{{ col.nLabel }}</button></sc-if>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ e.delAsk }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Confirm delete" style="display: flex; gap: 8px; align-items: center; background: #FFDAD6; color: #410002; border-radius: 16px; padding: 8px 10px 8px 14px; animation: pop .25s cubic-bezier(.3,1.4,.5,1)"><span style="flex: 1; font-size: 13px">Delete it? It disappears without a notification. Cancel tells people.</span><button type="button" class="btn" onClick="{{ e.delKeep }}" style="background: transparent; color: #410002">Keep</button><button type="button" class="btn" onClick="{{ e.delGo }}" style="background: #BA1A1A; color: #fff">Delete</button></div></sc-if>
+<sc-if value="{{ e.actsOn }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap"><sc-for list="{{ e.acts }}" as="b" hint-placeholder-count="4"><button type="button" class="btn" onClick="{{ b.go }}" style="background: {{ b.bg }}; color: {{ b.fg }}; border: {{ b.bd }}">{{ b.label }}</button></sc-for></div></sc-if>
+</div>
+</sc-if>
+</article>
+</sc-for>
+</section>
+</div>
+
+<!-- Board control -->
+<div style="margin-top: 20px; border: 1.5px dashed #71787E; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<b style="font-size: 12px; color: #41474D">Board control (not in the app)</b>
+<sc-for list="{{ bc }}" as="g" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap"><span class="xs" style="width: 150px">{{ g.label }}</span><sc-for list="{{ g.opts }}" as="o" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ o.go }}" style="height: 28px; font-size: 12px; background: {{ o.bg }}; color: {{ o.fg }}; border-color: {{ o.bd }}">{{ o.label }}</button></sc-for></div>
+</sc-for>
+</div>
+</main>
+
+<!-- Edit event side panel -->
+<sc-if value="{{ edEv }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ edEvClose }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.28); z-index: 7"></div>
+<aside aria-label="Edit event" style="position: absolute; top: 0; right: 0; bottom: 0; width: 440px; background: #fff; z-index: 8; padding: 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; animation: slide .35s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; align-items: center; justify-content: space-between"><b style="font-size: 22px">Edit event</b><button type="button" class="btn" onClick="{{ edEvClose }}" style="background: transparent; color: #41474D">Esc ✕</button></div>
+<label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Title</span><input class="fld" maxlength="120" value="{{ eeTitle }}" onInput="{{ onEeTitle }}"></label>
+<div style="display: flex; gap: 10px"><label style="flex: 1.3; display: flex; flex-direction: column; gap: 5px"><span class="lbl">Date</span><input type="date" class="fld" min="2026-12-10" value="{{ eeDate }}" onInput="{{ onEeDate }}"></label><label style="flex: 1; display: flex; flex-direction: column; gap: 5px"><span class="lbl">Time (IST)</span><input type="time" class="fld" value="{{ eeTime }}" onInput="{{ onEeTime }}"></label></div>
+<label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Place</span><input class="fld" maxlength="80" value="{{ eePlace }}" onInput="{{ onEePlace }}"></label>
+<div style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">Category</span><div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ eeCats }}" as="c" hint-placeholder-count="6"><button type="button" class="chip" onClick="{{ c.go }}" style="background: {{ c.bg }}; color: {{ c.fg }}; border-color: {{ c.bd }}">{{ c.label }}</button></sc-for></div></div>
+<label style="display: flex; flex-direction: column; gap: 5px"><span class="lbl">Details (optional)</span><textarea class="fld" rows="4" maxlength="500" value="{{ eeBody }}" onInput="{{ onEeBody }}"></textarea></label>
+<sc-if value="{{ eeBad }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 13px; font-weight: 600; color: #BA1A1A">Pick today or a later date.</span></sc-if>
+<span class="xs" style="font-size: 13px">{{ eeWho }}</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: auto"><button type="button" class="btn" onClick="{{ edEvClose }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ eeSave }}" style="opacity: {{ eeOp }}; background: #006493; color: #fff">Save · Enter</button></div>
+</aside>
+</sc-if>
+
+<!-- Cancel event confirm -->
+<sc-if value="{{ confirm }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div style="width: 440px; background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 12px; animation: pop .3s cubic-bezier(.3,1.4,.5,1)">
+<b style="font-size: 18px">{{ confirmTitle }}</b><span style="font-size: 14px; line-height: 20px; color: #41474D">{{ confirmBody }}</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ cancelConfirm }}" style="background: transparent; color: #006493">Keep event</button><button type="button" class="btn" onClick="{{ doConfirm }}" style="background: #BA1A1A; color: #fff">Cancel event</button></div>
+</div></div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 28px; bottom: 24px; min-width: 380px; max-width: 620px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s ease-out; z-index: 10">
+<span>{{ toastText }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const PPL = 'Priya R.,Meera K.,Rahul K.,Dev P.,Joel O.,Kiran S.,Neha T.,Arjun M.,Sana N.,Vinod S.,Tess M.,Lina M.,Anu J.,Fahad A.,Gopika V.,Hari N.,Irfan K.,Jaya P.,Kavya R.,Manu T.,Nikhil B.,Om S.,Pooja D.,Rohan C.,Sneha L.,Tara G.,Varun E.,Wafa H.,Yash Z.,Amit J.'.split(',');
+    this.PPL = PPL;
+    const r = (a, b) => { const o = []; for (let i = a; i < b; i++) o.push(i); return o; };
+    this.state = {
+      tab: 'announcements', dev: 'phone', when: 'up', open: 'a1', toast: null, confirm: null, data: 'ok', cal: 'connected', succ: false, gfail: false, calAsk: false,
+      an: { title: '', body: '', imp: true, pin: 'none', until: '' }, inv: true, dupFrom: '',
+      ev: { title: '', date: '', time: '', place: '', cat: 'social', body: '' },
+      edit: null, ed: null, ee: null, delAsk: null,
+      anns: [
+        { id: 'a1', title: 'Office closed on 25 December', body: 'Merry Christmas! The office is closed on Friday 25 December. Enjoy the long weekend.', posted: '2026-12-08', imp: true, until: '2026-12-25', seen: r(0, 22), nudged: 'Wed 9 Dec' },
+        { id: 'a2', title: 'Wi-Fi password changes on Monday', body: 'New password goes up on the pantry board on Monday morning. The guest network stays the same.', posted: '2026-12-04', imp: true, until: '', seen: r(0, 27), nudged: '' },
+        { id: 'a3', title: 'New coffee machine on the 3rd floor', body: 'It’s next to the pantry. Please rinse the milk jug after use.', posted: '2026-11-30', imp: false, until: '', seen: r(0, 30), nudged: '' }
+      ],
+      evts: [
+        { id: 'e1', title: 'Christmas lunch', date: '2026-12-18', time: '13:00', place: 'Big room', cat: 'social', body: 'Potluck plus cake from Cochin Bakery. Bring one dish; veg and non-veg labelled.', invite: 'sent', cancelled: false, going: r(0, 14), not: r(14, 17), nudged: '' },
+        { id: 'e2', title: 'Design crit: onboarding', date: '2026-12-15', time: '16:00', place: 'Meeting room', cat: 'learning', body: '', invite: 'failed', cancelled: false, going: r(3, 11), not: [12, 13], nudged: '' },
+        { id: 'e3', title: 'Badminton evening', date: '2026-12-19', time: '18:30', place: 'Smash Arena, Kakkanad', cat: 'sports', body: 'Courts booked for 2 hours. Rackets available.', invite: 'stale', cancelled: false, going: r(5, 13), not: r(20, 24), nudged: 'Thu 10 Dec 9:30 am' },
+        { id: 'e4', title: 'Secret Santa reveal', date: '2026-12-23', time: '17:00', place: 'Big room', cat: 'culture', body: 'Gifts under ₹500. Wrap them with your recipient’s name.', invite: 'orphaned', cancelled: false, going: r(0, 20), not: [], nudged: '' },
+        { id: 'e5', title: 'Kerala food walk', date: '2026-12-12', time: '17:30', place: 'Fort Kochi', cat: 'culture', body: '', invite: 'stale', cancelled: true, going: r(0, 9), not: [], nudged: '' },
+        { id: 'p1', title: 'Town hall · Q4', date: '2026-12-04', time: '16:00', place: 'Big room', cat: 'company', body: 'Numbers, plans and the new office lease.', invite: 'sent', cancelled: false, going: r(0, 24), not: [24, 25], nudged: '' },
+        { id: 'p2', title: 'Hack day', date: '2026-11-27', time: '10:00', place: 'Whole office', cat: 'learning', body: 'Build anything in a day. Demos at 5.', invite: 'sent', cancelled: false, going: r(2, 20), not: r(20, 26), nudged: '' },
+        { id: 'p3', title: 'Diwali potluck', date: '2026-11-06', time: '13:00', place: 'Big room', cat: 'social', body: '', invite: 'sent', cancelled: false, going: r(0, 27), not: [27], nudged: '' }
+      ]
+    };
+    this.t = {};
+  }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
+  tip(text, before, undo) {
+    clearTimeout(this.t.toast); this.pend = null;
+    this.setState({ toast: { text, before: before || null, undo: !!(undo && before), held: false } });
+    this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+  }
+  hold(text, commit) {
+    clearTimeout(this.t.toast); this.pend = commit;
+    this.setState({ toast: { text, held: true, undo: true } });
+    this.t.toast = setTimeout(() => this.fire(), 5000);
+  }
+  fire() { const c = this.pend; this.pend = null; this.setState({ toast: null }); if (c) c(); }
+  setEv(id, patch) { this.setState({ evts: this.state.evts.map(e => e.id === id ? Object.assign({}, e, patch) : e) }); }
+  setAn(id, patch) { this.setState({ anns: this.state.anns.map(a => a.id === id ? Object.assign({}, a, patch) : a) }); }
+  renderVals() {
+    const s = this.state, P = '#006493', W = '#fff', PPL = this.PPL, N = PPL.length, TODAY = '2026-12-10';
+    const AV = ['#CDEBD6', '#EBDCFF', '#CAE6FF', '#FFDDB0', '#FFD9E2', '#D3E5F5'];
+    const person = i => ({ name: PPL[i], ini: PPL[i].split(' ').map(w => w[0]).join('').replace('.', ''), av: AV[i % AV.length] });
+    const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const dt = d => new Date(d + 'T00:00:00Z');
+    const fd = d => { if (!d) return ''; const x = dt(d); return DOW[x.getUTCDay()] + ' ' + x.getUTCDate() + ' ' + MON[x.getUTCMonth()]; };
+    const ft = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
+    const addDays = (d, n) => { const x = dt(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+    const CATS = [['social', 'Celebration', '#FFD9E2', '#3F0017'], ['culture', 'Culture', '#FFF1C2', '#3D2E00'], ['learning', 'Learning', '#D3E5F5', '#0C1D29'], ['sports', 'Sports', '#CDEBD6', '#0B3D1F'], ['arts', 'Arts', '#EBDCFF', '#20142F'], ['company', 'Company', '#E5E8EE', '#41474D']];
+    const cat = k => CATS.find(c => c[0] === k) || CATS[5];
+    const isAn = s.tab === 'announcements', isEv = !isAn;
+    const connected = s.cal === 'connected';
+    const sw = (on) => ({ track: on ? P : '#DFE3EB', bd: on ? P : '#71787E', knob: on ? '24px' : '16px', top: on ? '2px' : '6px', x: on ? '22px' : '6px', kbg: on ? W : '#71787E' });
+
+    // composer
+    const an = s.an, ev = s.ev;
+    const untilVal = an.pin === 'none' ? '' : an.pin === 'fri' ? '2026-12-11' : an.pin === 'week' ? addDays(TODAY, 7) : an.until;
+    const untilBad = an.pin === 'pick' && !!an.until && an.until < TODAY;
+    const anCant = !an.title.trim() || !an.body.trim() || untilBad || (an.pin === 'pick' && !an.until);
+    const evDateBad = !!ev.date && ev.date < TODAY;
+    const evCant = !ev.title.trim() || !ev.date || evDateBad || !ev.time || !ev.place.trim();
+    const setA = patch => this.setState({ an: Object.assign({}, s.an, patch) });
+    const setE = patch => this.setState({ ev: Object.assign({}, s.ev, patch) });
+    const imp = sw(an.imp), inv = sw(s.inv);
+
+    const publish = () => {
+      if (isAn) {
+        if (anCant) return;
+        const item = { id: 'a' + Date.now(), title: an.title.trim(), body: an.body.trim(), posted: TODAY, imp: an.imp, until: untilVal, seen: [], nudged: '', fresh: true };
+        this.hold('Publishing “' + item.title + '” to ' + N + ' people…', () => this.setState({ anns: [item].concat(this.state.anns), an: { title: '', body: '', imp: true, pin: 'none', until: '' }, open: item.id }));
+      } else {
+        if (evCant) return;
+        const sendInv = connected && s.inv;
+        const item = Object.assign({ id: 'e' + Date.now(), invite: sendInv ? (s.gfail ? 'failed' : 'sent') : null, cancelled: false, going: [], not: [], nudged: '', fresh: true }, ev, { title: ev.title.trim(), place: ev.place.trim(), body: ev.body.trim() });
+        this.hold('Posting “' + item.title + '”' + (sendInv ? ' · invites to ' + N + ' people' : '') + '…', () => {
+          this.setState({ evts: this.state.evts.concat([item]), ev: { title: '', date: '', time: '', place: '', cat: 'social', body: '' }, dupFrom: '', when: 'up', open: item.id });
+          this.tip(sendInv ? (s.gfail ? 'Posted. Google invite didn’t go out' : 'Posted. Invites sent') : 'Posted');
+        });
+      }
+    };
+
+    // preview
+    const pvTitle = isAn ? (an.title.trim() || 'Your title') : (ev.title.trim() || 'Your event');
+    const pvBody = isAn ? (an.body.trim() || 'Your message shows here as you type.') : [fd(ev.date) || 'Date', ft(ev.time) || 'time', ev.place.trim() || 'place'].join(' · ') + (ev.body.trim() ? '\n' + ev.body.trim() : '');
+    const pvDialog = isAn && an.imp;
+    const pvFeedCard = isEv || !!untilVal || !an.imp;
+    const evCat = cat(ev.cat);
+
+    // lists
+    const st = s.data;
+    const ansVis = st === 'ok' ? s.anns : [];
+    const evUp = s.evts.filter(e => e.date >= TODAY).sort((a, b) => a.date.localeCompare(b.date)), evPast = s.evts.filter(e => e.date < TODAY).sort((a, b) => b.date.localeCompare(a.date));
+    const evVis = st === 'ok' ? (s.when === 'up' ? evUp : evPast) : [];
+    const listEmpty = st === 'empty' || (st === 'ok' && (isAn ? ansVis.length === 0 : evVis.length === 0));
+    const openToggle = id => () => this.setState({ open: s.open === id ? null : id, delAsk: null, edit: null });
+
+    const ans = !isAn ? [] : ansVis.map(a => {
+      const o = s.open === a.id, seenN = a.seen.length, notIdx = PPL.map((_, i) => i).filter(i => a.seen.indexOf(i) < 0), all = !notIdx.length;
+      return { title: a.title, body: a.body, meta: 'Posted ' + (a.posted === TODAY ? 'today' : fd(a.posted)) + (a.edited ? ' · edited' : ''), icBg: a.imp ? '#CAE6FF' : '#E5E8EE',
+        bd: o ? '2px solid #CAE6FF' : '2px solid transparent', anim: a.fresh ? 'pop .45s cubic-bezier(.3,1.4,.5,1)' : 'none', rot: o ? '90deg' : '0deg', showBody: !(o && s.edit === a.id),
+        imp: a.imp, pinned: !!a.until && a.until >= TODAY, until: fd(a.until),
+        seenPct: Math.round(seenN / N * 100) + '%', seenC: all ? '#2E7D4F' : P, seenText: all ? 'Seen by everyone' : 'Seen by ' + seenN + ' of ' + N, seenN, notN: notIdx.length,
+        open: openToggle(a.id), open1: o, editing: s.edit === a.id, acts: s.edit !== a.id && s.delAsk !== a.id,
+        seenP: a.seen.map(person), notP: notIdx.map(person), canNudge: !all,
+        nLabel: a.nudged === 'just now' ? 'Nudged just now' : (a.nudged ? 'Nudge the ' + notIdx.length + ' again' : 'Nudge the ' + notIdx.length), nBg: a.nudged === 'just now' ? '#D3E5F5' : P, nFg: a.nudged === 'just now' ? '#0C1D29' : W,
+        nLine: all ? 'Everyone has opened it.' : (a.nudged ? 'Last nudged ' + a.nudged + '. A nudge is a push saying “1 announcement to read”.' : 'A nudge is a push saying “1 announcement to read”.'),
+        nudge: () => { if (a.nudged === 'just now') return; this.hold('Nudging ' + notIdx.length + ' people to read it…', () => this.setAn(a.id, { nudged: 'just now' })); },
+        edit: () => this.setState({ edit: a.id, ed: { title: a.title, body: a.body, again: false } }),
+        del: () => this.setState({ delAsk: a.id }), delAsk: s.delAsk === a.id, delKeep: () => this.setState({ delAsk: null }),
+        delGo: () => { this.setState({ anns: s.anns.filter(x => x.id !== a.id), delAsk: null, open: null }); this.tip('“' + a.title + '” deleted'); } };
+    });
+    const ed = s.ed || { title: '', body: '', again: false };
+    const edBad = !ed.title.trim() || !ed.body.trim();
+
+    const evs = !isEv ? [] : evVis.map(e => {
+      const o = s.open === e.id, c = cat(e.category || e.cat), past = e.date < TODAY, noAns = PPL.map((_, i) => i).filter(i => e.going.indexOf(i) < 0 && e.not.indexOf(i) < 0);
+      let warn = '', warnC = '#BA1A1A';
+      if (!e.cancelled && e.invite === 'failed') warn = 'Google invite didn’t go out';
+      if (e.invite === 'stale') warn = e.cancelled ? 'Cancel didn’t reach Google' : 'Google invite isn’t up to date';
+      if (!e.cancelled && e.invite === 'orphaned') { warn = 'Google invite can’t be changed from here · sent from Ravi’s calendar, who disconnected'; warnC = '#41474D'; }
+      const canResend = e.invite === 'stale' || (!e.cancelled && e.invite === 'failed' && connected);
+      const B = (label, go, kind) => ({ label, go, bg: kind === 'f' ? P : kind === 't' ? '#D3E5F5' : 'transparent', fg: kind === 'f' ? W : kind === 't' ? '#0C1D29' : kind === 'd' ? '#BA1A1A' : P, bd: kind === 'o' ? '1px solid #C1C7CE' : '0' });
+      const acts = [];
+      if (!past && canResend) acts.push(B('Send again', () => { this.setEv(e.id, { invite: 'sent' }); this.tip(e.cancelled ? 'Cancellation sent to Google' : 'Google Calendar updated'); }, 't'));
+      if (!past && !e.cancelled) acts.push(B('Edit', () => this.setState({ ee: { id: e.id, title: e.title, date: e.date, time: e.time, place: e.place, cat: e.cat, body: e.body } }), 'o'));
+      acts.push(B('Duplicate', () => { const before = { ev: s.ev, dupFrom: s.dupFrom }; this.setState({ ev: { title: e.title, date: '', time: e.time, place: e.place, cat: e.cat, body: e.body }, dupFrom: e.title }); this.tip('Copied into New event · pick a date', before, true); }, 'o'));
+      if (!past && !e.cancelled) acts.push(B('Cancel event…', () => this.setState({ confirm: e.id }), 'o'));
+      if (e.invite !== 'orphaned' && !past) acts.push(B('Delete', () => this.setState({ delAsk: e.id }), 'd'));
+      const nudged = e.nudged === 'just now';
+      const col = (label, idx, bg, fg, nudge) => ({ label, n: idx.length, ppl: idx.map(person), bg, fg, nudgeOn: !!nudge && idx.length > 0 && !past && !e.cancelled,
+        nLabel: nudged ? 'Nudged just now' : (e.nudged ? 'Nudge the ' + idx.length + ' again' : 'Nudge the ' + idx.length), nBg: nudged ? '#D3E5F5' : P, nFg: nudged ? '#0C1D29' : W,
+        nudge: () => { if (nudged) return; this.hold('Asking ' + idx.length + ' people: going to ' + e.title + '?', () => this.setEv(e.id, { nudged: 'just now' })); } });
+      return { title: e.title, mon: MON[dt(e.date).getUTCMonth()], day: dt(e.date).getUTCDate(), cat: c[1], catBg: c[2], catFg: c[3], when: fd(e.date) + ' · ' + ft(e.time) + (e.place ? ' · ' + e.place : ''),
+        status: e.cancelled ? 'Cancelled' : past ? e.going.length + ' went · ' + e.not.length + ' not going' : e.going.length + ' going · ' + e.not.length + ' not going · ' + noAns.length + ' no answer',
+        inCal: !e.cancelled && e.invite === 'sent' && !past, warnOn: !!warn && !past, warn, warnC, op: e.cancelled ? '.72' : '1', strike: e.cancelled ? 'line-through' : 'none',
+        bd: o ? '2px solid #CAE6FF' : '2px solid transparent', anim: e.fresh ? 'pop .45s cubic-bezier(.3,1.4,.5,1)' : 'none', rot: o ? '90deg' : '0deg',
+        open: openToggle(e.id), open1: o, hasBody: !!e.body, body: e.body,
+        cols: [col(past ? 'Went' : 'Going', e.going, '#F2FAF4', '#0B3D1F'), col('Not going', e.not, '#FFF4F2', '#410002'), col('No answer', noAns, '#F4F6FA', '#41474D', true)],
+        actsOn: s.delAsk !== e.id, acts, delAsk: s.delAsk === e.id, delKeep: () => this.setState({ delAsk: null }),
+        delGo: () => { this.setState({ evts: s.evts.filter(x => x.id !== e.id), delAsk: null, open: null }); this.tip(e.title + ' deleted'); } };
+    });
+
+    // edit event panel
+    const ee = s.ee, eeEv = ee ? s.evts.find(x => x.id === ee.id) : null;
+    const eeBad = !!(ee && ee.date && ee.date < TODAY), eeCant = !ee || !ee.title.trim() || !ee.date || eeBad || !ee.time || !ee.place.trim();
+    const setEe = patch => this.setState({ ee: Object.assign({}, s.ee, patch) });
+    const cEv = s.confirm ? s.evts.find(x => x.id === s.confirm) : null;
+
+    // calendar card
+    const PROB = { 'no-scope': 'Calendar access wasn’t allowed. Try again and tick the calendar box.', failed: 'Couldn’t connect Google Calendar. Try again.', unavailable: 'Google Calendar isn’t set up on this server yet.', left: 'People marked as left can’t connect Google Calendar.', 'wrong-account': 'Connect with your own work account (amit@innovin.in)' };
+    const upN = s.evts.filter(e => e.date >= TODAY && !e.cancelled && e.invite === 'sent').length;
+    const calWhat = upN === 0 ? 'Invites stop going out from your calendar.' : s.succ ? (upN === 1 ? '1 upcoming invite moves' : upN + ' upcoming invites move') + ' to Meera K.' : (upN === 1 ? '1 upcoming invite stays' : upN + ' upcoming invites stay') + ' in people’s calendars, but can’t be changed or cancelled from here.';
+    const showCal = isEv && s.cal !== 'unset';
+
+    const BC = (label, key, opts) => ({ label, opts: opts.map(([v, l]) => ({ label: l, bg: s[key] === v ? '#24222F' : 'transparent', fg: s[key] === v ? W : '#41474D', bd: s[key] === v ? '#24222F' : '#C1C7CE', go: () => this.setState({ [key]: v, calAsk: false }) })) });
+
+    return {
+      tabs: [['Today', 'AdminToday.dc.html', 0], ['People', 'AdminPeople.dc.html', 1], ['Speak up', 'AdminReview.dc.html', 1], ['Publish', 'AdminPublish.dc.html', 0], ['Office', 'AdminOffice.dc.html', 0], ['Wi-Fi', '#', 2], ['Claims', 'AdminReview.dc.html', 3], ['Devices', '#', 0]].map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 3 ? '#CAE6FF' : 'transparent', fg: i === 3 ? '#001E30' : '#41474D' })),
+      ptabs: [['announcements', 'Announcements'], ['events', 'Events']].map(([k, label]) => ({ label, bg: s.tab === k ? '#D3E5F5' : W, fg: s.tab === k ? '#0C1D29' : '#41474D', go: () => this.setState({ tab: k, open: k === 'events' ? 'e1' : 'a1', delAsk: null, edit: null }) })),
+      showCal, calLineOn: connected, calLine: 'Invites go out from amit@innovin.in',
+      calAlertOn: s.cal === 'error' || s.cal.indexOf('p:') === 0, calAlert: s.cal === 'error' ? 'Couldn’t load the calendar status.' : PROB[s.cal.slice(2)] || '',
+      calRetry: s.cal === 'error', calRetryGo: () => this.setState({ cal: 'connected' }),
+      calConnect: s.cal === 'none' || s.cal.indexOf('p:') === 0, calConnectGo: () => { this.setState({ cal: 'connected' }); this.tip('Google Calendar connected'); },
+      calDisc: connected && !s.calAsk, calDiscAsk: () => this.setState({ calAsk: true }), calConfirm: connected && s.calAsk, calWhat, calKeep: () => this.setState({ calAsk: false }),
+      calDiscGo: () => { this.setState({ cal: 'none', calAsk: false }); this.tip(s.gfail ? 'Disconnected here. Also remove access at myaccount.google.com/permissions' : 'Disconnected'); },
+      composeTitle: isAn ? 'New announcement' : 'New event', dupNote: isEv && !!s.dupFrom, dupFrom: s.dupFrom,
+      isAn, isEv,
+      anTitle: an.title, anTitleN: an.title.length, onAnTitle: e => setA({ title: e.target.value.slice(0, 120) }),
+      anBody: an.body, anBodyN: an.body.length, onAnBody: e => setA({ body: e.target.value.slice(0, 500) }),
+      impBg: an.imp ? '#EEF6FD' : '#F4F6FA', impLine: an.imp ? 'Shows once to everyone as a pop-up when they open the app.' : 'Only a post on the Feed. No pop-up.',
+      impAria: String(an.imp), toggleImp: () => setA({ imp: !an.imp }), impTrack: imp.track, impTrackBd: imp.bd, impKnob: imp.knob, impKnobTop: imp.top, impKnobX: imp.x, impKnobBg: imp.kbg,
+      pinChips: [['none', 'Don’t pin'], ['fri', 'Until tomorrow'], ['week', 'For a week'], ['pick', 'Pick a date']].map(([k, label]) => ({ label: s.an.pin === k && k !== 'none' && k !== 'pick' ? '✓ ' + label : label, bg: an.pin === k ? '#D3E5F5' : 'transparent', fg: an.pin === k ? '#0C1D29' : '#41474D', bd: an.pin === k ? '#D3E5F5' : '#C1C7CE', go: () => setA({ pin: k }) })),
+      pinPick: an.pin === 'pick', anUntil: an.until, onAnUntil: e => setA({ until: e.target.value }), untilBad,
+      evTitle: ev.title, onEvTitle: e => setE({ title: e.target.value.slice(0, 120) }), evDate: ev.date, onEvDate: e => setE({ date: e.target.value }), evTime: ev.time, onEvTime: e => setE({ time: e.target.value }),
+      evDateBad, evPlace: ev.place, onEvPlace: e => setE({ place: e.target.value.slice(0, 80) }), evBody: ev.body, evBodyN: ev.body.length, onEvBody: e => setE({ body: e.target.value.slice(0, 500) }),
+      evCats: CATS.map(([k, l, bg, fg]) => ({ label: ev.cat === k ? '✓ ' + l : l, bg: ev.cat === k ? bg : 'transparent', fg: ev.cat === k ? fg : '#41474D', bd: ev.cat === k ? bg : '#C1C7CE', go: () => setE({ cat: k }) })),
+      evInviteRow: connected, evNoCal: s.cal === 'none', invAria: String(s.inv), toggleInv: () => this.setState({ inv: !s.inv }), invTrack: inv.track, invTrackBd: inv.bd, invKnob: inv.knob, invKnobTop: inv.top, invKnobX: inv.x, invKnobBg: inv.kbg,
+      publish, cantPublish: isAn ? anCant : evCant, pubOp: (isAn ? anCant : evCant) ? '.38' : '1', publishLabel: isAn ? 'Publish announcement' : 'Post event',
+      publishHint: isAn ? 'Held 5 s, you can undo.' : (connected && s.inv ? 'Invites go to all ' + N + '.' : 'Shows on the Feed and Events.'),
+      devs: [['phone', '📱 Phone'], ['desktop', '🖥 Desktop']].map(([k, label]) => ({ label, bg: s.dev === k ? '#D3E5F5' : W, fg: s.dev === k ? '#0C1D29' : '#41474D', go: () => this.setState({ dev: k }) })),
+      pvPhone: s.dev === 'phone', pvDesk: s.dev === 'desktop', pvScreen: isEv ? 'Feed' : pvDialog ? 'Today' : 'Feed',
+      pvTitle, pvBody, pvDialog, pvFeedCard, pvRsvp: isEv,
+      pvTag: isEv ? '🗓 ' + evCat[1].toUpperCase() + ' EVENT' : untilVal ? '📌 PINNED · ANNOUNCEMENT' : '📣 ANNOUNCEMENT', pvTagFg: isEv ? evCat[3] : '#8A4A00', pvCardBd: isEv ? evCat[2] : untilVal ? '#FFDDB0' : '#E3E7EE',
+      pvNote: isEv ? 'On the Feed and in Events. People answer Going or Not going; everyone sees the names.' + (connected && s.inv ? ' Plus a Google Calendar invite.' : '')
+        : (an.imp ? 'Pop-up once per person, then it lives on the Feed' : 'A Feed post only') + (untilVal ? ', pinned to the top until ' + fd(untilVal) + '.' : '.'),
+      listTitle: isAn ? 'Published' : 'Events', listWhat: isAn ? 'announcements' : 'events',
+      whens: [['up', 'Upcoming · ' + evUp.length], ['past', 'Past · ' + evPast.length]].map(([k, label]) => ({ label, bg: s.when === k ? '#D3E5F5' : W, fg: s.when === k ? '#0C1D29' : '#41474D', go: () => this.setState({ when: k }) })),
+      loading: st === 'loading', loadErr: st === 'error', retry: () => this.setState({ data: 'ok' }), empty: listEmpty,
+      emptyIcon: isAn ? '📣' : '🗓️', emptyText: isAn ? 'Nothing published.' : s.when === 'up' ? 'No events coming up.' : 'No past events yet.', emptySub: isAn ? 'Your first announcement shows here with who has seen it.' : 'Post one on the left; Duplicate a past one to save typing.',
+      ans, evs,
+      edTitle: ed.title, onEdTitle: e => this.setState({ ed: Object.assign({}, ed, { title: e.target.value.slice(0, 120) }) }), edBody: ed.body, onEdBody: e => this.setState({ ed: Object.assign({}, ed, { body: e.target.value.slice(0, 500) }) }),
+      edAgain: ed.again, toggleEdAgain: () => this.setState({ ed: Object.assign({}, ed, { again: !ed.again }) }), edBad, edOp: edBad ? '.38' : '1',
+      edCancel: () => this.setState({ edit: null }),
+      edSave: () => { if (edBad) return; const id = s.edit, again = ed.again, patch = { title: ed.title.trim(), body: ed.body.trim(), edited: true }; if (again) patch.seen = []; this.setState({ edit: null });
+        this.hold(again ? 'Updating it and showing it again to everyone…' : 'Updating it for everyone…', () => this.setAn(id, patch)); },
+      edEv: !!ee, edEvClose: () => this.setState({ ee: null }),
+      eeTitle: ee ? ee.title : '', onEeTitle: e => setEe({ title: e.target.value.slice(0, 120) }), eeDate: ee ? ee.date : '', onEeDate: e => setEe({ date: e.target.value }), eeTime: ee ? ee.time : '', onEeTime: e => setEe({ time: e.target.value }),
+      eePlace: ee ? ee.place : '', onEePlace: e => setEe({ place: e.target.value.slice(0, 80) }), eeBody: ee ? ee.body : '', onEeBody: e => setEe({ body: e.target.value.slice(0, 500) }),
+      eeCats: CATS.map(([k, l, bg, fg]) => ({ label: ee && ee.cat === k ? '✓ ' + l : l, bg: ee && ee.cat === k ? bg : 'transparent', fg: ee && ee.cat === k ? fg : '#41474D', bd: ee && ee.cat === k ? bg : '#C1C7CE', go: () => setEe({ cat: k }) })),
+      eeBad, eeCant, eeOp: eeCant ? '.38' : '1', eeWho: eeEv ? 'The ' + eeEv.going.length + ' going are told' + (eeEv.invite === 'sent' || eeEv.invite === 'stale' ? ' and the Google invite updates.' : '.') : '',
+      eeSave: () => { if (eeCant) return; const id = ee.id, patch = { title: ee.title.trim(), date: ee.date, time: ee.time, place: ee.place.trim(), cat: ee.cat, body: ee.body.trim() }, gi = eeEv && eeEv.invite;
+        this.setState({ ee: null });
+        this.hold('Saving · the ' + eeEv.going.length + ' going are told…', () => { this.setEv(id, Object.assign(patch, s.gfail && (gi === 'sent' || gi === 'stale') ? { invite: 'stale' } : gi === 'stale' ? { invite: 'sent' } : {})); this.tip(s.gfail && (gi === 'sent' || gi === 'stale') ? 'Saved. The Google invite didn’t update; use Send again.' : 'Saved. People going were told.'); }); },
+      confirm: !!cEv, confirmTitle: cEv ? 'Cancel ' + cEv.title + '?' : '',
+      confirmBody: cEv ? 'Everyone gets a notice, including the ' + cEv.going.length + ' going' + (cEv.invite === 'sent' ? ', and the Google invite is cancelled' : '') + '. It stays listed as Cancelled. This can’t be undone.' : '',
+      cancelConfirm: () => this.setState({ confirm: null }),
+      doConfirm: () => { const e = cEv; this.setState({ confirm: null }); this.setEv(e.id, { cancelled: true, invite: e.invite === 'sent' && s.gfail ? 'stale' : e.invite }); this.tip(e.invite === 'sent' && s.gfail ? e.title + ' cancelled. Google invite didn’t cancel; use Send again.' : e.title + ' cancelled'); },
+      bc: [BC('Lists', 'data', [['ok', 'Normal'], ['loading', 'Loading'], ['error', 'Can’t load'], ['empty', 'Empty']]),
+        BC('Google Calendar', 'cal', [['connected', 'Connected'], ['none', 'Not connected'], ['unset', 'Not set up (card hidden)'], ['error', 'Status error'], ['p:no-scope', 'No scope'], ['p:failed', 'Failed'], ['p:unavailable', 'Unavailable'], ['p:left', 'Marked left'], ['p:wrong-account', 'Wrong account']]),
+        BC('On disconnect', 'succ', [[false, 'No other admin connected'], [true, 'Meera K. also connected']]),
+        BC('Google calls', 'gfail', [[false, 'Work'], [true, 'Fail (invite / cancel / revoke)']])],
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.undo), held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); if (s.toast.held) { this.pend = null; this.setState({ toast: null }); this.tip('Not sent'); } else this.setState(Object.assign({}, s.toast.before, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

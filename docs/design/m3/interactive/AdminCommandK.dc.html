@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin ⌘K and audit log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.sm{min-height:30px;padding:0 11px;font-size:12px}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:#41474D;text-decoration:none}
+.badge{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#BA1A1A;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.chip{height:30px;padding:0 11px;border-radius:8px;font:600 12px Figtree,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:7px;font-size:11px;font-weight:800;white-space:nowrap}
+.fld{height:38px;border:1px solid #C1C7CE;border-radius:10px;padding:0 11px;font:500 14px Figtree,system-ui,sans-serif;color:#181C20;background:#fff;box-sizing:border-box}
+.res{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-radius:12px;cursor:pointer;border:0;width:100%;text-align:left;font-family:inherit;color:#181C20}
+.res:hover{background:#F1F4FA}
+.arow:hover{background:#F8FAFC}
+kbd{font:700 11px Figtree,system-ui,sans-serif;background:#EBEEF4;border-radius:5px;padding:1px 6px;color:#41474D}
+mark{background:#FFF1C2;color:inherit;border-radius:3px;padding:0 1px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes drop{from{opacity:0;transform:translateY(-14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</helmet>
+<div tabindex="0" onKeyDown="{{ onRootKey }}" style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column; outline: none">
+<header style="display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 20px; color: #006493">inhouse</b><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; background: #24222F; color: #fff">Admin</span>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.n }}</span></sc-if></a></sc-for>
+</nav>
+<button type="button" onClick="{{ openPalette }}" style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid {{ kBd }}; background: {{ kBg }}; font: 500 13px Figtree, system-ui, sans-serif; color: #6B7177; cursor: pointer">⌘K Jump to…</button>
+<button type="button" onClick="{{ toggleMenu }}" style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; border: 0; box-shadow: {{ avRing }}; display: grid; place-items: center; font: 800 13px Figtree, system-ui, sans-serif; cursor: pointer">AJ</button>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 22px 28px 28px">
+<!-- Page behind the palette: Admin Today -->
+<sc-if value="{{ onToday }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: flex-end; gap: 12px; margin-bottom: 16px"><span style="flex: 1"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">THURSDAY 10 DECEMBER</span><h1 style="margin: 2px 0 0; font-size: 30px">Good morning, Amit</h1></span><span class="xs">Press <kbd>⌘K</kbd> anywhere to jump</span></div>
+<div style="display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 20px">Needs you <span style="color: #BA1A1A">{{ needN }}</span></h2>
+<sc-for list="{{ bgItems }}" as="it" hint-placeholder-count="5">
+<article style="background: #fff; border-radius: 18px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; animation: rise .3s ease-out"><span style="width: 38px; height: 38px; border-radius: 19px; background: {{ it.bg }}; display: grid; place-items: center; font-size: 18px">{{ it.icon }}</span><span style="flex: 1"><b style="font-size: 15px">{{ it.title }}</b><span class="xs" style="display: block; font-size: 13px">{{ it.sub }}</span></span></article>
+</sc-for>
+</section>
+<section class="card"><b style="font-size: 18px">Team today</b><span class="xs" style="font-size: 13px">14 in the office · 4 remote · 1 on leave · {{ notInN }} not in yet</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ faces }}" as="f" hint-placeholder-count="8"><span style="width: 34px; height: 34px; border-radius: 17px; background: {{ f.bg }}; display: grid; place-items: center; font-size: 11px; font-weight: 800">{{ f.ini }}</span></sc-for></div>
+</section>
+</div>
+</sc-if>
+
+<!-- Audit log -->
+<sc-if value="{{ onAudit }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: flex-end; gap: 12px; margin-bottom: 14px; animation: rise .3s ease-out">
+<span style="flex: 1"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">ADMIN</span><h1 style="margin: 2px 0 0; font-size: 30px">Audit log</h1><span class="xs" style="font-size: 13px">Who changed what, newest first.</span></span>
+<input class="fld" value="{{ aq }}" onInput="{{ onAq }}" placeholder="Search a name or detail" style="width: 280px; border-radius: 19px">
+</div>
+<div style="display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 20px; align-items: start">
+<aside class="card" style="gap: 14px; position: sticky; top: 0">
+<span style="display: flex; flex-direction: column; gap: 6px"><b style="font-size: 12px; color: #41474D">ABOUT</b>
+<select class="fld" value="{{ aPerson }}" onChange="{{ onPerson }}"><sc-for list="{{ personOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><b style="font-size: 12px; color: #41474D">DONE BY</b>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ byChips }}" as="f" hint-placeholder-count="3"><button type="button" class="chip" onClick="{{ f.go }}" style="border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button></sc-for></div></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><b style="font-size: 12px; color: #41474D">KIND</b>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ kindChips }}" as="f" hint-placeholder-count="8"><button type="button" class="chip" onClick="{{ f.go }}" style="border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button></sc-for></div></span>
+<span style="display: flex; flex-direction: column; gap: 6px"><b style="font-size: 12px; color: #41474D">WHEN</b>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ dateChips }}" as="f" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ f.go }}" style="border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button></sc-for></div></span>
+<sc-if value="{{ anyFilter }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sm" onClick="{{ clearFilters }}" style="align-self: flex-start; background: transparent; color: #006493; border: 1px solid #C1C7CE">Clear filters</button></sc-if>
+</aside>
+<section style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ days }}" as="dy" hint-placeholder-count="3">
+<div class="card" style="padding: 8px 8px 6px; gap: 0; animation: rise .3s ease-out">
+<b style="font-size: 13px; color: #41474D; padding: 8px 12px 6px">{{ dy.label }}</b>
+<sc-for list="{{ dy.rows }}" as="r" hint-placeholder-count="3">
+<div class="arow" onClick="{{ r.toggle }}" style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; border-top: {{ r.bt }}; cursor: pointer; background: {{ r.bg }}">
+<span style="display: flex; align-items: center; gap: 12px">
+<span class="xs" style="width: 62px; flex: none; font-variant-numeric: tabular-nums">{{ r.time }}</span>
+<span style="width: 30px; height: 30px; border-radius: 15px; background: {{ r.av }}; display: grid; place-items: center; font-size: 10px; font-weight: 800; flex: none">{{ r.ini }}</span>
+<span style="flex: 1; min-width: 0; font-size: 14px; line-height: 19px"><b>{{ r.by }}</b> {{ r.what }}</span>
+<span class="tag" style="background: {{ r.kBg }}; color: {{ r.kFg }}">{{ r.kind }}</span>
+</span>
+<span style="display: flex; align-items: center; gap: 6px; padding-left: 116px; flex-wrap: wrap">
+<span class="tag" style="background: #F1F4FA; color: #41474D; text-decoration: line-through">{{ r.from }}</span><span style="color: #71787E">→</span><span class="tag" style="background: {{ r.toBg }}; color: {{ r.toFg }}">{{ r.to }}</span>
+</span>
+<sc-if value="{{ r.open }}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; align-items: center; gap: 10px; padding-left: 116px; animation: rise .25s ease-out">
+<span class="xs" style="flex: 1; color: #181C20">{{ r.note }}</span>
+<button type="button" class="btn sm" onClick="{{ r.go }}" style="background: #fff; color: #006493; border: 1px solid #C1C7CE">{{ r.goLabel }}</button>
+</span>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</sc-for>
+<sc-if value="{{ noAudit }}" hint-placeholder-val="{{ false }}"><div class="card" style="align-items: center; text-align: center; padding: 34px; color: #41474D"><span style="font-size: 28px">🗂️</span><b style="color: #181C20">No changes match these filters</b><button type="button" class="btn sm" onClick="{{ clearFilters }}" style="background: #006493; color: #fff">Clear filters</button></div></sc-if>
+</section>
+</div>
+</sc-if>
+</main>
+
+<!-- Avatar menu -->
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; top: 58px; right: 20px; width: 260px; background: #fff; border-radius: 18px; box-shadow: 0 12px 32px rgba(0,0,0,.18); padding: 8px; z-index: 12; display: flex; flex-direction: column; animation: drop .25s cubic-bezier(.3,1.4,.5,1)">
+<span style="padding: 10px 12px 12px; border-bottom: 1px solid #EEF0F3; margin-bottom: 4px"><b style="display: block; font-size: 15px">Amit J.</b><span class="xs">Admin</span></span>
+<sc-for list="{{ menu }}" as="m" hint-placeholder-count="3"><button type="button" class="res" onClick="{{ m.go }}" style="min-height: 42px; color: {{ m.fg }}; font-size: 14px; font-weight: 600; background: transparent"><span style="width: 20px; text-align: center">{{ m.icon }}</span>{{ m.label }}</button></sc-for>
+</div>
+</sc-if>
+
+<!-- Palette -->
+<sc-if value="{{ palOpen }}" hint-placeholder-val="{{ true }}">
+<div onClick="{{ closePalette }}" style="position: absolute; inset: 0; background: rgba(20,22,28,.42); z-index: 11; animation: fade .15s ease-out"></div>
+<div style="position: absolute; top: 86px; left: 50%; margin-left: -350px; width: 700px; background: #fff; border-radius: 24px; box-shadow: 0 24px 60px rgba(0,0,0,.28); z-index: 12; display: flex; flex-direction: column; overflow: hidden; animation: drop .28s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid #EEF0F3">
+<span style="font-size: 18px; color: #6B7177">🔍</span>
+<input value="{{ q }}" onInput="{{ onQ }}" onKeyDown="{{ onPalKey }}" placeholder="Jump to a person, claim, device, event, page, setting… or type an action" style="flex: 1; border: 0; outline: 0; font: 500 17px Figtree, system-ui, sans-serif; color: #181C20; background: transparent">
+<kbd>Esc</kbd>
+</div>
+<div style="display: flex; gap: 6px; padding: 10px 18px 4px; flex-wrap: wrap"><sc-for list="{{ scopes }}" as="f" hint-placeholder-count="8"><button type="button" class="chip" onClick="{{ f.go }}" style="height: 26px; font-size: 12px; border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button></sc-for></div>
+<div style="max-height: 470px; overflow-y: auto; padding: 4px 8px 8px">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<div style="padding: 10px 12px 4px; font-size: 11px; font-weight: 800; color: #6B7177; letter-spacing: .06em">{{ g.label }}</div>
+<sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
+<button type="button" class="res" onClick="{{ r.go }}" style="background: {{ r.bg }}; box-shadow: {{ r.ring }}">
+<span style="width: 34px; height: 34px; border-radius: {{ r.rad }}; background: {{ r.icBg }}; display: grid; place-items: center; font-size: {{ r.icSize }}; font-weight: 800; flex: none">{{ r.icon }}</span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; font-weight: 700">{{ r.a }}<mark>{{ r.b }}</mark>{{ r.c }}</span><span class="xs" style="display: block">{{ r.sub }}</span></span>
+<sc-if value="{{ r.isAct }}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: {{ r.aBg }}; color: {{ r.aFg }}">{{ r.aTag }}</span></sc-if>
+<span class="xs" style="width: 22px; text-align: right; color: #006493; font-weight: 800">{{ r.enter }}</span>
+</button>
+</sc-for>
+</sc-for>
+<sc-if value="{{ noHits }}" hint-placeholder-val="{{ false }}"><div style="padding: 28px; text-align: center; color: #41474D; font-size: 14px">Nothing matches “{{ q }}”. Try a first name, a device or a page.</div></sc-if>
+</div>
+<div style="display: flex; gap: 14px; align-items: center; padding: 10px 18px; border-top: 1px solid #EEF0F3; background: #FAFBFD" class="xs">
+<span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> open or do</span><span><kbd>Esc</kbd> close</span><span style="flex: 1"></span><button type="button" onClick="{{ toAudit }}" style="border: 0; background: transparent; color: #006493; font: 700 12px Figtree, system-ui, sans-serif; cursor: pointer">Audit log ›</button>
+</div>
+</div>
+</sc-if>
+
+<!-- Board control -->
+<div style="position: absolute; right: 18px; bottom: 18px; z-index: 20; background: #fff; border: 2px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<b style="font-size: 11px; color: #6B7177; letter-spacing: .04em">BOARD CONTROL (NOT IN THE APP)</b>
+<div style="display: flex; gap: 6px"><sc-for list="{{ bc }}" as="b" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ b.go }}" style="height: 28px; border: 1px solid {{ b.bd }}; background: {{ b.bg }}; color: {{ b.fg }}">{{ b.label }}</button></sc-for></div>
+<sc-if value="{{ palOpen }}" hint-placeholder-val="{{ true }}"><div style="display: flex; gap: 6px; align-items: center"><span class="xs">Type:</span><sc-for list="{{ tries }}" as="t" hint-placeholder-count="5"><button type="button" class="chip" onClick="{{ t.go }}" style="height: 26px; border: 1px solid #C1C7CE; background: #fff; color: #41474D">{{ t.label }}</button></sc-for></div></sc-if>
+</div>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 24px; bottom: 24px; min-width: 380px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s ease-out; z-index: 21">
+<span>{{ toastText }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { view: 'palette', q: '', scope: 'all', idx: 0, recent: ['p-sana', 'c-rahul', 'd-qa', 's-order'], done: {}, toast: null,
+      aq: '', aPerson: '', aBy: 'any', aKind: 'all', aDate: '30', aOpen: 'a1' };
+    this.t = {};
+  }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
+  say(text, patch, opts) {
+    const o = opts || {};
+    this.setState(Object.assign({}, patch, { toast: { text, before: o.before || null, held: !!o.held } }));
+    clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), o.held ? 5000 : 3500);
+  }
+  renderVals() {
+    const s = this.state, P = '#006493';
+    const go = (where) => () => this.say('Opening ' + where + '…', { view: 'closed', q: '', idx: 0 });
+    const held = (id, text) => () => { if (s.done[id]) return; this.say(text, { view: 'closed', q: '', idx: 0, done: Object.assign({}, s.done, { [id]: true }) }, { held: true, before: { done: s.done } }); };
+    const quick = (id, text) => () => { if (s.done[id]) return; this.say(text, { view: 'closed', q: '', idx: 0, done: Object.assign({}, s.done, { [id]: true }) }, { before: { done: s.done } }); };
+    const audit = person => () => this.setState({ view: 'audit', q: '', idx: 0, aPerson: person || '', aKind: 'all', aBy: 'any', aDate: 'all', aq: '' });
+    const K = { people: ['People', '#CAE6FF'], actions: ['Actions', '#24222F'], claims: ['Claims', '#CDEBD6'], devices: ['Devices', '#D3E5F5'], events: ['Events', '#EBDCFF'], ann: ['Announcements', '#FFD9E2'], pages: ['Pages', '#EBEEF4'], settings: ['Settings', '#FFF1C2'] };
+    const I = [
+      { id: 'p-sana', k: 'people', title: 'Sana N.', sub: 'Design · leave request waiting · 6 of 8 office days', ini: 'SN', av: '#FFD9E2', run: go('Sana N. on People') },
+      { id: 'p-rahul', k: 'people', title: 'Rahul K.', sub: 'Engineering · in the office since 9:44 · has QA iPhone 13', ini: 'RK', av: '#CAE6FF', run: go('Rahul K. on People') },
+      { id: 'p-priya', k: 'people', title: 'Priya R.', sub: 'QA · admin · in the office since 9:12', ini: 'PR', av: '#CDEBD6', run: go('Priya R. on People') },
+      { id: 'p-dev', k: 'people', title: 'Dev P.', sub: 'Engineering · remote today · fix request for Tue 8 Dec', ini: 'DV', av: '#FFDDB0', run: go('Dev P. on People') },
+      { id: 'p-kiran', k: 'people', title: 'Kiran S.', sub: 'Engineering · not in yet · has Team iPhone 15', ini: 'KI', av: '#CAE6FF', run: go('Kiran S. on People') },
+      { id: 'p-meera', k: 'people', title: 'Meera K.', sub: 'Design · in the office since 9:20', ini: 'MK', av: '#EBDCFF', run: go('Meera K. on People') },
+      { id: 'a-sana', k: 'actions', title: 'Approve Sana’s leave', sub: 'Casual leave · Thu 31 Dec · “Family function in Thrissur”', icon: '✓', kw: 'sana leave approve', tag: 'Sends', run: held('a-sana', 'Approved Sana’s leave · Sana is told in 5 s') },
+      { id: 'a-sana-r', k: 'actions', title: 'Reject Sana’s leave…', sub: 'Asks for a reason first', icon: '✕', kw: 'sana leave reject', tag: 'Sends', run: go('the leave decision for Sana with a reason box') },
+      { id: 'a-nudge', k: 'actions', title: 'Nudge not checked in', sub: 'Kiran S., Neha T., Arjun M. · 3 people', icon: '👋', kw: 'nudge remind attendance check in not in', tag: 'Sends', run: held('a-nudge', 'Nudging 3 people to mark attendance…') },
+      { id: 'a-dev', k: 'actions', title: 'Approve Dev’s fix for Tue 8 Dec', sub: 'In the office 9:30 am – 6:30 pm · was “not marked”', icon: '🕘', kw: 'dev fix attendance approve', tag: 'Sends', run: held('a-dev', 'Tue 8 Dec fixed for Dev · Dev is told in 5 s') },
+      { id: 'a-remind', k: 'actions', title: 'Remind Rahul to return QA iPhone 13', sub: 'Out since yesterday 4:10 pm · over a day', icon: '📱', kw: 'rahul device iphone remind return', tag: 'Sends', run: held('a-remind', 'Reminding Rahul to return QA iPhone 13…') },
+      { id: 'a-extend', k: 'actions', title: 'Extend today’s snack order by 30 min', sub: 'Order time 3:30 pm → 4:00 pm · Kaju katli needs 1 more pick', icon: '🥟', kw: 'snack order extend time', tag: 'Undo', run: quick('a-extend', 'Order time extended to 4:00 pm') },
+      { id: 'a-audit', k: 'actions', title: 'Open the audit log', sub: 'Who changed what: roles, leave, claims, devices…', icon: '🗂️', kw: 'audit log history changes who', run: audit('') },
+      { id: 'a-sana-log', k: 'actions', title: 'Changes about Sana N.', sub: 'Audit log filtered to Sana', icon: '🗂️', kw: 'sana audit history', run: audit('Sana N.') },
+      { id: 'c-rahul', k: 'claims', title: 'Rahul K. · ₹1,240 · Cab to client', sub: 'Submitted 2 days ago · 1 bill', icon: '🧾', kw: 'rahul cab claim', run: go('Rahul’s claim') },
+      { id: 'c-meera', k: 'claims', title: 'Meera K. · ₹830 · Team lunch', sub: 'Submitted yesterday · 2 bills', icon: '🧾', kw: 'meera lunch claim', run: go('Meera’s claim') },
+      { id: 'c-dev', k: 'claims', title: 'Dev P. · ₹300 · Parking', sub: 'Approved · to pay', icon: '🧾', kw: 'dev parking claim', run: go('Dev’s claim') },
+      { id: 'd-qa', k: 'devices', title: 'QA iPhone 13', sub: 'With Rahul K. since yesterday 4:10 pm · over a day', icon: '📱', kw: 'iphone qa rahul device F2LXQ1A9N7', run: go('QA iPhone 13 on Devices') },
+      { id: 'd-team', k: 'devices', title: 'Team iPhone 15', sub: 'With Kiran S. since Tue 8 Dec · over a day', icon: '📱', kw: 'iphone team kiran device', run: go('Team iPhone 15 on Devices') },
+      { id: 'd-mac', k: 'devices', title: 'MacBook Pro 14', sub: 'Owner Tess M. (not accepted)', icon: '💻', kw: 'macbook laptop tess device', run: go('MacBook Pro 14 on Devices') },
+      { id: 'e-xmas', k: 'events', title: 'Christmas lunch', sub: 'Thu 24 Dec, 1:00 pm · 19 going · 6 no answer', icon: '🎄', kw: 'event lunch christmas', run: go('Christmas lunch') },
+      { id: 'e-demo', k: 'events', title: 'Friday demo', sub: 'Fri 11 Dec, 4:30 pm · Meeting room', icon: '🎤', kw: 'event demo friday', run: go('Friday demo') },
+      { id: 'n-closed', k: 'ann', title: 'Office closed on 25 December', sub: 'Seen by 22 of 30 · posted Tue', icon: '📣', kw: 'announcement closed christmas holiday', run: go('the announcement on Publish') },
+      { id: 'n-wifi', k: 'ann', title: 'New Wi-Fi password from Monday', sub: 'Draft · not published', icon: '📣', kw: 'announcement wifi draft', run: go('the draft on Publish') },
+      { id: 'g-today', k: 'pages', title: 'Today', sub: 'Admin home', icon: '🏠', kw: 'home page', run: go('Today') },
+      { id: 'g-people', k: 'pages', title: 'People', sub: 'Month grid, leave, roles, exempt, left', icon: '👥', kw: 'page people month', run: go('People') },
+      { id: 'g-speak', k: 'pages', title: 'Speak up', sub: '1 urgent · reported posts', icon: '💬', kw: 'page grievance speak up', run: go('Speak up') },
+      { id: 'g-publish', k: 'pages', title: 'Publish', sub: 'Announcements, events, Feed', icon: '📣', kw: 'page publish', run: go('Publish') },
+      { id: 'g-office', k: 'pages', title: 'Office', sub: 'Closed days, tea and snack times, snack shelf', icon: '🏢', kw: 'page office', run: go('Office') },
+      { id: 'g-wifi', k: 'pages', title: 'Wi-Fi reports', sub: '2 open · Meeting room', icon: '📶', kw: 'page wifi internet', run: go('Wi-Fi reports') },
+      { id: 'g-claims', k: 'pages', title: 'Claims', sub: '3 to review · ₹2,370', icon: '🧾', kw: 'page claims reimbursements', run: go('Claims') },
+      { id: 'g-devices', k: 'pages', title: 'Devices', sub: 'Company devices, owners, who has them; personal devices', icon: '📱', kw: 'page devices', run: go('Devices') },
+      { id: 'g-member', k: 'pages', title: 'Member app', sub: 'Open the app everyone uses', icon: '↗', kw: 'page member app', run: go('the member app') },
+      { id: 's-order', k: 'settings', title: 'Snack order time', sub: 'Office · 3:30 pm by default', icon: '⏰', kw: 'setting snack order time cutoff', run: go('Office › Snack order time') },
+      { id: 's-tea', k: 'settings', title: 'Tea rounds', sub: 'Office · 11:00 (answers by 10:45) and 4:00 (by 3:30)', icon: '☕', kw: 'setting tea rounds', run: go('Office › Tea rounds') },
+      { id: 's-closed', k: 'settings', title: 'Closed days', sub: 'Office · next: Fri 25 Dec', icon: '📅', kw: 'setting closed days holiday', run: go('Office › Closed days') },
+      { id: 's-shelf', k: 'settings', title: 'Snack shelf', sub: 'Office · 42 items · group deal minimums', icon: '🥟', kw: 'setting snack shelf deal minimum', run: go('Office › Snack shelf') }
+    ];
+    const q = s.q.trim().toLowerCase();
+    const inScope = it => s.scope === 'all' || it.k === s.scope;
+    let groups;
+    if (!q) {
+      const rec = s.recent.map(id => I.find(i => i.id === id)).filter(Boolean).filter(i => !s.done[i.id]).filter(inScope);
+      const sug = I.filter(i => ['a-sana', 'a-nudge', 'a-dev', 'a-remind', 'a-extend', 'a-audit'].indexOf(i.id) >= 0 && !s.done[i.id]).filter(inScope);
+      groups = s.scope === 'all' ? [['RECENT', rec], ['SUGGESTED ACTIONS', sug]] : [[K[s.scope][0].toUpperCase(), I.filter(inScope)]];
+    } else {
+      const toks = q.split(/\s+/);
+      const hits = I.filter(inScope).filter(i => !s.done[i.id]).filter(i => { const h = (i.title + ' ' + i.sub + ' ' + (i.kw || '')).toLowerCase(); return toks.every(t => h.indexOf(t) >= 0); });
+      groups = Object.keys(K).map(k => [K[k][0].toUpperCase(), hits.filter(i => i.k === k).sort((a, b) => (b.title.toLowerCase().indexOf(toks[0]) === 0) - (a.title.toLowerCase().indexOf(toks[0]) === 0)).slice(0, 4)]);
+    }
+    groups = groups.filter(g => g[1].length);
+    const flat = []; groups.forEach(g => g[1].forEach(i => flat.push(i)));
+    const idx = flat.length ? Math.min(s.idx, flat.length - 1) : 0;
+    const run = i => { const rec = [i.id].concat(s.recent.filter(x => x !== i.id)).slice(0, 5); this.setState({ recent: rec }); i.run(); };
+    const split = t => { const tok = q.split(/\s+/)[0] || ''; const p = tok ? t.toLowerCase().indexOf(tok) : -1; return p < 0 ? [t, '', ''] : [t.slice(0, p), t.slice(p, p + tok.length), t.slice(p + tok.length)]; };
+    // audit
+    const A = [
+      { id: 'a1', d: 0, time: '11:02 am', by: 'Amit J.', kind: 'leave', who: 'Sana N.', what: 'approved Sana N.’s casual leave for Thu 31 Dec', from: 'Pending', to: 'Approved', note: '“Family function in Thrissur” · Sana was told', link: 'Open leave' },
+      { id: 'a2', d: 0, time: '10:48 am', by: 'Amit J.', kind: 'fix', who: 'Dev P.', what: 'fixed Dev P.’s attendance for Tue 8 Dec', from: 'Not marked', to: 'Office 9:30 am – 6:30 pm', note: 'Dev asked: “Forgot to mark”', link: 'Open Dev’s month' },
+      { id: 'a3', d: 0, time: '10:15 am', by: 'Priya R.', kind: 'claim', who: 'Rahul K.', what: 'approved Rahul K.’s claim ₹1,240 · Cab to client', from: 'Submitted', to: 'Approved', note: '1 bill · within 90 days', link: 'Open claim' },
+      { id: 'a4', d: 1, time: '6:20 pm', by: 'Priya R.', kind: 'claim', who: 'Meera K.', what: 'marked Meera K.’s claim ₹830 · Team lunch as paid', from: 'Approved', to: 'Paid', note: 'Paid by bank transfer', link: 'Open claim' },
+      { id: 'a5', d: 1, time: '4:05 pm', by: 'Amit J.', kind: 'exempt', who: 'Arjun M.', what: 'made Arjun M. exempt from attendance', from: 'Not exempt', to: 'Exempt', note: '“Works from the Kochi client site until March”', link: 'Open Arjun' },
+      { id: 'a6', d: 1, time: '2:30 pm', by: 'Amit J.', kind: 'leave', who: 'Kiran S.', what: 'rejected Kiran S.’s earned leave for 14–18 Dec', from: 'Pending', to: 'Rejected', note: 'Reason: “Release week, can you move it by a week?”', link: 'Open leave' },
+      { id: 'a7', d: 1, time: '11:00 am', by: 'Amit J.', kind: 'role', who: 'Priya R.', what: 'made Priya R. an admin', from: 'Member', to: 'Admin', note: 'Priya can now see and act on every admin page', link: 'Open Priya' },
+      { id: 'a8', d: 2, time: '10:05 am', by: 'Amit J.', kind: 'owner', who: 'Tess M.', what: 'set the owner of MacBook Pro 14', from: 'No owner', to: 'Tess M. (not accepted)', note: 'Waiting for Tess to accept with 4 photos', link: 'Open device' },
+      { id: 'a9', d: 2, time: '9:12 am', by: 'Priya R.', kind: 'fix', who: 'Joel O.', what: 'declined Joel O.’s fix for Fri 4 Dec', from: 'Asked: Office', to: 'Declined', note: 'Reason: “No office record that day”', link: 'Open Joel’s month' },
+      { id: 'a10', d: 3, time: '5:00 pm', by: 'Amit J.', kind: 'left', who: 'Ravi P.', what: 'marked Ravi P. as left', from: 'Active', to: 'Left · last day Fri 4 Dec', note: 'Ravi can’t sign in any more. His history stays.', link: 'Open Ravi' },
+      { id: 'a11', d: 3, time: '1:10 pm', by: 'Amit J.', kind: 'owner', who: 'Priya R.', what: 'changed the owner of Team iPhone 15', from: 'Joel O.', to: 'Priya R.', note: 'Priya accepted on 20 Oct with 4 photos', link: 'Open device' },
+      { id: 'a12', d: 3, time: '11:30 am', by: 'Priya R.', kind: 'claim', who: 'Dev P.', what: 'rejected Dev P.’s claim ₹2,100 · Hotel', from: 'Submitted', to: 'Rejected', note: 'Reason: “Bill is older than 90 days”', link: 'Open claim' },
+      { id: 'a13', d: 20, time: '3:00 pm', by: 'Amit J.', kind: 'role', who: 'Rahul K.', what: 'changed Rahul K.’s role', from: 'Admin', to: 'Member', note: 'Handover after the audit season', link: 'Open Rahul' }
+    ];
+    const KINDS = { role: ['Role', '#EBDCFF', '#20142F'], exempt: ['Exempt', '#D3E5F5', '#0C1D29'], left: ['Left', '#FFDAD6', '#410002'], fix: ['Attendance fix', '#FFDDB0', '#4A2800'], leave: ['Leave', '#FFD9E2', '#5C1130'], claim: ['Claim', '#CDEBD6', '#0B3D1F'], owner: ['Device owner', '#CAE6FF', '#001E30'] };
+    const DAYL = { 0: 'Today · Thu 10 Dec', 1: 'Yesterday · Wed 9 Dec', 2: 'Tue 8 Dec', 3: 'Mon 7 Dec', 20: 'Fri 20 Nov' };
+    const aq = s.aq.trim().toLowerCase();
+    const maxD = s.aDate === 'today' ? 0 : s.aDate === '7' ? 6 : s.aDate === '30' ? 30 : 9999;
+    const rows = A.filter(r => (!s.aPerson || r.who === s.aPerson) && (s.aBy === 'any' || r.by === s.aBy) && (s.aKind === 'all' || r.kind === s.aKind) && r.d <= maxD && (!aq || (r.by + ' ' + r.what + ' ' + r.note + ' ' + r.from + ' ' + r.to).toLowerCase().indexOf(aq) >= 0));
+    const dayKeys = []; rows.forEach(r => { if (dayKeys.indexOf(r.d) < 0) dayKeys.push(r.d); });
+    const chip = (on) => ({ bg: on ? '#D3E5F5' : 'transparent', fg: on ? '#0C1D29' : '#41474D', bd: on ? '#D3E5F5' : '#C1C7CE' });
+    const AV = { 'Amit J.': ['AJ', '#CAE6FF'], 'Priya R.': ['PR', '#CDEBD6'] };
+    const v = s.view;
+    const selected = flat[idx];
+    return {
+      tabs: [['Today', 'AdminToday.dc.html', 0], ['People', '#', 1], ['Speak up', '#', 1], ['Publish', '#', 0], ['Office', '#', 0], ['Wi-Fi', 'AdminWifi.dc.html', 2], ['Claims', '#', 3], ['Devices', 'AdminDevices.dc.html', 0]].map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 0 && v !== 'audit' ? '#CAE6FF' : 'transparent', fg: i === 0 && v !== 'audit' ? '#001E30' : '#41474D' })),
+      kBg: v === 'palette' ? '#CAE6FF' : '#fff', kBd: v === 'palette' ? '#CAE6FF' : '#C1C7CE', avRing: v === 'menu' ? '0 0 0 3px #006493' : 'none',
+      openPalette: () => this.setState({ view: 'palette', q: '', idx: 0 }), toggleMenu: () => this.setState({ view: v === 'menu' ? 'closed' : 'menu' }),
+      onRootKey: e => { if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) { if (e.preventDefault) e.preventDefault(); this.setState({ view: v === 'palette' ? 'closed' : 'palette', q: '', idx: 0 }); } else if (e.key === 'Escape' && (v === 'menu' || v === 'palette')) this.setState({ view: 'closed' }); },
+      onToday: v !== 'audit', onAudit: v === 'audit',
+      needN: 10 - Object.keys(s.done).filter(k => ['a-sana', 'a-dev'].indexOf(k) >= 0).length,
+      bgItems: [['💬', '#24222F', '1 urgent Speak up message', 'Facilities · waiting 2 h'], ['🌴', '#EBDCFF', 'Sana N. · Casual leave · Thu 31 Dec', s.done['a-sana'] ? 'Approved · Sana is told' : '1 day · waiting 1 d'], ['🕘', '#FFDDB0', 'Dev P. asked to fix Tue 8 Dec', s.done['a-dev'] ? 'Fixed' : 'In the office 9:30 am – 6:30 pm'], ['🧾', '#CDEBD6', '3 claims to review · ₹2,370', 'Oldest: Rahul K. ₹1,240 cab, 2 days'], ['📱', '#CAE6FF', 'QA iPhone 13 out over a day · with Rahul K.', s.done['a-remind'] ? 'Reminded today' : 'Taken yesterday 4:10 pm']]
+        .map(([icon, bg, title, sub]) => ({ icon, bg, title, sub })),
+      notInN: s.done['a-nudge'] ? '3 nudged,' : '3', faces: ['PR', 'MK', 'RK', 'DV', 'TM', 'LM', 'VS', 'JO', 'NE', 'KI'].map((ini, i) => ({ ini, bg: ['#CDEBD6', '#EBDCFF', '#CAE6FF', '#FFDDB0', '#FFD9E2'][i % 5] })),
+      // menu
+      menuOpen: v === 'menu',
+      menu: [['↗', 'Member app', '#181C20', () => this.say('Opening the member app…', { view: 'closed' })], ['🗂️', 'Audit log', '#181C20', audit('')], ['⎋', 'Sign out', '#BA1A1A', () => this.say('Signing out…', { view: 'closed' })]].map(([icon, label, fg, go]) => ({ icon, label, fg, go })),
+      // palette
+      palOpen: v === 'palette', q: s.q, closePalette: () => this.setState({ view: 'closed' }),
+      onQ: e => this.setState({ q: e.target.value, idx: 0 }),
+      onPalKey: e => { const k = e.key;
+        if (k === 'ArrowDown' || k === 'ArrowUp') { if (e.preventDefault) e.preventDefault(); if (!flat.length) return; this.setState({ idx: (idx + (k === 'ArrowDown' ? 1 : -1) + flat.length) % flat.length }); }
+        else if (k === 'Enter') { if (selected) run(selected); }
+        else if (k === 'Escape') this.setState({ view: 'closed' });
+        else if (k === 'Backspace' && !s.q && s.scope !== 'all') this.setState({ scope: 'all', idx: 0 }); },
+      scopes: [['all', 'All']].concat(Object.keys(K).map(k => [k, K[k][0]])).map(([k, label]) => Object.assign(chip(s.scope === k), { label, go: () => this.setState({ scope: k, idx: 0 }) })),
+      groups: groups.map(([label, list]) => ({ label, rows: list.map(i => { const n = flat.indexOf(i), on = n === idx, sp = split(i.title), person = i.k === 'people';
+        return { a: sp[0], b: sp[1], c: sp[2], sub: i.sub, icon: person ? i.ini : i.icon, icBg: person ? i.av : i.k === 'actions' ? '#EBEEF4' : K[i.k][1], rad: person ? '17px' : '10px', icSize: person ? '11px' : '16px',
+          isAct: !!i.tag, aTag: i.tag || '', aBg: i.tag === 'Sends' ? '#FFDDB0' : '#EBEEF4', aFg: i.tag === 'Sends' ? '#4A2800' : '#41474D',
+          bg: on ? '#EEF6FD' : 'transparent', ring: on ? 'inset 3px 0 0 #006493' : 'none', enter: on ? '↵' : '', go: () => run(i) }; }) })),
+      noHits: !!q && flat.length === 0,
+      toAudit: audit(''),
+      tries: ['sana', 'iphone', 'claim', 'tea', 'nudge'].map(t => ({ label: t, go: () => this.setState({ q: t, idx: 0, scope: 'all' }) })),
+      // audit
+      aq: s.aq, onAq: e => this.setState({ aq: e.target.value }),
+      aPerson: s.aPerson, onPerson: e => this.setState({ aPerson: e.target.value }),
+      personOpts: [{ v: '', label: 'Anyone' }].concat(['Sana N.', 'Dev P.', 'Rahul K.', 'Meera K.', 'Arjun M.', 'Kiran S.', 'Priya R.', 'Tess M.', 'Joel O.', 'Ravi P.'].map(p => ({ v: p, label: p }))),
+      byChips: [['any', 'Any admin'], ['Amit J.', 'You'], ['Priya R.', 'Priya R.']].map(([k, label]) => Object.assign(chip(s.aBy === k), { label, go: () => this.setState({ aBy: k }) })),
+      kindChips: [['all', 'All']].concat(Object.keys(KINDS).map(k => [k, KINDS[k][0]])).map(([k, label]) => Object.assign(chip(s.aKind === k), { label, go: () => this.setState({ aKind: k }) })),
+      dateChips: [['today', 'Today'], ['7', '7 days'], ['30', '30 days'], ['all', 'All time']].map(([k, label]) => Object.assign(chip(s.aDate === k), { label, go: () => this.setState({ aDate: k }) })),
+      anyFilter: !!(s.aPerson || s.aBy !== 'any' || s.aKind !== 'all' || s.aDate !== '30' || aq),
+      clearFilters: () => this.setState({ aPerson: '', aBy: 'any', aKind: 'all', aDate: '30', aq: '' }),
+      days: dayKeys.map(dk => ({ label: DAYL[dk], rows: rows.filter(r => r.d === dk).map((r, i) => ({ time: r.time, by: r.by === 'Amit J.' ? 'You' : r.by, ini: AV[r.by][0], av: AV[r.by][1], what: r.what, kind: KINDS[r.kind][0], kBg: KINDS[r.kind][1], kFg: KINDS[r.kind][2],
+        from: r.from, to: r.to, toBg: KINDS[r.kind][1], toFg: KINDS[r.kind][2], note: r.note, goLabel: r.link + ' ›', open: s.aOpen === r.id, bt: i ? '1px solid #EEF0F3' : '0', bg: s.aOpen === r.id ? '#F6F9FC' : 'transparent',
+        toggle: () => this.setState({ aOpen: s.aOpen === r.id ? null : r.id }), go: e => { if (e && e.stopPropagation) e.stopPropagation(); this.say('Opening ' + r.who + ' · ' + KINDS[r.kind][0].toLowerCase() + '…', {}); } })) })),
+      noAudit: v === 'audit' && rows.length === 0,
+      bc: [['palette', '⌘K palette'], ['audit', 'Audit log'], ['menu', 'Avatar menu'], ['closed', 'Closed']].map(([k, label]) => ({ label, bg: v === k ? '#24222F' : '#fff', fg: v === k ? '#fff' : '#41474D', bd: v === k ? '#24222F' : '#C1C7CE', go: () => this.setState({ view: k, q: '', idx: 0 }) })),
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.before), held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast || !s.toast.before) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

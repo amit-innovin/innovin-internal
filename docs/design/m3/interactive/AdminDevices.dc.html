@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin Devices</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.sm{min-height:30px;padding:0 11px;font-size:12px}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:#41474D;text-decoration:none}
+.badge{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#BA1A1A;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.chip{height:32px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:7px;font-size:11px;font-weight:800;white-space:nowrap}
+.lbl{font-size:12px;font-weight:700;color:#41474D}
+.fld{height:38px;border:1px solid #C1C7CE;border-radius:10px;padding:0 11px;font:500 14px Figtree,system-ui,sans-serif;color:#181C20;background:#fff;min-width:0;box-sizing:border-box;width:100%}
+.ghost{border-color:transparent;background:transparent;padding:0 6px;margin-left:-7px}
+.ghost:hover{border-color:#C1C7CE;background:#fff}
+.ghost:focus{border-color:#006493;background:#fff;outline:0}
+.dvrow{transition:background .15s}
+.dvrow:hover{background:#F6F8FB}
+.thumb{width:62px;height:62px;border-radius:10px;border:0;cursor:pointer;display:grid;place-items:center;font-size:20px;color:#fff;position:relative;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.thumb:hover{transform:scale(1.07)}
+kbd{font:700 11px Figtree,system-ui,sans-serif;background:#EBEEF4;border-radius:5px;padding:1px 6px;color:#41474D}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes slide{from{opacity:.2;transform:translateX(var(--dx))}to{opacity:1;transform:none}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</helmet>
+<div tabindex="0" onKeyDown="{{ onKey }}" style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column; outline: none">
+<header style="display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 20px; color: #006493">inhouse</b><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; background: #24222F; color: #fff">Admin</span>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.n }}</span></sc-if></a></sc-for>
+</nav>
+<a href="AdminCommandK.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #C1C7CE; font-size: 13px; color: #6B7177; text-decoration: none">⌘K Jump to…</a>
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 20px 28px 28px">
+<div style="display: flex; align-items: flex-end; gap: 12px; margin-bottom: 14px">
+<span style="flex: 1"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">ADMIN · OFFICE</span><h1 style="margin: 2px 0 0; font-size: 30px">Devices</h1></span>
+<span style="position: relative"><span style="position: absolute; left: 12px; top: 10px; font-size: 14px; color: #6B7177">🔍</span><input class="fld" onInput="{{ onQ }}" value="{{ q }}" placeholder="Search name, serial, team, person" style="width: 300px; height: 40px; border-radius: 20px; padding-left: 36px"></span>
+<button type="button" class="btn" onClick="{{ toggleAdd }}" style="height: 40px; background: {{ addBtnBg }}; color: {{ addBtnFg }}">{{ addBtnLabel }}</button>
+</div>
+
+<sc-if value="{{ failed }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="align-items: center; text-align: center; padding: 40px; animation: rise .3s ease-out"><span style="font-size: 30px">📱</span><b style="font-size: 18px">Couldn’t load devices</b><span class="xs">Check your connection and try again.</span><button type="button" class="btn" onClick="{{ retry }}" style="background: #006493; color: #fff">Retry</button></div>
+</sc-if>
+
+<sc-if value="{{ loaded }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: 500px minmax(0, 1fr); gap: 20px; align-items: start">
+
+<!-- LEFT: add + lists -->
+<section style="display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{ adding }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="animation: pop .3s cubic-bezier(.3,1.4,.5,1)">
+<b style="font-size: 17px">Add a company device</b>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 4px; grid-column: span 2"><span class="lbl">Name</span><input class="fld" maxlength="60" placeholder="iPhone 15 – QA" value="{{ fName }}" onInput="{{ onFName }}"></label>
+<label style="display: flex; flex-direction: column; gap: 4px"><span class="lbl">Model (optional)</span><input class="fld" maxlength="60" placeholder="iPhone 15, 128 GB" value="{{ fModel }}" onInput="{{ onFModel }}"></label>
+<label style="display: flex; flex-direction: column; gap: 4px"><span class="lbl">Serial or IMEI (optional)</span><input class="fld" maxlength="60" placeholder="F2LXXXXXXX" value="{{ fSerial }}" onInput="{{ onFSerial }}"></label>
+<label style="display: flex; flex-direction: column; gap: 4px"><span class="lbl">Team (optional)</span><input class="fld" maxlength="60" placeholder="QA" value="{{ fTeam }}" onInput="{{ onFTeam }}"></label>
+<label style="display: flex; flex-direction: column; gap: 4px"><span class="lbl">Owner (accountable)</span><select class="fld" value="{{ fOwner }}" onChange="{{ onFOwner }}"><sc-for list="{{ ownerOpts }}" as="o" hint-placeholder-count="5"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select></label>
+</div>
+<span class="xs">{{ addHint }}</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ toggleAdd }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ addDevice }}" style="background: {{ addBg }}; color: {{ addFg }}">Add device</button></div>
+</div>
+</sc-if>
+
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ filters }}" as="f" hint-placeholder-count="5"><button type="button" class="chip" onClick="{{ f.go }}" style="border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}">{{ f.label }}</button></sc-for></div>
+
+<div class="card" style="padding: 0; gap: 0; overflow: hidden">
+<div style="display: flex; align-items: baseline; padding: 14px 18px 8px"><b style="font-size: 17px; flex: 1">Company devices</b><span class="xs"><kbd>j</kbd> <kbd>k</kbd> move</span></div>
+<sc-for list="{{ company }}" as="d" hint-placeholder-count="6">
+<div class="dvrow" onClick="{{ d.pick }}" style="display: flex; align-items: center; gap: 12px; min-height: 62px; padding: 8px 18px; border-top: 1px solid #EEF0F3; background: {{ d.bg }}; box-shadow: {{ d.ring }}; cursor: pointer; animation: {{ d.anim }}">
+<span style="width: 38px; height: 38px; border-radius: 12px; background: {{ d.icBg }}; display: grid; place-items: center; font-size: 18px; flex: none">{{ d.icon }}</span>
+<span style="flex: 1; min-width: 0"><span style="display: flex; align-items: center; gap: 6px"><b style="font-size: 14px">{{ d.name }}</b><sc-if value="{{ d.hasTag }}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: {{ d.tagBg }}; color: {{ d.tagFg }}">{{ d.tag }}</span></sc-if></span>
+<span class="xs" style="display: block; color: {{ d.subC }}; font-weight: {{ d.subW }}">{{ d.sub }}</span><span class="xs" style="display: block">{{ d.owner }}</span></span>
+<sc-if value="{{ d.overdue }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sm" onClick="{{ d.remind }}" style="background: {{ d.rBg }}; color: {{ d.rFg }}; border: 1px solid {{ d.rBd }}">{{ d.rLabel }}</button></sc-if>
+<span style="color: #9AA0A6; font-size: 18px">›</span>
+</div>
+</sc-for>
+<sc-if value="{{ noCompany }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 10px 18px 18px; font-size: 14px; color: #41474D; border-top: 1px solid #EEF0F3">{{ noCompanyText }}</p></sc-if>
+
+<div style="padding: 16px 18px 8px; border-top: 6px solid #F1F4FA"><b style="font-size: 17px">Personal devices (BYOD)</b></div>
+<sc-for list="{{ personal }}" as="d" hint-placeholder-count="3">
+<div class="dvrow" onClick="{{ d.pick }}" style="display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 6px 18px; border-top: 1px solid #EEF0F3; background: {{ d.bg }}; box-shadow: {{ d.ring }}; cursor: pointer">
+<span style="width: 34px; height: 34px; border-radius: 11px; background: #EBEEF4; display: grid; place-items: center; font-size: 16px; flex: none">{{ d.icon }}</span>
+<span style="flex: 1; min-width: 0"><span style="display: flex; align-items: center; gap: 6px"><b style="font-size: 14px">{{ d.name }}</b><sc-if value="{{ d.hasTag }}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: {{ d.tagBg }}; color: {{ d.tagFg }}">{{ d.tag }}</span></sc-if></span><span class="xs" style="display: block">{{ d.sub }}</span></span>
+<span style="color: #9AA0A6; font-size: 18px">›</span>
+</div>
+</sc-for>
+<sc-if value="{{ noPersonal }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 10px 18px 18px; font-size: 14px; color: #41474D; border-top: 1px solid #EEF0F3">{{ noPersonalText }}</p></sc-if>
+</div>
+
+<div style="border: 2px dashed #9AA0A6; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<b style="font-size: 12px; color: #6B7177; letter-spacing: .04em">BOARD CONTROL (NOT IN THE APP)</b>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ bc }}" as="b" hint-placeholder-count="3"><button type="button" class="chip" onClick="{{ b.go }}" style="height: 28px; font-size: 12px; border: 1px solid {{ b.bd }}; background: {{ b.bg }}; color: {{ b.fg }}">{{ b.label }}</button></sc-for></div>
+</div>
+</section>
+
+<!-- RIGHT: detail (replaces the Manage sheet) -->
+<section style="display: flex; flex-direction: column; gap: 12px; position: sticky; top: 0">
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<div class="card" style="gap: 14px; animation: rise .3s ease-out">
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<span style="width: 52px; height: 52px; border-radius: 16px; background: {{ dIcBg }}; display: grid; place-items: center; font-size: 26px; flex: none">{{ dIcon }}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; align-items: center; gap: 8px"><input class="fld ghost" value="{{ dName }}" onInput="{{ onName }}" aria-label="Name" style="font-size: 22px; font-weight: 800; height: 36px; flex: 1"><sc-if value="{{ dHasTag }}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: {{ dTagBg }}; color: {{ dTagFg }}">{{ dTag }}</span></sc-if></span>
+<span class="xs">{{ dKindLine }}</span>
+</span>
+<span style="font-size: 13px; font-weight: 700; color: #2E7D4F; white-space: nowrap; min-width: 70px; text-align: right; animation: {{ savedAnim }}">{{ savedText }}</span>
+</div>
+<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 3px"><span class="lbl">Model</span><input class="fld" value="{{ dModel }}" onInput="{{ onModel }}" placeholder="Add a model"></label>
+<label style="display: flex; flex-direction: column; gap: 3px"><span class="lbl">Serial or IMEI</span><input class="fld" value="{{ dSerial }}" onInput="{{ onSerial }}" placeholder="Add a serial"></label>
+<label style="display: flex; flex-direction: column; gap: 3px"><span class="lbl">Team</span><input class="fld" value="{{ dTeam }}" onInput="{{ onTeam }}" placeholder="Add a team"></label>
+</div>
+
+<sc-if value="{{ isCompany }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<!-- Who has it -->
+<div style="background: {{ whereBg }}; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<span class="lbl" style="color: {{ whereLblC }}">WHO HAS IT</span>
+<b style="font-size: 15px">{{ whereTitle }}</b>
+<span class="xs" style="color: {{ whereSubC }}">{{ whereSub }}</span>
+<span style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-if value="{{ canRemind }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn sm" onClick="{{ remindHolder }}" style="background: {{ remBg }}; color: {{ remFg }}">{{ remLabel }}</button></sc-if>
+<sc-if value="{{ hasHolder }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn sm" onClick="{{ checkIn }}" style="background: #fff; color: #006493; border: 1px solid #C1C7CE">{{ checkInLabel }}</button></sc-if>
+</span>
+</div>
+<!-- Owner -->
+<div style="background: #F1F4FA; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+<span class="lbl">OWNER (ACCOUNTABLE)</span>
+<select class="fld" value="{{ dOwner }}" onChange="{{ onOwner }}" style="height: 36px"><sc-for list="{{ ownerSel }}" as="o" hint-placeholder-count="5"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select>
+<span class="xs" style="color: {{ accC }}; font-weight: 600">{{ accLine }}</span>
+<sc-if value="{{ canNudgeOwner }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sm" onClick="{{ nudgeOwner }}" style="align-self: flex-start; background: {{ noBg }}; color: {{ noFg }}; border: 1px solid #C1C7CE">{{ noLabel }}</button></sc-if>
+</div>
+</div>
+</sc-if>
+
+<!-- Status -->
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span class="lbl">STATUS</span>
+<div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+<sc-for list="{{ statuses }}" as="st" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ st.go }}" style="border: 1px solid {{ st.bd }}; background: {{ st.bg }}; color: {{ st.fg }}">{{ st.label }}</button></sc-for>
+<input class="fld" maxlength="200" placeholder="Note (optional)" value="{{ stNote }}" onInput="{{ onStNote }}" style="flex: 1; min-width: 160px; height: 32px">
+</div>
+<sc-if value="{{ hasFix }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; background: {{ fixBg }}; border-radius: 14px; padding: 10px 12px; animation: rise .3s ease-out">
+<span style="flex: 1; font-size: 13px; line-height: 18px"><b>{{ fixTitle }}</b><span style="display: block; color: #41474D">{{ fixSub }}</span></span>
+<button type="button" class="btn sm" onClick="{{ fixIt }}" style="background: #006493; color: #fff">{{ fixLabel }}</button>
+</div>
+</sc-if>
+</div>
+
+<!-- Latest condition photos -->
+<sc-if value="{{ hasLatest }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="display: flex; align-items: baseline"><span class="lbl" style="flex: 1">LATEST CONDITION PHOTOS</span><span class="xs">{{ latestWhen }}</span></span>
+<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px">
+<sc-for list="{{ latest }}" as="ph" hint-placeholder-count="4"><button type="button" onClick="{{ ph.go }}" style="height: 84px; border-radius: 12px; border: 0; background: {{ ph.bg }}; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 700 12px Figtree, system-ui, sans-serif; position: relative"><span style="font-size: 22px">{{ ph.emoji }}</span>{{ ph.label }}<sc-if value="{{ ph.hasMark }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 6px; right: 6px; background: #FFDDB0; color: #4A2800; border-radius: 6px; padding: 1px 5px; font-size: 10px">{{ ph.mark }}</span></sc-if></button></sc-for>
+</div>
+</div>
+</sc-if>
+
+<!-- History -->
+<div style="display: flex; flex-direction: column; gap: 0">
+<span class="lbl" style="margin-bottom: 4px">HISTORY</span>
+<sc-for list="{{ hist }}" as="h" hint-placeholder-count="5">
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: {{ h.bt }}; animation: {{ h.anim }}">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 13px; flex-wrap: wrap"><span style="color: #71787E">🕘</span><b>{{ h.when }}</b><span>· {{ h.who }}</span><span class="tag" style="background: {{ h.cBg }}; color: {{ h.cFg }}">{{ h.action }}</span></span>
+<sc-if value="{{ h.hasNote }}" hint-placeholder-val="{{ true }}"><span class="xs" style="color: #181C20">{{ h.note }}</span></sc-if>
+<sc-if value="{{ h.hasPhotos }}" hint-placeholder-val="{{ true }}"><span style="display: flex; gap: 6px"><sc-for list="{{ h.photos }}" as="ph" hint-placeholder-count="4"><button type="button" class="thumb" onClick="{{ ph.go }}" style="background: {{ ph.bg }}">{{ ph.emoji }}<sc-if value="{{ ph.hasMark }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 5px; background: #E7A33E; border: 2px solid #fff"></span></sc-if></button></sc-for></span></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ noHist }}" hint-placeholder-val="{{ false }}"><span class="xs">No history yet.</span></sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="align-items: center; text-align: center; padding: 40px 20px; color: #41474D"><span style="font-size: 30px">📱</span><b style="font-size: 16px; color: #181C20">{{ noSelTitle }}</b><span class="xs">{{ noSelSub }}</span></div>
+</sc-if>
+</section>
+</div>
+</sc-if>
+</main>
+
+<!-- Photo history viewer -->
+<sc-if value="{{ viewer }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closeViewer }}" style="position: absolute; inset: 0; background: rgba(10,12,16,.92); z-index: 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; animation: rise .2s ease-out">
+<button type="button" onClick="{{ closeViewer }}" style="position: absolute; top: 18px; right: 18px; width: 40px; height: 40px; border-radius: 20px; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 18px; cursor: pointer">✕</button>
+<div onClick="{{ stop }}" style="display: flex; gap: 6px"><sc-for list="{{ angles }}" as="a" hint-placeholder-count="5"><button type="button" class="chip" onClick="{{ a.go }}" style="height: 30px; font-size: 12px; border: 1px solid {{ a.bd }}; background: {{ a.bg }}; color: {{ a.fg }}">{{ a.label }}</button></sc-for></div>
+<div style="display: flex; align-items: center; gap: 18px">
+<button type="button" onClick="{{ prev }}" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 22px; cursor: pointer">‹</button>
+<div onClick="{{ stop }}" onPointerDown="{{ swDown }}" onPointerUp="{{ swUp }}" style="width: 620px; height: 440px; border-radius: 18px; background: {{ vBg }}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #fff; position: relative; touch-action: pan-y; cursor: grab; user-select: none; --dx: {{ vDx }}; animation: slide .35s cubic-bezier(.3,1.4,.5,1)">
+<span style="font-size: 96px">{{ vEmoji }}</span><b style="font-size: 22px">{{ vAngle }}</b>
+<sc-if value="{{ vHasMark }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 16px; left: 16px; background: #FFDDB0; color: #4A2800; border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 800">⚠ {{ vMark }}</span></sc-if>
+<span style="position: absolute; bottom: 14px; right: 16px; font-size: 12px; opacity: .8">{{ vCount }}</span>
+</div>
+<button type="button" onClick="{{ next }}" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 22px; cursor: pointer">›</button>
+</div>
+<div onClick="{{ stop }}" style="color: #EEF1F5; text-align: center"><b style="font-size: 15px">{{ vSet }}</b><span style="display: block; font-size: 13px; opacity: .75">{{ vNote }}</span></div>
+<div onClick="{{ stop }}" style="display: flex; gap: 6px; max-width: 900px; overflow-x: auto; padding: 4px"><sc-for list="{{ strip }}" as="t" hint-placeholder-count="8"><button type="button" onClick="{{ t.go }}" style="width: 44px; height: 44px; flex: none; border-radius: 8px; border: 2px solid {{ t.bd }}; background: {{ t.bg }}; font-size: 15px; cursor: pointer; opacity: {{ t.op }}">{{ t.emoji }}</button></sc-for></div>
+<span style="font-size: 12px; color: #9AA0A6">Swipe or use ← → · Esc to close</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 24px; bottom: 24px; min-width: 380px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s ease-out; z-index: 10">
+<span>{{ toastText }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { data: 'ok', q: '', f: 'all', open: 'qa', adding: false, form: { name: '', model: '', serial: '', team: '', owner: '' },
+      ov: {}, added: [], logAdd: {}, reminded: {}, stNote: '', saved: null, viewer: null, toast: null, swX: null };
+    this.t = {};
+  }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
+  say(text, before, patch, held) {
+    this.setState(Object.assign({}, patch, { toast: { text, before, held: !!held } }));
+    clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+  }
+  renderVals() {
+    const s = this.state, P = '#006493';
+    const PEOPLE = ['Priya R.', 'Rahul K.', 'Meera K.', 'Dev P.', 'Tess M.', 'Lina M.', 'Kiran S.', 'Joel O.', 'Neha T.', 'Arjun M.', 'Vinod S.'];
+    const G = ['linear-gradient(135deg,#8DA2B5,#55677A)', 'linear-gradient(135deg,#A9B4C2,#6C7A89)', 'linear-gradient(135deg,#7B8794,#3E4A56)', 'linear-gradient(135deg,#B9C3CF,#8090A0)'];
+    const ANG = ['Front', 'Back', 'Screen / sides', 'Extra'];
+    const set = (emoji, marks) => ANG.map((a, i) => ({ angle: a, bg: G[i], emoji: i === 3 ? '🔌' : emoji, mark: (marks || {})[i] || '' }));
+    const BASE = [
+      { id: 'qa', kind: 'company', name: 'QA iPhone 13', icon: '📱', icBg: '#CAE6FF', model: 'iPhone 13 · 128 GB', serial: 'F2LXQ1A9N7', team: 'QA', owner: 'Priya R.', accepted: true, holder: 'Rahul K.', since: 'yesterday, 4:10 pm', age: '19 h', overdue: true, status: 'ok',
+        log: [['Yesterday, 4:10 pm', 'Rahul K.', 'taken', 'Small scratch near the camera', set('📱', { 1: 'scratch' })], ['Mon 7 Dec, 6:02 pm', 'Priya R.', 'returned', '', set('📱')], ['Mon 7 Dec, 10:15 am', 'Priya R.', 'taken', '', set('📱')], ['2 Nov, 11:00 am', 'Priya R.', 'owner-accepted', '', set('📱')], ['1 Nov, 3:20 pm', 'Amit J.', 'owner-set', 'Owner: Priya R.'], ['1 Nov, 3:18 pm', 'Amit J.', 'added', '']] },
+      { id: 'team', kind: 'company', name: 'Team iPhone 15', icon: '📱', icBg: '#CDEBD6', model: 'iPhone 15 · 256 GB', serial: '35 882104 551203 7', team: 'Engineering', owner: 'Priya R.', accepted: true, holder: 'Kiran S.', since: 'Tue 8 Dec, 11:30 am', age: '2 days', overdue: true, status: 'ok',
+        log: [['Tue 8 Dec, 11:30 am', 'Kiran S.', 'taken', 'Taking it for the Android/iOS sync testing', set('📱')], ['Mon 7 Dec, 5:40 pm', 'Joel O.', 'returned', '', set('📱')], ['20 Oct, 10:00 am', 'Priya R.', 'owner-accepted', '', set('📱')]] },
+      { id: 'pixel', kind: 'company', name: 'Test Pixel 7', icon: '📱', icBg: '#CDEBD6', model: 'Pixel 7 · 128 GB', serial: '35 772109 88213 4', team: 'Engineering', owner: 'Rahul K.', accepted: true, holder: 'Dev P.', since: 'today, 9:52 am', age: '1 h', overdue: false, status: 'ok',
+        log: [['Today, 9:52 am', 'Dev P.', 'taken', '', set('📱')], ['Wed 9 Dec, 6:10 pm', 'Neha T.', 'returned', '', set('📱')], ['4 Sep, 12:30 pm', 'Rahul K.', 'owner-accepted', '', set('📱')]] },
+      { id: 'mac', kind: 'company', name: 'MacBook Pro 14', icon: '💻', icBg: '#EBDCFF', model: 'M3 Pro · 2024', serial: 'C02ZK1ABMD6M', team: 'Design', owner: 'Tess M.', accepted: false, asked: '2 days ago', holder: null, status: 'ok',
+        log: [['Tue 8 Dec, 10:05 am', 'Amit J.', 'owner-set', 'Owner: Tess M.'], ['Tue 8 Dec, 10:04 am', 'Amit J.', 'added', '']] },
+      { id: 'ipad', kind: 'company', name: 'Design iPad', icon: '📲', icBg: '#FFDDB0', model: 'iPad Air 5', serial: 'DMPXK3J2Q1', team: 'Design', owner: 'Meera K.', accepted: true, holder: null, lastBy: 'Meera K. returned it Tue 8 Dec', status: 'damaged',
+        log: [['Tue 8 Dec, 5:30 pm', 'Meera K.', 'reported', 'Cracked corner, screen still works', set('📲', { 0: 'crack', 2: 'crack' })], ['Tue 8 Dec, 5:28 pm', 'Meera K.', 'returned', '', set('📲', { 0: 'crack' })], ['Tue 8 Dec, 9:40 am', 'Meera K.', 'taken', '', set('📲')], ['12 Aug, 2:00 pm', 'Meera K.', 'owner-accepted', '', set('📲')]] },
+      { id: 'cam', kind: 'company', name: 'Sony ZV-1 camera', icon: '📷', icBg: '#FFD9E2', model: 'ZV-1', serial: '4012398', team: 'Marketing', owner: 'Lina M.', accepted: true, holder: null, lastBy: 'Last returned by Lina M. 30 Nov', status: 'lost',
+        log: [['Tue 1 Dec, 7:15 pm', 'Amit J.', 'status', 'Lost · left at the client shoot'], ['30 Nov, 6:00 pm', 'Lina M.', 'returned', '', set('📷')]] },
+      { id: 'router', kind: 'company', name: 'Spare 4G router', icon: '📶', icBg: '#D3E5F5', model: 'JioFi JMR1040', serial: '', team: 'Office', owner: null, accepted: false, holder: null, lastBy: 'Never signed out', status: 'ok',
+        log: [['5 Oct, 4:00 pm', 'Amit J.', 'added', '']] },
+      { id: 'p1', kind: 'personal', name: 'My iPhone', icon: '📱', model: 'iPhone 15', serial: '', team: 'Engineering', owner: 'Rahul K.', registered: '3 Oct', status: 'ok', log: [['3 Oct, 9:30 am', 'Rahul K.', 'added', 'Registered a personal device']] },
+      { id: 'p2', kind: 'personal', name: 'Home laptop', icon: '💻', model: 'ThinkPad X1', serial: '', team: 'Engineering', owner: 'Dev P.', registered: '12 Nov', status: 'ok', log: [['12 Nov, 10:12 am', 'Dev P.', 'added', 'Registered a personal device']] },
+      { id: 'p3', kind: 'personal', name: 'Pixel 8', icon: '📱', model: 'Pixel 8 Pro', serial: '', team: 'QA', owner: 'Neha T.', registered: '20 Nov', status: 'lost', log: [['Wed 9 Dec, 8:40 pm', 'Neha T.', 'status', 'Lost · phone stolen on the bus, work accounts signed out'], ['20 Nov, 1:05 pm', 'Neha T.', 'added', 'Registered a personal device']] }
+    ];
+    const ALL = s.data === 'empty' ? [] : BASE.concat(s.added).map(d => Object.assign({}, d, s.ov[d.id] || {}, { log: (s.logAdd[d.id] || []).concat(d.log || []) }));
+    const q = s.q.trim().toLowerCase();
+    const hay = d => [d.name, d.model, d.serial, d.team, d.owner || '', d.holder || ''].join(' ').toLowerCase();
+    const attention = d => d.status === 'damaged' || d.status === 'lost' || (d.kind === 'company' && (!d.owner || !d.accepted));
+    const pass = d => (s.f === 'all' || (s.f === 'out' && d.holder) || (s.f === 'free' && !d.holder && (d.status === 'ok' || d.status === 'damaged')) || (s.f === 'overdue' && d.overdue && d.holder) || (s.f === 'attn' && attention(d))) && (!q || hay(d).indexOf(q) >= 0);
+    const company = ALL.filter(d => d.kind === 'company');
+    const comp = company.filter(pass).sort((a, b) => ((b.holder && b.overdue) ? 1 : 0) - ((a.holder && a.overdue) ? 1 : 0));
+    const pers = ALL.filter(d => d.kind === 'personal').filter(d => (s.f === 'all' || (s.f === 'attn' && attention(d))) && (!q || hay(d).indexOf(q) >= 0));
+    const order = comp.concat(pers);
+    const d = ALL.find(x => x.id === s.open) || null;
+    const first = n => (n || '').split(' ')[0];
+    const STL = { ok: 'OK', damaged: 'Damaged', lost: 'Lost', retired: 'Retired' };
+    const STC = { damaged: ['#FFDAD6', '#410002'], lost: ['#FFDDB0', '#4A2800'], retired: ['#E1E3E6', '#41474D'] };
+    const ACT = { added: 'Added', 'owner-set': 'Owner changed', 'owner-accepted': 'Owner accepted', taken: 'Took it', returned: 'Returned it', reported: 'Reported a problem', status: 'Status' };
+    const patchDev = (id, patch) => Object.assign({}, s.ov, { [id]: Object.assign({}, s.ov[id] || {}, patch) });
+    const addLog = (id, entry) => Object.assign({}, s.logAdd, { [id]: [entry].concat(s.logAdd[id] || []) });
+    const snap = { ov: s.ov, logAdd: s.logAdd, reminded: s.reminded, added: s.added, open: s.open };
+    const edit = field => e => { const v = e.target.value; clearTimeout(this.t.save);
+      this.setState({ ov: patchDev(s.open, { [field]: v }), saved: { id: s.open, phase: 'saving' } });
+      this.t.save = setTimeout(() => this.setState({ saved: { id: this.state.open, phase: 'saved' } }), 700); };
+    const remind = dev => { if (!dev || !dev.holder || s.reminded[dev.id]) return;
+      this.say('Reminding ' + first(dev.holder) + ' to return ' + dev.name + '…', snap, { reminded: Object.assign({}, s.reminded, { [dev.id]: true }) }, true); };
+    const photos = d ? d.log.filter(l => l[4]).map(l => ({ when: l[0], who: l[1], action: l[2], note: l[3], ph: l[4] })) : [];
+    const flat = []; photos.forEach((p, si) => p.ph.forEach((x, ai) => flat.push({ si, ai, p, x })));
+    const vw = s.viewer, vList = vw ? flat.filter(f => vw.angle == null || f.ai === vw.angle) : [];
+    const vi = vw ? Math.min(vList.length - 1, Math.max(0, vw.i)) : 0, cur = vList[vi];
+    const openViewer = (si, ai) => this.setState({ viewer: { angle: null, i: flat.findIndex(f => f.si === si && f.ai === ai), dir: 0 } });
+    const step = n => { if (!vw || !vList.length) return; this.setState({ viewer: Object.assign({}, vw, { i: (vi + n + vList.length) % vList.length, dir: n }) }); };
+    const setStatus = st => { if (!d || (st === d.status && !s.stNote.trim())) return; const note = s.stNote.trim();
+      this.say(st === d.status ? 'Note saved' : d.name + ' marked ' + STL[st], snap, { ov: patchDev(d.id, { status: st }), logAdd: addLog(d.id, ['Just now', 'Amit J.', 'status', STL[st] + (note ? ' · ' + note : ''), null, true]), stNote: '' }); };
+    const owners = [{ v: '', label: 'No owner' }].concat(PEOPLE.map(p => ({ v: p, label: p })));
+    const holderOverdue = d && d.holder && d.overdue;
+    const fm = s.form;
+    const tag = x => x.status !== 'ok' ? [STL[x.status]].concat(STC[x.status]) : x.kind === 'company' && x.owner && !x.accepted ? ['Not accepted', '#CAE6FF', '#001E30'] : x.kind === 'company' && !x.owner ? ['No owner', '#EBEEF4', '#41474D'] : null;
+    const dt = d ? tag(d) : null;
+    return {
+      tabs: [['Today', 'AdminToday.dc.html', 0], ['People', '#', 1], ['Speak up', '#', 1], ['Publish', '#', 0], ['Office', '#', 0], ['Wi-Fi', 'AdminWifi.dc.html', 2], ['Claims', '#', 3], ['Devices', 'AdminDevices.dc.html', 0]].map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 7 ? '#CAE6FF' : 'transparent', fg: i === 7 ? '#001E30' : '#41474D' })),
+      failed: s.data === 'error', loaded: s.data !== 'error', retry: () => this.setState({ data: 'ok' }),
+      q: s.q, onQ: e => this.setState({ q: e.target.value }),
+      toggleAdd: () => this.setState({ adding: !s.adding, form: { name: '', model: '', serial: '', team: '', owner: '' } }),
+      addBtnLabel: s.adding ? 'Close form' : '+ Add device', addBtnBg: s.adding ? '#D3E5F5' : P, addBtnFg: s.adding ? '#0C1D29' : '#fff',
+      adding: s.adding, fName: fm.name, fModel: fm.model, fSerial: fm.serial, fTeam: fm.team,
+      onFName: e => this.setState({ form: Object.assign({}, fm, { name: e.target.value }) }), onFModel: e => this.setState({ form: Object.assign({}, fm, { model: e.target.value }) }),
+      onFSerial: e => this.setState({ form: Object.assign({}, fm, { serial: e.target.value }) }), onFTeam: e => this.setState({ form: Object.assign({}, fm, { team: e.target.value }) }),
+      onFOwner: e => this.setState({ form: Object.assign({}, fm, { owner: e.target.value }) }),
+      ownerOpts: [{ v: '', label: 'Choose later' }].concat(PEOPLE.map(p => ({ v: p, label: p }))),
+      addHint: fm.owner ? fm.owner + ' gets asked to accept it in the app, with 4 condition photos.' : 'You can name an owner later. They accept it in the app.',
+      addBg: fm.name.trim() ? P : '#E1E3E6', addFg: fm.name.trim() ? '#fff' : '#8B9198',
+      addDevice: () => { if (!fm.name.trim()) return; const id = 'n' + (s.added.length + 1);
+        const nd = { id, kind: 'company', name: fm.name.trim(), icon: '📦', icBg: '#D3E5F5', model: fm.model.trim(), serial: fm.serial.trim(), team: fm.team.trim(), owner: fm.owner || null, accepted: false, asked: 'just now', holder: null, lastBy: 'Never signed out', status: 'ok', fresh: true,
+          log: (fm.owner ? [['Just now', 'Amit J.', 'owner-set', 'Owner: ' + fm.owner]] : []).concat([['Just now', 'Amit J.', 'added', '']]) };
+        this.say(nd.name + ' added' + (fm.owner ? '; asking ' + first(fm.owner) + ' to accept it' : ''), snap, { added: s.added.concat(nd), open: id, adding: false, form: { name: '', model: '', serial: '', team: '', owner: '' } }, !!fm.owner); },
+      filters: [['all', 'All'], ['out', 'With someone'], ['free', 'Available'], ['overdue', 'Overdue ' + company.filter(x => x.holder && x.overdue).length], ['attn', 'Needs attention ' + ALL.filter(attention).length]]
+        .map(([k, label]) => ({ label, bg: s.f === k ? '#D3E5F5' : 'transparent', fg: s.f === k ? '#0C1D29' : '#41474D', bd: s.f === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ f: k }) })),
+      company: comp.map(x => { const t = tag(x), od = !!(x.holder && x.overdue), r = s.reminded[x.id];
+        return { name: x.name, icon: x.icon, icBg: x.icBg, hasTag: !!t, tag: t ? t[0] : '', tagBg: t ? t[1] : '', tagFg: t ? t[2] : '',
+          sub: x.holder ? 'With ' + x.holder + ' since ' + x.since + (od ? ' · over a day' : '') : x.status === 'lost' || x.status === 'retired' ? STL[x.status] + ' · can’t be signed out' : 'Available',
+          subC: od ? '#8A4A00' : x.holder ? '#181C20' : x.status === 'ok' || x.status === 'damaged' ? '#2E7D4F' : '#41474D', subW: od || !x.holder ? 700 : 500,
+          owner: x.owner ? 'Owner ' + x.owner + (x.accepted ? '' : ' (not accepted)') : 'No owner',
+          bg: s.open === x.id ? '#EEF6FD' : od ? '#FFF8EF' : '#fff', ring: s.open === x.id ? 'inset 3px 0 0 #006493' : 'none', anim: x.fresh ? 'pop .4s cubic-bezier(.3,1.4,.5,1)' : 'none',
+          overdue: od, rLabel: r ? 'Reminded' : 'Remind ' + first(x.holder), rBg: r ? '#D3E5F5' : '#fff', rFg: r ? '#0C1D29' : P, rBd: r ? '#D3E5F5' : '#C1C7CE',
+          remind: e => { if (e && e.stopPropagation) e.stopPropagation(); remind(x); }, pick: () => this.setState({ open: x.id, stNote: '' }) }; }),
+      noCompany: comp.length === 0, noCompanyText: q || s.f !== 'all' ? 'No company devices match' + (q ? ' “' + s.q.trim() + '”' : ' this filter') + '.' : 'No company devices yet.',
+      personal: pers.map(x => { const t = tag(x); return { name: x.name, icon: x.icon, sub: 'Personal · ' + x.owner + ' · ' + x.model + ' · registered ' + x.registered, hasTag: !!t, tag: t ? t[0] : '', tagBg: t ? t[1] : '', tagFg: t ? t[2] : '',
+        bg: s.open === x.id ? '#EEF6FD' : '#fff', ring: s.open === x.id ? 'inset 3px 0 0 #006493' : 'none', pick: () => this.setState({ open: x.id, stNote: '' }) }; }),
+      noPersonal: pers.length === 0, noPersonalText: q || s.f !== 'all' ? 'No personal devices match.' : 'Nobody has registered one yet.',
+      bc: [['ok', 'Normal'], ['empty', 'No devices yet'], ['error', 'Couldn’t load']].map(([k, label]) => ({ label, bg: s.data === k ? '#24222F' : '#fff', fg: s.data === k ? '#fff' : '#41474D', bd: s.data === k ? '#24222F' : '#C1C7CE', go: () => this.setState({ data: k, open: k === 'ok' ? 'qa' : null, q: '', f: 'all' }) })),
+      // detail
+      hasSel: !!d, noSel: !d, noSelTitle: ALL.length ? 'Pick a device' : 'No devices yet', noSelSub: ALL.length ? 'Its owner, who has it, status, photos and history show here.' : 'Add your first company device with “+ Add device”.',
+      dIcon: d ? d.icon : '', dIcBg: d ? (d.icBg || '#EBEEF4') : '#fff', dName: d ? d.name : '', dHasTag: !!dt, dTag: dt ? dt[0] : '', dTagBg: dt ? dt[1] : '', dTagFg: dt ? dt[2] : '',
+      dKindLine: d ? (d.kind === 'personal' ? 'Personal device · registered by ' + d.owner + ' on ' + d.registered : 'Company device · ' + [d.team, d.model, d.serial].filter(Boolean).join(' · ')) : '',
+      savedText: s.saved && d && s.saved.id === d.id ? (s.saved.phase === 'saving' ? 'Saving…' : 'Saved ✓') : '', savedAnim: s.saved && s.saved.phase === 'saved' ? 'pop .3s cubic-bezier(.3,1.4,.5,1)' : 'none',
+      dModel: d ? d.model : '', dSerial: d ? d.serial : '', dTeam: d ? d.team : '',
+      onName: edit('name'), onModel: edit('model'), onSerial: edit('serial'), onTeam: edit('team'),
+      isCompany: !!d && d.kind === 'company',
+      whereBg: holderOverdue ? '#FFF1DE' : '#F1F4FA', whereLblC: holderOverdue ? '#8A4A00' : '#41474D', whereSubC: holderOverdue ? '#8A4A00' : '#41474D',
+      whereTitle: d ? (d.holder ? 'With ' + d.holder : d.status === 'lost' || d.status === 'retired' ? STL[d.status] : 'On the shelf') : '',
+      whereSub: d ? (d.holder ? 'Since ' + d.since + ' · ' + d.age + (d.overdue ? ' · over a day' : '') : d.status === 'lost' || d.status === 'retired' ? 'Can’t be signed out while ' + STL[d.status].toLowerCase() : (d.lastBy || '')) : '',
+      canRemind: !!(d && d.holder), hasHolder: !!(d && d.holder),
+      remLabel: d && s.reminded[d.id] ? 'Reminded today' : 'Remind ' + first(d && d.holder), remBg: d && s.reminded[d.id] ? '#D3E5F5' : P, remFg: d && s.reminded[d.id] ? '#0C1D29' : '#fff', remindHolder: () => remind(d),
+      checkInLabel: 'Check it in (with ' + (d && d.holder ? first(d.holder) : '') + ')',
+      checkIn: () => { if (!d || !d.holder) return; this.say(d.name + ' checked in', snap, { ov: patchDev(d.id, { holder: null, overdue: false, lastBy: 'Checked in by you just now' }), logAdd: addLog(d.id, ['Just now', 'Amit J.', 'returned', 'Checked in by an admin', null, true]) }); },
+      ownerSel: owners, dOwner: d ? (d.owner || '') : '', fOwner: fm.owner,
+      onOwner: e => { if (!d) return; const v = e.target.value; if ((d.owner || '') === v) return;
+        if (!v) this.say('Owner removed', snap, { ov: patchDev(d.id, { owner: null, accepted: false }), logAdd: addLog(d.id, ['Just now', 'Amit J.', 'owner-set', 'Owner removed', null, true]) });
+        else this.say('Owner set · asking ' + first(v) + ' to accept it in the app…', snap, { ov: patchDev(d.id, { owner: v, accepted: false, asked: 'just now' }), logAdd: addLog(d.id, ['Just now', 'Amit J.', 'owner-set', 'Owner: ' + v, null, true]) }, true); },
+      accLine: d ? (!d.owner ? 'No one is accountable yet' : d.accepted ? first(d.owner) + ' accepted it with 4 photos' : 'Waiting for ' + first(d.owner) + ' to accept · asked ' + d.asked) : '',
+      accC: d && d.owner && d.accepted ? '#2E7D4F' : d && d.owner ? '#8A4A00' : '#41474D',
+      canNudgeOwner: !!(d && d.owner && !d.accepted), noLabel: d && s.reminded['own-' + d.id] ? 'Reminded' : 'Remind ' + first(d && d.owner) + ' to accept',
+      noBg: d && s.reminded['own-' + d.id] ? '#D3E5F5' : '#fff', noFg: d && s.reminded['own-' + d.id] ? '#0C1D29' : P,
+      nudgeOwner: () => { if (!d || s.reminded['own-' + d.id]) return; this.say('Reminding ' + first(d.owner) + ' to accept ' + d.name + '…', snap, { reminded: Object.assign({}, s.reminded, { ['own-' + d.id]: true }) }, true); },
+      statuses: Object.keys(STL).map(k => ({ label: STL[k], bg: d && d.status === k ? '#24222F' : '#fff', fg: d && d.status === k ? '#fff' : '#41474D', bd: d && d.status === k ? '#24222F' : '#C1C7CE', go: () => setStatus(k) })),
+      stNote: s.stNote, onStNote: e => this.setState({ stNote: e.target.value }),
+      hasFix: !!d && (d.status === 'damaged' || d.status === 'lost'), fixBg: d && d.status === 'lost' ? '#FFF1DE' : '#FFEDEA',
+      fixTitle: d && d.status === 'lost' ? 'Marked lost' : 'Damaged · still usable', fixSub: d ? ((d.log.find(l => l[2] === 'reported' || l[2] === 'status') || [])[3] || '') : '',
+      fixLabel: d && d.status === 'lost' ? 'Mark found' : 'Mark repaired',
+      fixIt: () => { if (!d) return; const found = d.status === 'lost'; this.say(d.name + (found ? ' found · back to OK' : ' repaired · back to OK'), snap, { ov: patchDev(d.id, { status: 'ok' }), logAdd: addLog(d.id, ['Just now', 'Amit J.', 'status', found ? 'OK · found' : 'OK · repaired', null, true]) }); },
+      hasLatest: photos.length > 0, latestWhen: photos[0] ? ACT[photos[0].action] + ' · ' + photos[0].who + ' · ' + photos[0].when : '',
+      latest: photos[0] ? photos[0].ph.map((x, ai) => ({ label: x.angle, emoji: x.emoji, bg: x.bg, hasMark: !!x.mark, mark: x.mark, go: () => openViewer(0, ai) })) : [],
+      hist: d ? d.log.map((l, i) => { const rep = l[2] === 'reported', si = photos.findIndex(p => p.when === l[0] && p.action === l[2]);
+        return { when: l[0], who: l[1], action: ACT[l[2]], cBg: rep ? '#FFDDB0' : l[2] === 'status' ? '#FFDAD6' : '#EBEEF4', cFg: rep ? '#4A2800' : l[2] === 'status' ? '#410002' : '#41474D',
+          hasNote: !!l[3], note: l[3], hasPhotos: !!l[4], bt: i ? '1px solid #EEF0F3' : '0', anim: l[5] ? 'rise .4s cubic-bezier(.3,1.4,.5,1)' : 'none',
+          photos: (l[4] || []).map((x, ai) => ({ bg: x.bg, emoji: x.emoji, hasMark: !!x.mark, go: () => openViewer(si, ai) })) }; }) : [],
+      noHist: !!d && d.log.length === 0,
+      // viewer
+      viewer: !!(vw && cur), closeViewer: () => this.setState({ viewer: null }), stop: e => { if (e && e.stopPropagation) e.stopPropagation(); },
+      angles: [[null, 'All angles']].concat(ANG.map((a, i) => [i, a])).map(([k, label]) => ({ label: k == null ? label : label + ' over time', bg: vw && vw.angle === k ? '#fff' : 'transparent', fg: vw && vw.angle === k ? '#181C20' : '#EEF1F5', bd: vw && vw.angle === k ? '#fff' : 'rgba(255,255,255,.35)',
+        go: e => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ viewer: { angle: k, i: 0, dir: 0 } }); } })),
+      prev: e => { if (e && e.stopPropagation) e.stopPropagation(); step(-1); }, next: e => { if (e && e.stopPropagation) e.stopPropagation(); step(1); },
+      swDown: e => this.setState({ swX: e.clientX }), swUp: e => { if (s.swX == null) return; const dx = e.clientX - s.swX; this.setState({ swX: null }); if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); },
+      vBg: cur ? cur.x.bg : '#000', vEmoji: cur ? cur.x.emoji : '', vAngle: cur ? cur.x.angle : '', vHasMark: !!(cur && cur.x.mark), vMark: cur ? cur.x.mark : '',
+      vDx: vw && vw.dir ? (vw.dir > 0 ? '60px' : '-60px') : '0px',
+      vCount: cur ? (vi + 1) + ' of ' + vList.length : '', vSet: cur ? ACT[cur.p.action] + ' · ' + cur.p.who + ' · ' + cur.p.when : '', vNote: cur ? (cur.p.note || 'No note') : '',
+      strip: vList.map((f, i) => ({ bg: f.x.bg, emoji: f.x.mark ? '⚠' : '', bd: i === vi ? '#fff' : 'transparent', op: i === vi ? 1 : .55, go: e => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ viewer: Object.assign({}, vw, { i, dir: i > vi ? 1 : -1 }) }); } })),
+      onKey: e => { const k = e.key;
+        if (vw) { if (k === 'Escape') this.setState({ viewer: null }); else if (k === 'ArrowRight') step(1); else if (k === 'ArrowLeft') step(-1); return; }
+        if (k === 'Escape' && s.adding) { this.setState({ adding: false }); return; }
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+        if ((k === 'j' || k === 'k') && order.length) { const i = order.findIndex(x => x.id === s.open), n = order[Math.min(order.length - 1, Math.max(0, i + (k === 'j' ? 1 : -1)))]; this.setState({ open: n.id, stNote: '' }); } },
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!s.toast, held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -81,12 +81,12 @@ body{margin:0}
 <span style="width: 74px; text-align: right; font-size: 12px; font-weight: 700; color: {{ o.c }}">{{ o.v }}</span>
 </div>
 </sc-for>
-<span class="xs">No names: checks and reports never say who ran them.</span>
+<span class="xs">Every check is saved with the name of who ran it, so admins can follow up.</span>
 </section>
 
 <!-- Your history: on this phone only -->
 <section class="card">
-<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 16px">Your checks</b><span class="xs">Kept on this phone</span></div>
+<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 16px">Your checks</b><span class="xs">Saved to your account</span></div>
 <div style="display: flex; align-items: flex-end; gap: 6px; height: 60px">
 <sc-for list="{{ hist }}" as="h" hint-placeholder-count="8"><span style="flex: 1; height: {{ h.h }}; border-radius: 5px; background: {{ h.c }}; animation: {{ h.anim }}; transition: height .5s"></span></sc-for>
 </div>
@@ -146,7 +146,7 @@ class Component extends DCLogic {
       results: [['Download', s.down != null ? s.down.toFixed(1) : '—', slow ? '#8A4A00' : '#181C20'], ['Upload', s.up != null ? s.up.toFixed(1) : '—', '#181C20'], ['Delay', s.delay != null ? s.delay + ' ms' : '—', s.delay > 100 ? '#8A4A00' : '#181C20']].map(([k, v, c]) => ({ k, v, c })),
       slow, good: done && !slow,
       areas: AREAS.map(a => ({ label: a, bg: s.area === a ? '#006493' : '#fff', fg: s.area === a ? '#fff' : '#181C20', bd: s.area === a ? '#006493' : '#C1C7CE', go: () => { this.setState({ area: a }); this.say('Added “' + a + '” to the report'); } })),
-      areaLine: s.area ? 'Thanks. Admins see the area and the speed, not who reported it.' : 'Optional, but it tells admins where to look.',
+      areaLine: s.area ? 'Thanks. Admins see it came from you and where, so they can follow up.' : 'Optional, but it tells admins where to look.',
       reportAnyway: () => this.say('Opens the report form: area, what’s happening, a note'),
       office: OFF.map(([area, mbps, v]) => ({ area, w: Math.min(100, mbps / 100 * 100) + '%', c: v === 'good' ? '#2E7D4F' : v === 'no checks' ? '#9AA0A6' : '#8A4A00', v: mbps ? (v === 'good' ? mbps + ' Mbps' : v) : v })),
       hist: s.hist.map((n, i) => ({ h: Math.max(6, n / 100 * 60) + 'px', c: n < 30 ? '#E7A33E' : '#9CCBEA', anim: s.fresh && i === s.hist.length - 1 ? 'rise .5s cubic-bezier(.3,1.4,.5,1)' : 'none' })),

@@ -55,12 +55,14 @@ body{margin:0}
 <!-- Who's going -->
 <sc-if value="{{ live }}" hint-placeholder-val="{{ true }}">
 <section class="card" style="gap: 10px">
-<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 16px">Who's going</b><span class="xs">{{ goingNote }}</span></div>
-<div style="display: flex; align-items: center">
-<sc-for list="{{ faces }}" as="f" hint-placeholder-count="6"><span style="width: 40px; height: 40px; border-radius: 20px; margin-left: {{ f.ml }}; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: {{ f.bg }}; border: 2px solid #fff; animation: {{ f.anim }}">{{ f.ini }}</span></sc-for>
-<span style="height: 40px; min-width: 40px; padding: 0 8px; box-sizing: border-box; border-radius: 20px; margin-left: -8px; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: #EBEEF4; border: 2px solid #fff">+{{ more }}</span>
+<b style="font-size: 16px">Who's coming</b>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #EBEEF4; border-radius: 14px; padding: 3px; gap: 3px">
+<sc-for list="{{ wtabs }}" as="w" hint-placeholder-count="3"><button type="button" onClick="{{ w.go }}" style="min-height: 44px; border: 0; border-radius: 11px; background: {{ w.bg }}; box-shadow: {{ w.sh }}; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px"><b style="font-size: 16px; color: {{ w.c }}">{{ w.n }}</b><span style="font-size: 11px; font-weight: 600; color: #41474D">{{ w.label }}</span></button></sc-for>
 </div>
-<span class="xs">{{ goingLine }}</span>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ wpeople }}" as="p" hint-placeholder-count="8"><span style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 3px; border-radius: 16px; background: {{ p.chip }}; font-size: 13px; font-weight: 600; animation: {{ p.anim }}"><span style="width: 26px; height: 26px; border-radius: 13px; display: grid; place-items: center; font-size: 10px; font-weight: 800; background: {{ p.bg }}">{{ p.ini }}</span>{{ p.name }}</span></sc-for>
+</div>
+<sc-if value="{{ canRemind }}" hint-placeholder-val="{{ false }}"><span class="xs">They haven't answered yet. The People team sees this list too, so they can follow up.</span></sc-if>
 </section>
 
 <!-- Answer -->
@@ -103,7 +105,7 @@ body{margin:0}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { mode: 'upcoming', ans: null, cal: false, shared: false, toast: null, party: false, t0: Date.now(), now: Date.now() }; this.t = {}; }
+  constructor(p) { super(p); this.state = { wtab: 'yes', mode: 'upcoming', ans: null, cal: false, shared: false, toast: null, party: false, t0: Date.now(), now: Date.now() }; this.t = {}; }
   componentDidMount() { this.t.clock = setInterval(() => this.setState({ now: Date.now() }), 1000); }
   componentWillUnmount() { clearInterval(this.t.clock); clearTimeout(this.t.toast); clearTimeout(this.t.party); }
   toast(text, before, undo) { this.setState({ toast: { text, before, undo: undo !== false } }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); }
@@ -112,9 +114,12 @@ class Component extends DCLogic {
     // board clock: Thu 10 Dec, 11:02 am → event Fri 11 Dec, 1:00 pm
     const left = Math.max(0, (26 * 3600 - 2 * 60) - Math.floor((s.now - s.t0) / 1000));
     const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60);
-    const FACES = [['PR', '#CDEBD6'], ['MK', '#EBDCFF'], ['RK', '#CAE6FF'], ['LM', '#FFD9E2'], ['DV', '#FFDDB0']];
-    const faces = (s.ans === 'yes' ? [['AJ', '#CAE6FF', true]] : []).concat(FACES);
-    const cols = ['#006493','#E7A33E','#2E7D4F','#65587B','#E2605A'];
+    const PEOPLE = [['Priya', 'PR', '#CDEBD6', 'yes'], ['Meera', 'MK', '#EBDCFF', 'yes'], ['Rahul', 'RK', '#CAE6FF', 'yes'], ['Lina', 'LM', '#FFD9E2', 'yes'], ['Dev', 'DV', '#FFDDB0', 'yes'], ['Vinod', 'VS', '#CDEBD6', 'yes'], ['Tess', 'TS', '#EBDCFF', 'yes'], ['Bala', 'BK', '#FFDDB0', 'yes'], ['Gautham', 'GH', '#CAE6FF', 'yes'], ['Nikhil', 'NA', '#FFD9E2', 'yes'], ['Anil', 'AT', '#CDEBD6', 'yes'], ['Joel', 'JO', '#FFDDB0', 'yes'],
+      ['Sana', 'SN', '#FFD9E2', 'no'], ['Arjun', 'AR', '#CAE6FF', 'no'], ['Fathima', 'FA', '#EBDCFF', 'no'],
+      ['Kiran', 'KI', '#FFDDB0', 'none'], ['Neha', 'NE', '#CDEBD6', 'none'], ['Rohit', 'RO', '#CAE6FF', 'none'], ['Divya', 'DI', '#FFD9E2', 'none'], ['Manu', 'MA', '#EBDCFF', 'none']];
+    const me = ['You', 'AJ', '#CAE6FF', s.ans || 'none', true];
+    const groups = { yes: [], no: [], none: [] }; [me].concat(PEOPLE).forEach(p => groups[p[3]].push([p[0], p[1], p[2], !!p[4]]));
+        const cols = ['#006493','#E7A33E','#2E7D4F','#65587B','#E2605A'];
     return {
       heroBg: s.mode === 'cancelled' ? '#E5E8EE' : '#FFD9E2', heroFg: s.mode === 'cancelled' ? '#41474D' : '#3F0017', strike: s.mode === 'cancelled' ? 'line-through' : 'none',
       countdown: s.mode === 'past' ? 'Happened on Fri 11 Dec' : s.mode === 'cancelled' ? 'Cancelled' : 'Tomorrow · starts in ' + h + 'h ' + String(m).padStart(2, '0') + 'm',
@@ -122,13 +127,14 @@ class Component extends DCLogic {
       shareLabel: s.shared ? 'Link copied' : 'Copy link', share: () => { this.setState({ shared: true }); this.toast('Link copied. It opens this event.', null, false); },
       canCal: live, calBtn: s.cal ? 'Added ✓' : 'Add', calLine: s.cal ? 'In your calendar' : 'Not in your calendar yet',
       addCal: e => { if (e && e.preventDefault) e.preventDefault(); if (s.cal) return; this.setState({ cal: true }); this.toast('Added to your calendar', { cal: false }); },
-      faces: faces.map(([ini, bg, me], i) => ({ ini, bg, ml: i ? '-8px' : '0', anim: me ? 'pop .45s cubic-bezier(.3,1.5,.5,1)' : 'none' })), more: 8,
-      goingNote: 'From your team: Priya, Meera', goingLine: s.ans === 'yes' ? 'You, Priya, Meera and others are going.' : 'Priya, Meera and others are going.',
+      wtabs: [['yes', 'Going'], ['no', 'Not going'], ['none', 'No answer']].map(([k, label]) => ({ label, n: groups[k].length, c: k === 'yes' ? '#2E7D4F' : k === 'no' ? '#BA1A1A' : '#41474D', bg: s.wtab === k ? '#fff' : 'transparent', sh: s.wtab === k ? '0 1px 3px rgba(0,0,0,.12)' : 'none', go: () => this.setState({ wtab: k }) })),
+      wpeople: groups[s.wtab].map(p => ({ ini: p[1], name: p[0], bg: p[2], chip: p[3] ? '#CAE6FF' : '#F1F4FA', anim: p[3] ? 'pop .45s cubic-bezier(.3,1.5,.5,1)' : 'none' })),
+      canRemind: s.wtab === 'none',
       yLabel: s.ans === 'yes' ? '✓ You’re going' : 'I’m going', yBg: s.ans === 'yes' ? '#006493' : '#fff', yFg: s.ans === 'yes' ? '#fff' : '#006493', yBd: s.ans === 'yes' ? '#006493' : '#71787E', yAnim: s.ans === 'yes' ? 'pop .4s cubic-bezier(.3,1.5,.5,1)' : 'none',
       nBg: s.ans === 'no' ? '#41474D' : '#fff', nFg: s.ans === 'no' ? '#fff' : '#006493', nBd: s.ans === 'no' ? '#41474D' : '#71787E',
-      yes: () => { if (s.ans === 'yes') return; this.setState({ ans: 'yes', party: true }); this.toast('You’re going. See you tomorrow!', { ans: s.ans }); clearTimeout(this.t.party); this.t.party = setTimeout(() => this.setState({ party: false }), 1800); },
-      no: () => { if (s.ans === 'no') return; this.setState({ ans: 'no' }); this.toast('Not this time', { ans: s.ans }); },
-      answerLine: s.ans ? 'You can change your answer until it starts.' : 'Helps the People team order enough food.',
+      yes: () => { if (s.ans === 'yes') return; this.setState({ ans: 'yes', wtab: 'yes', party: true }); this.toast('You’re going. See you tomorrow!', { ans: s.ans, wtab: s.wtab }); clearTimeout(this.t.party); this.t.party = setTimeout(() => this.setState({ party: false }), 1800); },
+      no: () => { if (s.ans === 'no') return; this.setState({ ans: 'no', wtab: 'no' }); this.toast('Not this time', { ans: s.ans, wtab: s.wtab }); },
+      answerLine: (s.ans ? 'You can change it until it starts. ' : 'Helps the People team order enough food. ') + 'Everyone can see your answer.',
       modes: [['upcoming', 'Upcoming'], ['cancelled', 'Cancelled'], ['past', 'Past']].map(([k, label]) => ({ label, bg: s.mode === k ? '#D3E5F5' : '#EBEEF4', go: () => this.setState({ mode: k }) })),
       toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.undo),
       undo: () => { if (!s.toast || !s.toast.before) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null, party: false })); },

@@ -36,6 +36,21 @@ Canvas: https://claude.ai/artifact/NczAwesUYCrkQ22Mt3aY46 (the Material 3 canvas
 working account, so these boards live on their own canvas). Files: `interactive/`. Design doc:
 `docs/superpowers/specs/2026-12-09-interactive-ux-design.md`.
 
+**Start here (new to this work)**
+1. Read the design doc above: intent, goals, the interaction language, telemetry, per-screen changes, owner decisions.
+2. Read `interactive/OPEN-QUESTIONS.md`: 25 questions still open, each with what the board draws and a recommendation.
+3. Read `interactive/BRIEF.md`: the rules every board follows (tokens, interaction language, desktop and admin rules,
+   owner decisions). Use it when you draw or change a board.
+4. Look at the boards. On the canvas (ask the owner to share it with you), the top rows are the phone boards, then
+   "Member app on desktop" (all 18 screens at 1280 px), then the admin app. Every board is clickable and has a note
+   under it: "every part of the current screen … New: …". Board controls (dashed boxes) show states you can't click to.
+   Without canvas access, read the `.dc.html` files: the markup is the layout, and `renderVals()` holds the states,
+   copy and behaviour. `canvas.json` is the layout and all the notes.
+5. Building a screen: start from its phone and desktop boards and the design-doc row for its batch; don't invent states
+   the boards don't draw.
+
+There are 47 boards: 18 phone, 18 desktop, 10 admin, plus the interaction language.
+
 | Board | File | Batch |
 |---|---|---|
 | Interaction language (instant + undo, held send, draggable sheets, rolling numbers, springs, live, card → page, celebrations) | `interactive/Main.dc.html` | foundation |

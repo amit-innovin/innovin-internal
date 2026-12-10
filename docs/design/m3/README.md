@@ -43,3 +43,4 @@ working account, so these boards live on their own canvas). Files: `interactive/
 | Feed | `interactive/FeedPhone.dc.html` | 1 |
 | Feedback (new) | `interactive/FeedbackPhone.dc.html` | 1 |
 | Days | `interactive/DaysPhone.dc.html` | 2 |
+| Tea & snacks | `interactive/SnacksPhone.dc.html` | 2 |

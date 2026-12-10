@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tea & snacks — batch 2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:20px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.h2{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px}
+.h2 h2{margin:0;font-size:20px;line-height:26px;font-weight:700;letter-spacing:-0.01em}
+.dg{display:inline-block;height:1.2em;overflow:hidden;vertical-align:bottom}
+.dg span{display:block;line-height:1.2em}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes steam{0%{opacity:0;transform:translateY(4px) scaleY(.8)}40%{opacity:.9}100%{opacity:0;transform:translateY(-14px) scaleY(1.2)}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 16px 16px 110px; display: flex; flex-direction: column; gap: 18px">
+
+<section style="display: flex; flex-direction: column; gap: 2px; padding: 4px 4px 0">
+<span style="font-size: 13px; font-weight: 700; color: #006493">Daily office perks</span>
+<h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">Tea &amp; snacks</h1>
+</section>
+
+<!-- Inline check-in (was a gate that sent you Home) -->
+<sc-if value="{{ gated }}" hint-placeholder-val="{{ true }}">
+<section class="card" style="background: #006493; color: #fff; gap: 12px">
+<span style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 16px">Mark attendance to join in</b><span style="font-size: 13px; color: #CAE6FF">Tea and today's snack are for people working today.</span></span>
+<span style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{ markOffice }}" style="flex: 1; background: #fff; color: #006493">In the office</button><button type="button" class="btn" onClick="{{ markRemote }}" style="flex: 1; background: transparent; color: #fff; border: 1px solid #9CCBEA">Remote</button></span>
+</section>
+</sc-if>
+
+<div style="display: flex; flex-direction: column; gap: 18px; opacity: {{ lockOp }}; pointer-events: {{ lockPe }}; filter: {{ lockFilter }}; transition: opacity .4s, filter .4s">
+
+<!-- Tea -->
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>Tea</h2><span class="xs">Not anonymous: the tea person sees the list</span></div>
+<div class="card" style="background: #EBDCFF; color: #20142F; gap: 12px">
+<div style="display: flex; gap: 8px">
+<sc-for list="{{ rounds }}" as="r" hint-placeholder-count="2">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: {{ r.bg }}; border: {{ r.bd }}">
+<b style="font-size: 16px">{{ r.at }}</b><span style="font-size: 12px; font-weight: 600">{{ r.state }}</span>
+</span>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="position: relative; width: 44px; height: 44px; flex: none; display: grid; place-items: center; font-size: 26px">☕<sc-if value="{{ teaYes }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -6px; left: 14px; width: 4px; height: 12px; border-radius: 2px; background: #8E7FA6; animation: steam 1.6s ease-out infinite"></span><span style="position: absolute; top: -8px; left: 24px; width: 4px; height: 12px; border-radius: 2px; background: #8E7FA6; animation: steam 1.6s ease-out .5s infinite"></span></sc-if></span>
+<span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 16px">{{ teaTitle }}</b><span style="font-size: 13px; font-variant-numeric: tabular-nums">{{ teaLine }}</span></span>
+</div>
+<sc-if value="{{ teaAsk }}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{ teaGo }}" style="flex: 1; background: #65587B; color: #fff">Yes, I'll have tea</button><button type="button" class="btn" onClick="{{ teaSkip }}" style="flex: 1; background: transparent; color: #65587B; border: 1px solid #65587B">Skip</button></span>
+</sc-if>
+<sc-if value="{{ teaChange }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ teaReset }}" style="align-self: flex-start; border: 0; background: none; padding: 0; font: 600 13px Figtree, system-ui, sans-serif; color: #65587B; cursor: pointer">Change answer</button></sc-if>
+</div>
+</section>
+
+<!-- Today's snack -->
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>Today's snack</h2><span style="font-size: 13px; font-weight: 700; color: {{ cutColor }}; font-variant-numeric: tabular-nums">{{ cutText }}</span></div>
+
+<sc-if value="{{ result }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="flex-direction: row; align-items: center; gap: 12px; background: {{ resBg }}; animation: rise .45s cubic-bezier(.3,1.4,.5,1)">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: {{ resColor }}; flex: none"></span>
+<span style="flex: 1"><b style="font-size: 16px">{{ resTitle }}</b><span class="xs" style="display: block; font-size: 13px">{{ resLine }}</span></span>
+</div>
+</sc-if>
+
+<div class="card" style="gap: 8px; padding: 12px">
+<span style="display: flex; align-items: center; gap: 8px; padding: 0 4px; flex-wrap: wrap"><span class="xs" style="font-weight: 700; color: {{ cutColor }}">{{ cutSub }}</span><sc-if value="{{ extended }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #CAE6FF; color: #001E30; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">+{{ extMin }} min</span></sc-if></span>
+<span class="xs" style="padding: 0 4px">₹50 a head. Nobody sees who picked what.</span>
+<sc-for list="{{ snacks }}" as="s" hint-placeholder-count="5">
+<button type="button" onClick="{{ s.pick }}" aria-pressed="{{ s.pressed }}" style="display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 16px; border: {{ s.bd }}; background: {{ s.bg }}; font: inherit; color: inherit; cursor: {{ s.cur }}; opacity: {{ s.op }}; transform: {{ s.scale }}; transition: transform .35s cubic-bezier(.3,1.5,.5,1), background .2s">
+<span style="display: flex; align-items: center; gap: 12px; width: 100%">
+<span style="width: 44px; height: 44px; border-radius: 12px; background: {{ s.color }}; flex: none"></span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 15px">{{ s.name }}</b><span class="xs" style="display: block">{{ s.sub }}</span></span>
+<span style="width: 24px; height: 24px; border-radius: 12px; border: 2px solid {{ s.ring }}; background: {{ s.dot }}; flex: none; box-sizing: border-box"></span>
+</span>
+<sc-if value="{{ s.group }}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; align-items: center; gap: 8px; width: 100%"><span style="flex: 1; height: 6px; border-radius: 3px; background: #EBEEF4; overflow: hidden"><span style="display: block; height: 100%; width: {{ s.gw }}; background: {{ s.gc }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span></span><span style="font-size: 12px; font-weight: 700; color: {{ s.gc }}">{{ s.gl }}</span></span>
+</sc-if>
+</button>
+</sc-for>
+<sc-if value="{{ needBackup }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFF7EC; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<b style="font-size: 14px">If {{ pickName }} doesn't reach {{ pickMin }}, give me</b>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ backups }}" as="b" hint-placeholder-count="3"><button type="button" onClick="{{ b.go }}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ b.bd }}; background: {{ b.bg }}; color: {{ b.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ b.label }}</button></sc-for></div>
+<sc-if value="{{ noBackup }}" hint-placeholder-val="{{ true }}"><span class="xs" style="color: #8A4A00">Pick a backup, or you get nothing if it falls short.</span></sc-if>
+</div>
+</sc-if>
+</div>
+</section>
+</div>
+
+<!-- Suggestions -->
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>Ideas for coming days</h2><span class="xs">Anonymous</span></div>
+<div class="card" style="gap: 0; padding: 4px 16px 14px">
+<sc-for list="{{ ideas }}" as="i" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 52px; border-top: {{ i.bt }}; animation: {{ i.anim }}">
+<span style="flex: 1; min-width: 0"><span style="font-size: 15px; font-weight: 600">{{ i.name }}</span><sc-if value="{{ i.hasTag }}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 12px; font-weight: 700; color: #2E7D4F">{{ i.tag }}</span></sc-if></span>
+<button type="button" onClick="{{ i.vote }}" aria-pressed="{{ i.pressed }}" style="height: 36px; min-width: 60px; padding: 0 12px; border-radius: 18px; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer; border: {{ i.bd }}; background: {{ i.bg }}; color: {{ i.fg }}; font-variant-numeric: tabular-nums">▲ <span class="dg"><span style="transform: translateY({{ i.y }}); transition: transform .45s cubic-bezier(.3,1.3,.5,1)">{{ i.a }}<br>{{ i.b }}</span></span></button>
+</div>
+</sc-for>
+<div style="display: flex; gap: 8px; margin-top: 8px">
+<button type="button" onClick="{{ suggest }}" style="flex: 1; min-height: 44px; text-align: left; border-radius: 12px; border: 1px solid #71787E; background: #fff; padding: 0 12px; font: 15px Figtree, system-ui, sans-serif; color: {{ draftFg }}; cursor: text">{{ draftText }}</button>
+<button type="button" class="btn" onClick="{{ addIdea }}" style="min-height: 44px; background: {{ addBg }}; color: {{ addFg }}">Add</button>
+</div>
+</div>
+</section>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 10px">
+<span class="xs" style="flex: 1"><b>Board control</b> (not part of the app)</span>
+<button type="button" class="btn" onClick="{{ extend }}" style="min-height: 36px; padding: 0 12px; font-size: 13px; background: #EBEEF4; color: #181C20">{{ extLabel }}</button>
+<button type="button" class="btn" onClick="{{ jump }}" style="min-height: 36px; padding: 0 12px; font-size: 13px; background: #EBEEF4; color: #181C20">{{ jumpLabel }}</button>
+</div>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 12px; right: 12px; bottom: 92px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
+</div>
+</sc-if>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; z-index: 4">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span></sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { ext: 0, marked: null, tea: null, pick: null, backup: null, after: false, votes: {}, extra: null, draft: false, fresh: null, toast: null, t0: Date.now(), now: Date.now() };
+    this.t = {};
+  }
+  componentDidMount() { this.t.clock = setInterval(() => this.setState({ now: Date.now() }), 1000); }
+  componentWillUnmount() { clearInterval(this.t.clock); clearTimeout(this.t.toast); }
+  act(patch, text) {
+    const s = this.state, before = {}; Object.keys(patch).forEach(k => before[k] = s[k]);
+    this.setState(Object.assign({}, patch, { toast: { text, before } }));
+    clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+  }
+  renderVals() {
+    const s = this.state;
+    const SN = [
+      { name: 'Samosa', color: '#E7A33E', price: 20, picks: 9 },
+      { name: 'Banana chips', color: '#E9D36A', price: 15, picks: 4 },
+      { name: 'Fruit bowl', color: '#E2605A', price: 40, picks: 3 },
+      { name: 'Kaju katli', color: '#C9A27A', price: 45, picks: 5, min: 6 },
+      { name: 'Protein bar', color: '#65587B', price: 50, picks: 1, min: 3, note: 'packs of 3' }
+    ];
+    const sec = 11 * 3600 + 2 * 60 + Math.floor((s.now - s.t0) / 1000), cutMin = 15 * 60 + 30 + s.ext, left = Math.max(0, cutMin * 60 - sec);
+    const open = !s.after && left > 0, gated = !s.marked;
+    const n = i => SN[i].picks + (s.pick === i ? 1 : 0), ok = i => !SN[i].min || n(i) >= SN[i].min;
+    const teaOpen = true; // the 4:00 round's answers close at 3:30; jumping to order time lands exactly there, so the board keeps it open
+    // result after order time
+    let resTitle = '', resLine = '', resColor = '#D3E5F5', resBg = '#fff';
+    if (s.after) {
+      if (s.pick == null) { resTitle = 'No snack for you today'; resLine = 'You didn’t pick one. Picks open again tomorrow.'; }
+      else if (ok(s.pick)) { resTitle = 'You’re getting ' + SN[s.pick].name; resLine = SN[s.pick].min ? SN[s.pick].name + ' reached ' + SN[s.pick].min + ', so it’s on the order.' : 'Order placed. It comes with the 4:00 tea.'; resColor = SN[s.pick].color; resBg = '#F2FAF4'; }
+      else if (s.backup != null) { resTitle = 'You’re getting ' + SN[s.backup].name; resLine = SN[s.pick].name + ' got ' + n(s.pick) + ' of ' + SN[s.pick].min + ', so you get your backup.'; resColor = SN[s.backup].color; resBg = '#FFF7EC'; }
+      else { resTitle = SN[s.pick].name + ' fell short'; resLine = n(s.pick) + ' of ' + SN[s.pick].min + ' picked, and you had no backup.'; resBg = '#FFDAD6'; }
+    }
+    const IDEAS = [{ id: 'm', name: 'Roasted makhana', v: 11, tag: 'On Friday’s shelf' }, { id: 'p', name: 'Pazham pori', v: 8 }, { id: 'c', name: 'Chana chaat', v: 5 }, { id: 'k', name: 'Kozhukatta', v: 2 }];
+    if (s.extra) IDEAS.push({ id: 'x', name: s.extra, v: 0 });
+    const ideas = IDEAS.map(x => Object.assign({}, x, { votes: x.v + (s.votes[x.id] ? 1 : 0) })).sort((a, b) => b.votes - a.votes);
+    const mmss = (left >= 3600 ? Math.floor(left / 3600) + 'h ' : '') + String(Math.floor(left % 3600 / 60)).padStart(2, '0') + 'm ' + String(left % 60).padStart(2, '0') + 's';
+    const cutClock = ((Math.floor(cutMin / 60) + 11) % 12 + 1) + ':' + String(cutMin % 60).padStart(2, '0') + ' pm';
+    return {
+      gated, lockOp: gated ? .45 : 1, lockPe: gated ? 'none' : 'auto', lockFilter: gated ? 'grayscale(.6)' : 'none',
+      markOffice: () => this.act({ marked: 'office' }, 'In office from 11:02 am'), markRemote: () => this.act({ marked: 'remote' }, 'Remote from 11:02 am'),
+      rounds: [['11:00', 'Served'], ['4:00', teaOpen ? 'Answer by 3:30' : 'Closed']].map(([at, state], i) => ({ at, state: i === 1 && s.tea === 'yes' ? (teaOpen ? 'You’re on the list' : 'On its way') : state, bg: i === 1 ? '#fff' : 'rgba(255,255,255,.45)', bd: i === 1 ? '2px solid #65587B' : '0' })),
+      teaYes: s.tea === 'yes',
+      teaTitle: s.tea === 'yes' ? (teaOpen ? 'You’re on the 4:00 list' : 'Tea’s on its way') : s.tea === 'skip' ? 'Skipping the 4:00 round' : teaOpen ? 'Tea at 4:00?' : 'The 4:00 round is closed',
+      teaLine: s.tea ? (teaOpen ? 'You can change this until 3:30.' : 'That’s all for today. Tomorrow: 11:00 and 4:00.') : teaOpen ? 'Answer by 3:00.' : 'Tomorrow: 11:00 and 3:30.',
+      teaAsk: teaOpen && !s.tea, teaChange: teaOpen && !!s.tea,
+      teaGo: () => this.act({ tea: 'yes' }, 'You’re on the tea list'), teaSkip: () => this.act({ tea: 'skip' }, 'Skipping tea'), teaReset: () => this.setState({ tea: null }),
+      cutText: s.after ? 'Order placed' : open ? 'Order in ' + mmss : 'Picks closed', cutSub: s.ext ? 'Extended to ' + cutClock + ' by an admin' : 'Order goes in at ' + cutClock, extended: !!s.ext, cutColor: open ? (left < 600 ? '#BA1A1A' : '#006493') : '#2E7D4F',
+      result: s.after, resTitle, resLine, resColor, resBg,
+      snacks: SN.map((x, i) => { const mine = s.pick === i, cnt = n(i), reached = ok(i);
+        return { name: x.name, color: x.color, pressed: String(mine), sub: '₹' + x.price + (x.note ? ' · ' + x.note : '') + (x.min ? ' · happens at ' + x.min + ' picks' : ''),
+          group: !!x.min, gw: x.min ? Math.min(100, cnt / x.min * 100) + '%' : '0%', gc: reached ? '#2E7D4F' : '#8A4A00', gl: x.min ? (reached ? 'On · ' + cnt + ' picked' : cnt + ' of ' + x.min + (open ? ' · ' + (x.min - cnt) + ' more' : ' · fell short')) : '',
+          bg: mine ? '#F2F8FF' : '#fff', bd: mine ? '2px solid #006493' : '1px solid #DDE1E6', ring: mine ? '#006493' : '#C1C7CE', dot: mine ? '#006493' : 'transparent', scale: mine ? 'scale(1.015)' : 'none',
+          cur: open ? 'pointer' : 'default', op: open || mine ? 1 : .55,
+          pick: () => { if (!open) return; mine ? this.act({ pick: null, backup: null }, 'Removed your pick') : this.act({ pick: i, backup: x.min ? s.backup : null }, (s.pick != null ? 'Switched to ' : 'Picked ') + x.name); } }; }),
+      needBackup: open && s.pick != null && !!SN[s.pick].min, pickName: s.pick != null ? SN[s.pick].name : '', pickMin: s.pick != null ? SN[s.pick].min : '', noBackup: s.backup == null,
+      backups: SN.map((x, i) => [x, i]).filter(([x]) => !x.min).map(([x, i]) => ({ label: x.name, bg: s.backup === i ? '#006493' : '#fff', fg: s.backup === i ? '#fff' : '#181C20', bd: s.backup === i ? '#006493' : '#C1C7CE', go: () => this.setState({ backup: i }) })),
+      ideas: ideas.map((x, k) => { const on = !!s.votes[x.id];
+        return { name: x.name, hasTag: !!x.tag, tag: x.tag || '', bt: k ? '1px solid #E6E9EE' : '0', anim: s.fresh === x.id ? 'rise .45s cubic-bezier(.3,1.4,.5,1)' : 'none', pressed: String(on),
+          a: x.v, b: x.v + 1, y: on ? '-50%' : '0', bg: on ? '#006493' : 'transparent', fg: on ? '#fff' : '#006493', bd: on ? '0' : '1px solid #71787E',
+          vote: () => this.setState({ votes: Object.assign({}, s.votes, { [x.id]: !on }), fresh: null }) }; }),
+      draftText: s.draft ? 'Ela ada' : 'Suggest a snack', draftFg: s.draft ? '#181C20' : '#71787E', suggest: () => this.setState({ draft: true }),
+      addBg: s.draft ? '#006493' : '#E1E3E6', addFg: s.draft ? '#fff' : '#8B9198',
+      addIdea: () => { if (!s.draft || s.extra) return; this.act({ extra: 'Ela ada', draft: false, fresh: 'x', votes: Object.assign({}, s.votes, { x: true }) }, 'Added. Nobody can see it was you.'); },
+      jump: () => this.setState({ after: !s.after }), jumpLabel: s.after ? 'Back to 11:02 am' : 'Jump to order time',
+      extMin: s.ext, extend: () => { if (s.after) return; this.setState({ ext: s.ext + 30 }); }, extLabel: 'Admin adds 30 min',
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '',
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); },
+      nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: i === 3 ? '#CAE6FF' : 'transparent', fg: i === 3 ? '#001E30' : '#41474D' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

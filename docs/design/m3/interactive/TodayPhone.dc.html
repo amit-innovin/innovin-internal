@@ -138,7 +138,7 @@ body{margin:0}
 </sc-for>
 </div>
 <div class="row" style="align-items: flex-start">
-<span class="when">3:30<span class="xs">Today</span></span>
+<span class="when">4:00<span class="xs">by 3:30</span></span>
 <span style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 700">Tea round <span class="xs" style="display: block; font-weight: 500">9 said yes so far</span></span>
 <span style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{ teaYes }}" style="flex: 1; min-height: 38px; background: {{ teaYesBg }}; color: {{ teaYesFg }}">{{ teaYesLabel }}</button><button type="button" class="btn" onClick="{{ teaSkip }}" style="flex: 1; min-height: 38px; background: {{ teaSkipBg }}; color: {{ teaSkipFg }}; border: 1px solid #71787E">Skip</button></span></span>
 </div>
@@ -329,9 +329,9 @@ class Component extends DCLogic {
     const tone = [['#CAE6FF','#001E30'],['#EBDCFF','#20142F'],['#CDEBD6','#0B3D1F'],['#FFDDB0','#4A2800'],['#FFD9E2','#5C1130']];
     const cols = ['#006493','#E7A33E','#2E7D4F','#65587B','#E2605A'];
     const doneN = this.doneOf(s);
-    const cut = 12 * 60, leftSec = Math.max(0, cut * 60 - (11 * 3600 + 2 * 60 + Math.floor((s.now - s.t0) / 1000)));
-    const countdown = Math.floor(leftSec / 60) + 'm ' + String(leftSec % 60).padStart(2, '0') + 's';
-    const pct = m => (m / 1440 * 100).toFixed(1) + '%';
+    const cut = 15 * 60 + 30, leftSec = Math.max(0, cut * 60 - (11 * 3600 + 2 * 60 + Math.floor((s.now - s.t0) / 1000)));
+    const countdown = (leftSec >= 3600 ? Math.floor(leftSec / 3600) + 'h ' : '') + String(Math.floor(leftSec % 3600 / 60)).padStart(2, '0') + 'm ' + String(leftSec % 60).padStart(2, '0') + 's';
+    const pct = m => (Math.max(0, Math.min(1, (m - 480) / 720)) * 100).toFixed(1) + '%'; // the working day, 8 am to 8 pm
     const mark = (m, label, done, dy) => ({ x: pct(m), label, dy, bg: done ? '#2E7D4F' : '#fff', ring: done ? '#2E7D4F' : '#006493' });
     const votes = [12, 7, 4].map((v, k) => v + (s.vote === k ? 1 : 0)), tot = votes.reduce((a, b) => a + b, 0);
     const SN = [
@@ -398,7 +398,7 @@ class Component extends DCLogic {
       doneBg: s.pick != null && SN[s.pick].min && s.backup == null ? '#E1E3E6' : '#006493', doneFg: s.pick != null && SN[s.pick].min && s.backup == null ? '#8B9198' : '#fff',
       leftText: doneN === 4 ? 'All done' : (4 - doneN) + ' to do', leftColor: doneN === 4 ? '#2E7D4F' : '#41474D', allDone: doneN === 4,
       nowPct: pct(now),
-      marks: [mark(s.inMin || 570, s.inMin ? 'In ' + this.fmt(s.inMin).replace(' am', '').replace(' pm', '') : 'Mark', s.att !== 'none', '0px'), mark(720, 'Snack 12', s.pick != null, '14px'), mark(930, 'Tea 3:30', s.tea != null, '0px'), mark(1080, 'Poll 6', s.vote != null, '14px')],
+      marks: [mark(s.inMin || 570, s.inMin ? 'In ' + this.fmt(s.inMin).replace(' am', '').replace(' pm', '') : 'Mark', s.att !== 'none', '0px'), mark(930, 'Snack 3:30', s.pick != null, '14px'), mark(960, 'Tea 4', s.tea != null, '0px'), mark(1080, 'Poll 6', s.vote != null, '14px')],
       teaYesLabel: s.tea === 'yes' ? 'You’re in' : 'Yes please', teaYesBg: s.tea === 'yes' ? '#006493' : '#D3E5F5', teaYesFg: s.tea === 'yes' ? '#fff' : '#0C1D29',
       teaSkipBg: s.tea === 'skip' ? '#41474D' : 'transparent', teaSkipFg: s.tea === 'skip' ? '#fff' : '#006493',
       teaYes: () => s.tea !== 'yes' && this.act({ tea: 'yes' }, 'Tea: you’re in'), teaSkip: () => s.tea !== 'skip' && this.act({ tea: 'skip' }, 'Skipping tea'),

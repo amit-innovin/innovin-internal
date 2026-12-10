@@ -154,8 +154,8 @@ class Component extends DCLogic {
     return {
       tabs: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedPhone.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 0 ? '#CAE6FF' : 'transparent', fg: i === 0 ? '#001E30' : '#41474D' })),
       attNone: s.att === 'none', attIn: s.att === 'in', attBg: s.att === 'none' ? P : s.att === 'out' ? '#fff' : '#fff', attFg: s.att === 'none' ? '#fff' : '#181C20',
-      attIcon: s.att === 'none' ? '📍' : s.att === 'out' ? '✅' : '🟢', attTitle: s.att === 'none' ? 'Not marked yet' : s.att === 'out' ? 'Done for today' : 'In office since 9:52 am',
-      attSub: s.att === 'none' ? 'Mark attendance: office or remote' : s.att === 'out' ? '9:52 am – 11:02 am · 1h 10m' : '1h 10m so far',
+      attIcon: s.att === 'none' ? '📍' : s.att === 'out' ? '✅' : '🟢', attTitle: s.att === 'none' ? 'Mark attendance' : s.att === 'out' ? 'Done for today' : 'In office since 9:52 am',
+      attSub: s.att === 'none' ? 'Not marked yet today. Where are you working?' : s.att === 'out' ? '9:52 am – 11:02 am · 1h 10m' : '1h 10m so far',
       markOffice: () => this.act({ att: 'in' }, 'In office from 9:52 am'), markRemote: () => this.act({ att: 'in' }, 'Remote from 9:52 am'),
       checkout: () => this.setState({ dialog: true }), closeDialog: () => this.setState({ dialog: false }), stop: e => e.stopPropagation(),
       doCheckout: () => this.act({ att: 'out', dialog: false }, 'Checked out at 11:02 am'), dialog: s.dialog,

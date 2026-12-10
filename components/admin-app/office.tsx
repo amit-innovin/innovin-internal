@@ -5,7 +5,7 @@ import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { useEffect, useRef, useState } from "react";
 import { CalendarOff, Coffee, Cookie } from "lucide-react";
 import {
-  useAddClosedDay, useClosedDays, useRemoveClosedDay, useSetSnackTimes, useSnacks, useSnackTimes, useSnackWrite, useTea,
+  useAddClosedDay, useClosedDays, useExtendSnackOrder, useRemoveClosedDay, useSetSnackTimes, useSnacks, useSnackTimes, useSnackWrite, useTea,
   type Snacks, type SnackTimes,
 } from "@/lib/queries";
 import { SnackImagesSheet, SnackThumb } from "@/components/snacks/snack-images";
@@ -162,6 +162,7 @@ function Shelf() {
   const snacks = useSnacks();
   const act = useSnackWrite<ShelfAction>("PATCH");
   const order = useSnackWrite<{ action: "order-placed" | "order-undo" }>("PATCH");
+  const extend = useExtendSnackOrder();
   const stock = useSnackWrite<{ name: string; shelf: true }>("POST");
   const snack = useSnack();
   const [tab, setTab] = useState<"ideas" | "shelf">("ideas");
@@ -205,8 +206,14 @@ function Shelf() {
             <span className="m3-small">No snack picks today yet.</span>
           </div>
         )}
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {!ordered && <button type="button" className="m3-btn m3-btn-filled" disabled={order.isPending} onClick={() => order.mutate({ action: "order-placed" }, { onError: (e) => snack(e.message) })}>Mark ordered</button>}
+          {!ordered && (
+            <>
+              <button type="button" className="m3-btn m3-btn-tonal" disabled={extend.isPending} onClick={() => extend.mutate({ minutes: 30 }, { onSuccess: (t) => snack(`Cutoff extended to ${hm(t.orderAt)}`), onError: (e) => snack(e.message) })}>Extend +30m</button>
+              <button type="button" className="m3-btn m3-btn-outlined" disabled={extend.isPending} onClick={() => extend.mutate({ minutes: 60 }, { onSuccess: (t) => snack(`Cutoff extended to ${hm(t.orderAt)}`), onError: (e) => snack(e.message) })}>Extend +1h</button>
+            </>
+          )}
           {data.today.canUndo && <button type="button" className="m3-btn m3-btn-text" disabled={order.isPending} onClick={() => order.mutate({ action: "order-undo" }, { onSuccess: () => snack("Order mark removed"), onError: (e) => snack(e.message) })}>Undo</button>}
         </div>
       </section>

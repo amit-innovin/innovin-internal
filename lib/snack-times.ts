@@ -1,11 +1,19 @@
 // The admin-set times for tea rounds and the snack order, with the owner's defaults.
-import { DEFAULT_SNACK_TIMES, type SnackTimes, validTimes } from "./snacks-rules";
+import { DEFAULT_SNACK_TIMES, HHMM, SNACK_ORDER_EXTEND_KEY, type SnackTimes, validTimes } from "./snacks-rules";
 import { store } from "./store";
+import { todayIST } from "./time";
 
 export async function snackTimes(): Promise<SnackTimes> {
-  const saved = await store.getSetting<Partial<SnackTimes>>("snackTea");
+  const [saved, extend] = await Promise.all([
+    store.getSetting<Partial<SnackTimes>>("snackTea"),
+    store.getSetting<{ date?: string; orderAt?: string }>(SNACK_ORDER_EXTEND_KEY),
+  ]);
   const merged = { ...DEFAULT_SNACK_TIMES, ...(saved ?? {}) };
-  return validTimes(merged) ? merged : DEFAULT_SNACK_TIMES;
+  const base = validTimes(merged) ? merged : DEFAULT_SNACK_TIMES;
+  if (extend?.date === todayIST() && typeof extend.orderAt === "string" && HHMM.test(extend.orderAt) && extend.orderAt > base.orderAt) {
+    return { ...base, orderAt: extend.orderAt };
+  }
+  return base;
 }
 
 // Today's tea rounds and snacks are for anyone who has checked in today (office or remote).

@@ -1,14 +1,15 @@
 export const SNACK_ORDER_KEY = "snackOrder";
+export const SNACK_ORDER_EXTEND_KEY = "snackOrderExtend";
 
 // Tea rounds and the daily snack pick (prototype: docs/design/m3/, Snacks). Pure, IST clock times.
 import type { TeaRound } from "./types";
 
 export type SnackTimes = { amAt: string; amClose: string; pmAt: string; pmClose: string; orderAt: string };
 // Owner ruling: two tea rounds, 11:00 (answers by 10:45) and 4 PM (answers by 3:30); the snack
-// order goes in at 12:00. Admins can change all five.
-export const DEFAULT_SNACK_TIMES: SnackTimes = { amAt: "11:00", amClose: "10:45", pmAt: "16:00", pmClose: "15:30", orderAt: "12:00" };
+// order goes in at 3:30 PM (15:30). Admins can change all five or extend today's cutoff.
+export const DEFAULT_SNACK_TIMES: SnackTimes = { amAt: "11:00", amClose: "10:45", pmAt: "16:00", pmClose: "15:30", orderAt: "15:30" };
 
-const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // Each round's answers close before it, and the morning round is served before the afternoon
 // round's answers close, so both rounds can actually be answered.
@@ -28,6 +29,14 @@ export function currentRound(now: Date, t: SnackTimes): Round | null {
 }
 
 export const pickOpen = (now: Date, t: SnackTimes, orderedToday: boolean) => !orderedToday && istClock(now) < t.orderAt;
+
+// Extends today's snack order cutoff from whichever is later: the current cutoff or the current IST time.
+export function extendCutoff(currentOrderAt: string, now: Date, addMinutes: number): string {
+  const toMin = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
+  const base = Math.max(toMin(currentOrderAt), toMin(istClock(now)));
+  const next = Math.min(23 * 60 + 59, base + Math.max(1, Math.round(addMinutes)));
+  return `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
+}
 
 export function pickCounts(picks: { itemId: string; voterRef?: string }[], itemIds: string[]): Record<string, number> {
   return Object.fromEntries(itemIds.map((id) => [id, picks.filter((p) => p.itemId === id).length]));

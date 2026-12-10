@@ -275,6 +275,17 @@ export function useSetSnackTimes() {
     onSuccess: () => Promise.all(["snack-times", "tea", "snacks"].map((k) => client.invalidateQueries({ queryKey: [k] }))),
   });
 }
+export function useExtendSnackOrder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { minutes?: number; orderAt?: string }) => {
+      const res = await send("/api/admin/snack-times", { method: "POST", json: input });
+      if (!res.ok) throw new Error(await readError(res));
+      return (await res.json()) as SnackTimes;
+    },
+    onSuccess: () => Promise.all(["snack-times", "snacks", "admin"].map((k) => client.invalidateQueries({ queryKey: [k] }))),
+  });
+}
 export const useSnacks = () => useQuery({ queryKey: ["snacks"], queryFn: () => fetchJSON<Snacks>("/api/snacks") });
 export type SnackImageOption = { index: number; title: string; source: "Wikipedia" | "Wikimedia" | "Open Food Facts"; src: string };
 export function useSnackImages(query: string | null) {

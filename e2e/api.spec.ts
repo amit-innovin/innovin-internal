@@ -870,7 +870,7 @@ test.describe("Feed catch-up", () => {
 });
 
 test.describe("Tea & snacks", () => {
-  const DEFAULTS = { amAt: "11:00", amClose: "10:45", pmAt: "16:00", pmClose: "15:30", orderAt: "12:00" };
+  const DEFAULTS = { amAt: "11:00", amClose: "10:45", pmAt: "16:00", pmClose: "15:30", orderAt: "15:30" };
   // Checked in at the office today, by location (the only way in now).
   const inOffice = async () => {
     const ctx = await signedIn(email());

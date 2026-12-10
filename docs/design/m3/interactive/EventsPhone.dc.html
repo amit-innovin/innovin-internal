@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Events — batch 4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:18px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.chip{flex:none;min-height:34px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:none}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 12px 16px 10px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 4px">
+<a href="FeedPhone.dc.html" aria-label="Back to Feed" style="width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: #181C20; text-decoration: none; font-size: 22px">←</a>
+<span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 700; color: #006493">Team updates</span><h1 style="margin: 0; font-size: 26px; line-height: 32px">Events</h1></span>
+<span style="display: flex; background: #E3E7EE; border-radius: 18px; padding: 3px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="2"><button type="button" onClick="{{ t.go }}" style="min-height: 32px; padding: 0 12px; border: 0; border-radius: 15px; background: {{ t.bg }}; font: 600 13px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer">{{ t.label }}</button></sc-for></span>
+</div>
+
+<!-- Week strip: dots show how many events a day has; tap to jump -->
+<sc-if value="{{ upcoming }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; background: #fff; border-radius: 20px; padding: 8px 6px">
+<sc-for list="{{ strip }}" as="d" hint-placeholder-count="7">
+<button type="button" onClick="{{ d.go }}" aria-label="{{ d.aria }}" style="display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; border: 0; border-radius: 14px; background: {{ d.bg }}; color: {{ d.fg }}; font: inherit; cursor: pointer; transition: background .2s">
+<span style="font-size: 11px; font-weight: 700; opacity: .8">{{ d.wd }}</span>
+<b style="font-size: 17px">{{ d.n }}</b>
+<span style="display: flex; gap: 2px; height: 6px"><sc-for list="{{ d.dots }}" as="x" hint-placeholder-count="2"><span style="width: 5px; height: 5px; border-radius: 3px; background: {{ x.c }}"></span></sc-for></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="display: flex; gap: 8px; overflow-x: auto">
+<sc-for list="{{ cats }}" as="c" hint-placeholder-count="5"><button type="button" class="chip" onClick="{{ c.go }}" style="border: 1px solid {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button></sc-for>
+</div>
+</div>
+
+<div style="padding: 0 16px 110px; display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{ days }}" as="g" hint-placeholder-count="3">
+<div id="{{ g.id }}" style="position: sticky; top: 0; z-index: 2; background: #F1F4FA; padding: 10px 4px 4px; display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 14px; letter-spacing: .02em">{{ g.title }}</b><span class="xs">{{ g.sub }}</span></div>
+<sc-for list="{{ g.items }}" as="e" hint-placeholder-count="2">
+<article style="display: flex; background: #fff; border-radius: 20px; overflow: hidden; opacity: {{ e.op }}; animation: {{ e.anim }}">
+<span style="width: 6px; background: {{ e.band }}; flex: none"></span>
+<div style="flex: 1; min-width: 0; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+<a href="EventPhone.dc.html" style="display: flex; gap: 12px; color: inherit; text-decoration: none">
+<span style="width: 52px; flex: none; display: flex; flex-direction: column"><b style="font-size: 15px">{{ e.time }}</b><span class="xs">{{ e.len }}</span></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<b style="font-size: 16px; line-height: 21px; text-decoration: {{ e.strike }}">{{ e.title }}</b>
+<span class="xs">{{ e.cat }} · {{ e.place }}</span>
+</span>
+</a>
+<sc-if value="{{ e.clash }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #8A4A00; background: #FFF1DC; border-radius: 8px; padding: 5px 8px; animation: shake .4s ease-in-out">⚠ Overlaps {{ e.clashWith }}, which you're also going to</span></sc-if>
+<sc-if value="{{ e.cancelled }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #410002">Cancelled</span></sc-if>
+<sc-if value="{{ e.canAnswer }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 8px; padding-left: 64px">
+<span style="display: flex; align-items: center; flex: 1; min-width: 0"><sc-for list="{{ e.faces }}" as="f" hint-placeholder-count="3"><span style="width: 26px; height: 26px; border-radius: 13px; margin-left: {{ f.ml }}; display: grid; place-items: center; font-size: 10px; font-weight: 800; background: {{ f.bg }}; border: 2px solid #fff; animation: {{ f.anim }}">{{ f.ini }}</span></sc-for><span class="xs" style="margin-left: 6px; font-weight: 700">+{{ e.more }}</span></span>
+<button type="button" class="btn" onClick="{{ e.rsvp }}" style="background: {{ e.rBg }}; color: {{ e.rFg }}; border: 1px solid {{ e.rBd }}; animation: {{ e.rAnim }}">{{ e.rLabel }}</button>
+</div>
+</sc-if>
+</div>
+</article>
+</sc-for>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border-radius: 20px; padding: 24px; text-align: center; font-size: 14px; color: #41474D">{{ emptyText }}</div></sc-if>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 12px; right: 12px; bottom: 92px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<button type="button" class="btn" onClick="{{ undo }}" style="min-height: 40px; background: transparent; color: #8CCEFF">Undo</button>
+</div>
+</sc-if>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; z-index: 4">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span></sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'up', cat: 'all', day: null, going: { lunch: true }, toast: null }; this.t = {}; }
+  componentWillUnmount() { clearTimeout(this.t.toast); }
+  scrollTo(id) { try { const el = document.getElementById(id), main = el && el.closest('main'); if (main) main.scrollTo({ top: el.offsetTop - 8, behavior: 'smooth' }); } catch (e) {} }
+  renderVals() {
+    const s = this.state;
+    const CAT = { social: ['Celebration', '#E2605A'], learning: ['Learning', '#006493'], sports: ['Sports', '#2E7D4F'], culture: ['Culture', '#E7A33E'], company: ['Company', '#65587B'] };
+    // [id, date, start (min), end (min), title, category, place, going count, cancelled]
+    const EV = [
+      ['lunch', '2026-12-11', 780, 870, 'Year-end lunch', 'social', 'Terrace, 5th floor', 13],
+      ['talk', '2026-12-11', 840, 900, 'Brown-bag: designing for slow Wi-Fi', 'learning', 'Meeting room', 9],
+      ['carrom', '2026-12-11', 1020, 1110, 'Carrom finals', 'sports', 'Pantry', 11],
+      ['santa', '2026-12-14', 1050, 1110, 'Secret-santa draw', 'social', 'Desk area', 21],
+      ['allhands', '2026-12-16', 660, 720, 'All-hands: 2027 plans', 'company', 'Meeting room + Meet', 30],
+      ['onam', '2026-12-17', 960, 1020, 'Christmas tree decorating', 'culture', 'Reception', 7],
+      ['cricket', '2026-12-19', 420, 540, 'Box cricket', 'sports', 'Turf, Kakkanad', 12, true]
+    ].map(([id, date, a, b, title, cat, place, n, cancelled]) => ({ id, date, a, b, title, cat, place, n, cancelled: !!cancelled }));
+    const PAST = [['diwali', '2026-11-06', 960, 1080, 'Diwali potluck', 'culture', 'Pantry', 26], ['quiz', '2026-12-04', 1020, 1080, 'Friday quiz', 'social', 'Meeting room', 15]].map(([id, date, a, b, title, cat, place, n]) => ({ id, date, a, b, title, cat, place, n, past: true }));
+    const fmt = m => ((Math.floor(m / 60) + 11) % 12 + 1) + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : '') + (m < 720 ? ' am' : ' pm');
+    const lab = (d, o) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'UTC' }, o)).format(new Date(d + 'T00:00:00Z'));
+    const TODAY = '2026-12-10';
+    const list = (s.tab === 'up' ? EV : PAST).filter(e => (s.cat === 'all' || (s.cat === 'mine' ? s.going[e.id] : e.cat === s.cat)));
+    const overlaps = (x, y) => x.date === y.date && x.a < y.b && y.a < x.b;
+    const clashOf = e => s.going[e.id] ? EV.find(o => o.id !== e.id && s.going[o.id] && !o.cancelled && overlaps(e, o)) : null;
+    const dates = [...new Set(list.map(e => e.date))].sort(s.tab === 'up' ? undefined : (a, b) => a < b ? 1 : -1);
+    const FACES = [['PR', '#CDEBD6'], ['MK', '#EBDCFF'], ['RK', '#CAE6FF']];
+    const rsvp = e => () => {
+      const now = !s.going[e.id], going = Object.assign({}, s.going, { [e.id]: now });
+      const clash = now ? EV.find(o => o.id !== e.id && going[o.id] && !o.cancelled && overlaps(e, o)) : null;
+      this.setState({ going, toast: { text: now ? (clash ? 'Going · heads up, it overlaps ' + clash.title : 'You’re going to ' + e.title) : 'Not going to ' + e.title, before: { going: s.going } } });
+      clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+    };
+    const days = dates.map(d => { const items = list.filter(e => e.date === d).sort((x, y) => x.a - y.a);
+      const rel = d === TODAY ? 'Today' : d === '2026-12-11' ? 'Tomorrow' : lab(d, { weekday: 'long' });
+      const mine = items.filter(e => s.going[e.id] && !e.cancelled).length;
+      return { id: 'day-' + d, title: (rel + ' · ' + lab(d, { day: 'numeric', month: 'short' })).toUpperCase(), sub: items.length + (items.length === 1 ? ' event' : ' events') + (mine ? ' · you’re going to ' + mine : ''),
+        items: items.map(e => { const g = !!s.going[e.id], c = clashOf(e);
+          return { title: e.title, time: fmt(e.a), len: Math.round((e.b - e.a) / 60 * 10) / 10 + ' h', cat: CAT[e.cat][0], place: e.place, band: e.cancelled ? '#C1C7CE' : CAT[e.cat][1],
+            op: e.cancelled || e.past ? .6 : 1, strike: e.cancelled ? 'line-through' : 'none', cancelled: e.cancelled, anim: 'none',
+            clash: !!c, clashWith: c ? c.title : '', canAnswer: !e.cancelled && !e.past,
+            faces: (g ? [['AJ', '#CAE6FF', 1]] : []).concat(FACES).slice(0, 3).map(([ini, bg, me], k) => ({ ini, bg, ml: k ? '-6px' : '0', anim: me ? 'pop .4s cubic-bezier(.3,1.5,.5,1)' : 'none' })), more: e.n - 3 + (g ? 1 : 0),
+            rLabel: g ? '✓ Going' : 'I’m in', rBg: g ? '#006493' : '#fff', rFg: g ? '#fff' : '#006493', rBd: g ? '#006493' : '#71787E', rAnim: g ? 'pop .35s cubic-bezier(.3,1.5,.5,1)' : 'none', rsvp: rsvp(e) }; }) }; });
+    const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(Date.UTC(2026, 11, 10 + i)).toISOString().slice(0, 10); return d; });
+    return {
+      upcoming: s.tab === 'up',
+      tabs: [['up', 'Upcoming'], ['past', 'Past']].map(([k, label]) => ({ label, bg: s.tab === k ? '#fff' : 'transparent', go: () => this.setState({ tab: k, cat: 'all' }) })),
+      strip: week.map(d => { const evs = EV.filter(e => e.date === d && !e.cancelled), on = s.day === d;
+        return { wd: d === TODAY ? 'Today' : lab(d, { weekday: 'short' }), n: Number(d.slice(8)), bg: on ? '#006493' : d === TODAY ? '#EAF4FB' : 'transparent', fg: on ? '#fff' : '#181C20',
+          dots: evs.slice(0, 3).map(e => ({ c: on ? '#fff' : CAT[e.cat][1] })), aria: lab(d, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + evs.length + ' events',
+          go: () => { this.setState({ day: d }); if (evs.length) this.scrollTo('day-' + d); } }; }),
+      cats: [['all', 'All'], ['mine', 'I’m going']].concat(Object.keys(CAT).map(k => [k, CAT[k][0]])).map(([k, label]) => ({ label, bg: s.cat === k ? '#D3E5F5' : 'transparent', fg: s.cat === k ? '#0C1D29' : '#41474D', bd: s.cat === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ cat: k }) })),
+      days, empty: days.length === 0, emptyText: s.cat === 'mine' ? 'You haven’t said yes to anything yet.' : 'Nothing here.',
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '',
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); },
+      nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: i === 1 ? '#CAE6FF' : 'transparent', fg: i === 1 ? '#001E30' : '#41474D' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

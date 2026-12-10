@@ -122,7 +122,7 @@ Per-screen changes (from the full audit; every screen covered):
 | 5 | Devices | Builds on PR #54's 4 condition photos and history. 'You're holding …' summary; search by device or person; All / Available / With someone / Mine; over-a-day first; device sheet with where it is, actions, last condition photos to swipe, history timeline; photo slots with progress and a counting-down button; Accept with photos; Remove a personal device asks for a second tap and reminds you to wipe company data. |
 | 5 | Speak up | Calm dark page; draft kept on the phone as you type; character counter; on-phone nudges when text could identify you (exact time, 'my desk', a colleague's name), nothing sent until Send; warmer sent moment with the reference; status bar per report; HR committee with 'talking to them isn't anonymous'. Works signed out. No telemetry on this route. |
 | 5 | Sign in | Lappy; loading state after Continue with Google ('Opening Google…', no double tap), 'Still waiting? Try again' after 6 s; errors shake in; Speak up without signing in. Button stays a plain <a href>. |
-| 6 | Admin Today | Resolve Needs-you items in place (approve leave, review claim, mark ordered); snooze/done with exit animation; nudge one person; live roster; remove counts that drive no action. |
+| 6 | Admin Today | Act in place in Needs you: Approve / Reject leave, Approve / Decline attendance fix requests (new), Speak up status, Keep / Remove reported post (confirm), Extend order / Mark ordered, Remind device holder, Nudge people who haven't read an announcement, Mark Feedback planned, Acknowledge / Escalate Wi-Fi; exit animation, 'Later' snoozes to tomorrow, 'waiting n d' turns red when old; Undo except post removal; held sends for anything that reaches people. Live Team today with per-person and all-at-once Nudge. Vanity snapshot tiles removed; roster chips filter. 'Review one by one' opens review mode. |
 | 6 | Review modes: leaves, claims, Speak up | One item after another, keyboard (j/k, a/r), auto-advance, multi-select, time waiting; duplicate-claim hint and ₹ to-pay total; undo for leave and Speak up status; confirm for claims and post removal. |
 | 6 | Admin Feedback and fixes | Feedback: set Open → Planned → Done with a one-line reply; author notified. Attendance fix requests in the Needs-you queue: approve (times change) or decline with a note. |
 | 6 | Admin People | Fix a day by tapping the grid; autosave instead of five Save buttons; next/prev person; flag Zoho vs app check-in mismatches; replace vanity tiles. |
@@ -133,7 +133,11 @@ Per-screen changes (from the full audit; every screen covered):
 | 7 | Everywhere (admin) | ⌘K jump-to (person, claim, device); audit log of role/exempt/left changes. |
 | all | Consistency | One header style across member pages; URL state for every filter/tab/search; badges that match their queues. |
 
-### Telemetry
+### Desktop layout for the member app
+
+Every member screen also gets a desktop board, following the app's existing breakpoints: from 768 px a top bar with the five tabs (no bottom bar, no back arrows); from 1,100 px two columns at 7 : 5. Sheets become centred dialogs (or a side panel for long ones such as the snack menu and the event list), hover reveals secondary actions (Wave on a face), toasts sit bottom-left, and dialogs take Esc and Enter. Same content and order as the phone; nothing is desktop-only. Today is drawn; the rest follow.
+
+## Telemetry
 
 - **Product events: a first-party `usage_events` table** (both stores + contract test; not `events`, which already
   holds Feed calendar events in `lib/pgstore.ts` / `lib/jsonstore.ts`), written via a small

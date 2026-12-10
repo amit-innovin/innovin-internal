@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today — desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:19px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none;transition:filter .15s,transform .15s}
+.btn:hover{filter:brightness(.95)}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;font-size:15px;font-weight:600;color:#41474D;text-decoration:none}
+.tab:hover{background:#EBEEF4}
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #EEF0F3}
+.face{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:76px;padding:8px 0;border-radius:14px;cursor:pointer;transition:background .15s}
+.face:hover{background:#F1F4FA}
+.face .wv{opacity:0;transform:translateY(4px);transition:opacity .15s,transform .2s}
+.face:hover .wv{opacity:1;transform:none}
+h2{margin:0;font-size:20px}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(.5)}70%{transform:scale(1.12)}100%{transform:none}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,125,79,.5)}100%{box-shadow:0 0 0 8px rgba(46,125,79,0)}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<!-- Desktop shell: top bar with the five tabs (the app's own rule from 768 px) -->
+<header style="display: flex; align-items: center; gap: 18px; height: 68px; padding: 0 32px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 22px; color: #006493; letter-spacing: -0.02em">inhouse</b>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px"><sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</a></sc-for></nav>
+<a href="NotificationsPhone.dc.html" aria-label="Notifications, 3 new" style="position: relative; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; text-decoration: none; font-size: 18px">🔔<span style="position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #fff"></span></a>
+<span style="width: 38px; height: 38px; border-radius: 19px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="max-width: 1180px; margin: 0 auto; padding: 26px 32px 40px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start">
+
+<!-- Left column -->
+<div style="display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<section style="display: flex; align-items: flex-end; gap: 16px">
+<span style="flex: 1"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">THURSDAY 10 DECEMBER</span><h1 style="margin: 2px 0 0; font-size: 36px; letter-spacing: -0.02em">Good morning, Amit</h1></span>
+</section>
+
+<section class="card" style="flex-direction: row; align-items: center; gap: 14px; background: {{ attBg }}; color: {{ attFg }}">
+<span style="font-size: 26px">{{ attIcon }}</span>
+<span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 17px">{{ attTitle }}</b><span style="font-size: 13px; opacity: .85; font-variant-numeric: tabular-nums">{{ attSub }}</span></span>
+<sc-if value="{{ attNone }}" hint-placeholder-val="{{ true }}"><span style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{ markOffice }}" style="background: #fff; color: #006493">In the office</button><button type="button" class="btn" onClick="{{ markRemote }}" style="background: transparent; color: #fff; border: 1px solid #9CCBEA">Remote</button></span></sc-if>
+<sc-if value="{{ attIn }}" hint-placeholder-val="{{ false }}"><span style="display: flex; gap: 8px; align-items: center"><a href="DaysPhone.dc.html" style="font-size: 13px; font-weight: 600; color: #006493; text-decoration: none">Time wrong? Request a fix</a><button type="button" class="btn" onClick="{{ checkout }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Check out</button></span></sc-if>
+</section>
+
+<section class="card">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2>Up next</h2><span style="font-size: 13px; font-weight: 700; color: {{ leftC }}">{{ leftText }}</span></div>
+<div style="position: relative; height: 46px; margin: 0 8px">
+<div style="position: absolute; left: 0; right: 0; top: 10px; height: 6px; border-radius: 3px; background: #EBEEF4"></div>
+<div style="position: absolute; left: 0; top: 10px; height: 6px; border-radius: 3px; background: #CAE6FF; width: 25.3%"></div>
+<sc-for list="{{ marks }}" as="m" hint-placeholder-count="4"><span style="position: absolute; top: 6px; left: {{ m.x }}; transform: translateX(-7px); display: flex; flex-direction: column; gap: 4px"><span style="width: 14px; height: 14px; border-radius: 7px; background: {{ m.bg }}; border: 2px solid #fff; box-shadow: 0 0 0 1px {{ m.ring }}"></span><span style="font-size: 12px; font-weight: 600; color: #41474D; white-space: nowrap">{{ m.label }}</span></span></sc-for>
+</div>
+<div class="row"><b style="width: 76px">4:00<span class="xs" style="display: block; font-weight: 500">by 3:30</span></b><span style="flex: 1"><b>Tea round</b><span class="xs" style="display: block">9 said yes so far</span></span><button type="button" class="btn" onClick="{{ teaYes }}" style="background: {{ tyBg }}; color: {{ tyFg }}">{{ tyLabel }}</button><button type="button" class="btn" onClick="{{ teaSkip }}" style="background: {{ tsBg }}; color: {{ tsFg }}; border: 1px solid #71787E">Skip</button></div>
+<a href="FeedPhone.dc.html" class="row" style="color: inherit; text-decoration: none"><b style="width: 76px">Today<span class="xs" style="display: block; font-weight: 500; color: #BA1A1A">Important</span></b><span style="flex: 1"><b>Office closed on 25 December</b><span class="xs" style="display: block">Enjoy the break. Leave for the 24th and 26th is open in Zoho.</span></span><span>›</span></a>
+<div class="row"><b style="width: 76px">Today<span class="xs" style="display: block; font-weight: 500">closes 6 pm</span></b><span style="flex: 1; display: flex; flex-direction: column; gap: 8px"><b>Poll: Year-end lunch, where?</b><span style="display: flex; gap: 8px"><sc-for list="{{ poll }}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{ o.vote }}" style="position: relative; overflow: hidden; min-height: 36px; padding: 0 14px; border-radius: 12px; border: {{ o.bd }}; background: #fff; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ o.w }}; background: {{ o.fill }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span><span style="position: relative">{{ o.label }} {{ o.pct }}</span></button></sc-for></span></span></div>
+<div class="row"><b style="width: 76px">Fri 11<span class="xs" style="display: block; font-weight: 500">1:00 pm</span></b><a href="EventPhone.dc.html" style="flex: 1; color: inherit; text-decoration: none"><b>Year-end lunch</b><span class="xs" style="display: block">Terrace · Priya, Meera and 11 more going</span></a><button type="button" class="btn" onClick="{{ rsvp }}" style="background: {{ rBg }}; color: {{ rFg }}">{{ rLabel }}</button></div>
+<a href="EventsPhone.dc.html" class="row" style="color: #006493; text-decoration: none; font-weight: 600; font-size: 14px"><span style="width: 76px"></span><span style="flex: 1">2 more events tomorrow, 6 this week</span><span>›</span></a>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px"><h2>From the team</h2><a href="FeedPhone.dc.html" style="font-size: 14px; font-weight: 600; color: #006493; text-decoration: none">Open Feed ›</a></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{ team }}" as="t" hint-placeholder-count="3"><article style="background: {{ t.card }}; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><span style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 8px; background: {{ t.tagBg }}">{{ t.tag }}</span><span class="xs">{{ t.who }}</span><b style="font-size: 15px; line-height: 20px">{{ t.title }}</b><button type="button" class="btn" onClick="{{ t.ap }}" style="margin-top: auto; align-self: flex-start; min-height: 32px; font-size: 13px; background: {{ t.apBg }}; color: {{ t.apFg }}">{{ t.apLabel }}</button></article></sc-for>
+</div>
+</section>
+</div>
+
+<!-- Right column -->
+<div style="display: flex; flex-direction: column; gap: 20px; min-width: 0">
+<section class="card">
+<h2>Pinned</h2>
+<div style="display: flex; align-items: center; gap: 12px"><span style="flex: 1"><b style="color: #65587B; font-size: 13px">Office days</b><span style="display: block; font-size: 26px; font-weight: 800">{{ officeN }}<span style="font-size: 14px; color: #41474D; font-weight: 600"> of 8</span></span></span>
+<span style="display: flex; gap: 5px"><sc-for list="{{ week }}" as="w" hint-placeholder-count="5"><button type="button" onClick="{{ w.tap }}" title="{{ w.tip }}" style="width: 36px; height: 44px; border-radius: 12px; border: {{ w.bd }}; background: {{ w.bg }}; color: {{ w.fg }}; font: 700 12px/1.15 Figtree, system-ui, sans-serif; cursor: {{ w.cur }}; transform: {{ w.sc }}; transition: transform .3s cubic-bezier(.3,1.5,.5,1)">{{ w.dl }}<br>{{ w.d }}</button></sc-for></span></div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<a href="WifiPhone.dc.html" style="background: #F1F4FA; border-radius: 16px; padding: 12px; color: inherit; text-decoration: none"><b style="font-size: 13px; color: #006493">Office Wi-Fi</b><span style="display: block; font-size: 22px; font-weight: 800">86 <span style="font-size: 13px; color: #41474D">Mbps</span></span><span class="xs">Good · 10:40</span></a>
+<a href="StepsPhone.dc.html" style="background: #F1F4FA; border-radius: 16px; padding: 12px; color: inherit; text-decoration: none"><b style="font-size: 13px; color: #2E7D4F">10K steps</b><span style="display: block; font-size: 22px; font-weight: 800">7,020</span><span class="xs">🔥 4-day streak</span></a>
+</div>
+</section>
+
+<section class="card">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><h2>In the office <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #2E7D4F; vertical-align: middle"><span style="width: 7px; height: 7px; border-radius: 4px; background: #2E7D4F; animation: pulse 1.6s infinite"></span>Live</span></h2><a href="PeoplePhone.dc.html" style="font-size: 13px; font-weight: 600; color: #006493; text-decoration: none">Everyone ›</a></div>
+<div style="display: flex; flex-wrap: wrap; gap: 2px">
+<sc-for list="{{ faces }}" as="f" hint-placeholder-count="10">
+<button type="button" class="face" onClick="{{ f.wave }}" title="Wave at {{ f.name }}" style="border: 0; background: none; font: inherit; animation: {{ f.anim }}">
+<span style="width: 46px; height: 46px; border-radius: 23px; background: {{ f.bg }}; display: grid; place-items: center; font-weight: 800; font-size: 14px">{{ f.ini }}</span>
+<span style="font-size: 12px; font-weight: 600">{{ f.name }}</span>
+<span class="wv" style="font-size: 11px; font-weight: 700; color: {{ f.wc }}">{{ f.wl }}</span>
+</button>
+</sc-for>
+</div>
+<span class="xs">Hover a face to wave · click for Say hi on People</span>
+</section>
+
+<a href="SnacksPhone.dc.html" class="card" style="flex-direction: row; align-items: center; gap: 12px; color: inherit; text-decoration: none">
+<span style="width: 46px; height: 46px; border-radius: 14px; background: #F6D8A8; display: grid; place-items: center; font-size: 24px">🥟</span>
+<span style="flex: 1"><span class="xs" style="font-weight: 700">Today's snack</span><b style="display: block; font-size: 16px">Pick a snack</b></span>
+<span style="text-align: right"><b style="font-variant-numeric: tabular-nums">4h 28m</b><span class="xs" style="display: block">to order</span></span><span>›</span>
+</a>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+<a href="FeedbackPhone.dc.html" class="card" style="gap: 4px; color: inherit; text-decoration: none"><span style="font-size: 22px">👍</span><b>Feedback</b><span class="xs">2 planned this week</span></a>
+<a href="SpeakUpPhone.dc.html" class="card" style="gap: 4px; background: #24222F; color: #fff; text-decoration: none"><span style="font-size: 22px">💬</span><b>Speak up</b><span style="font-size: 12px; color: #C9C6D6">Anonymous</span></a>
+</div>
+</div>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 32px; bottom: 24px; min-width: 360px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s ease-out; z-index: 8">
+<span>{{ toastText }}</span><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+<!-- On desktop, sheets become a centred dialog -->
+<sc-if value="{{ dialog }}" hint-placeholder-val="{{ false }}">
+<div onClick="{{ closeDialog }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div onClick="{{ stop }}" style="width: 440px; background: #fff; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<b style="font-size: 22px">Check out at 11:02 am?</b>
+<div style="background: #F1F4FA; border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between"><span>In</span><b>9:52 am</b></span><span style="display: flex; justify-content: space-between"><span>Out</span><b>11:02 am</b></span><span style="display: flex; justify-content: space-between"><span>Your day</span><b>1h 10m</b></span></div>
+<div style="background: #FFDDB0; color: #4A2800; border-radius: 14px; padding: 10px 14px; font-size: 13px">That’s early. Only check out if you’re leaving now.</div>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ closeDialog }}" style="background: transparent; color: #006493">Not yet</button><button type="button" class="btn" onClick="{{ doCheckout }}" style="background: #006493; color: #fff">Check out at 11:02 am</button></div>
+<span class="xs">Esc closes · Enter confirms</span>
+</div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { att: 'none', tea: null, vote: null, rsvp: false, plan: {}, waved: {}, ap: {}, dialog: false, toast: null }; this.t = {}; }
+  componentWillUnmount() { clearTimeout(this.t.toast); }
+  act(patch, text, held) { const s = this.state, before = {}; Object.keys(patch).forEach(k => { if (k !== 'dialog') before[k] = s[k]; }); this.setState(Object.assign({}, patch, { toast: { text, before, held: !!held } })); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); }
+  renderVals() {
+    const s = this.state, P = '#006493';
+    const done = (s.tea ? 1 : 0) + (s.vote != null ? 1 : 0) + (s.rsvp ? 1 : 0);
+    const votes = [12, 7, 4].map((v, k) => v + (s.vote === k ? 1 : 0)), tot = votes.reduce((a, b) => a + b, 0);
+    const pct = m => ((m - 480) / 720 * 100).toFixed(1) + '%';
+    const mark = (m, label, ok) => ({ x: pct(m), label, bg: ok ? '#2E7D4F' : '#fff', ring: ok ? '#2E7D4F' : P });
+    const WK = [['M', 7, 'remote'], ['T', 8, 'done'], ['W', 9, 'done'], ['T', 10, 'today'], ['F', 11, 'free']];
+    const planned = Object.keys(s.plan).filter(k => s.plan[k]).length;
+    const F = [['Priya', 'PR', '#CDEBD6'], ['Meera', 'MK', '#EBDCFF'], ['Lina', 'LM', '#FFD9E2'], ['Vinod', 'VS', '#FFDDB0'], ['Tess', 'TS', '#CAE6FF'], ['Gautham', 'GH', '#CDEBD6'], ['Bala', 'BK', '#EBDCFF'], ['Rahul', 'RK', '#CAE6FF'], ['Sana', 'SN', '#FFD9E2'], ['Nikhil', 'NA', '#FFDDB0']];
+    const TEAM = [['Kudos', '#FFD9E2', '#FFF4F6', 'Meera K. · 4h', 'Kudos to Dev for shipping the release'], ['Quote', '#EBDCFF', '#F8F4FF', 'Rahul K. · Yesterday', '“Make it work, then make it nice.”'], ['Event', '#CAE6FF', '#F2F8FF', 'Admin · Yesterday', 'Carrom finals, Friday 5 pm']];
+    return {
+      tabs: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedPhone.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 0 ? '#CAE6FF' : 'transparent', fg: i === 0 ? '#001E30' : '#41474D' })),
+      attNone: s.att === 'none', attIn: s.att === 'in', attBg: s.att === 'none' ? P : s.att === 'out' ? '#fff' : '#fff', attFg: s.att === 'none' ? '#fff' : '#181C20',
+      attIcon: s.att === 'none' ? '📍' : s.att === 'out' ? '✅' : '🟢', attTitle: s.att === 'none' ? 'Not marked yet' : s.att === 'out' ? 'Done for today' : 'In office since 9:52 am',
+      attSub: s.att === 'none' ? 'Mark attendance: office or remote' : s.att === 'out' ? '9:52 am – 11:02 am · 1h 10m' : '1h 10m so far',
+      markOffice: () => this.act({ att: 'in' }, 'In office from 9:52 am'), markRemote: () => this.act({ att: 'in' }, 'Remote from 9:52 am'),
+      checkout: () => this.setState({ dialog: true }), closeDialog: () => this.setState({ dialog: false }), stop: e => e.stopPropagation(),
+      doCheckout: () => this.act({ att: 'out', dialog: false }, 'Checked out at 11:02 am'), dialog: s.dialog,
+      leftText: done === 3 ? 'All done' : (3 - done) + ' to do', leftC: done === 3 ? '#2E7D4F' : '#41474D',
+      marks: [mark(592, s.att !== 'none' ? 'In 9:52' : 'Mark', s.att !== 'none'), mark(930, 'Snack 3:30', false), mark(960, 'Tea 4', !!s.tea), mark(1080, 'Poll 6', s.vote != null)],
+      tyLabel: s.tea === 'yes' ? '✓ You’re in' : 'Yes please', tyBg: s.tea === 'yes' ? P : '#D3E5F5', tyFg: s.tea === 'yes' ? '#fff' : '#0C1D29', tsBg: s.tea === 'skip' ? '#41474D' : 'transparent', tsFg: s.tea === 'skip' ? '#fff' : P,
+      teaYes: () => this.act({ tea: 'yes' }, 'Tea: you’re in'), teaSkip: () => this.act({ tea: 'skip' }, 'Skipping tea'),
+      poll: ['Terrace', 'Andhra Spice', 'Pizza'].map((label, k) => ({ label, pct: s.vote == null ? '' : Math.round(votes[k] / tot * 100) + '%', w: s.vote == null ? '0%' : votes[k] / tot * 100 + '%', fill: s.vote === k ? '#CAE6FF' : '#EEF0F3', bd: s.vote === k ? '2px solid ' + P : '1px solid #C1C7CE', vote: () => this.act({ vote: k }, 'Voted ' + label) })),
+      rLabel: s.rsvp ? '✓ Going' : 'I’m in', rBg: s.rsvp ? '#CDEBD6' : P, rFg: s.rsvp ? '#0B3D1F' : '#fff', rsvp: () => this.act({ rsvp: !s.rsvp }, s.rsvp ? 'Not going' : 'You’re going'),
+      team: TEAM.map(([tag, tagBg, card, who, title], i) => ({ tag, tagBg, card, who, title, apLabel: s.ap[i] ? 'Appreciated' : 'Appreciate', apBg: s.ap[i] ? '#D3E5F5' : P, apFg: s.ap[i] ? '#0C1D29' : '#fff', ap: () => this.setState({ ap: Object.assign({}, s.ap, { [i]: !s.ap[i] }) }) })),
+      officeN: 4 + planned,
+      week: WK.map(([dl, d, st], i) => { const on = !!s.plan[i], free = st === 'free';
+        return { dl, d, tip: free ? (on ? 'Planned · click to skip' : 'Click to plan') : '', bg: st === 'done' ? '#65587B' : st === 'remote' ? '#EBEEF4' : st === 'today' || on ? '#EBDCFF' : 'transparent', fg: st === 'done' ? '#fff' : '#20142F', bd: st === 'today' ? '2px solid #65587B' : on ? '1px solid #65587B' : free ? '1px dashed #9A92A8' : '0', cur: free ? 'pointer' : 'default', sc: on ? 'scale(1.08)' : 'none',
+          tap: () => { if (free) this.act({ plan: Object.assign({}, s.plan, { [i]: !on }) }, (on ? 'Skipping Fri ' : 'Planned Fri ') + d); } }; }),
+      faces: F.map(([name, ini, bg]) => { const w = !!s.waved[name]; return { name, ini, bg, wl: w ? 'Waved' : '👋 Wave', wc: w ? '#41474D' : P, anim: w ? 'pop .4s cubic-bezier(.3,1.5,.5,1)' : 'none',
+        wave: () => { if (!w) this.act({ waved: Object.assign({}, s.waved, { [name]: true }) }, 'Waving at ' + name + '…', true); } }; }),
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); }
+    };
+  }
+}
+</script>
+</body>
+</html>

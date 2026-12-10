@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin Today — batch 6</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 14px;border-radius:17px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tab{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;font-size:14px;font-weight:600;color:#41474D;text-decoration:none}
+.badge{min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:#BA1A1A;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes out{to{opacity:0;transform:translateX(40px);height:0;margin:0;padding:0}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,125,79,.5)}100%{box-shadow:0 0 0 8px rgba(46,125,79,0)}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<!-- Shell -->
+<header style="display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: #fff; border-bottom: 1px solid #E3E7EE; flex: none">
+<b style="font-size: 20px; color: #006493">inhouse</b><span style="font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; background: #24222F; color: #fff">Admin</span>
+<nav style="flex: 1; display: flex; justify-content: center; gap: 4px">
+<sc-for list="{{ tabs }}" as="t" hint-placeholder-count="8"><a href="{{ t.href }}" class="tab" style="background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}<sc-if value="{{ t.hasN }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.n }}</span></sc-if></a></sc-for>
+</nav>
+<span style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #C1C7CE; font-size: 13px; color: #6B7177">⌘K Jump to…</span>
+<span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; display: grid; place-items: center; font-weight: 800; font-size: 13px">AJ</span>
+</header>
+
+<main style="flex: 1; min-height: 0; overflow-y: auto; padding: 22px 28px 28px">
+<div style="display: flex; align-items: flex-end; gap: 12px; margin-bottom: 16px">
+<span style="flex: 1"><span style="font-size: 13px; font-weight: 800; color: #006493; letter-spacing: .04em">THURSDAY 10 DECEMBER</span><h1 style="margin: 2px 0 0; font-size: 30px">Good morning, Amit</h1></span>
+<span class="xs" style="font-size: 13px">{{ leftLine }}</span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start">
+
+<!-- Needs you: act in place -->
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 style="margin: 0; font-size: 20px">Needs you <span style="color: #BA1A1A">{{ needN }}</span></h2><a href="AdminReview.dc.html" class="btn" style="background: #24222F; color: #fff">Review one by one ›</a></div>
+<sc-for list="{{ items }}" as="it" hint-placeholder-count="6">
+<article style="background: #fff; border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border: {{ it.bd }}; animation: {{ it.anim }}">
+<div style="display: flex; gap: 12px; align-items: flex-start">
+<span style="width: 38px; height: 38px; border-radius: 19px; background: {{ it.icBg }}; display: grid; place-items: center; font-size: 18px; flex: none">{{ it.icon }}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px">{{ it.title }}</b><span class="xs" style="font-size: 13px">{{ it.sub }}</span></span>
+<span class="xs" style="white-space: nowrap; color: {{ it.waitC }}; font-weight: 700">{{ it.wait }}</span>
+</div>
+<sc-if value="{{ it.hasActs }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px; flex-wrap: wrap; padding-left: 50px">
+<sc-for list="{{ it.acts }}" as="a" hint-placeholder-count="2"><button type="button" class="btn" onClick="{{ a.go }}" style="background: {{ a.bg }}; color: {{ a.fg }}; border: {{ a.bd }}">{{ a.label }}</button></sc-for>
+<span style="flex: 1"></span>
+<button type="button" class="btn" onClick="{{ it.snooze }}" style="background: transparent; color: #6B7177">Later</button>
+</div>
+</sc-if>
+</article>
+</sc-for>
+<sc-if value="{{ clear }}" hint-placeholder-val="{{ false }}"><div class="card" style="align-items: center; text-align: center; padding: 30px; animation: rise .4s ease-out"><span style="font-size: 34px">🎉</span><b style="font-size: 18px">Nothing needs you right now</b><span class="xs">Snoozed items come back tomorrow morning.</span></div></sc-if>
+</section>
+
+<!-- Live roster -->
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><h2 style="margin: 0; font-size: 20px">Team today <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #2E7D4F; vertical-align: middle"><span style="width: 7px; height: 7px; border-radius: 4px; background: #2E7D4F; animation: pulse 1.6s infinite"></span>Live</span></h2><a href="AdminPeople.dc.html" style="font-size: 13px; font-weight: 600; color: #006493; text-decoration: none">Month grid ›</a></div>
+<div class="card" style="gap: 10px">
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ rf }}" as="f" hint-placeholder-count="5"><button type="button" onClick="{{ f.go }}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ f.bd }}; background: {{ f.bg }}; color: {{ f.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ f.label }}</button></sc-for></div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ roster }}" as="p" hint-placeholder-count="7">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: {{ p.bt }}; animation: {{ p.anim }}">
+<span style="position: relative; flex: none"><span style="width: 32px; height: 32px; border-radius: 16px; background: {{ p.av }}; display: grid; place-items: center; font-size: 11px; font-weight: 800">{{ p.ini }}</span><span style="position: absolute; right: -1px; bottom: -1px; width: 11px; height: 11px; border-radius: 6px; background: {{ p.dot }}; border: 2px solid #fff"></span></span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 14px">{{ p.name }}</b><span class="xs" style="display: block">{{ p.detail }}</span></span>
+<span class="xs" style="font-variant-numeric: tabular-nums">{{ p.month }}</span>
+<sc-if value="{{ p.canNudge }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ p.nudge }}" style="min-height: 30px; padding: 0 10px; font-size: 12px; background: {{ p.nBg }}; color: {{ p.nFg }}; border: 1px solid {{ p.nBd }}">{{ p.nLabel }}</button></sc-if>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ showNudgeAll }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ nudgeAll }}" style="align-self: flex-start; background: {{ naBg }}; color: {{ naFg }}">{{ naLabel }}</button></sc-if>
+</div>
+<div class="card" style="gap: 8px">
+<div style="display: flex; justify-content: space-between"><b style="font-size: 15px">Tea &amp; snacks</b><a href="#" style="font-size: 13px; font-weight: 600; color: #006493; text-decoration: none">Office settings ›</a></div>
+<span style="font-size: 14px">☕ 4:00 tea · 9 going so far · answers close 3:30</span>
+<span style="font-size: 14px">🥟 Snack order at 3:30 pm · 18 picks · Kaju katli 5 of 6</span>
+</div>
+</section>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); min-width: 380px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 6px 8px 6px 16px; font-size: 14px; animation: rise .3s ease-out; z-index: 8">
+<span>{{ toastText }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button></sc-if>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ confirm }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
+<div style="width: 420px; background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<b style="font-size: 18px">{{ confirmTitle }}</b><span style="font-size: 14px; line-height: 20px; color: #41474D">{{ confirmBody }}</span>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ cancelConfirm }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ doConfirm }}" style="background: #BA1A1A; color: #fff">{{ confirmBtn }}</button></div>
+</div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { gone: {}, last: null, rf: 'all', nudged: {}, nudgedAll: false, arrivals: [], toast: null, confirm: null }; this.t = {}; }
+  componentDidMount() { this.t.live = setTimeout(() => this.setState({ arrivals: ['Kiran'] }), 6000); }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
+  done(id, text, undo, held) {
+    const s = this.state, before = { gone: s.gone };
+    this.setState({ last: id, gone: Object.assign({}, s.gone, { [id]: 'leaving' }), toast: { text, before, undo: undo !== false, held: !!held } });
+    this.t.g = setTimeout(() => this.setState({ gone: Object.assign({}, this.state.gone, { [id]: true }) }), 350);
+    clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+  }
+  renderVals() {
+    const s = this.state;
+    const B = (label, bg, fg, bd, go) => ({ label, bg, fg, bd: bd || '0', go });
+    const P = '#006493', W = '#fff';
+    const I = [
+      { id: 'sp', icon: '💬', icBg: '#24222F', title: '1 urgent Speak up message', sub: 'Facilities · “The 3rd-floor fire exit is blocked by boxes…”', wait: '2 h', urgent: true,
+        acts: [B('Open in review', P, W, 0, () => {}), B('Mark in progress', W, P, '1px solid #C1C7CE', () => this.done('sp', 'Status set to In progress. The sender sees it.', true, true))] },
+      { id: 'lv', icon: '🌴', icBg: '#EBDCFF', title: 'Sana N. · Casual leave · Thu 31 Dec', sub: '1 day · “Family function in Thrissur”', wait: '1 d',
+        acts: [B('Approve', P, W, 0, () => this.done('lv', 'Approved Sana’s leave', true, true)), B('Reject…', W, '#BA1A1A', '1px solid #C1C7CE', () => this.done('lv', 'Rejected Sana’s leave', true, true))] },
+      { id: 'fx', icon: '🕘', icBg: '#FFDDB0', title: 'Dev P. asked to fix Tue 8 Dec', sub: 'In the office 9:30 am – 6:30 pm · was “not marked” · “Forgot to mark”', wait: '5 h',
+        acts: [B('Approve fix', P, W, 0, () => this.done('fx', 'Tue 8 Dec fixed for Dev · counts as an office day', true, true)), B('Decline…', W, '#BA1A1A', '1px solid #C1C7CE', () => this.done('fx', 'Declined Dev’s fix request', true, true))] },
+      { id: 'cl', icon: '🧾', icBg: '#CDEBD6', title: '3 claims to review · ₹2,370', sub: 'Oldest: Rahul K. ₹1,240 cab, 2 days', wait: '2 d', waitWarn: true,
+        acts: [B('Review claims', P, W, 0, () => {})] },
+      { id: 'rp', icon: '🚩', icBg: '#FFDAD6', title: 'Reported Feed post · 2 reports', sub: 'Quote by Lina M. · “Make it work, then make it nice.”', wait: '3 h',
+        acts: [B('Keep', W, P, '1px solid #C1C7CE', () => this.done('rp', 'Post kept', true)), B('Remove post', W, '#BA1A1A', '1px solid #C1C7CE', () => this.setState({ confirm: 'rp' }))] },
+      { id: 'sn', icon: '🥟', icBg: '#FFF1C2', title: 'Kaju katli needs 1 more pick by 3:30', sub: 'Group deal · 5 of 6 · 18 picks in total', wait: '4 h 28 m',
+        acts: [B('Extend order by 30 min', W, P, '1px solid #C1C7CE', () => this.done('sn', 'Order time extended to 4:00 pm', true)), B('Mark ordered', P, W, 0, () => this.done('sn', 'Marked ordered · group deals settled', true))] },
+      { id: 'dv', icon: '📱', icBg: '#CAE6FF', title: 'QA iPhone 13 out over a day · with Rahul K.', sub: 'Taken yesterday 4:10 pm', wait: '19 h',
+        acts: [B('Remind Rahul', W, P, '1px solid #C1C7CE', () => this.done('dv', 'Reminder sent to Rahul', true, true))] },
+      { id: 'an', icon: '📣', icBg: '#CAE6FF', title: '“Office closed on 25 December” · seen by 22 of 30', sub: '8 haven’t opened it', wait: '1 d',
+        acts: [B('Nudge the 8', W, P, '1px solid #C1C7CE', () => this.done('an', 'Nudged 8 people to read it', true, true))] },
+      { id: 'fb', icon: '👍', icBg: '#CDEBD6', title: 'Feedback: “Meeting room AC too cold after 3” · 4 me too', sub: 'Rahul K. · Office · still Open', wait: '5 h',
+        acts: [B('Mark planned', W, P, '1px solid #C1C7CE', () => this.done('fb', 'Marked Planned. Rahul and the 4 see it.', true))] },
+      { id: 'wf', icon: '📶', icBg: '#CAE6FF', title: '2 slow Wi-Fi reports · Meeting room', sub: 'Vinod S. 18 Mbps, Tess M. 22 Mbps · since 10:30', wait: '30 m',
+        acts: [B('Acknowledge', W, P, '1px solid #C1C7CE', () => this.done('wf', 'Acknowledged · Vinod and Tess see it', true)), B('Escalate to IT', W, P, '1px solid #C1C7CE', () => this.done('wf', 'Marked escalated with a note', true))] }
+    ];
+    const live = I.filter(i => s.gone[i.id] !== true);
+    const R = [['Priya R.', 'PR', '#CDEBD6', 'office', '9:12 · GPS · Active', '5 of 8'], ['Meera K.', 'MK', '#EBDCFF', 'office', '9:20 · Office Wi-Fi · Active', '6 of 8'], ['Rahul K.', 'RK', '#CAE6FF', 'office', '9:44 · GPS · Active', '4 of 8'],
+      ['Dev P.', 'DV', '#FFDDB0', 'remote', '9:05 · Remote · Active', '3 of 8'], ['Joel O.', 'JO', '#FFD9E2', 'leave', 'CL · Approved', '2 of 8'],
+      ['Kiran S.', 'KI', '#CAE6FF', 'none', 'Usually Tue, Thu', '1 of 8'], ['Neha T.', 'NE', '#CDEBD6', 'none', 'Usually Mon, Thu', '4 of 8'], ['Arjun M.', 'AR', '#EBDCFF', 'none', 'Schedule not set', '0 of 8']];
+    const arrived = s.arrivals.indexOf('Kiran') >= 0;
+    const roster = R.map(r => r[0] === 'Kiran S.' && arrived ? ['Kiran S.', 'KI', '#CAE6FF', 'office', '11:08 · GPS · just now', '2 of 8', true] : r);
+    const DOT = { office: '#2E7D4F', remote: '#6BA2C8', leave: '#E7A33E', none: '#C1C7CE' };
+    const shown = roster.filter(r => s.rf === 'all' || r[3] === s.rf).sort((a, b) => ['office', 'remote', 'leave', 'none'].indexOf(a[3]) - ['office', 'remote', 'leave', 'none'].indexOf(b[3]));
+    const notIn = roster.filter(r => r[3] === 'none' && !s.nudged[r[0]]).length;
+    return {
+      tabs: [['Today', 'AdminToday.dc.html', 0], ['People', 'AdminPeople.dc.html', 1], ['Speak up', 'AdminReview.dc.html', 1], ['Publish', '#', 0], ['Office', '#', 0], ['Wi-Fi', '#', 2], ['Claims', 'AdminReview.dc.html', 3], ['Devices', '#', 0]].map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 0 ? '#CAE6FF' : 'transparent', fg: i === 0 ? '#001E30' : '#41474D' })),
+      leftLine: live.length ? 'Most act right here. “Later” brings it back tomorrow.' : '',
+      needN: live.length || '', clear: live.length === 0,
+      items: live.map(i => ({ icon: i.icon, icBg: i.icBg, title: i.title, sub: i.sub, wait: 'waiting ' + i.wait, waitC: i.waitWarn || i.urgent ? '#BA1A1A' : '#6B7177',
+        bd: i.urgent ? '2px solid #BA1A1A' : '1px solid transparent', anim: s.gone[i.id] === 'leaving' ? 'out .35s ease-in forwards' : 'rise .35s ease-out',
+        hasActs: true, acts: i.acts, snooze: () => this.done(i.id, 'Snoozed until tomorrow 9 am', true) })),
+      rf: [['all', 'All ' + roster.length], ['office', 'In office ' + roster.filter(r => r[3] === 'office').length], ['remote', 'Remote ' + roster.filter(r => r[3] === 'remote').length], ['leave', 'On leave 1'], ['none', 'Not in ' + roster.filter(r => r[3] === 'none').length]]
+        .map(([k, label]) => ({ label, bg: s.rf === k ? '#D3E5F5' : 'transparent', fg: s.rf === k ? '#0C1D29' : '#41474D', bd: s.rf === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ rf: k }) })),
+      roster: shown.map((r, i) => { const nd = s.nudged[r[0]] || s.nudgedAll;
+        return { name: r[0], ini: r[1], av: r[2], dot: DOT[r[3]], detail: r[4] + (r[3] === 'none' && nd ? ' · Nudged today' : ''), month: r[5], bt: i ? '1px solid #EEF0F3' : '0', anim: r[6] ? 'rise .5s ease-out' : 'none',
+          canNudge: r[3] === 'none', nLabel: nd ? 'Nudged' : 'Nudge', nBg: nd ? '#D3E5F5' : 'transparent', nFg: nd ? '#0C1D29' : P, nBd: nd ? '#D3E5F5' : '#C1C7CE',
+          nudge: () => { if (nd) return; this.setState({ nudged: Object.assign({}, s.nudged, { [r[0]]: true }), toast: { text: 'Nudging ' + r[0].split(' ')[0] + ' to check in…', before: { nudged: s.nudged }, undo: true, held: true } }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); } }; }),
+      showNudgeAll: s.rf === 'all' || s.rf === 'none', naLabel: s.nudgedAll || !notIn ? 'Everyone not in was nudged' : 'Nudge all not in (' + notIn + ')', naBg: s.nudgedAll || !notIn ? '#EBEEF4' : P, naFg: s.nudgedAll || !notIn ? '#6B7177' : W,
+      nudgeAll: () => { if (s.nudgedAll || !notIn) return; this.setState({ nudgedAll: true, toast: { text: 'Nudging ' + notIn + ' people…', before: { nudgedAll: false }, undo: true, held: true } }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); },
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.undo), held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); },
+      confirm: !!s.confirm, confirmTitle: 'Remove this post from the Feed?', confirmBody: 'Lina’s quote disappears for everyone. The 2 people who reported it aren’t told who decided. This can’t be undone.', confirmBtn: 'Remove post',
+      cancelConfirm: () => this.setState({ confirm: null }), doConfirm: () => { const id = s.confirm; this.setState({ confirm: null }); this.done(id, 'Post removed from the Feed', false); }
+    };
+  }
+}
+</script>
+</body>
+</html>

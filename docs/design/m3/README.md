@@ -57,3 +57,5 @@ working account, so these boards live on their own canvas). Files: `interactive/
 | Devices | `interactive/DevicesPhone.dc.html` | 5 |
 | Speak up | `interactive/SpeakUpPhone.dc.html` | 5 |
 | Sign in | `interactive/SignInPhone.dc.html` | 5 |
+| Today (desktop) | `interactive/TodayDesktop.dc.html` | 1 |
+| Admin Today | `interactive/AdminToday.dc.html` | 6 |

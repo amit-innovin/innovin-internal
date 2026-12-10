@@ -48,3 +48,7 @@ working account, so these boards live on their own canvas). Files: `interactive/
 | 10K steps | `interactive/StepsPhone.dc.html` | 3 |
 | People | `interactive/PeoplePhone.dc.html` | 3 |
 | Notifications | `interactive/NotificationsPhone.dc.html` | 3 |
+| Event | `interactive/EventPhone.dc.html` | 4 |
+| Account | `interactive/AccountPhone.dc.html` | 4 |
+| Office Wi-Fi | `interactive/WifiPhone.dc.html` | 4 |
+| Help | `interactive/HelpPhone.dc.html` | 4 |

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Account — batch 4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:4px 16px;display:flex;flex-direction:column;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.row{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;color:inherit;text-decoration:none}
+.sw{position:relative;flex:none;width:52px;height:32px;border-radius:16px;padding:0;cursor:pointer;transition:background .25s,border-color .25s}
+.sw i{position:absolute;top:50%;border-radius:12px;transform:translateY(-50%);transition:left .4s cubic-bezier(.3,1.5,.5,1),width .3s,height .3s,background .25s}
+.h{margin:6px 4px 0;font-size:13px;font-weight:800;color:#41474D;letter-spacing:.02em}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 12px 16px 110px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 4px">
+<a href="BrowsePhone.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: #181C20; text-decoration: none; font-size: 22px">←</a>
+<span style="font-size: 13px; font-weight: 700; color: #006493">Account</span>
+</div>
+
+<!-- Profile -->
+<section style="display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 6px 0 4px; text-align: center">
+<span style="width: 84px; height: 84px; border-radius: 42px; background: #CAE6FF; color: #001E30; display: grid; place-items: center; font-size: 28px; font-weight: 800">AJ</span>
+<h1 style="margin: 0; font-size: 26px">Amit Jaison</h1>
+<span class="xs" style="font-size: 14px">Engineering · amit@innovin…</span>
+<a href="DaysPhone.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 17px; background: #EBDCFF; color: #20142F; font-size: 13px; font-weight: 700; text-decoration: none">Usually in Tue &amp; Thu ›</a>
+<span class="xs">Name, team and email come from Zoho People.</span>
+</section>
+
+<span class="h">NOTIFICATIONS</span>
+<section class="card">
+<div class="row">
+<span style="flex: 1"><b style="font-size: 15px">On this phone</b><span class="xs" style="display: block">{{ pushSub }}</span></span>
+<button type="button" role="switch" aria-checked="{{ pushOn }}" aria-label="Notifications on this phone" class="sw" onClick="{{ togglePush }}" style="border: {{ pushBd }}; background: {{ pushBg }}; opacity: {{ pushOp }}"><i style="left: {{ pushL }}; width: {{ pushK }}; height: {{ pushK }}; background: {{ pushKBg }}"></i></button>
+</div>
+<sc-if value="{{ blocked }}" hint-placeholder-val="{{ false }}"><div style="margin: 0 0 10px; background: #FFDAD6; color: #410002; border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 18px; animation: rise .3s ease-out">Blocked in this browser's settings. Allow notifications for inhouse there, then come back.</div></sc-if>
+<div class="row" style="border-top: 1px solid #EEF0F3">
+<span style="flex: 1"><b style="font-size: 15px">Say hi</b><span class="xs" style="display: block">{{ hiSub }}</span></span>
+<button type="button" role="switch" aria-checked="{{ hiOn }}" aria-label="Say hi" class="sw" onClick="{{ toggleHi }}" style="border: {{ hiBd }}; background: {{ hiBg }}"><i style="left: {{ hiL }}; width: {{ hiK }}; height: {{ hiK }}; background: {{ hiKBg }}"></i></button>
+</div>
+<span class="xs" style="padding: 0 0 12px">Speak up updates are never sent as notifications.</span>
+</section>
+
+<span class="h">BIRTHDAY</span>
+<section class="card">
+<div class="row">
+<span style="flex: 1"><b style="font-size: 15px">Show my birthday on the Feed</b><span class="xs" style="display: block">14 March · from Zoho People · never the year</span></span>
+<button type="button" role="switch" aria-checked="{{ bdOn }}" aria-label="Show my birthday on the Feed" class="sw" onClick="{{ toggleBd }}" style="border: {{ bdBd }}; background: {{ bdBg }}"><i style="left: {{ bdL }}; width: {{ bdK }}; height: {{ bdK }}; background: {{ bdKBg }}"></i></button>
+</div>
+<span class="xs" style="padding: 0 0 12px">{{ bdLine }}</span>
+</section>
+
+<span class="h">MORE</span>
+<section class="card">
+<a href="DaysPhone.dc.html" class="row"><span style="flex: 1"><b style="font-size: 15px">Usual office days</b><span class="xs" style="display: block">Tue &amp; Thu · change on Days</span></span><span style="color: #41474D">›</span></a>
+<a href="HelpPhone.dc.html" class="row" style="border-top: 1px solid #EEF0F3"><span style="flex: 1"><b style="font-size: 15px">How inhouse works</b><span class="xs" style="display: block">Install, privacy, what we measure</span></span><span style="color: #41474D">›</span></a>
+<a href="#" class="row" style="border-top: 1px solid #EEF0F3"><span style="flex: 1"><b style="font-size: 15px">Admin app</b><span class="xs" style="display: block">Only admins see this row</span></span><span style="color: #41474D">›</span></a>
+</section>
+
+<button type="button" class="btn" onClick="{{ signOut }}" style="min-height: 52px; background: #fff; color: #BA1A1A; border-radius: 22px">{{ outLabel }}</button>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span class="xs" style="flex: 1"><b>Board control</b>: browser permission</span>
+<sc-for list="{{ perms }}" as="m" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{ m.go }}" style="min-height: 32px; padding: 0 10px; font-size: 12px; background: {{ m.bg }}; color: #181C20">{{ m.label }}</button></sc-for>
+</div>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 12px; right: 12px; bottom: 92px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<button type="button" class="btn" onClick="{{ undo }}" style="min-height: 40px; background: transparent; color: #8CCEFF">Undo</button>
+</div>
+</sc-if>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; z-index: 4">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span></sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { push: true, hi: false, bd: true, perm: 'allowed', out: false, toast: null }; this.t = {}; }
+  componentWillUnmount() { clearTimeout(this.t.toast); clearTimeout(this.t.out); }
+  flip(k, text) { const s = this.state, before = { [k]: s[k] }; this.setState({ [k]: !s[k], toast: { text, before } }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 4000); }
+  sw(on, disabled) { return { L: on ? '24px' : '6px', K: on ? '24px' : '16px', KBg: on ? '#fff' : '#71787E', Bg: on ? '#006493' : '#DFE3E8', Bd: on ? '0' : '2px solid #71787E', Op: disabled ? .45 : 1 }; }
+  renderVals() {
+    const s = this.state, blocked = s.perm === 'blocked', unsup = s.perm === 'unsupported';
+    const push = this.sw(s.push && !blocked && !unsup, blocked || unsup), hi = this.sw(s.hi), bd = this.sw(s.bd);
+    return {
+      pushOn: String(s.push), pushL: push.L, pushK: push.K, pushKBg: push.KBg, pushBg: push.Bg, pushBd: push.Bd, pushOp: push.Op, blocked,
+      pushSub: unsup ? 'This browser can’t show them. Add inhouse to your home screen first.' : 'Tea round, events, kudos, invites, leave decisions',
+      togglePush: () => { if (blocked || unsup) return; this.flip('push', s.push ? 'Notifications off on this phone' : 'Notifications on for this phone'); },
+      hiOn: String(s.hi), hiL: hi.L, hiK: hi.K, hiKBg: hi.KBg, hiBg: hi.Bg, hiBd: hi.Bd,
+      hiSub: s.hi ? 'People in the office can wave or invite you, and you them. 10 a day.' : 'Off: nobody can wave at or invite you, and you can’t either.',
+      toggleHi: () => this.flip('hi', s.hi ? 'Say hi is off' : 'Say hi is on. Try it on People.'),
+      bdOn: String(s.bd), bdL: bd.L, bdK: bd.K, bdKBg: bd.KBg, bdBg: bd.Bg, bdBd: bd.Bd,
+      bdLine: s.bd ? 'On your birthday, the Feed shows a card and people can send wishes.' : 'Hidden: no birthday card, and People shows “Hidden”.',
+      toggleBd: () => this.flip('bd', s.bd ? 'Birthday hidden from the Feed' : 'Birthday shows on the Feed'),
+      outLabel: s.out ? 'Signing out…' : 'Sign out', signOut: () => { this.setState({ out: true }); this.t.out = setTimeout(() => this.setState({ out: false }), 1500); },
+      perms: [['allowed', 'Allowed'], ['blocked', 'Blocked'], ['unsupported', 'Not supported']].map(([k, label]) => ({ label, bg: s.perm === k ? '#D3E5F5' : '#EBEEF4', go: () => this.setState({ perm: k }) })),
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '',
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); },
+      nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

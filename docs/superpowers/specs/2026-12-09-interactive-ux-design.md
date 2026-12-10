@@ -113,10 +113,10 @@ Per-screen changes (from the full audit; every screen covered):
 | 3 | 10K steps | Ring with rolling count; streak and league rank chips; quick adds (+500 / +1,000 / +2,500) with Undo plus typing; tap a bar to pick the day (adds go to that day); passing someone says so, moves your row and celebrates; reaching 10K celebrates. League: This week / Today, steps to pass, Nudge as a held send, join / leave. |
 | 3 | People | Search, Everyone / In office / Remote / On leave, grouped by team or A–Z, status dot on faces. Names, teams and today only (no check-in times, here or on Today). Profile sheet: usual days, birthday (or Hidden), years at Innovin from Zoho. Full Say hi (Wave, High five, Thanks!, Chai break?, Lunch together?, Walk?; invites take a time), 'x of 10 left today', note when someone has Say hi off; held send. Send kudos opens the Feed composer. |
 | 3 | Notifications | Unread rows stay highlighted for a moment before being marked read; grouped Today / Yesterday / Earlier this week; filters All, Unread, For you, To do, Updates; act in place (invite I'm in / Not today, tea Yes / Skip, Say thanks for kudos, Wave back). Device rows open the device (accepting needs 4 condition photos). No swipe to dismiss: notifications are derived and have no table. |
-| 4 | Event | Who's going (avatars); add to calendar; place opens Maps; shared-element from feed card. |
-| 4 | Account | Profile (team, email); settings out of the hidden sheet; animated switches; link to usual office days. |
-| 4 | Wi-Fi | Live speed while testing; count-up results; personal history; office-wide "Wi-Fi today". |
-| 4 | Help | Search; deep links per answer; real install button. |
+| 4 | Event | Hero in the event's colour with a calendar-style date and live countdown; Add to calendar (events that didn't arrive as invites); place opens Maps; Copy link; who's going as faces with +N (pending owner OK: the current page shows no headcount); instant I'm going / Not this time with Undo and a small celebration; cancelled and passed states. |
+| 4 | Account | Settings on the page instead of a hidden sheet: notifications on this phone (with blocked / unsupported guidance), Say hi, show birthday; spring switches with Undo, each describing both states; team and email from Zoho; usual-days chip opens Days; Help; Admin app for admins; Sign out. |
+| 4 | Wi-Fi | Gauge with live speed while testing (download, upload, delay); catch-the-packets kept; results count up; auto-report under 30 Mbps when marked in the office asks only for the area; 'Office Wi-Fi today' by area (new: check results stored without names); your last checks as bars, kept on the phone; report without testing. |
+| 4 | Help | Answers rewritten for the redesign (Mark attendance, Request a fix, computed office days, no balances, tea 11:00 / 4:00, 3:30 order, group deals, Say hi 10 a day, Feedback vs Speak up, what inhouse measures); search and topics; Copy link per answer; a button to the screen each answer covers; real Install button where supported, three steps on iPhone; Still stuck → Feedback. |
 | 5 | Claims | Camera-first bill capture with preview; check 2 MB and 90-day limits before upload; status timeline; totals. |
 | 5 | Devices | Builds on the 4 condition photos and photo-history viewer shipped in PR #54. "You're holding X" summary; search/filter; swipe through photos; confirm personal device removal. |
 | 5 | Speak up | Draft saved on device; character counter; warmer sent moment. No telemetry on this route. |
@@ -165,7 +165,7 @@ Per-screen changes (from the full audit; every screen covered):
 - Telemetry shows totals only, with pseudonymous ids; no per-person activity view.
 - Today's "In the office" row shows a +N count to members, an exception to the admin-only headcount rule (10 Dec).
 - Feedback posts can be named or anonymous (10 Dec).
-- Today, Feed, Days and Tea & snacks boards approved (10 Dec). Snacks follows a food-delivery menu (sections, compact rows, Menu jumper, pick bar), sized for 50 items.
+- Today, Feed, Days, Tea & snacks and batch 3 boards approved (10 Dec). Snacks follows a food-delivery menu (sections, compact rows, Menu jumper, pick bar), sized for 50 items.
 
 ## From the team call (10 Dec 2026)
 

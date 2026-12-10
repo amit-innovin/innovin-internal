@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Help — batch 4</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:22px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.chip{flex:none;min-height:34px;padding:0 12px;border-radius:17px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+mark{background:#FFE08A;border-radius:3px;padding:0 1px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 12px 16px 110px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 4px">
+<a href="AccountPhone.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: #181C20; text-decoration: none; font-size: 22px">←</a>
+<h1 style="margin: 0; font-size: 26px; line-height: 32px">How inhouse works</h1>
+</div>
+
+<!-- Install: a real button where the browser allows it -->
+<sc-if value="{{ showInstall }}" hint-placeholder-val="{{ true }}">
+<section style="background: #006493; color: #fff; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<span style="display: flex; align-items: center; gap: 12px"><span style="font-size: 28px">📲</span><span style="flex: 1"><b style="font-size: 16px">{{ instTitle }}</b><span style="display: block; font-size: 13px; color: #CAE6FF">{{ instLine }}</span></span></span>
+<sc-if value="{{ canPrompt }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ install }}" style="align-self: flex-start; background: #fff; color: #006493">Install inhouse</button></sc-if>
+<sc-if value="{{ iosSteps }}" hint-placeholder-val="{{ false }}"><ol style="margin: 0; padding-left: 20px; font-size: 13px; line-height: 20px; color: #fff"><li>Tap Share <b>⬆︎</b> at the bottom of Safari</li><li>Tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b></li></ol></sc-if>
+</section>
+</sc-if>
+<sc-if value="{{ installed }}" hint-placeholder-val="{{ false }}"><div style="background: #CDEBD6; color: #0B3D1F; border-radius: 16px; padding: 12px 14px; font-size: 14px; font-weight: 700; animation: rise .35s ease-out">✓ Installed. Open inhouse from your home screen.</div></sc-if>
+
+<div style="display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 22px; padding: 0 14px; height: 46px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<input value="{{ q }}" onInput="{{ onQ }}" placeholder="Search help" aria-label="Search help" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 16px Figtree, system-ui, sans-serif">
+</div>
+<div style="display: flex; gap: 8px; overflow-x: auto">
+<sc-for list="{{ topics }}" as="t" hint-placeholder-count="5"><button type="button" class="chip" onClick="{{ t.go }}" style="border: 1px solid {{ t.bd }}; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</button></sc-for>
+</div>
+
+<div style="background: #fff; border-radius: 22px; overflow: hidden">
+<sc-for list="{{ faq }}" as="f" hint-placeholder-count="6">
+<div id="{{ f.id }}" style="border-top: {{ f.bt }}; background: {{ f.bg }}; transition: background .6s">
+<button type="button" onClick="{{ f.toggle }}" aria-expanded="{{ f.exp }}" style="width: 100%; display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 10px 16px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer">
+<b style="flex: 1; font-size: 15px; line-height: 20px">{{ f.q }}</b>
+<span style="font-size: 18px; color: #41474D; transform: rotate({{ f.rot }}); transition: transform .3s cubic-bezier(.3,1.3,.5,1)">⌄</span>
+</button>
+<sc-if value="{{ f.open }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 0 16px 14px; display: flex; flex-direction: column; gap: 10px; animation: rise .25s ease-out">
+<span style="font-size: 14px; line-height: 21px; color: #2B3036">{{ f.a }}</span>
+<span style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-if value="{{ f.hasGo }}" hint-placeholder-val="{{ true }}"><a href="{{ f.goHref }}" class="btn" style="min-height: 36px; padding: 0 12px; font-size: 13px; background: #D3E5F5; color: #0C1D29">{{ f.goLabel }} ›</a></sc-if>
+<button type="button" class="btn" onClick="{{ f.copy }}" style="min-height: 36px; padding: 0 12px; font-size: 13px; background: transparent; color: #006493; border: 1px solid #C1C7CE">{{ f.copyLabel }}</button>
+</span>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding: 22px 16px; text-align: center; font-size: 14px; color: #41474D">No answer for "{{ q }}" yet. <a href="FeedbackPhone.dc.html" style="color: #006493; font-weight: 600">Ask in Feedback</a></div></sc-if>
+</div>
+
+<a href="FeedbackPhone.dc.html" style="display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 22px; padding: 14px 16px; color: inherit; text-decoration: none"><span style="font-size: 22px">💬</span><span style="flex: 1"><b style="font-size: 15px">Still stuck?</b><span class="xs" style="display: block">Ask in Feedback, with your name or anonymously</span></span><span style="color: #41474D">›</span></a>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span class="xs" style="flex: 1"><b>Board control</b>: device</span>
+<sc-for list="{{ devs }}" as="d" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{ d.go }}" style="min-height: 32px; padding: 0 10px; font-size: 12px; background: {{ d.bg }}; color: #181C20">{{ d.label }}</button></sc-for>
+</div>
+</div>
+</main>
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 12px; right: 12px; bottom: 92px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 12px 14px; font-size: 14px; animation: rise .3s ease-out; z-index: 8">{{ toastText }}</div></sc-if>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; z-index: 4">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span></sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: '', topic: 'all', open: 'attendance', copied: null, dev: 'android', installed: false, toast: null }; this.t = {}; }
+  componentWillUnmount() { clearTimeout(this.t.toast); }
+  say(text) { this.setState({ toast: text }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 3000); }
+  renderVals() {
+    const s = this.state, q = s.q.trim().toLowerCase();
+    // Answers updated for the redesign: "Mark attendance", computed office days, no leave balances, Say hi is 10 a day, group snacks, Feedback, telemetry.
+    const FAQ = [
+      ['attendance', 'days', 'How do I mark attendance?', 'Tap Mark attendance on Today and choose In the office (it checks your location once) or Remote. Check out when you leave; it shows your times and asks first. Got a time wrong? Request a fix on Today or on Days, and an admin approves it.', 'TodayPhone.dc.html', 'Open Today'],
+      ['office-days', 'days', 'How many office days do I need?', 'Each month has a target worked out from its working days, usually 8. Days shows done, planned and needed as a bar; tap a date to plan it. Leave and days the office is closed don’t count against you.', 'DaysPhone.dc.html', 'Open Days'],
+      ['leave', 'days', 'How do I apply for leave?', 'In Zoho People, where your approver decides. Days has an Apply for leave button that opens it, and shows your approved and pending leave on the calendar. Balances stay in Zoho.', 'DaysPhone.dc.html', 'Open Days'],
+      ['snacks', 'office', 'How do tea and snacks work?', 'Mark attendance first. Answer the tea rounds (11:00 and 4:00) and pick one snack before the order goes in, 3:30 pm unless an admin extends it. Group deals happen only if enough people join; you pick a backup in case. Nobody sees who picked what.', 'SnacksPhone.dc.html', 'Open Tea & snacks'],
+      ['say-hi', 'people', 'What is Say hi?', 'Turn it on in Account. Then you can wave, high-five or thank people in the office today, or invite them for chai, lunch or a walk. Up to 10 a day, and only between people who have it on.', 'PeoplePhone.dc.html', 'Open People'],
+      ['feedback', 'people', 'Feedback or Speak up?', 'Feedback is public: everyone sees it and can add Me too, with your name or anonymously. Speak up is private: only admins read it and they never learn it was you. Replies show only on the phone you sent from.', 'FeedbackPhone.dc.html', 'Open Feedback'],
+      ['events', 'office', 'How do events work?', 'Admins post events in the Feed. Tap I’m going so they can plan, add it to your calendar, and open the place in Maps.', 'EventPhone.dc.html', 'See an event'],
+      ['wifi', 'office', 'What does the Wi-Fi check do?', 'It measures download, upload and delay where you are. If it’s under 30 Mbps while you’re marked in the office, it reports itself; you can add where you’re sitting. Reports never carry your name.', 'WifiPhone.dc.html', 'Open Wi-Fi'],
+      ['notifications', 'privacy', 'What do notifications show?', 'Turn them on in Account. Updates about you only say “Open the app to check your updates”, and Speak up never sends one.', 'AccountPhone.dc.html', 'Open Account'],
+      ['measure', 'privacy', 'What does inhouse measure?', 'Which screens and buttons get used, counted as totals, so we can improve the app. It uses a code instead of your name, admins only ever see totals, nothing is kept after 180 days, and nothing at all is measured on Speak up.', null, null]
+    ];
+    const TOP = [['all', 'All'], ['days', 'Attendance'], ['office', 'Office'], ['people', 'People'], ['privacy', 'Privacy']];
+    const shown = FAQ.filter(f => (s.topic === 'all' || f[1] === s.topic) && (!q || (f[2] + ' ' + f[3]).toLowerCase().indexOf(q) >= 0));
+    const dev = s.dev;
+    return {
+      showInstall: !s.installed && dev !== 'installed', installed: s.installed || dev === 'installed',
+      instTitle: dev === 'ios' ? 'Add inhouse to your Home Screen' : 'Install inhouse', instLine: dev === 'ios' ? 'iPhone needs three taps in Safari. You get notifications after.' : 'Opens like an app, with notifications.',
+      canPrompt: dev === 'android' || dev === 'desktop', iosSteps: dev === 'ios',
+      install: () => this.setState({ installed: true }),
+      q: s.q, onQ: e => this.setState({ q: e.target.value, open: null }),
+      topics: TOP.map(([k, label]) => ({ label, bg: s.topic === k ? '#D3E5F5' : '#fff', fg: s.topic === k ? '#0C1D29' : '#41474D', bd: s.topic === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ topic: k }) })),
+      faq: shown.map((f, i) => { const open = s.open === f[0] || (!!q && shown.length <= 2);
+        return { id: 'help-' + f[0], q: f[2], a: f[3], open, exp: String(open), rot: open ? '180deg' : '0deg', bt: i ? '1px solid #EEF0F3' : '0', bg: s.copied === f[0] ? '#FFF7D6' : '#fff',
+          toggle: () => this.setState({ open: s.open === f[0] ? null : f[0] }), hasGo: !!f[4], goHref: f[4] || '#', goLabel: f[5] || '',
+          copyLabel: s.copied === f[0] ? 'Link copied' : 'Copy link', copy: () => { this.setState({ copied: f[0] }); this.say('Link copied: it opens this answer'); } }; }),
+      none: shown.length === 0,
+      devs: [['android', 'Android'], ['ios', 'iPhone'], ['installed', 'Installed']].map(([k, label]) => ({ label, bg: s.dev === k ? '#D3E5F5' : '#EBEEF4', go: () => this.setState({ dev: k, installed: false }) })),
+      toast: !!s.toast, toastText: s.toast || '',
+      nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

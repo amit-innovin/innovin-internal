@@ -44,3 +44,7 @@ working account, so these boards live on their own canvas). Files: `interactive/
 | Feedback (new) | `interactive/FeedbackPhone.dc.html` | 1 |
 | Days | `interactive/DaysPhone.dc.html` | 2 |
 | Tea & snacks | `interactive/SnacksPhone.dc.html` | 2 |
+| Browse | `interactive/BrowsePhone.dc.html` | 3 |
+| 10K steps | `interactive/StepsPhone.dc.html` | 3 |
+| People | `interactive/PeoplePhone.dc.html` | 3 |
+| Notifications | `interactive/NotificationsPhone.dc.html` | 3 |

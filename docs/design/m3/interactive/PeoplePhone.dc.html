@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>People — batch 3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:20px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.chip{flex:none;min-height:36px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer}
+.hi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:78px;border-radius:18px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.5,.5,1),background .2s}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes wave{0%,100%{transform:rotate(0)}20%{transform:rotate(18deg)}40%{transform:rotate(-10deg)}60%{transform:rotate(14deg)}80%{transform:rotate(-4deg)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 12px 16px 6px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 4px">
+<a href="BrowsePhone.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: #181C20; text-decoration: none; font-size: 22px">←</a>
+<span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 700; color: #006493">Around the office</span><h1 style="margin: 0; font-size: 26px; line-height: 32px">People</h1></span>
+<button type="button" onClick="{{ flipGroup }}" style="border: 0; background: none; font: 600 13px Figtree, system-ui, sans-serif; color: #006493; cursor: pointer; padding: 8px">{{ groupLabel }}</button>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 22px; padding: 0 14px; height: 46px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<input value="{{ q }}" onInput="{{ onQ }}" placeholder="Search by name or team" aria-label="Search by name or team" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 16px Figtree, system-ui, sans-serif">
+</div>
+<div style="display: flex; gap: 8px; overflow-x: auto">
+<sc-for list="{{ shows }}" as="c" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ c.go }}" style="border: 1px solid {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button></sc-for>
+</div>
+</div>
+
+<div style="padding: 0 16px 110px; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{ groups }}" as="g" hint-placeholder-count="3">
+<div style="position: sticky; top: 0; z-index: 2; background: #F1F4FA; padding: 10px 4px 6px; font-size: 13px; font-weight: 800; color: #41474D; letter-spacing: .02em">{{ g.title }}</div>
+<div style="background: #fff; border-radius: 20px; padding: 0 4px">
+<sc-for list="{{ g.people }}" as="p" hint-placeholder-count="3">
+<button type="button" onClick="{{ p.open }}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 12px; border: 0; border-top: {{ p.bt }}; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer">
+<span style="position: relative; flex: none"><span style="width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; font-size: 14px; font-weight: 700; background: {{ p.av }}">{{ p.ini }}</span><span style="position: absolute; right: -1px; bottom: -1px; width: 13px; height: 13px; border-radius: 7px; background: {{ p.dot }}; border: 2px solid #fff"></span></span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 15px">{{ p.name }}</b><span class="xs" style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ p.sub }}</span></span>
+<span style="font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 8px; background: {{ p.stBg }}; color: {{ p.stFg }}">{{ p.st }}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border-radius: 20px; padding: 22px; text-align: center; font-size: 14px; color: #41474D">{{ emptyText }}</div></sc-if>
+</div>
+</main>
+
+<!-- Profile + Say hi sheet -->
+<div onClick="{{ close }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.32); opacity: {{ scrimOp }}; pointer-events: {{ scrimPe }}; transition: opacity .3s; z-index: 5"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; overflow-y: auto; background: #F7F9FD; border-radius: 28px 28px 0 0; padding: 8px 18px 24px; display: flex; flex-direction: column; gap: 14px; transform: translateY({{ sheetY }}); transition: transform .5s linear(0, .25 7%, .7 18%, .95 30%, 1.03 42%, 1.01 60%, 1); z-index: 6">
+<div style="width: 40px; height: 5px; border-radius: 3px; background: #C1C7CE; margin: 4px auto 2px"></div>
+<div style="display: flex; align-items: center; gap: 14px">
+<span style="width: 64px; height: 64px; border-radius: 32px; display: grid; place-items: center; font-size: 20px; font-weight: 800; background: {{ pAv }}; flex: none">{{ pIni }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 22px">{{ pName }}</b><span class="xs" style="display: block; font-size: 13px">{{ pTeam }}</span></span>
+<span style="font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: {{ pStBg }}; color: {{ pStFg }}">{{ pSt }}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ facts }}" as="f" hint-placeholder-count="3"><span style="background: #fff; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 2px"><span class="xs">{{ f.k }}</span><b style="font-size: 13px">{{ f.v }}</b></span></sc-for>
+</div>
+
+<sc-if value="{{ canHi }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: baseline; justify-content: space-between"><b style="font-size: 16px">Say hi</b><span class="xs">{{ hiLeft }}</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ hiOpts }}" as="h" hint-placeholder-count="6"><button type="button" class="hi" onClick="{{ h.go }}" style="border: {{ h.bd }}; background: {{ h.bg }}; transform: {{ h.sc }}"><span style="font-size: 24px; display: inline-block; animation: {{ h.anim }}">{{ h.emoji }}</span>{{ h.label }}</button></sc-for>
+</div>
+<sc-if value="{{ isInvite }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; gap: 8px; animation: rise .3s ease-out"><sc-for list="{{ times }}" as="t" hint-placeholder-count="3"><button type="button" class="chip" onClick="{{ t.go }}" style="flex: 1; border: 1px solid {{ t.bd }}; background: {{ t.bg }}; color: {{ t.fg }}">{{ t.label }}</button></sc-for></div>
+</sc-if>
+<button type="button" class="btn" onClick="{{ send }}" style="min-height: 48px; background: {{ sendBg }}; color: {{ sendFg }}">{{ sendLabel }}</button>
+</sc-if>
+<sc-if value="{{ hiOff }}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 18px">{{ pFirst }} has Say hi turned off, so waves and invites can't be sent to them.</div></sc-if>
+<a href="FeedPhone.dc.html" class="btn" style="min-height: 44px; background: #FFD9E2; color: #5C1130">♥ Send kudos to {{ pFirst }}</a>
+</div>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 12px; right: 12px; bottom: 92px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
+<span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span>
+</div>
+</sc-if>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; z-index: 4">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span></sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: '', show: 'all', byTeam: true, open: null, hi: null, when: null, sent: {}, used: 3, toast: null }; this.t = {}; }
+  componentWillUnmount() { clearTimeout(this.t.toast); }
+  renderVals() {
+    const s = this.state, q = s.q.trim().toLowerCase();
+    // [name, team, today, usual days, birthday, years, say-hi on]
+    const P = [
+      ['Amit J.', 'Engineering', 'office', 'Tue, Thu', '14 Mar', 3, true, true], ['Priya R.', 'Design', 'office', 'Mon, Wed, Fri', '2 Aug', 3, true], ['Meera K.', 'Design', 'office', 'Tue, Wed', '19 Dec', 2, true],
+      ['Sana N.', 'Design', 'remote', 'Thu', '10 Dec', 1, false], ['Rahul K.', 'Engineering', 'office', 'Mon–Thu', '', 4, true], ['Dev P.', 'Engineering', 'remote', 'Wed', '12 Dec', 2, true],
+      ['Vinod S.', 'Engineering', 'office', 'Tue, Fri', '5 Jun', 1, true], ['Lina M.', 'People', 'office', 'Mon, Wed', '28 Jan', 0, true], ['Anil T.', 'People', 'remote', 'Tue', '7 Sep', 1, true], ['Joel O.', 'People', 'leave', 'Mon, Thu', '30 Apr', 5, true]
+    ].map(([name, team, today, usual, bday, yrs, hi, me], i) => ({ i, name, team, today, usual, bday, yrs, hi, me: !!me, ini: name.split(' ').map(w => w[0]).join(''), av: ['#CAE6FF', '#EBDCFF', '#CDEBD6', '#FFDDB0', '#FFD9E2'][i % 5] }));
+    const ST = { office: ['In office', '#CDEBD6', '#0B3D1F', '#2E7D4F'], remote: ['Remote', '#D3E5F5', '#0C1D29', '#6BA2C8'], leave: ['On leave', '#FFDDB0', '#4A2800', '#E7A33E'] };
+    const list = P.filter(p => (s.show === 'all' || (p.today === s.show && !p.me)) && (!q || p.name.toLowerCase().indexOf(q) >= 0 || p.team.toLowerCase().indexOf(q) >= 0));
+    const groupsRaw = s.byTeam ? ['Design', 'Engineering', 'People'].map(t => [t, list.filter(p => p.team === t)]) : [['A–Z', list.slice().sort((a, b) => a.name.localeCompare(b.name))]];
+    const row = (p, k) => ({ name: p.name + (p.me ? ' · You' : ''), ini: p.ini, av: p.av, dot: ST[p.today][3], st: ST[p.today][0], stBg: ST[p.today][1], stFg: ST[p.today][2], bt: k ? '1px solid #EEF0F3' : '0',
+      sub: (s.byTeam ? '' : p.team + ' · ') + 'Usually ' + p.usual, open: () => { if (!p.me) this.setState({ open: p.i, hi: null, when: null }); } });
+    const o = s.open != null ? P[s.open] : null;
+    const HI = [['wave', 'Wave', '👋'], ['five', 'High five', '🙌'], ['thanks', 'Thanks!', '🙏'], ['chai', 'Chai break?', '☕'], ['lunch', 'Lunch together?', '🍱'], ['walk', 'Walk?', '🚶']];
+    const invite = ['chai', 'lunch', 'walk'].indexOf(s.hi) >= 0, left = 10 - s.used;
+    const ready = s.hi && (!invite || s.when);
+    const label = s.hi ? HI.find(h => h[0] === s.hi)[1] : '';
+    return {
+      q: s.q, onQ: e => this.setState({ q: e.target.value }),
+      groupLabel: s.byTeam ? 'A–Z' : 'By team', flipGroup: () => this.setState({ byTeam: !s.byTeam }),
+      shows: [['all', 'Everyone'], ['office', 'In office'], ['remote', 'Remote'], ['leave', 'On leave']].map(([k, label]) => ({ label, bg: s.show === k ? '#D3E5F5' : 'transparent', fg: s.show === k ? '#0C1D29' : '#41474D', bd: s.show === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ show: k }) })),
+      groups: groupsRaw.filter(g => g[1].length).map(([title, ps]) => ({ title: title.toUpperCase(), people: ps.map(row) })),
+      empty: list.length === 0, emptyText: q ? 'Nobody matches "' + s.q + '".' : { office: 'Nobody else is in the office yet.', remote: 'Nobody is working remotely yet.', leave: 'Nobody is on leave today.', all: '' }[s.show],
+      // sheet
+      scrimOp: o ? 1 : 0, scrimPe: o ? 'auto' : 'none', sheetY: o ? '0' : '105%', close: () => this.setState({ open: null }),
+      pName: o ? o.name : '', pFirst: o ? o.name.split(' ')[0] : '', pIni: o ? o.ini : '', pAv: o ? o.av : '#fff', pTeam: o ? o.team + ' team' : '',
+      pSt: o ? ST[o.today][0] : '', pStBg: o ? ST[o.today][1] : '#fff', pStFg: o ? ST[o.today][2] : '#000',
+      facts: o ? [['Usually in', o.usual], ['Birthday', o.bday || 'Hidden'], ['At Innovin', o.yrs ? o.yrs + (o.yrs === 1 ? ' year' : ' years') : 'New this year']].map(([k, v]) => ({ k, v })) : [],
+      canHi: !!o && o.hi, hiOff: !!o && !o.hi, hiLeft: left + ' of 10 left today',
+      hiOpts: HI.map(([k, label, emoji]) => ({ label, emoji, bg: s.hi === k ? '#D3E5F5' : '#fff', bd: s.hi === k ? '2px solid #006493' : '1px solid #E3E7EE', sc: s.hi === k ? 'scale(1.04)' : 'none', anim: s.hi === k && k === 'wave' ? 'wave 1s ease-in-out' : 'none', go: () => this.setState({ hi: k, when: null }) })),
+      isInvite: invite, times: [['now', 'Now'], ['30', 'In 30 min'], ['pick', '4:30 pm']].map(([k, label]) => ({ label, bg: s.when === k ? '#006493' : '#fff', fg: s.when === k ? '#fff' : '#181C20', bd: s.when === k ? '#006493' : '#C1C7CE', go: () => this.setState({ when: k }) })),
+      sendLabel: !s.hi ? 'Pick one' : invite && !s.when ? 'Pick a time' : 'Send ' + label.replace('?', '').replace('!', '').toLowerCase() + (invite ? ' invite' : ''),
+      sendBg: ready ? '#006493' : '#E1E3E6', sendFg: ready ? '#fff' : '#8B9198',
+      send: () => { if (!ready || !o || left <= 0) return; const before = { used: s.used };
+        this.setState({ used: s.used + 1, open: null, toast: { text: (invite ? 'Inviting ' : 'Sending ' + label.toLowerCase().replace('?', '') + ' to ') + o.name.split(' ')[0] + (invite ? ' to ' + label.toLowerCase().replace(' together', '').replace('?', '') : '') + '…', before } });
+        clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); },
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '',
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); },
+      nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

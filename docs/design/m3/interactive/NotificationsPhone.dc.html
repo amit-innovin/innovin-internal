@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications — batch 3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:18px;border:0;font:600 13px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.chip{flex:none;min-height:36px;padding:0 12px;border-radius:8px;font:600 13px Figtree,system-ui,sans-serif;cursor:pointer}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 12px 16px 110px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 4px">
+<a href="TodayPhone.dc.html" aria-label="Back" style="width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; color: #181C20; text-decoration: none; font-size: 22px">←</a>
+<h1 style="flex: 1; margin: 0; font-size: 26px; line-height: 32px">Notifications</h1>
+<span style="font-size: 13px; font-weight: 700; color: {{ unreadColor }}">{{ unreadText }}</span>
+</div>
+<div style="display: flex; gap: 8px; overflow-x: auto">
+<sc-for list="{{ filters }}" as="c" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ c.go }}" style="border: 1px solid {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}">{{ c.label }}</button></sc-for>
+</div>
+
+<sc-for list="{{ days }}" as="d" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 800; color: #41474D; padding: 6px 4px 0; letter-spacing: .02em">{{ d.title }}</span>
+<div style="background: #fff; border-radius: 20px; overflow: hidden">
+<sc-for list="{{ d.items }}" as="n" hint-placeholder-count="3">
+<div style="display: flex; gap: 12px; padding: 12px 14px; border-top: {{ n.bt }}; background: {{ n.bg }}; transition: background 1.2s ease; animation: {{ n.anim }}">
+<span style="position: relative; width: 40px; height: 40px; border-radius: 20px; background: {{ n.icBg }}; display: grid; place-items: center; font-size: 18px; flex: none">{{ n.icon }}<sc-if value="{{ n.unread }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: -1px; right: -1px; width: 11px; height: 11px; border-radius: 6px; background: #006493; border: 2px solid #fff"></span></sc-if></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="display: flex; flex-direction: column"><span style="font-size: 14px; font-weight: {{ n.fw }}; line-height: 19px">{{ n.title }}</span><span class="xs">{{ n.sub }}</span></span>
+<sc-if value="{{ n.hasActs }}" hint-placeholder-val="{{ false }}">
+<span style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ n.acts }}" as="a" hint-placeholder-count="2"><button type="button" class="btn" onClick="{{ a.go }}" style="background: {{ a.bg }}; color: {{ a.fg }}; border: {{ a.bd }}">{{ a.label }}</button></sc-for></span>
+</sc-if>
+<sc-if value="{{ n.hasDone }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #2E7D4F; animation: rise .3s ease-out">{{ n.done }}</span></sc-if>
+</span>
+<sc-if value="{{ n.link }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 10px"><path d="m9 6 6 6-6 6"></path></svg></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border-radius: 20px; padding: 28px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center"><span style="font-size: 30px">✨</span><b>You're all caught up</b><span class="xs">{{ emptyLine }}</span></div></sc-if>
+</div>
+</main>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 12px; right: 12px; bottom: 92px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF; min-height: 40px">Undo</button>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; z-index: 4">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span></sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { seen: false, filter: 'all', done: {}, toast: null }; this.t = {}; }
+  componentDidMount() { this.t.seen = setTimeout(() => this.setState({ seen: true }), 2500); }
+  componentWillUnmount() { clearTimeout(this.t.seen); clearTimeout(this.t.toast); }
+  act(id, done, text, held) {
+    const s = this.state, before = { done: s.done };
+    this.setState({ done: Object.assign({}, s.done, { [id]: done }), toast: { text, before, held: !!held } });
+    clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+  }
+  renderVals() {
+    const s = this.state;
+    // kind → icon, tint, filter group. Unread ones are the first five.
+    const K = { hi: ['👋', '#FFE08A', 'you'], kudos: ['♥', '#FFD9E2', 'you'], tea: ['☕', '#EBDCFF', 'act'], checkin: ['🔔', '#FFF3CC', 'act'], device: ['💻', '#CAE6FF', 'act'], event: ['📅', '#D3E5F5', 'updates'], claim: ['🧾', '#CDEBD6', 'updates'], announcement: ['📣', '#CAE6FF', 'updates'], away: ['🌴', '#CDEBD6', 'updates'], grievance: ['💬', '#DFE3E8', 'updates'] };
+    const N = [
+      { id: 'inv', day: 'Today', kind: 'hi', title: 'Rahul invited you to lunch at 1:00', sub: '2 min ago', unread: true, acts: [['I’m in', 'yes', 'You said yes. Rahul can see it.', true], ['Not today', 'no', 'You said not today.', true]] },
+      { id: 'tea', day: 'Today', kind: 'tea', title: 'Tea round closes at 3:30', sub: 'For the 4:00 round', unread: true, acts: [['Yes, tea', 'yes', 'You’re on the 4:00 list.'], ['Skip', 'skip', 'Skipping this round.']] },
+      { id: 'dev', day: 'Today', kind: 'device', title: 'You’re the owner of MacBook Pro 14', sub: 'Accept it with 4 condition photos', unread: true, link: true },
+      { id: 'kudos', day: 'Today', kind: 'kudos', title: 'Meera gave you kudos', sub: '“Stayed late to get the release out…” · 1h', unread: true, acts: [['Say thanks', 'ok', 'Thanks sent to Meera.', true]] },
+      { id: 'wave', day: 'Today', kind: 'hi', title: 'Priya waved at you', sub: '3h', unread: true, acts: [['Wave back', 'ok', 'You waved back.', true]] },
+      { id: 'evt', day: 'Yesterday', kind: 'event', title: 'Updated: Year-end lunch', sub: 'Now Fri 11 Dec, 1:00 pm · Terrace', link: true },
+      { id: 'clm', day: 'Yesterday', kind: 'claim', title: 'Your ₹1,240 claim was approved', sub: 'Paid with the next payout', link: true },
+      { id: 'away', day: 'Earlier this week', kind: 'away', title: 'Casual leave on Thu 24 Dec approved', sub: 'From Zoho People', link: true },
+      { id: 'ann', day: 'Earlier this week', kind: 'announcement', title: 'Snack shelf: three new items', sub: 'Mon', link: true },
+      { id: 'grv', day: 'Earlier this week', kind: 'grievance', title: 'Your feedback is in progress', sub: 'Speak up · only this phone sees this', link: true }
+    ];
+    const F = [['all', 'All'], ['unread', 'Unread'], ['you', 'For you'], ['act', 'To do'], ['updates', 'Updates']];
+    const unreadN = s.seen ? 0 : N.filter(n => n.unread).length;
+    const pass = n => s.filter === 'all' || (s.filter === 'unread' ? n.unread && !s.seen : K[n.kind][2] === s.filter);
+    const shown = N.filter(pass);
+    const days = ['Today', 'Yesterday', 'Earlier this week'].map(d => [d, shown.filter(n => n.day === d)]).filter(x => x[1].length);
+    const item = (n, k) => { const done = s.done[n.id], A = n.acts || [];
+      const doneText = done ? (A.find(a => a[1] === done) || [])[2] : '';
+      return { icon: K[n.kind][0], icBg: K[n.kind][1], title: n.title, sub: n.sub, link: !!n.link, bt: k ? '1px solid #EEF0F3' : '0',
+        unread: n.unread && !s.seen, fw: n.unread && !s.seen ? 800 : 500, bg: n.unread && !s.seen ? '#EEF6FC' : '#fff', anim: 'none',
+        hasActs: !done && A.length > 0, acts: A.map(([label, key, text, held], j) => ({ label, bg: j ? 'transparent' : '#006493', fg: j ? '#006493' : '#fff', bd: j ? '1px solid #71787E' : '0', go: () => this.act(n.id, key, (held ? text.replace(/\.$/, '') + '…' : text), held) })),
+        hasDone: !!done, done: doneText || '' }; };
+    return {
+      unreadText: unreadN ? unreadN + ' new' : 'All read', unreadColor: unreadN ? '#006493' : '#41474D',
+      filters: F.map(([k, label]) => ({ label: label + (k === 'unread' && unreadN ? ' ' + unreadN : ''), bg: s.filter === k ? '#D3E5F5' : 'transparent', fg: s.filter === k ? '#0C1D29' : '#41474D', bd: s.filter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ filter: k }) })),
+      days: days.map(([title, items]) => ({ title: title.toUpperCase(), items: items.map(item) })),
+      empty: shown.length === 0, emptyLine: s.filter === 'unread' ? 'Everything here has been seen.' : 'Nothing in this filter.',
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); },
+      nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: 'transparent', fg: '#41474D' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

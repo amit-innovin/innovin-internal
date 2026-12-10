@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Browse — batch 3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:20px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.tile{display:flex;flex-direction:column;gap:6px;min-height:118px;padding:14px;border-radius:22px;border:0;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer;text-decoration:none;position:relative;overflow:hidden;transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.tile:active{transform:scale(.97)}
+.ic{width:36px;height:36px;border-radius:18px;display:grid;place-items:center;font-size:18px}
+.dg{display:inline-block;height:1.2em;overflow:hidden;vertical-align:bottom}
+.dg span{display:block;line-height:1.2em}
+.badge{position:absolute;top:12px;right:12px;min-width:22px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:11px;background:#BA1A1A;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,125,79,.5)}100%{box-shadow:0 0 0 8px rgba(46,125,79,0)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 16px 16px 110px; display: flex; flex-direction: column; gap: 16px">
+
+<section style="display: flex; flex-direction: column; gap: 2px; padding: 4px 4px 0">
+<span style="font-size: 13px; font-weight: 700; color: #006493">Everything in inhouse</span>
+<h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">Browse</h1>
+</section>
+
+<div style="display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 22px; padding: 0 14px; height: 46px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+<input value="{{ q }}" onInput="{{ onQ }}" placeholder="Find a page or setting" aria-label="Find a page or setting" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 16px Figtree, system-ui, sans-serif">
+</div>
+
+<sc-if value="{{ showTiles }}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0 4px; font-size: 20px">Around the office</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{ tiles }}" as="t" hint-placeholder-count="8">
+<a href="{{ t.href }}" class="tile" style="background: {{ t.card }}; color: {{ t.fg }}; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<span class="ic" style="background: {{ t.icBg }}">{{ t.icon }}</span>
+<b style="font-size: 15px">{{ t.title }}</b>
+<span style="font-size: 12px; line-height: 16px; opacity: .85">{{ t.live }}</span>
+<sc-if value="{{ t.hasBadge }}" hint-placeholder-val="{{ false }}"><span class="badge">{{ t.badge }}</span></sc-if>
+<sc-if value="{{ t.hasDot }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 16px; right: 16px; width: 9px; height: 9px; border-radius: 5px; background: #2E7D4F; animation: pulse 1.6s ease-out infinite"></span></sc-if>
+</a>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<!-- Steps: live mini card with rolling count -->
+<sc-if value="{{ showSteps }}" hint-placeholder-val="{{ true }}">
+<a href="StepsPhone.dc.html" class="tile" style="min-height: 0; flex-direction: row; align-items: center; gap: 14px">
+<span style="position: relative; width: 56px; height: 56px; flex: none; border-radius: 28px; background: conic-gradient(#2E7D4F {{ stepDeg }}, #E3EFE6 0); display: grid; place-items: center; transition: background .6s"><span style="width: 44px; height: 44px; border-radius: 22px; background: #fff; display: grid; place-items: center; font-size: 18px">👟</span></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><b style="font-size: 15px">10K steps</b><span style="font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums"><sc-for list="{{ digits }}" as="d" hint-placeholder-count="5"><span class="dg"><span style="transform: translateY({{ d.y }}); transition: transform .55s cubic-bezier(.3,1.3,.5,1)">0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</span></span></sc-for></span><span class="xs">🔥 4-day streak · #4 in the league</span></span>
+<button type="button" class="btn" onClick="{{ sync }}" style="min-height: 36px; padding: 0 12px; font-size: 13px; background: #CDEBD6; color: #0B3D1F">+1,000</button>
+</a>
+</sc-if>
+
+<sc-if value="{{ showSay }}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0 4px; font-size: 20px">Have your say</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<a href="FeedbackPhone.dc.html" class="tile" style="background: #F2FAF4"><span class="ic" style="background: #CDEBD6">👍</span><b style="font-size: 15px">Feedback</b><span class="xs">2 planned this week · named or anonymous</span></a>
+<a href="#" class="tile" style="background: #24222F; color: #fff"><span class="ic" style="background: #3A374A">💬</span><b style="font-size: 15px">Speak up</b><span style="font-size: 12px; color: #C9C6D6">Only admins read it, never knowing it's you</span><sc-if value="{{ reply }}" hint-placeholder-val="{{ true }}"><span class="badge" style="background: #8CCEFF; color: #001E30">1</span></sc-if></a>
+</div>
+<span class="xs" style="padding: 0 4px">{{ replyLine }}</span>
+</section>
+</sc-if>
+
+<sc-if value="{{ showYou }}" hint-placeholder-val="{{ true }}">
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0 4px; font-size: 20px">You</h2>
+<div style="background: #fff; border-radius: 22px; padding: 4px 0">
+<sc-for list="{{ you }}" as="y" hint-placeholder-count="3">
+<a href="#" style="display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 16px; border-top: {{ y.bt }}; color: inherit; text-decoration: none">
+<span class="ic" style="background: #EBEEF4">{{ y.icon }}</span>
+<span style="flex: 1; min-width: 0"><b style="font-size: 15px">{{ y.title }}</b><span class="xs" style="display: block">{{ y.sub }}</span></span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+</a>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border-radius: 22px; padding: 24px; text-align: center; font-size: 14px; color: #41474D">Nothing called "{{ q }}". Try "leave", "wifi" or "bill".</div></sc-if>
+</div>
+</main>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; z-index: 4">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center; position: relative"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span><sc-if value="{{ n.dot }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 2px; right: 12px; width: 8px; height: 8px; border-radius: 4px; background: #BA1A1A"></span></sc-if></span>{{ n.label }}</span></sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: '', steps: 6480 }; }
+  renderVals() {
+    const s = this.state, q = s.q.trim().toLowerCase();
+    // words each page answers to, so search finds "bill" → Reimbursements
+    const TILES = [
+      { href: 'PeoplePhone.dc.html', icon: '👥', title: 'People', live: 'Priya, Meera and 12 more in today', icBg: '#CAE6FF', card: '#fff', fg: '#181C20', dot: true, words: 'people directory team who colleague say hi wave' },
+      { href: 'NotificationsPhone.dc.html', icon: '🔔', title: 'Notifications', live: 'Lunch invite from Rahul · 2 more', icBg: '#EBDCFF', card: '#fff', fg: '#181C20', badge: 3, words: 'notifications alerts invites kudos' },
+      { href: '#', icon: '🧾', title: 'Reimbursements', live: '₹1,240 cab bill · approved, paying Fri', icBg: '#CDEBD6', card: '#fff', fg: '#181C20', words: 'reimbursements claims bill expense money cab' },
+      { href: '#', icon: '💻', title: 'Devices', live: 'MacBook Pro 14 is waiting for you to accept', icBg: '#FFDDB0', card: '#FFF7EC', fg: '#4A2800', badge: 1, words: 'devices laptop phone macbook iphone accept return' },
+      { href: '#', icon: '📶', title: 'Office Wi-Fi', live: '86 Mbps at 10:40 · Good', icBg: '#CAE6FF', card: '#fff', fg: '#181C20', words: 'wifi wi-fi internet speed slow' },
+      { href: 'DaysPhone.dc.html', icon: '📅', title: 'Days & leave', live: '4 of 8 office days · plan 1 more', icBg: '#EBDCFF', card: '#fff', fg: '#181C20', words: 'days leave attendance office plan fix calendar zoho' }
+    ];
+    const YOU = [['⚙️', 'Account & settings', 'Birthday, notifications, Say hi, sign out', 'account settings birthday notifications say hi sign out logout'], ['❓', 'How inhouse works', 'Install, office days, tea, privacy, what we measure', 'help how install privacy telemetry']];
+    const m = w => !q || w.indexOf(q) >= 0;
+    const tiles = TILES.filter(t => m(t.words + ' ' + t.title.toLowerCase()));
+    const you = YOU.filter(y => m(y[3] + ' ' + y[1].toLowerCase()));
+    const showSteps = m('steps 10k walk league'), showSay = m('feedback speak up anonymous grievance');
+    return {
+      q: s.q, onQ: e => this.setState({ q: e.target.value }),
+      showTiles: tiles.length > 0, tiles: tiles.map(t => Object.assign({}, t, { hasBadge: !!t.badge, hasDot: !!t.dot })),
+      showSteps, stepDeg: Math.min(360, s.steps / 10000 * 360) + 'deg',
+      digits: String(s.steps).padStart(5, '0').split('').map(x => ({ y: '-' + x * 10 + '%' })),
+      sync: e => { if (e && e.preventDefault) e.preventDefault(); this.setState({ steps: Math.min(99999, s.steps + 1000) }); },
+      showSay, reply: true, replyLine: 'Speak up shows "1" when an admin replied to something you sent; only this phone knows it was yours.',
+      showYou: you.length > 0, you: you.map((y, i) => ({ icon: y[0], title: y[1], sub: y[2], bt: i ? '1px solid #EEF0F3' : '0' })),
+      none: !tiles.length && !you.length && !showSteps && !showSay,
+      nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D', dot: i === 4 }))
+    };
+  }
+}
+</script>
+</body>
+</html>

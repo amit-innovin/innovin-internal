@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in — batch 5</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 20px;border-radius:26px;border:0;font:700 15px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: linear-gradient(180deg, #DDEEFB 0%, #F1F4FA 55%); font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 56px 24px 32px; box-sizing: border-box">
+
+<div style="display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; animation: rise .6s ease-out">
+<!-- Lappy: allowed on Sign in -->
+<div style="position: relative; width: 150px; height: 130px; animation: bob 3.2s ease-in-out infinite">
+<div style="position: absolute; left: 15px; top: 0; width: 120px; height: 84px; border-radius: 14px; background: #006493; display: grid; place-items: center">
+<div style="width: 104px; height: 68px; border-radius: 8px; background: #CAE6FF; display: flex; align-items: center; justify-content: center; gap: 18px">
+<span style="width: 10px; height: 14px; border-radius: 5px; background: #001E30; animation: blink 4s infinite"></span><span style="width: 10px; height: 14px; border-radius: 5px; background: #001E30; animation: blink 4s infinite"></span>
+</div></div>
+<div style="position: absolute; left: 0; top: 86px; width: 150px; height: 14px; border-radius: 4px 4px 10px 10px; background: #004C70"></div>
+<div style="position: absolute; left: 62px; top: 58px; width: 26px; height: 9px; border-radius: 0 0 13px 13px; background: #001E30"></div>
+</div>
+<span style="font-size: 22px; font-weight: 800; letter-spacing: -0.02em; color: #006493">inhouse</span>
+<h1 style="margin: 0; font-size: 32px; line-height: 38px; letter-spacing: -0.02em">{{ greet }}</h1>
+<p style="margin: 0; font-size: 15px; line-height: 22px; color: #41474D; max-width: 300px">Tea, snacks, your days and the team, in one place. Use your @innovinlabs.com Google account.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px; animation: rise .6s .15s both">
+<sc-if value="{{ hasError }}" hint-placeholder-val="{{ false }}"><div role="alert" style="background: #FFDAD6; color: #410002; border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 20px; animation: shake .4s ease-in-out">{{ error }}</div></sc-if>
+<button type="button" class="btn" onClick="{{ go }}" style="background: {{ btnBg }}; color: #fff; box-shadow: 0 6px 16px rgba(0,100,147,.3); opacity: {{ btnOp }}">
+<sc-if value="{{ loading }}" hint-placeholder-val="{{ false }}"><span style="width: 18px; height: 18px; border-radius: 9px; border: 3px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .8s linear infinite"></span></sc-if>
+<sc-if value="{{ idle }}" hint-placeholder-val="{{ true }}"><span style="width: 22px; height: 22px; border-radius: 11px; background: #fff; color: #006493; display: grid; place-items: center; font-weight: 800; font-size: 13px">G</span></sc-if>
+{{ btnLabel }}</button>
+<sc-if value="{{ slow }}" hint-placeholder-val="{{ false }}"><span style="text-align: center; font-size: 13px; color: #41474D; animation: rise .3s ease-out">Still waiting? Google may have opened in another tab. <button type="button" onClick="{{ reset }}" style="border: 0; background: none; color: #006493; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer; padding: 0">Try again</button></span></sc-if>
+<a href="SpeakUpPhone.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 24px; color: #24222F; font-size: 14px; font-weight: 700; text-decoration: none; background: rgba(36,34,47,.06)">💬 Speak up without signing in</a>
+<span style="text-align: center; font-size: 12px; color: #41474D">New phone? Install inhouse from Help once you're in.</span>
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 8px 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+<span style="flex: 1; font-size: 12px; color: #41474D"><b>Board control</b></span>
+<sc-for list="{{ errs }}" as="e" hint-placeholder-count="4"><button type="button" onClick="{{ e.go }}" style="min-height: 30px; padding: 0 8px; border: 0; border-radius: 15px; background: {{ e.bg }}; font: 600 11px Figtree, system-ui, sans-serif; cursor: pointer">{{ e.label }}</button></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { state: 'idle', err: null }; this.t = {}; }
+  componentWillUnmount() { clearTimeout(this.t.slow); }
+  renderVals() {
+    const s = this.state;
+    const E = { failed: 'That didn’t work. Use your @innovinlabs.com Google account.', busy: 'Too many tries. Wait a minute and try again.', left: 'This account no longer has access.', unavailable: 'Sign-in isn’t working right now. Try again in a minute.' };
+    const loading = s.state === 'loading' || s.state === 'slow';
+    return {
+      greet: s.err ? 'Let’s try that again' : 'Good morning', hasError: !!s.err && !loading, error: s.err ? E[s.err] : '',
+      loading, idle: !loading, slow: s.state === 'slow', btnBg: loading ? '#4B8DB3' : '#006493', btnOp: 1,
+      btnLabel: loading ? 'Opening Google…' : 'Continue with Google',
+      go: () => { if (loading) return; this.setState({ state: 'loading' }); clearTimeout(this.t.slow); this.t.slow = setTimeout(() => this.setState({ state: 'slow' }), 6000); },
+      reset: () => { clearTimeout(this.t.slow); this.setState({ state: 'idle' }); },
+      errs: [[null, 'None'], ['failed', 'Wrong account'], ['busy', 'Too many'], ['left', 'Left'], ['unavailable', 'Down']].map(([k, label]) => ({ label, bg: s.err === k ? '#D3E5F5' : '#EBEEF4', go: () => { clearTimeout(this.t.slow); this.setState({ err: k, state: 'idle' }); } }))
+    };
+  }
+}
+</script>
+</body>
+</html>

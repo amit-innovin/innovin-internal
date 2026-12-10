@@ -53,3 +53,7 @@ working account, so these boards live on their own canvas). Files: `interactive/
 | Account | `interactive/AccountPhone.dc.html` | 4 |
 | Office Wi-Fi | `interactive/WifiPhone.dc.html` | 4 |
 | Help | `interactive/HelpPhone.dc.html` | 4 |
+| Reimbursements | `interactive/ClaimsPhone.dc.html` | 5 |
+| Devices | `interactive/DevicesPhone.dc.html` | 5 |
+| Speak up | `interactive/SpeakUpPhone.dc.html` | 5 |
+| Sign in | `interactive/SignInPhone.dc.html` | 5 |

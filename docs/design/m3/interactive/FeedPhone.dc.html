@@ -38,37 +38,33 @@ body{margin:0}
 <button type="button" class="btn" onClick="{{ openCompose }}" style="background: #006493; color: #fff">+ Post</button>
 </section>
 
-<section style="position: relative; overflow: hidden; background: #FFDDB0; color: #4A2800; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
-<div style="position: absolute; inset: 0; pointer-events: none"><sc-for list="{{ bdayConf }}" as="f" hint-placeholder-count="10"><span style="position: absolute; top: 0; left: {{ f.x }}; width: 7px; height: 10px; border-radius: 2px; background: {{ f.c }}; animation: fall {{ f.d }} ease-in {{ f.delay }} 2 forwards"></span></sc-for></div>
-<span style="font-size: 12px; font-weight: 700">Birthday today</span>
-<strong style="font-size: 20px; line-height: 26px">Happy birthday, Sana</strong>
-<span style="font-size: 14px">Design team. Say something nice.</span>
-<button type="button" class="btn" onClick="{{ wishSana }}" style="align-self: flex-start; background: {{ wishBg }}; color: #4A2800">{{ wishLabel }}</button>
-</section>
-
-<div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px">
-<sc-for list="{{ kinds }}" as="k" hint-placeholder-count="6"><button type="button" class="chip" onClick="{{ k.go }}" style="background: {{ k.bg }}; color: {{ k.fg }}; border: 1px solid {{ k.bd }}">{{ k.label }}</button></sc-for>
-</div>
-
-<sc-if value="{{ filtering }}" hint-placeholder-val="{{ false }}">
-<section style="display: flex; flex-direction: column; gap: 12px">
-<sc-for list="{{ filtered }}" as="p" hint-placeholder-count="2">
-<article style="background: {{ p.card }}; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 8px; animation: rise .35s cubic-bezier(.3,1.3,.5,1)">
-<span style="align-self: flex-start; height: 26px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; background: {{ p.tagBg }}; color: {{ p.tagFg }}">{{ p.tag }}</span>
-<span class="xs" style="font-weight: 600">{{ p.meta }}</span>
-<strong style="font-size: 18px; line-height: 24px">{{ p.title }}</strong>
-<span style="font-size: 14px; line-height: 20px; color: #2B3036">{{ p.body }}</span>
-</article>
-</sc-for>
-</section>
-</sc-if>
-
-<sc-if value="{{ catching }}" hint-placeholder-val="{{ true }}">
 <section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>Celebrations</h2><span class="xs">This week</span></div>
+<div style="display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px">
+<div style="flex: none; width: 230px; scroll-snap-align: start; position: relative; overflow: hidden; background: #FFDDB0; color: #4A2800; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="position: absolute; inset: 0; pointer-events: none"><sc-for list="{{ bdayConf }}" as="f" hint-placeholder-count="10"><span style="position: absolute; top: 0; left: {{ f.x }}; width: 7px; height: 10px; border-radius: 2px; background: {{ f.c }}; animation: fall {{ f.d }} ease-in {{ f.delay }} 2 forwards"></span></sc-for></div>
+<span style="font-size: 12px; font-weight: 700">Today</span>
+<strong style="font-size: 17px; line-height: 22px">Happy birthday, Sana</strong>
+<span style="font-size: 13px">Design team</span>
+<button type="button" class="btn" onClick="{{ wishSana }}" style="min-height: 36px; font-size: 13px; align-self: flex-start; background: {{ wishBg }}; color: #4A2800">{{ wishLabel }}</button>
+</div>
+<sc-for list="{{ cele }}" as="e" hint-placeholder-count="3">
+<div style="flex: none; width: 190px; scroll-snap-align: start; background: {{ e.bg }}; color: {{ e.fg }}; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 700">{{ e.when }}</span>
+<strong style="font-size: 15px; line-height: 20px">{{ e.title }}</strong>
+<button type="button" class="btn" onClick="{{ e.send }}" style="margin-top: auto; min-height: 36px; font-size: 13px; background: {{ e.btnBg }}; color: {{ e.fg }}; align-self: flex-start">{{ e.btn }}</button>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>New since yesterday</h2><span class="xs">{{ newCount }}</span></div>
+<sc-if value="{{ catching }}" hint-placeholder-val="{{ true }}">
 <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px">
 <sc-for list="{{ segs }}" as="g" hint-placeholder-count="5"><span style="height: 4px; border-radius: 2px; background: {{ g.bg }}; transition: background .3s"></span></sc-for>
 </div>
-<div style="position: relative; height: 420px">
+<div style="position: relative; height: 380px">
 <div style="position: absolute; left: 14px; right: 14px; top: 16px; bottom: -8px; background: #E1E5EC; border-radius: 28px"></div>
 <div style="position: absolute; left: 7px; right: 7px; top: 8px; bottom: -4px; background: #EBEEF4; border-radius: 28px"></div>
 <article onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" style="position: absolute; inset: 0; background: {{ c.card }}; border-radius: 28px; padding: 18px; display: flex; flex-direction: column; gap: 10px; transform: {{ cardTf }}; transition: {{ cardTrans }}; touch-action: pan-y; cursor: grab; overflow: hidden">
@@ -113,67 +109,46 @@ body{margin:0}
 </div>
 <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 8px">
 <button type="button" class="btn" onClick="{{ back }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Back</button>
-<span class="xs">Swipe or tap Next</span>
+<span class="xs">Swipe to go on</span>
 <button type="button" class="btn" onClick="{{ next }}" style="background: #006493; color: #fff">Next</button>
 </div>
-</section>
 </sc-if>
 
 <sc-if value="{{ caught }}" hint-placeholder-val="{{ false }}">
-<section style="background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; animation: rise .45s cubic-bezier(.3,1.4,.5,1)">
+<div style="background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 8px; align-items: center; text-align: center; animation: rise .45s cubic-bezier(.3,1.4,.5,1)">
 <span style="width: 56px; height: 56px; border-radius: 28px; background: #CDEBD6; color: #0B3D1F; display: grid; place-items: center"><svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"></path></svg></span>
 <strong style="font-size: 22px">You're all caught up</strong>
 <span style="font-size: 15px; color: #41474D">{{ caughtLine }}</span>
 <button type="button" class="btn" onClick="{{ restart }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Start over</button>
-</section>
+</div>
 </sc-if>
-
-<section style="display: flex; flex-direction: column; gap: 10px">
-<div class="h2"><h2>Coming up this week</h2></div>
-<div style="display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px">
-<sc-for list="{{ cele }}" as="e" hint-placeholder-count="3">
-<div style="flex: none; width: 190px; scroll-snap-align: start; background: {{ e.bg }}; color: {{ e.fg }}; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
-<span style="font-size: 12px; font-weight: 700">{{ e.when }}</span>
-<strong style="font-size: 15px; line-height: 20px">{{ e.title }}</strong>
-<button type="button" class="btn" onClick="{{ e.send }}" style="min-height: 36px; font-size: 13px; background: {{ e.btnBg }}; color: {{ e.fg }}; align-self: flex-start">{{ e.btn }}</button>
-</div>
-</sc-for>
-</div>
 </section>
 
 <section style="display: flex; flex-direction: column; gap: 10px">
-<div class="h2"><h2>Still open</h2></div>
+<div class="h2"><h2>Waiting on you</h2><span style="font-size: 13px; font-weight: 700; color: {{ waitColor }}">{{ waitText }}</span></div>
 <div style="background: #fff; border-radius: 22px; padding: 4px 16px">
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0">
-<span style="font-size: 14px; font-weight: 600">Friday movie pick <span class="xs" style="display: block; font-weight: 500">Closes Thu 6 pm · Engineering</span></span>
+<span style="font-size: 14px; font-weight: 600">Friday movie pick <span class="xs" style="display: block; font-weight: 500">Poll · closes Thu 6 pm</span></span>
 <span style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ openPoll }}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{ o.vote }}" style="position: relative; overflow: hidden; min-height: 38px; padding: 0 12px; border-radius: 12px; border: {{ o.bd }}; background: #fff; font: 600 13px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ o.w }}; background: {{ o.fill }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span><span style="position: relative">{{ o.label }} {{ o.pct }}</span></button></sc-for></span>
 </div>
 <div style="display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid #E6E9EE">
-<span style="flex: 1; font-size: 14px; font-weight: 600">Diwali potluck photos walk <span class="xs" style="display: block; font-weight: 500">Starts Thu 11 Dec, 5:30 pm</span></span>
+<span style="flex: 1; font-size: 14px; font-weight: 600">Diwali potluck photo walk <span class="xs" style="display: block; font-weight: 500">Event · Thu 11 Dec, 5:30 pm</span></span>
 <button type="button" class="btn" onClick="{{ rsvp2 }}" style="min-height: 38px; font-size: 13px; background: {{ rsvp2Bg }}; color: {{ rsvp2Fg }}; border: 1px solid #71787E">{{ rsvp2Label }}</button>
 </div>
 </div>
 </section>
 
 <section style="display: flex; flex-direction: column; gap: 10px">
-<div class="h2"><h2>{{ teamTitle }}</h2><button type="button" class="btn" onClick="{{ openCompose }}" style="min-height: 36px; padding: 0 8px; background: transparent; color: #006493">Share update</button></div>
-<div style="display: flex; gap: 8px; flex-wrap: wrap">
-<sc-for list="{{ teams }}" as="t" hint-placeholder-count="4"><button type="button" class="chip" onClick="{{ t.go }}" style="background: {{ t.bg }}; color: {{ t.fg }}; border: 1px solid {{ t.bd }}">{{ t.label }}</button></sc-for>
+<div class="h2"><h2>All posts</h2><button type="button" onClick="{{ cycleTeam }}" style="border: 0; background: none; padding: 6px 2px; font: 600 14px Figtree, system-ui, sans-serif; color: #006493; cursor: pointer">{{ teamLabel }} ▾</button></div>
+<div style="display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px">
+<sc-for list="{{ kinds }}" as="k" hint-placeholder-count="6"><button type="button" class="chip" onClick="{{ k.go }}" style="background: {{ k.bg }}; color: {{ k.fg }}; border: 1px solid {{ k.bd }}">{{ k.label }}</button></sc-for>
 </div>
 <div style="background: #fff; border-radius: 22px; padding: 0 16px">
-<sc-for list="{{ teamRows }}" as="r" hint-placeholder-count="3">
-<button type="button" class="lrow" onClick="{{ r.go }}" style="border-top-color: {{ r.line }}"><span style="width: 36px; height: 36px; border-radius: 18px; background: #CAE6FF; color: #001E30; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none">{{ r.ini }}</span><span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600">{{ r.t }}<span class="xs" style="display: block; font-weight: 500">{{ r.m }}</span></span><span class="xs">{{ r.when }}</span></button>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
+<button type="button" class="lrow" onClick="{{ r.open }}" style="border-top-color: {{ r.line }}; animation: rise .3s cubic-bezier(.3,1.3,.5,1)"><span style="width: 36px; height: 36px; border-radius: 18px; background: {{ r.bg }}; color: {{ r.fg }}; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none">{{ r.ini }}</span><span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600">{{ r.t }}<span class="xs" style="display: block; font-weight: 500">{{ r.m }}</span></span><sc-if value="{{ r.isNew }}" hint-placeholder-val="{{ false }}"><span style="width: 8px; height: 8px; border-radius: 4px; background: #006493; flex: none"></span></sc-if></button>
 </sc-for>
-</div>
-</section>
-
-<section style="display: flex; flex-direction: column; gap: 10px">
-<div class="h2"><h2>Earlier</h2></div>
-<div style="background: #fff; border-radius: 22px; padding: 0 16px">
-<sc-for list="{{ earlier }}" as="r" hint-placeholder-count="3">
-<button type="button" class="lrow" onClick="{{ r.open }}" style="border-top-color: {{ r.line }}"><span style="width: 36px; height: 36px; border-radius: 18px; background: {{ r.bg }}; color: {{ r.fg }}; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none">{{ r.ini }}</span><span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600">{{ r.t }}<span class="xs" style="display: block; font-weight: 500">{{ r.m }}</span></span></button>
-</sc-for>
-<button type="button" class="btn" onClick="{{ more }}" style="width: 100%; background: transparent; color: #006493; margin: 4px 0">{{ moreLabel }}</button>
+<sc-if value="{{ noRows }}" hint-placeholder-val="{{ false }}"><div style="padding: 22px 0; text-align: center; font-size: 14px; color: #41474D">No {{ emptyWhat }} yet. <button type="button" onClick="{{ clearFilters }}" style="border: 0; background: none; color: #006493; font: 600 14px Figtree, system-ui, sans-serif; cursor: pointer">Show all</button></div></sc-if>
+<sc-if value="{{ canMore }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ more }}" style="width: 100%; background: transparent; color: #006493; margin: 4px 0">{{ moreLabel }}</button></sc-if>
 </div>
 </section>
 </div>
@@ -211,6 +186,14 @@ body{margin:0}
 </div>
 </sc-if>
 
+<sc-if value="{{ isToFb }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<strong style="font-size: 20px">Feedback has its own board</strong>
+<span style="font-size: 15px; line-height: 22px; color: #2B3036">Post with your name or anonymously. Everyone can add Me too, and admins mark it Planned or Done.</span>
+<a href="FeedbackPhone.dc.html" class="btn" style="background: #006493; color: #fff; text-decoration: none">Open Feedback</a>
+</div>
+</sc-if>
+
 <sc-if value="{{ isForm }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 12px">
 <strong style="font-size: 20px">{{ formTitle }}</strong>
@@ -238,7 +221,7 @@ body{margin:0}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { i: 0, dx: 0, drag: false, fly: 0, ap: {}, vote: null, vote2: null, rsvp: false, rsvp2: false, going: 13, menu: false, report: {}, toast: null, wished: {}, more: false, filter: null, team: null, sheet: { k: 'important' }, sdy: 0, sdrag: false }; this.t = {}; }
+  constructor(p) { super(p); this.state = { i: 0, dx: 0, drag: false, fly: 0, ap: {}, vote: null, vote2: null, rsvp: false, rsvp2: false, going: 13, menu: false, report: {}, toast: null, wished: {}, more: false, filter: null, team: null, seen: {}, sheet: { k: 'important' }, sdy: 0, sdrag: false }; this.t = {}; }
   componentWillUnmount() { Object.values(this.t).forEach(clearTimeout); }
   toast(text, before, undoable) { clearTimeout(this.t.toast); this.setState({ toast: { text, before, undoable: undoable !== false } }); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); }
   go(dir) {
@@ -262,21 +245,24 @@ class Component extends DCLogic {
     const t1 = tally([12, 7, 4], s.vote), t2 = tally([5, 6, 2], s.vote2);
     const FIL = [[null, 'All'], ['announcement', 'Announcements'], ['event', 'Events'], ['poll', 'Polls'], ['kudos', 'Kudos'], ['quote', 'Posts']];
     const TEAMS = ['Design', 'Engineering', 'People'];
-    const TROWS = { Design: ['MK', 'Kudos to Dev from Meera', 'Today'], Engineering: ['RK', 'Poll: Year-end lunch, where?', 'Today'], People: ['PT', 'Office closed on 25 December', 'Today'] };
-    const ROWS = [['SN', 'Snack shelf: three new items', 'Announcement · Mon', '#CAE6FF', '#001E30'], ['AT', 'Wi-Fi upgrade done on the 3rd floor', 'Announcement · Mon', '#CAE6FF', '#001E30'], ['RK', 'Kudos to the design team from Rahul', 'Kudos · Fri 5 Dec', '#FFD9E2', '#5C1130'], ['JO', 'Poll: Friday movie pick', 'Poll · Thu 4 Dec', '#FFDDB0', '#4A2800'], ['LM', 'Welcome, Lina!', 'Announcement · Wed 3 Dec', '#CAE6FF', '#001E30']];
+    const _TROWS = { Design: ['MK', 'Kudos to Dev from Meera', 'Today'], Engineering: ['RK', 'Poll: Year-end lunch, where?', 'Today'], People: ['PT', 'Office closed on 25 December', 'Today'] };
+    const _ROWS = [['SN', 'Snack shelf: three new items', 'Announcement · Mon', '#CAE6FF', '#001E30'], ['AT', 'Wi-Fi upgrade done on the 3rd floor', 'Announcement · Mon', '#CAE6FF', '#001E30'], ['RK', 'Kudos to the design team from Rahul', 'Kudos · Fri 5 Dec', '#FFD9E2', '#5C1130'], ['JO', 'Poll: Friday movie pick', 'Poll · Thu 4 Dec', '#FFDDB0', '#4A2800'], ['LM', 'Welcome, Lina!', 'Announcement · Wed 3 Dec', '#CAE6FF', '#001E30']];
     const sh = s.sheet;
-    const PK = [['kudos', 'Kudos', 'Thank someone in public', 'K', '#FFD9E2', '#5C1130'], ['poll', 'Poll', 'Ask the team a quick question', 'P', '#FFDDB0', '#4A2800'], ['quote', 'Quote', 'Something worth remembering', 'Q', '#EBDCFF', '#20142F'], ['feedback', 'Feedback', 'An idea or a thank-you for the office', 'F', '#CDEBD6', '#0B3D1F']];
+    const KL = { announcement: 'Announcement', kudos: 'Kudos', poll: 'Poll', event: 'Event', quote: 'Post' };
+    const ALL = [['PT', 'Office closed on 25 December', 'announcement', 'Today', 'People', true], ['MK', 'Kudos to Dev', 'kudos', 'Today', 'Design', true], ['RK', 'Year-end lunch: where?', 'poll', 'Today', 'Engineering', true], ['12', 'Year-end lunch, Fri 12 Dec', 'event', 'Today', 'People', true], ['LM', '“Make it work, then make it nice.”', 'quote', 'Today', 'Design', true],
+      ['SN', 'Snack shelf: three new items', 'announcement', 'Mon', 'People'], ['AT', 'Wi-Fi upgrade done on the 3rd floor', 'announcement', 'Mon', 'Engineering'], ['RK', 'Kudos to the design team', 'kudos', 'Fri 5 Dec', 'Engineering'], ['JO', 'Friday movie pick', 'poll', 'Thu 4 Dec', 'Engineering'], ['LM', 'Welcome, Lina!', 'announcement', 'Wed 3 Dec', 'People']];
+    const shownRows = ALL.filter(x => (!s.filter || x[2] === s.filter) && (!s.team || x[4] === s.team));
+    const PK = [['kudos', 'Kudos', 'Thank someone in public', 'K', '#FFD9E2', '#5C1130'], ['poll', 'Poll', 'Ask the team a quick question', 'P', '#FFDDB0', '#4A2800'], ['quote', 'Quote', 'Something worth remembering', 'Q', '#EBDCFF', '#20142F'], ['feedback', 'Feedback', 'Opens the Feedback board · named or anonymous', 'F', '#CDEBD6', '#0B3D1F']];
     const formK = sh && sh.k === 'form' ? sh.kind : null;
     const cols = ['#006493','#E7A33E','#2E7D4F','#65587B','#E2605A'];
     return {
-      subtitle: s.filter ? 'Showing ' + FIL.find(f => f[0] === s.filter)[1].toLowerCase() : done ? 'Nothing new since yesterday' : (s.i + 1) + ' of 5 new since yesterday',
+      subtitle: done ? 'Nothing new since yesterday' : (s.i + 1) + ' of 5 new since yesterday',
       openCompose: () => this.setState({ sheet: { k: 'pick' }, sdy: 0 }),
       bdayConf: Array.from({ length: 12 }, (_, i) => ({ x: (4 + (i * 37) % 92) + '%', c: cols[i % 5], d: (1.2 + (i % 4) * .2) + 's', delay: (i % 6) * .08 + 's' })),
       wishLabel: s.wished.b ? 'Wish sent' : 'Send a wish', wishBg: s.wished.b ? 'rgba(255,255,255,.55)' : '#fff',
       wishSana: () => { if (s.wished.b) return; this.setState({ sheet: { k: 'form', kind: 'kudos', to: 'Sana N.', wish: 'b' }, sdy: 0 }); },
-      kinds: FIL.map(([k, label]) => ({ label, bg: s.filter === k ? '#D3E5F5' : 'transparent', fg: s.filter === k ? '#0C1D29' : '#41474D', bd: s.filter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ filter: s.filter === k ? null : k }) })),
-      filtering: !!s.filter, filtered: P.filter(p => p.k === s.filter).map(card),
-      catching: !s.filter && !done, caught: !s.filter && done, caughtLine: 'You’ve seen everything new. 2 things are still waiting for an answer.',
+      kinds: FIL.map(([k, label]) => ({ label, bg: s.filter === k ? '#D3E5F5' : 'transparent', fg: s.filter === k ? '#0C1D29' : '#41474D', bd: s.filter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ filter: k, more: false }) })),
+      catching: !done, caught: done, newCount: done ? 'All seen' : (5 - s.i) + ' left', isToFb: !!sh && sh.k === 'tofb', caughtLine: ((s.vote2 == null ? 1 : 0) + (s.rsvp2 ? 0 : 1)) ? 'You’ve seen everything new. ' + ((s.vote2 == null ? 1 : 0) + (s.rsvp2 ? 0 : 1)) + ' still waiting on you, just below.' : 'You’ve seen everything new and answered everything.',
       segs: [0, 1, 2, 3, 4].map(k => ({ bg: k < s.i ? '#006493' : k === s.i ? '#7FB6D6' : '#D7DCE3' })),
       c, cardTf: s.fly ? 'translateX(-480px) rotate(-16deg)' : 'translateX(' + s.dx + 'px) rotate(' + (s.dx / 22) + 'deg)', cardTrans: s.drag ? 'none' : 'transform .45s cubic-bezier(.3,1.25,.5,1)',
       down: e => { if (e.target.closest('button')) return; this.x0 = e.clientX; this.tv = performance.now(); e.currentTarget.setPointerCapture(e.pointerId); this.setState({ drag: true, menu: false }); },
@@ -299,11 +285,13 @@ class Component extends DCLogic {
       openPoll: ['Inception', 'Lagaan', 'Up'].map((label, k) => Object.assign({ label, fill: s.vote2 === k ? '#CAE6FF' : '#EEF0F3', bd: s.vote2 === k ? '2px solid #006493' : '1px solid #C1C7CE', vote: () => { if (s.vote2 === k) return; this.setState({ vote2: k }); this.toast('Voted ' + label, { vote2: s.vote2 }); } }, t2(k))),
       rsvp2Label: s.rsvp2 ? 'Going' : 'I’m in', rsvp2Bg: s.rsvp2 ? '#D3E5F5' : 'transparent', rsvp2Fg: s.rsvp2 ? '#0C1D29' : '#006493',
       rsvp2: () => { this.setState({ rsvp2: !s.rsvp2 }); this.toast(s.rsvp2 ? 'Not going' : 'You’re going', { rsvp2: s.rsvp2 }); },
-      teamTitle: s.team ? 'Team: ' + s.team : 'Team highlights',
-      teams: [null].concat(TEAMS).map(t => ({ label: t || 'All teams', bg: s.team === t ? '#D3E5F5' : 'transparent', fg: s.team === t ? '#0C1D29' : '#41474D', bd: s.team === t ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ team: s.team === t ? null : t }) })),
-      teamRows: (s.team ? [s.team] : TEAMS).map((t, i) => ({ ini: TROWS[t][0], t: s.team ? TROWS[t][1] : t, m: s.team ? t : TROWS[t][1], when: TROWS[t][2], line: i ? '#E6E9EE' : 'transparent', go: () => this.setState({ team: t }) })),
-      earlier: (s.more ? ROWS : ROWS.slice(0, 3)).map(([ini, t, m, bg, fg], i) => ({ ini, t, m, bg, fg, line: i ? '#E6E9EE' : 'transparent', open: () => this.setState({ sheet: { k: 'post', title: t, meta: m }, sdy: 0 }) })),
-      moreLabel: s.more ? 'Show less' : 'Load more', more: () => this.setState({ more: !s.more }),
+      teamLabel: s.team || 'All teams', cycleTeam: () => { const order = [null].concat(TEAMS); this.setState({ team: order[(order.indexOf(s.team) + 1) % order.length], more: false }); },
+      waitText: (s.vote2 == null ? 1 : 0) + (s.rsvp2 ? 0 : 1) ? ((s.vote2 == null ? 1 : 0) + (s.rsvp2 ? 0 : 1)) + ' to answer' : 'All answered', waitColor: (s.vote2 != null && s.rsvp2) ? '#2E7D4F' : '#41474D',
+      rows: shownRows.slice(0, s.more ? 99 : 4).map((x, i) => ({ ini: x[0], t: x[1], m: KL[x[2]] + ' · ' + x[3] + ' · ' + x[4], bg: K[x[2]][1], fg: K[x[2]][2], isNew: x[5] && !s.seen[x[1]], line: i ? '#E6E9EE' : 'transparent',
+        open: () => this.setState({ sheet: { k: 'post', title: x[1], meta: KL[x[2]] + ' · ' + x[3] }, sdy: 0, seen: Object.assign({}, s.seen, { [x[1]]: true }) }) })),
+      noRows: shownRows.length === 0, emptyWhat: (s.filter ? FIL.find(f => f[0] === s.filter)[1].toLowerCase() : 'posts') + (s.team ? ' from ' + s.team : ''),
+      clearFilters: () => this.setState({ filter: null, team: null }),
+      canMore: shownRows.length > 4, moreLabel: s.more ? 'Show less' : 'Show ' + (shownRows.length - 4) + ' more', more: () => this.setState({ more: !s.more }),
       sheet: !!sh, closeSheet: () => this.setState({ sheet: null }),
       sheetDy: s.sdy + 'px', sheetTrans: s.sdrag ? 'none' : 'transform .45s cubic-bezier(.3,1.2,.5,1)',
       sDown: e => { this.y0 = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); this.setState({ sdrag: true }); },
@@ -311,7 +299,7 @@ class Component extends DCLogic {
       sUp: () => { if (this.y0 == null) return; this.y0 = null; if (s.sdy > 90) this.setState({ sheet: null, sdy: 0, sdrag: false }); else this.setState({ sdy: 0, sdrag: false }); },
       isImportant: !!sh && sh.k === 'important', ack: () => this.setState({ sheet: null }),
       isPost: !!sh && sh.k === 'post', postTitle: sh && sh.title, postMeta: sh && sh.meta, postKind: sh && sh.meta ? sh.meta.split(' · ')[0] : '',
-      isPick: !!sh && sh.k === 'pick', postKinds: PK.map(([kind, label, line2, ini, bg, fg], i) => ({ label, line2, ini, bg, fg, line: i ? '#E6E9EE' : 'transparent', go: () => this.setState({ sheet: { k: 'form', kind } }) })),
+      isPick: !!sh && sh.k === 'pick', postKinds: PK.map(([kind, label, line2, ini, bg, fg], i) => ({ label, line2, ini, bg, fg, line: i ? '#E6E9EE' : 'transparent', go: () => kind === 'feedback' ? this.setState({ sheet: { k: 'tofb' } }) : this.setState({ sheet: { k: 'form', kind } }) })),
       isForm: !!formK, formKudos: formK === 'kudos', formPoll: formK === 'poll', formQuote: formK === 'quote',
       formTitle: formK ? PK.find(p => p[0] === formK)[1] : '', toName: sh && sh.to ? sh.to : 'Search people',
       fieldLabel: formK === 'kudos' ? 'What did they do?' : formK === 'poll' ? 'Your question' : formK === 'quote' ? 'The quote' : 'Your feedback',

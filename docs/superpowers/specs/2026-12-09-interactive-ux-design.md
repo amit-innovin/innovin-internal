@@ -105,7 +105,7 @@ Per-screen changes (from the full audit; every screen covered):
 | Batch | Screen | Change |
 |---|---|---|
 | 1 | Today | New order: header with attendance, Pinned, In the office, Today's snack, Up next, From the team, Feedback / Speak up / Help. "Mark attendance" (office or remote) replaces Check in. Check out opens a sheet with in/out times and an early-checkout warning, then Undo. "Request a fix" (day, times, reason) goes to the admin queue, with a "Fix requested" state. Pinned: office days, Wi-Fi, steps; no Zoho leave balances. In the office: one live row of faces with +N, tap for everyone and Wave. Today's snack: one line opening a sheet. Up next: tea, announcement, poll, event, all-done celebration. |
-| 1 | Feed | Catch-up cards follow the finger and fling; next card animates in; instant reactions/votes/RSVP with un-RSVP; upcoming birthdays and work anniversaries; load more; per-post links; ⋯ menu closes on outside tap/Escape; real empty states. |
+| 1 | Feed | Order: header (+ Post), Celebrations strip (today's birthday first with confetti, then this week's birthdays and work anniversaries; wishes are held sends), New since yesterday (catch-up cards follow the finger and fling; ⋯ → Report → confirm; caught-up card says what's still waiting), Waiting on you (open polls and events, answered inline), All posts (kind chips plus a team picker over one list, new dots, Show N more, empty state). Important announcement sheet on open. The separate birthday card, Coming up, Team highlights and Earlier sections merge into Celebrations and All posts. Composer: Kudos, Poll, Quote; Feedback opens the Feedback board. |
 | 2 | Days | Swipe between months; every day tappable (past: check-in time, source, why it counted, "Request a fix" with the same sheet as Today); one-tap plan with undo; pace forecast; per-day pending state on usual days. No Zoho leave balances (SL/CL/EL): leave stays in Zoho, linked. |
 | 2 | Tea & snacks | Live cut-off countdown; check in inline instead of being sent Home; instant picks with undo; suggestions sorted by votes with rolling count and un-vote; useful state after rounds end. Group items: an admin sets a minimum number of picks on a shelf item (e.g. Kaju katli 6, protein bars 3); members see progress, and picking one asks for a backup item, which they get if the minimum isn't met at order time. ₹50 a head shown in the sheet. |
 | 3 | Feedback (new) | One board for "what should we fix or try", visible to everyone; replaces the Feed composer's Feedback type. Post as your name or Anonymous. Category (App, Office, Snacks, Other), held-send Post with Undo, Me too, tabs Open / Planned / Done, sort Most wanted / Newest, admin reply under the item. |
@@ -163,6 +163,9 @@ Per-screen changes (from the full audit; every screen covered):
 - Every page and feature is in scope; telemetry is required.
 - New stored state that makes screens actionable is in scope (see Non-goals).
 - Telemetry shows totals only, with pseudonymous ids; no per-person activity view.
+- Today's "In the office" row shows a +N count to members, an exception to the admin-only headcount rule (10 Dec).
+- Feedback posts can be named or anonymous (10 Dec).
+- Today board approved (10 Dec).
 
 ## From the team call (10 Dec 2026)
 
@@ -185,8 +188,6 @@ Per-screen changes (from the full audit; every screen covered):
   telemetry id on the post action, no push to the author (there is no link to send it through). "Yours" is marked only
   on the poster's device. Rate limiting for anonymous posts uses the same approach as Speak up. Admins can remove an
   abusive post (with confirm). Speak up stays the place for things only admins should read.
-- The +N on "In the office" is a member-visible count. The call asked for it; AGENTS.md says headcounts are admin-only.
-  Kept, pending the owner's yes.
 - Members see a group snack item's progress ("4 of 6") because it drives the pick; no names, ever.
 
 - Phase 0 quick fixes as their own small PR.

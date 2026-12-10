@@ -85,20 +85,14 @@ body{margin:0}
 </button>
 <sc-if value="{{ sec.open }}" hint-placeholder-val="{{ true }}">
 <sc-for list="{{ sec.items }}" as="it" hint-placeholder-count="3">
-<div style="display: flex; gap: 14px; padding: 14px 16px 18px; border-top: 1px dashed #DDE1E6">
-<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
-<span style="display: flex; align-items: center; gap: 6px"><span class="veg" style="border-color: {{ it.vc }}"><i style="background: {{ it.vc }}"></i></span><sc-if value="{{ it.popular }}" hint-placeholder-val="{{ false }}"><span style="font-size: 11px; font-weight: 800; color: #B3261E">★ Popular</span></sc-if></span>
-<b style="font-size: 16px; line-height: 21px">{{ it.name }}</b>
-<b style="font-size: 14px">₹{{ it.price }}</b>
-<span class="xs" style="font-size: 13px; line-height: 18px">{{ it.note }}</span>
-<sc-if value="{{ it.group }}" hint-placeholder-val="{{ false }}">
-<span style="display: flex; align-items: center; gap: 8px; margin-top: 4px"><span style="flex: 1; max-width: 120px; height: 6px; border-radius: 3px; background: #EBEEF4; overflow: hidden"><span style="display: block; height: 100%; width: {{ it.gw }}; background: {{ it.gc }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span></span><span style="font-size: 12px; font-weight: 800; color: {{ it.gc }}">{{ it.gl }}</span></span>
-</sc-if>
+<div style="display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 8px 12px 8px 16px; border-top: 1px solid #EEF0F3">
+<span style="width: 48px; height: 48px; border-radius: 12px; background: {{ it.bg }}; flex: none; display: grid; place-items: center; font-size: 26px">{{ it.emoji }}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="display: flex; align-items: center; gap: 6px; min-width: 0"><span class="veg" style="border-color: {{ it.vc }}"><i style="background: {{ it.vc }}"></i></span><b style="font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ it.name }}</b><sc-if value="{{ it.popular }}" hint-placeholder-val="{{ false }}"><span style="flex: none; font-size: 11px; font-weight: 800; color: #B3261E">★</span></sc-if></span>
+<sc-if value="{{ it.plain }}" hint-placeholder-val="{{ true }}"><span class="xs" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><b style="color: #181C20">₹{{ it.price }}</b> · {{ it.note }}</span></sc-if>
+<sc-if value="{{ it.group }}" hint-placeholder-val="{{ false }}"><span style="display: flex; align-items: center; gap: 6px"><b class="xs" style="color: #181C20">₹{{ it.price }}</b><span style="width: 44px; height: 5px; border-radius: 3px; background: #EBEEF4; overflow: hidden"><span style="display: block; height: 100%; width: {{ it.gw }}; background: {{ it.gc }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span></span><span style="font-size: 12px; font-weight: 800; color: {{ it.gc }}; white-space: nowrap">{{ it.gl }}</span></span></sc-if>
 </span>
-<span style="position: relative; width: 112px; flex: none; padding-bottom: 16px">
-<span style="display: grid; place-items: center; width: 112px; height: 100px; border-radius: 16px; background: {{ it.bg }}; font-size: 44px">{{ it.emoji }}</span>
-<button type="button" onClick="{{ it.pick }}" aria-pressed="{{ it.pressed }}" aria-label="{{ it.aria }}" style="position: absolute; left: 10px; right: 10px; bottom: 0; height: 36px; border-radius: 10px; border: 1px solid {{ it.bBd }}; background: {{ it.bBg }}; color: {{ it.bFg }}; font: 800 14px Figtree, system-ui, sans-serif; letter-spacing: .04em; box-shadow: 0 3px 8px rgba(0,0,0,.12); cursor: {{ it.cur }}; animation: {{ it.anim }}; opacity: {{ it.op }}">{{ it.bLabel }}</button>
-</span>
+<button type="button" onClick="{{ it.pick }}" aria-pressed="{{ it.pressed }}" aria-label="{{ it.aria }}" style="flex: none; min-width: 72px; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid {{ it.bBd }}; background: {{ it.bBg }}; color: {{ it.bFg }}; font: 800 13px Figtree, system-ui, sans-serif; letter-spacing: .03em; cursor: {{ it.cur }}; animation: {{ it.anim }}; opacity: {{ it.op }}">{{ it.bLabel }}</button>
 </div>
 </sc-for>
 </sc-if>
@@ -226,8 +220,8 @@ class Component extends DCLogic {
     const item = x => { const mine = s.pick === x.i, c = cnt(x.i), reached = ok(x.i);
       return { name: x.name, price: x.price, note: x.note, emoji: x.emoji, bg: x.bg, vc: x.veg ? '#2E7D4F' : '#B3261E', popular: x.popular, pressed: String(mine),
         aria: (mine ? 'Picked: ' : 'Pick ') + x.name + ', ₹' + x.price + (x.min ? ', group deal, ' + c + ' of ' + x.min : ''),
-        group: !!x.min, gw: x.min ? Math.min(100, c / x.min * 100) + '%' : '0%', gc: reached ? '#2E7D4F' : '#8A4A00', gl: x.min ? (reached ? 'Deal on · ' + c + '/' + x.min : c + '/' + x.min + ' joined') : '',
-        bLabel: mine ? 'PICKED ✓' : x.min ? 'JOIN' : 'PICK', bBg: mine ? '#006493' : '#fff', bFg: mine ? '#fff' : '#006493', bBd: mine ? '#006493' : '#C1C7CE',
+        plain: !x.min, group: !!x.min, gw: x.min ? Math.min(100, c / x.min * 100) + '%' : '0%', gc: reached ? '#2E7D4F' : '#8A4A00', gl: x.min ? (reached ? 'Deal on ' + c + '/' + x.min : c + '/' + x.min + ' joined') : '',
+        bLabel: mine ? '✓ PICKED' : x.min ? 'JOIN' : 'PICK', bBg: mine ? '#006493' : '#fff', bFg: mine ? '#fff' : '#006493', bBd: mine ? '#006493' : '#C1C7CE',
         anim: mine ? 'pop .4s cubic-bezier(.3,1.5,.5,1)' : 'none', cur: open && !gated ? 'pointer' : 'default', op: (open && !gated) || mine ? 1 : .5,
         pick: () => { if (!open || gated) return; if (mine) return this.act({ pick: null, backup: null }, 'Removed your pick');
           if (x.min) return this.setState({ pending: x.i, pbackup: s.backup });

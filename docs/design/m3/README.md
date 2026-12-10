@@ -41,3 +41,4 @@ working account, so these boards live on their own canvas). Files: `interactive/
 | Interaction language (instant + undo, held send, draggable sheets, rolling numbers, springs, live, card → page, celebrations) | `interactive/Main.dc.html` | foundation |
 | Today | `interactive/TodayPhone.dc.html` | 1 |
 | Feed | `interactive/FeedPhone.dc.html` | 1 |
+| Feedback (new) | `interactive/FeedbackPhone.dc.html` | 1 |

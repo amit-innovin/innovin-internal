@@ -104,10 +104,11 @@ Per-screen changes (from the full audit; every screen covered):
 
 | Batch | Screen | Change |
 |---|---|---|
-| 1 | Today | Live "who's around"; instant snack/RSVP; all-done celebration; fix links; empty "nothing coming up" state. |
+| 1 | Today | New order: header with attendance, Pinned, In the office, Today's snack, Up next, From the team, Feedback / Speak up / Help. "Mark attendance" (office or remote) replaces Check in. Check out opens a sheet with in/out times and an early-checkout warning, then Undo. "Request a fix" (day, times, reason) goes to the admin queue, with a "Fix requested" state. Pinned: office days, Wi-Fi, steps; no Zoho leave balances. In the office: one live row of faces with +N, tap for everyone and Wave. Today's snack: one line opening a sheet. Up next: tea, announcement, poll, event, all-done celebration. |
 | 1 | Feed | Catch-up cards follow the finger and fling; next card animates in; instant reactions/votes/RSVP with un-RSVP; upcoming birthdays and work anniversaries; load more; per-post links; ⋯ menu closes on outside tap/Escape; real empty states. |
-| 2 | Days | Swipe between months; every day tappable (past: check-in time, source, why it counted, "ask admin to fix"); one-tap plan with undo; pace forecast; leave used/pending/remaining; per-day pending state on usual days. |
-| 2 | Tea & snacks | Live cut-off countdown; check in inline instead of being sent Home; instant picks with undo; suggestions sorted by votes with rolling count and un-vote; useful state after rounds end. |
+| 2 | Days | Swipe between months; every day tappable (past: check-in time, source, why it counted, "Request a fix" with the same sheet as Today); one-tap plan with undo; pace forecast; per-day pending state on usual days. No Zoho leave balances (SL/CL/EL): leave stays in Zoho, linked. |
+| 2 | Tea & snacks | Live cut-off countdown; check in inline instead of being sent Home; instant picks with undo; suggestions sorted by votes with rolling count and un-vote; useful state after rounds end. Group items: an admin sets a minimum number of picks on a shelf item (e.g. Kaju katli 6, protein bars 3); members see progress, and picking one asks for a backup item, which they get if the minimum isn't met at order time. ₹50 a head shown in the sheet. |
+| 3 | Feedback (new) | One board for "what should we fix or try", posted with your name and visible to everyone; replaces the Feed composer's Feedback type. Category (App, Office, Snacks, Other), held-send Post with Undo, Me too, tabs Open / Planned / Done, sort Most wanted / Newest, admin reply under the item. |
 | 3 | Browse | Live tiles: unread, claim status, device held/overdue/to accept, today's steps, last Wi-Fi, Speak up replies. |
 | 3 | 10K steps | Streak and rank shown; animated count and bars; tap a bar to pick a day; confirm today's add; celebrate 10K and passing someone. |
 | 3 | People | Wave, Send kudos, profile sheet (team, birthday, anniversary); group by team. |
@@ -122,6 +123,7 @@ Per-screen changes (from the full audit; every screen covered):
 | 5 | Sign in | Loading state after "Continue with Google". |
 | 6 | Admin Today | Resolve Needs-you items in place (approve leave, review claim, mark ordered); snooze/done with exit animation; nudge one person; live roster; remove counts that drive no action. |
 | 6 | Review modes: leaves, claims, Speak up | One item after another, keyboard (j/k, a/r), auto-advance, multi-select, time waiting; duplicate-claim hint and ₹ to-pay total; undo for leave and Speak up status; confirm for claims and post removal. |
+| 6 | Admin Feedback and fixes | Feedback: set Open → Planned → Done with a one-line reply; author notified. Attendance fix requests in the Needs-you queue: approve (times change) or decline with a note. |
 | 6 | Admin People | Fix a day by tapping the grid; autosave instead of five Save buttons; next/prev person; flag Zoho vs app check-in mismatches; replace vanity tiles. |
 | 7 | Publish | Preview; edit; "Seen by" with re-nudge; upcoming vs past events; duplicate event; confirm before Cancel. |
 | 7 | Office | Closed days on a calendar with holidays; undo on removals; copy order for vendor. |
@@ -162,7 +164,26 @@ Per-screen changes (from the full audit; every screen covered):
 - New stored state that makes screens actionable is in scope (see Non-goals).
 - Telemetry shows totals only, with pseudonymous ids; no per-person activity view.
 
+## From the team call (10 Dec 2026)
+
+- Today's snack took a whole phone screen: now one line opening a sheet.
+- "In office" wasn't live, showed four people, gave no hint of more: one live row of faces with +N.
+- Pinned was too far down: moved directly under the header.
+- Don't show Zoho leave balances (SL/CL/EL); show only our own attendance.
+- People couldn't find check-in/check-out, and an accidental check out broke someone's times: "Mark attendance",
+  a confirming Check out sheet, Undo, and "Request a fix" for members.
+- A Feedback place everyone can see.
+- Snacks: ₹50 a head; pricier pack items happen only with enough picks (minimum quantity with a backup). No
+  Instamart/Blinkit integration.
+- Zoho's 3-day casual-leave stretch limit: noted; leave stays in Zoho, nothing to build.
+
 ## Calls I made (owner can overturn)
+
+- Feedback is its own board (named, public, with status and admin replies) and absorbs the Feed's Feedback post type,
+  rather than staying a Feed post kind. Anonymous stays in Speak up.
+- The +N on "In the office" is a member-visible count. The call asked for it; AGENTS.md says headcounts are admin-only.
+  Kept, pending the owner's yes.
+- Members see a group snack item's progress ("4 of 6") because it drives the pick; no names, ever.
 
 - Phase 0 quick fixes as their own small PR.
 - No new dependencies at all: no `motion`, `vaul` (unmaintained), `cmdk`, `posthog-js` or Speed Insights. Springs in

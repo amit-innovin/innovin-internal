@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Days — batch 2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.card{background:#fff;border-radius:22px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 16px;border-radius:20px;border:0;font:600 14px/1 Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;text-decoration:none}
+.xs{font-size:12px;line-height:16px;color:#41474D}
+.h2{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px}
+.h2 h2{margin:0;font-size:20px;line-height:26px;font-weight:700;letter-spacing:-0.01em}
+.cell{position:relative;width:40px;height:40px;margin:0 auto;border-radius:20px;display:grid;place-items:center;font:600 14px Figtree,system-ui,sans-serif;box-sizing:border-box;padding:0;border:0;background:transparent;color:#181C20;transition:background .25s,transform .35s cubic-bezier(.3,1.5,.5,1)}
+.step{width:40px;height:40px;border-radius:20px;border:1px solid #C1C7CE;background:#fff;font:700 18px Figtree,system-ui,sans-serif;color:#006493;cursor:pointer}
+.kv{display:flex;justify-content:space-between;font-size:15px;padding:4px 0}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes fall{0%{transform:translateY(-10px) rotate(0)}100%{transform:translateY(560px) rotate(540deg);opacity:0}}
+@keyframes drain{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
+<main style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 16px 16px 110px; display: flex; flex-direction: column; gap: 18px">
+
+<!-- Header + month pace -->
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 4px 0">
+<span style="font-size: 13px; font-weight: 700; color: #006493">Your attendance</span>
+<h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">Days</h1>
+</div>
+<div class="card" style="gap: 10px">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 8px">
+<b style="font-size: 15px">{{ paceTitle }}</b>
+<span style="font-size: 13px; font-weight: 700; color: {{ paceColor }}">{{ paceVerdict }}</span>
+</div>
+<div style="display: flex; gap: 4px">
+<sc-for list="{{ slots }}" as="g" hint-placeholder-count="8"><span style="flex: 1; height: 10px; border-radius: 5px; background: {{ g.bg }}; border: {{ g.bd }}; box-sizing: border-box; transition: background .35s, border-color .35s"></span></sc-for>
+</div>
+<div style="display: flex; gap: 14px; font-size: 12px; color: #41474D">
+<span style="display: inline-flex; align-items: center; gap: 6px"><i style="width: 10px; height: 10px; border-radius: 5px; background: #006493"></i>Done {{ doneN }}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><i style="width: 10px; height: 10px; border-radius: 5px; background: #9CCBEA"></i>Planned {{ plannedN }}</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><i style="width: 10px; height: 10px; border-radius: 5px; border: 1.5px dashed #9AA0A6; box-sizing: border-box"></i>Needed {{ targetN }}</span>
+</div>
+</div>
+</section>
+
+<!-- Calendar -->
+<section class="card" style="gap: 8px; padding: 12px 10px 14px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 4px">
+<button type="button" onClick="{{ prev }}" aria-label="Previous month" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: transparent; font-size: 20px; color: {{ prevFg }}; cursor: pointer">‹</button>
+<h2 style="flex: 1; margin: 0; text-align: center; font-size: 18px">{{ monthLabel }}</h2>
+<button type="button" onClick="{{ next }}" aria-label="Next month" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: transparent; font-size: 20px; color: {{ nextFg }}; cursor: pointer">›</button>
+</div>
+<div onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" style="touch-action: pan-y; transform: translateX({{ gridX }}); opacity: {{ gridOp }}; transition: {{ gridTrans }}">
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 6px; text-align: center">
+<sc-for list="{{ heads }}" as="h" hint-placeholder-count="7"><span style="font-size: 12px; font-weight: 600; color: #41474D">{{ h }}</span></sc-for>
+<sc-for list="{{ cells }}" as="c" hint-placeholder-count="35">
+<span style="display: block; height: 44px">
+<sc-if value="{{ c.real }}" hint-placeholder-val="{{ true }}">
+<button type="button" class="cell" onClick="{{ c.tap }}" aria-label="{{ c.aria }}" style="background: {{ c.bg }}; color: {{ c.fg }}; border: {{ c.bd }}; outline: {{ c.ol }}; outline-offset: 2px; font-weight: {{ c.fw }}; transform: {{ c.sc }}; cursor: {{ c.cur }}">{{ c.n }}<sc-if value="{{ c.dot }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; top: 1px; right: 1px; width: 9px; height: 9px; border-radius: 5px; background: #E7A33E; border: 2px solid #fff"></span></sc-if></button>
+</sc-if>
+</span>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 4px 6px 0; font-size: 12px; color: #41474D">
+<sc-for list="{{ legend }}" as="l" hint-placeholder-count="6"><span style="display: inline-flex; align-items: center; gap: 5px"><i style="width: 12px; height: 12px; border-radius: 6px; box-sizing: border-box; background: {{ l.bg }}; border: {{ l.bd }}"></i>{{ l.label }}</span></sc-for>
+</div>
+<span class="xs" style="padding: 2px 6px 0">{{ calHint }}</span>
+</section>
+
+<!-- Usual days -->
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>Usual office days</h2></div>
+<div class="card" style="gap: 10px">
+<div style="display: flex; gap: 8px">
+<sc-for list="{{ usual }}" as="u" hint-placeholder-count="5"><button type="button" onClick="{{ u.go }}" aria-pressed="{{ u.on }}" style="flex: 1; height: 44px; border-radius: 12px; font: 700 14px Figtree, system-ui, sans-serif; cursor: pointer; border: 1px solid {{ u.bd }}; background: {{ u.bg }}; color: {{ u.fg }}; transform: {{ u.sc }}; transition: background .2s, transform .35s cubic-bezier(.3,1.5,.5,1)">{{ u.label }}</button></sc-for>
+</div>
+<span class="xs">Planned for you every week. Tap a date to skip just that one.</span>
+</div>
+</section>
+
+<!-- Coming up -->
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>Coming up</h2><span class="xs">Only you see this</span></div>
+<div style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px">
+<sc-for list="{{ coming }}" as="d" hint-placeholder-count="4">
+<div style="flex: none; width: 84px; background: #fff; border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<span class="xs" style="font-weight: 700">{{ d.wd }}</span>
+<b style="font-size: 26px; line-height: 30px">{{ d.n }}</b>
+<span class="xs">{{ d.why }}</span>
+</div>
+</sc-for>
+<sc-if value="{{ noComing }}" hint-placeholder-val="{{ false }}"><span class="xs" style="padding: 8px 4px">Nothing planned yet. Tap a date above.</span></sc-if>
+</div>
+</section>
+
+<!-- Leave -->
+<section style="display: flex; flex-direction: column; gap: 10px">
+<div class="h2"><h2>Leave</h2><span class="xs">Managed in Zoho People</span></div>
+<div class="card" style="padding: 4px 16px 12px; gap: 0">
+<sc-for list="{{ leaves }}" as="l" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 10px; min-height: 56px; border-top: {{ l.bt }}">
+<span style="flex: 1; min-width: 0"><b style="font-size: 14px">{{ l.name }}</b><span class="xs" style="display: block">{{ l.when }}</span></span>
+<span style="font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: {{ l.stBg }}; color: {{ l.stFg }}">{{ l.st }}</span>
+<sc-if value="{{ l.canCancel }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ l.cancel }}" style="min-height: 36px; padding: 0 10px; font-size: 13px; background: transparent; color: #006493">Cancel</button></sc-if>
+</div>
+</sc-for>
+<a href="#" class="btn" style="margin-top: 8px; background: #D3E5F5; color: #0C1D29">Apply for leave in Zoho People ↗</a>
+</div>
+</section>
+</div>
+</main>
+
+<!-- Day sheet -->
+<div onClick="{{ closeSheet }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.32); opacity: {{ scrimOp }}; pointer-events: {{ scrimPe }}; transition: opacity .3s; z-index: 5"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 86%; display: flex; flex-direction: column; background: #F7F9FD; border-radius: 28px 28px 0 0; transform: translateY({{ sheetY }}); transition: {{ sheetTrans }}; z-index: 6">
+<div onPointerDown="{{ sDown }}" onPointerMove="{{ sMove }}" onPointerUp="{{ sUp }}" onPointerCancel="{{ sUp }}" style="padding: 8px 0 10px; cursor: grab; touch-action: none; flex: none"><div style="width: 40px; height: 5px; border-radius: 3px; background: #C1C7CE; margin: 0 auto"></div></div>
+<div style="overflow-y: auto; padding: 0 20px 24px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h3 style="margin: 0; font-size: 22px">{{ shTitle }}</h3>
+<span style="align-self: flex-start; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: {{ shTagBg }}; color: {{ shTagFg }}">{{ shTag }}</span>
+</div>
+
+<sc-if value="{{ shRecord }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fff; border-radius: 18px; padding: 10px 16px">
+<div class="kv"><span>In</span><b>{{ rIn }}</b></div>
+<div class="kv"><span>Out</span><b>{{ rOut }}</b></div>
+<div style="height: 1px; background: #E6E9EE; margin: 4px 0"></div>
+<div class="kv"><span>Time</span><b>{{ rDur }}</b></div>
+</div>
+<div style="display: flex; gap: 10px; background: #fff; border-radius: 18px; padding: 12px 16px; font-size: 13px; line-height: 18px"><b style="color: {{ whyColor }}; font-size: 15px">{{ whyIcon }}</b><span>{{ why }}</span></div>
+</sc-if>
+<sc-if value="{{ shMissing }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fff; border-radius: 18px; padding: 14px 16px; font-size: 14px; line-height: 20px">Nothing was marked this day, so it doesn't count. If you were working, ask for a fix.</div>
+</sc-if>
+<sc-if value="{{ shPending }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; background: #FFDDB0; color: #4A2800; border-radius: 16px; padding: 12px 14px; font-size: 13px; line-height: 18px; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<span style="flex: 1"><b>Fix requested</b> · {{ pendingLine }}. An admin will approve or decline it.</span>
+<button type="button" class="btn" onClick="{{ cancelFix }}" style="min-height: 34px; padding: 0 10px; font-size: 13px; background: rgba(255,255,255,.6); color: #4A2800">Withdraw</button>
+</div>
+</sc-if>
+<sc-if value="{{ canFix }}" hint-placeholder-val="{{ false }}">
+<button type="button" class="btn" onClick="{{ openFix }}" style="min-height: 48px; background: {{ fixBtnBg }}; color: {{ fixBtnFg }}">Request a fix</button>
+</sc-if>
+
+<sc-if value="{{ shFixForm }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 10px; animation: rise .3s cubic-bezier(.3,1.4,.5,1)">
+<div style="display: flex; gap: 8px"><sc-for list="{{ fixModes }}" as="m" hint-placeholder-count="2"><button type="button" class="btn" onClick="{{ m.go }}" style="flex: 1; min-height: 40px; font-size: 13px; background: {{ m.bg }}; color: {{ m.fg }}; border: 1px solid {{ m.bd }}">{{ m.label }}</button></sc-for></div>
+<sc-for list="{{ fixTimes }}" as="f" hint-placeholder-count="2">
+<div style="display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 8px 10px 8px 16px">
+<span style="flex: 1; display: flex; flex-direction: column"><span class="xs">{{ f.label }}</span><b style="font-size: 18px; font-variant-numeric: tabular-nums">{{ f.val }}</b></span>
+<button type="button" class="step" onClick="{{ f.minus }}" aria-label="15 minutes earlier">−</button><button type="button" class="step" onClick="{{ f.plus }}" aria-label="15 minutes later">+</button>
+</div>
+</sc-for>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ reasons }}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{ r.go }}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ r.bd }}; background: {{ r.bg }}; color: {{ r.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ r.label }}</button></sc-for></div>
+<button type="button" class="btn" onClick="{{ sendFix }}" style="min-height: 48px; background: {{ sendBg }}; color: {{ sendFg }}">Send to admin</button>
+</div>
+</sc-if>
+
+<sc-if value="{{ shToday }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ markOffice }}" style="display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #C1C7CE; border-radius: 18px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 20px; background: #CAE6FF; display: grid; place-items: center">🏢</span><span><b style="font-size: 15px">In the office</b><span class="xs" style="display: block">Checks your location once</span></span></button>
+<button type="button" onClick="{{ markRemote }}" style="display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #C1C7CE; border-radius: 18px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 20px; background: #EBDCFF; display: grid; place-items: center">🏠</span><span><b style="font-size: 15px">Working remotely</b><span class="xs" style="display: block">Doesn't count toward office days</span></span></button>
+</sc-if>
+
+<sc-if value="{{ shInfo }}" hint-placeholder-val="{{ false }}">
+<div style="background: #fff; border-radius: 18px; padding: 14px 16px; font-size: 14px; line-height: 20px">{{ infoText }}</div>
+<sc-if value="{{ infoZoho }}" hint-placeholder-val="{{ false }}"><a href="#" class="btn" style="background: #D3E5F5; color: #0C1D29">Open in Zoho People ↗</a></sc-if>
+</sc-if>
+</div>
+</div>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 12px; right: 12px; bottom: 92px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 8">
+<span>{{ toastText }}</span>
+<button type="button" class="btn" onClick="{{ undo }}" style="background: transparent; color: #8CCEFF">Undo</button>
+<sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ party }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; pointer-events: none; z-index: 9"><sc-for list="{{ confetti }}" as="f" hint-placeholder-count="12"><span style="position: absolute; top: 0; left: {{ f.x }}; width: 8px; height: 12px; border-radius: 2px; background: {{ f.c }}; animation: fall {{ f.d }} ease-in {{ f.delay }} forwards"></span></sc-for></div>
+</sc-if>
+<nav style="position: absolute; left: 0; right: 0; bottom: 0; height: 80px; background: #EBEEF4; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; z-index: 4">
+<sc-for list="{{ nav }}" as="n" hint-placeholder-count="5"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{ n.fg }}"><span style="width: 56px; height: 30px; border-radius: 15px; background: {{ n.bg }}; display: grid; place-items: center"><span style="width: 8px; height: 8px; border-radius: 4px; background: currentColor"></span></span>{{ n.label }}</span></sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.state = { m: 1, dx: 0, drag: false, slide: 0, plan: {}, usual: [1], sheet: null, sdy: 0, sdrag: false,
+      fixes: {}, fixing: false, fixMode: 'office', fixIn: 570, fixOut: 1110, reason: null, cancelled: {}, marked: null, toast: null, party: false };
+    this.t = {};
+  }
+  componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
+  fmt(m) { const h = Math.floor(m / 60) % 24, mm = m % 60; return ((h + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
+  data() {
+    const TODAY = '2026-12-10', MONTHS = ['2026-11', '2026-12', '2027-01'];
+    const CLOSED = { '2026-12-25': 'Christmas', '2027-01-01': 'New Year', '2027-01-26': 'Republic Day' };
+    const LEAVE = { '2026-11-13': ['Sick leave', 'approved'], '2026-12-24': ['Casual leave', 'approved'], '2026-12-31': ['Casual leave', 'pending', true] };
+    const REC = {};
+    for (let d = 2; d <= 30; d++) { const ds = '2026-11-' + String(d).padStart(2, '0'), wd = this.wd(ds); if (wd > 4 || LEAVE[ds]) continue;
+      if (d === 19) REC[ds] = { mode: 'office', a: 585, b: 1105, src: 'admin' };
+      else if (wd >= 1 && wd <= 3 || d % 4 === 0) REC[ds] = { mode: 'office', a: 560 + (d * 7) % 40, b: 1090 + (d * 11) % 50, src: 'location' };
+      else REC[ds] = { mode: 'remote', a: 555 + (d * 5) % 30, b: 1080 + (d * 3) % 40, src: 'self' }; }
+    Object.assign(REC, { '2026-12-01': { mode: 'office', a: 572, b: 1102, src: 'location' }, '2026-12-02': { mode: 'remote', a: 548, b: 1090, src: 'self' }, '2026-12-03': { mode: 'office', a: 590, b: 1124, src: 'location' },
+      '2026-12-07': { mode: 'remote', a: 565, b: 1085, src: 'self' }, '2026-12-08': { mode: 'office', a: 581, b: 1110, src: 'location' }, '2026-12-09': { mode: 'office', a: 576, b: 1095, src: 'location' } });
+    return { TODAY, MONTHS, CLOSED, LEAVE, REC };
+  }
+  wd(ds) { return (new Date(ds + 'T00:00:00Z').getUTCDay() + 6) % 7; }
+  days(month) { const [y, m] = month.split('-').map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate(); return Array.from({ length: n }, (_, i) => month + '-' + String(i + 1).padStart(2, '0')); }
+  label(ds, o) { return new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'UTC' }, o)).format(new Date(ds + 'T00:00:00Z')); }
+  info(ds, s) {
+    const D = this.data(), wd = this.wd(ds), rec = ds === D.TODAY && s.marked ? { mode: s.marked, a: 592, b: null, src: s.marked === 'office' ? 'location' : 'self' } : D.REC[ds];
+    const leave = D.LEAVE[ds] && !s.cancelled[ds] ? D.LEAVE[ds] : null;
+    const working = wd < 5, closed = D.CLOSED[ds];
+    const future = ds > D.TODAY, past = ds < D.TODAY;
+    const usual = s.usual.indexOf(wd) >= 0, ov = s.plan[ds];
+    const planned = future && working && !closed && !leave && (ov === undefined ? usual : ov);
+    return { ds, wd, rec, leave, working, closed, future, past, planned, usual, fix: s.fixes[ds], missing: past && working && !closed && !leave && !rec };
+  }
+  count(month, s) { const D = this.data(); let done = 0, planned = 0; this.days(month).forEach(ds => { const x = this.info(ds, s); if (x.rec && x.rec.mode === 'office') done++; if (x.planned) planned++; }); return { done, planned, target: 8 }; }
+  toastOf(patch, text, held, win) {
+    const s = this.state, before = {}; Object.keys(patch).forEach(k => { if (k !== 'sheet' && k !== 'fixing') before[k] = s[k]; });
+    this.setState(Object.assign({}, patch, { toast: { text, before, held: !!held } }, win ? { party: true } : {}));
+    clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000);
+    if (win) { clearTimeout(this.t.party); this.t.party = setTimeout(() => this.setState({ party: false }), 2400); }
+  }
+  go(by) { const s = this.state, m = s.m + by; if (m < 0 || m > 2) return this.setState({ dx: 0, drag: false });
+    this.setState({ slide: -by, drag: false, dx: 0 }); clearTimeout(this.t.slide); this.t.slide = setTimeout(() => { this.setState({ m, slide: by }); this.t.slide2 = setTimeout(() => this.setState({ slide: 0 }), 20); }, 160); }
+  renderVals() {
+    const s = this.state, D = this.data(), month = D.MONTHS[s.m], cur = month === D.TODAY.slice(0, 7), isPast = month < D.TODAY.slice(0, 7);
+    const c = this.count(month, s), short = ds => this.label(ds, { weekday: 'short', day: 'numeric', month: 'short' });
+    const cols = ['#006493','#E7A33E','#2E7D4F','#65587B','#E2605A'];
+    const offset = this.wd(month + '-01');
+    const reach = c.done + c.planned;
+    const sh = s.sheet ? this.info(s.sheet, s) : null;
+    const WDN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const tapDay = x => () => {
+      if (this.swiped && Date.now() - this.swiped < 300) return;
+      if (x.future && x.working && !x.closed && !x.leave) {
+        const now = !x.planned, before = this.count(month, s), next = Object.assign({}, s.plan, { [x.ds]: now });
+        const after = this.count(month, Object.assign({}, s, { plan: next })), win = after.done + after.planned >= 8 && before.done + before.planned < 8;
+        return this.toastOf({ plan: next }, (now ? 'Planned ' : 'Skipping ') + short(x.ds) + (win ? ' · on track' : ''), false, win);
+      }
+      if (!x.working && !x.closed) return;
+      const r = x.rec || {}; this.setState({ sheet: x.ds, sdy: 0, fixing: false, reason: null, fixMode: r.mode || 'office', fixIn: r.a || 570, fixOut: r.b || 1110 });
+    };
+    const cellLook = x => {
+      const today = x.ds === D.TODAY, base = { ol: today ? '2px solid #181C20' : 'none', fw: 600, cur: 'pointer', sc: 'none' };
+      if (x.rec && x.rec.mode === 'office') return Object.assign(base, { bg: '#006493', fg: '#fff', bd: '0' });
+      if (x.rec && x.rec.mode === 'remote') return Object.assign(base, { bg: '#D3E5F5', fg: '#0C1D29', bd: '1.5px solid #6BA2C8' });
+      if (x.leave && x.leave[1] === 'approved') return Object.assign(base, { bg: '#EBDCFF', fg: '#20142F', bd: '0' });
+      if (x.leave) return Object.assign(base, { bg: 'transparent', fg: '#65587B', bd: '1.5px dashed #65587B' });
+      if (x.closed) return Object.assign(base, { bg: '#E5E8EE', fg: '#5D6369', bd: '1px dashed #9AA0A6' });
+      if (x.planned) return Object.assign(base, { bg: '#EAF4FB', fg: '#006493', bd: '1.5px solid #006493', fw: 700, sc: s.plan[x.ds] ? 'scale(1.08)' : 'none' });
+      if (x.missing) return Object.assign(base, { bg: 'transparent', fg: '#BA1A1A', bd: '1.5px dotted #BA1A1A' });
+      if (!x.working) return Object.assign(base, { bg: 'transparent', fg: '#9AA0A6', bd: '0', fw: 500, cur: 'default' });
+      return Object.assign(base, { bg: 'transparent', fg: '#181C20', bd: x.future ? '1px dashed #C1C7CE' : '0' });
+    };
+    const stateWord = x => x.rec ? (x.rec.mode === 'office' ? 'office' : 'remote') : x.leave ? x.leave[0] + ' ' + x.leave[1] : x.closed ? 'office closed' : x.planned ? 'planned, tap to skip' : x.missing ? 'nothing marked' : x.future && x.working ? 'tap to plan' : '';
+    const cells = Array.from({ length: offset }, () => ({ real: false })).concat(this.days(month).map(ds => { const x = this.info(ds, s), l = cellLook(x);
+      return Object.assign(l, { real: true, n: Number(ds.slice(8)), dot: !!x.fix, aria: this.label(ds, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + stateWord(x), tap: tapDay(x) }); }));
+    const comingDays = D.MONTHS.slice(1).reduce((a, mo) => a.concat(this.days(mo)), []).map(ds => this.info(ds, s)).filter(x => x.planned).slice(0, 6);
+    const legend = [['Office', '#006493', '0'], ['Remote', '#D3E5F5', '1.5px solid #6BA2C8'], ['Planned', '#EAF4FB', '1.5px solid #006493'], ['Leave', '#EBDCFF', '0'], ['Not marked', 'transparent', '1.5px dotted #BA1A1A'], ['Fix asked', '#E7A33E', '0']]
+      .concat(this.days(month).some(ds => D.CLOSED[ds]) ? [['Closed', '#E5E8EE', '1px dashed #9AA0A6']] : []).map(([label, bg, bd]) => ({ label, bg, bd }));
+    // sheet
+    let shTitle = '', shTag = '', shTagBg = '#EBEEF4', shTagFg = '#41474D', why = '', whyIcon = '✓', whyColor = '#2E7D4F', infoText = '', infoZoho = false;
+    if (sh) {
+      shTitle = this.label(sh.ds, { weekday: 'long', day: 'numeric', month: 'long' });
+      if (sh.rec) { shTag = sh.rec.mode === 'office' ? 'Office day' : 'Remote';
+        [shTagBg, shTagFg] = sh.rec.mode === 'office' ? ['#CAE6FF', '#001E30'] : ['#D3E5F5', '#0C1D29'];
+        why = sh.rec.src === 'admin' ? 'Fixed by an admin on 21 Nov. Counts as an office day.' : sh.rec.mode === 'office' ? 'Checked in at the office, confirmed by location. Counts toward your ' + c.target + '.' : 'Marked as remote. Doesn’t count toward office days.';
+        if (sh.rec.mode === 'remote') { whyIcon = 'i'; whyColor = '#006493'; } }
+      else if (sh.missing) { shTag = 'Nothing marked'; shTagBg = '#FFDAD6'; shTagFg = '#410002'; }
+      else if (sh.ds === D.TODAY) { shTag = 'Today · not marked yet'; shTagBg = '#CAE6FF'; shTagFg = '#001E30'; }
+      else if (sh.leave) { shTag = sh.leave[0]; shTagBg = '#EBDCFF'; shTagFg = '#20142F'; infoText = sh.leave[1] === 'approved' ? 'Approved in Zoho People. Leave days don’t count against your office days.' : 'Waiting for your approver in Zoho People.'; infoZoho = true; }
+      else if (sh.closed) { shTag = 'Office closed'; infoText = 'The office is closed for ' + sh.closed + '. It isn’t counted as a working day.'; }
+    }
+    const canFixDay = !!sh && (!!sh.rec || sh.missing) && sh.ds !== D.TODAY;
+    const fixDone = s.fixMode && s.reason != null;
+    return {
+      paceTitle: this.label(month + '-01', { month: 'long' }) + (isPast ? ': ' + c.done + ' office days' : ': ' + c.done + ' done, ' + c.planned + ' planned'),
+      paceVerdict: isPast ? (c.done >= c.target ? 'Reached ' + c.target : 'Short by ' + (c.target - c.done)) : reach >= c.target ? 'On track' : 'Plan ' + (c.target - reach) + ' more',
+      paceColor: (isPast ? c.done >= c.target : reach >= c.target) ? '#2E7D4F' : '#8A4A00',
+      doneN: c.done, plannedN: c.planned, targetN: c.target,
+      slots: Array.from({ length: Math.max(c.target, Math.min(12, reach)) }, (_, i) => ({ bg: i < c.done ? '#006493' : i < reach ? '#9CCBEA' : 'transparent', bd: i < reach ? '0' : '1.5px dashed #9AA0A6' })),
+      monthLabel: this.label(month + '-01', { month: 'long', year: 'numeric' }),
+      prev: () => this.go(-1), next: () => this.go(1), prevFg: s.m > 0 ? '#181C20' : '#C1C7CE', nextFg: s.m < 2 ? '#181C20' : '#C1C7CE',
+      gridX: (s.drag ? s.dx : s.slide * 60) + 'px', gridOp: s.slide ? 0 : 1, gridTrans: s.drag || s.slide ? 'none' : 'transform .4s cubic-bezier(.3,1.25,.5,1), opacity .2s',
+      down: e => { this.x0 = e.clientX; },
+      move: e => { if (this.x0 == null) return; const dx = e.clientX - this.x0; if (Math.abs(dx) > 8) this.setState({ drag: true, dx }); },
+      up: () => { if (this.x0 == null) return; this.x0 = null; if (!s.drag) return; this.swiped = Date.now(); if (s.dx < -60) return this.go(1); if (s.dx > 60) return this.go(-1); this.setState({ drag: false, dx: 0 }); },
+      heads: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], cells, legend,
+      calHint: isPast ? 'Tap a day to see its times or ask for a fix. Swipe for other months.' : cur ? 'Tap a future date to plan it, a past one for its times. Swipe for other months.' : 'Tap a date to plan it. Swipe for other months.',
+      usual: WDN.map((label, i) => { const on = s.usual.indexOf(i) >= 0; return { label, on: String(on), bg: on ? '#006493' : 'transparent', fg: on ? '#fff' : '#41474D', bd: on ? '#006493' : '#C1C7CE', sc: on ? 'scale(1.04)' : 'none',
+        go: () => { const next = on ? s.usual.filter(d => d !== i) : s.usual.concat(i).sort(); const nc = this.count(D.MONTHS[1], Object.assign({}, s, { usual: next })), bc = this.count(D.MONTHS[1], s);
+          this.toastOf({ usual: next }, next.length ? 'Usual: ' + next.map(d => WDN[d]).join(', ') : 'No usual days', false, nc.done + nc.planned >= 8 && bc.done + bc.planned < 8); } }; }),
+      coming: comingDays.map(x => ({ wd: this.label(x.ds, { weekday: 'short' }) + (x.ds.slice(5, 7) !== '12' ? ' · ' + this.label(x.ds, { month: 'short' }) : ''), n: Number(x.ds.slice(8)), why: s.plan[x.ds] ? 'Added by you' : 'Usual day' })),
+      noComing: comingDays.length === 0,
+      leaves: Object.keys(D.LEAVE).filter(ds => ds >= '2026-12-01' && !s.cancelled[ds]).map((ds, i) => { const [name, st, mine] = D.LEAVE[ds];
+        return { name, when: short(ds) + ' · 1 day' + (mine ? '' : ' · Zoho People'), st: st === 'approved' ? 'Approved' : 'Pending', stBg: st === 'approved' ? '#CDEBD6' : '#FFDDB0', stFg: st === 'approved' ? '#0B3D1F' : '#4A2800', bt: i ? '1px solid #E6E9EE' : '0',
+          canCancel: st === 'pending', cancel: () => this.toastOf({ cancelled: Object.assign({}, s.cancelled, { [ds]: true }) }, 'Leave request for ' + short(ds) + ' cancelled', true) }; }),
+      // sheet
+      scrimOp: sh ? 1 : 0, scrimPe: sh ? 'auto' : 'none', closeSheet: () => this.setState({ sheet: null, fixing: false }),
+      sheetY: sh ? s.sdy + 'px' : '105%', sheetTrans: s.sdrag ? 'none' : 'transform .5s linear(0, .25 7%, .7 18%, .95 30%, 1.03 42%, 1.01 60%, 1)',
+      sDown: e => { this.y0 = e.clientY; e.currentTarget.setPointerCapture(e.pointerId); this.setState({ sdrag: true }); },
+      sMove: e => { if (this.y0 == null) return; this.setState({ sdy: Math.max(0, e.clientY - this.y0) }); },
+      sUp: () => { if (this.y0 == null) return; this.y0 = null; this.setState({ sdrag: false, sdy: 0, sheet: s.sdy > 80 ? null : s.sheet }); },
+      shTitle, shTag, shTagBg, shTagFg, why, whyIcon, whyColor, infoText, infoZoho,
+      shRecord: !!sh && !!sh.rec, shMissing: !!sh && sh.missing, shToday: !!sh && sh.ds === D.TODAY && !sh.rec, shInfo: !!sh && !sh.rec && !sh.missing && sh.ds !== D.TODAY,
+      rIn: sh && sh.rec ? this.fmt(sh.rec.a) : '', rOut: sh && sh.rec ? (sh.rec.b ? this.fmt(sh.rec.b) : 'Still in') : '', rDur: sh && sh.rec && sh.rec.b ? Math.floor((sh.rec.b - sh.rec.a) / 60) + 'h ' + String((sh.rec.b - sh.rec.a) % 60).padStart(2, '0') + 'm' : '—',
+      shPending: !!sh && !!sh.fix, pendingLine: sh && sh.fix ? (sh.fix.mode === 'office' ? 'Office' : 'Remote') + ', ' + this.fmt(sh.fix.a) + ' – ' + this.fmt(sh.fix.b) : '',
+      cancelFix: () => { const f = Object.assign({}, s.fixes); delete f[s.sheet]; this.toastOf({ fixes: f }, 'Fix request withdrawn'); },
+      canFix: canFixDay && !sh.fix && !s.fixing, openFix: () => this.setState({ fixing: true }), fixBtnBg: sh && sh.missing ? '#006493' : '#D3E5F5', fixBtnFg: sh && sh.missing ? '#fff' : '#0C1D29',
+      shFixForm: canFixDay && s.fixing,
+      fixModes: [['office', 'In the office'], ['remote', 'Remote']].map(([k, label]) => ({ label, bg: s.fixMode === k ? '#D3E5F5' : 'transparent', fg: s.fixMode === k ? '#0C1D29' : '#41474D', bd: s.fixMode === k ? '#006493' : '#C1C7CE', go: () => this.setState({ fixMode: k }) })),
+      fixTimes: [['In', 'fixIn'], ['Out', 'fixOut']].map(([label, key]) => ({ label, val: this.fmt(s[key]), minus: () => this.setState({ [key]: s[key] - 15 }), plus: () => this.setState({ [key]: s[key] + 15 }) })),
+      reasons: (sh && sh.missing ? ['Forgot to mark', 'Phone was off', 'Location failed', 'Other'] : ['Wrong time', 'Checked out by mistake', 'Was in the office', 'Other']).map((label, i) => ({ label, bg: s.reason === i ? '#006493' : '#fff', fg: s.reason === i ? '#fff' : '#181C20', bd: s.reason === i ? '#006493' : '#C1C7CE', go: () => this.setState({ reason: i }) })),
+      sendBg: fixDone ? '#006493' : '#E1E3E6', sendFg: fixDone ? '#fff' : '#8B9198',
+      sendFix: () => { if (!fixDone) return; this.toastOf({ fixes: Object.assign({}, s.fixes, { [s.sheet]: { mode: s.fixMode, a: s.fixIn, b: s.fixOut } }), fixing: false }, 'Sending to admin…', true); },
+      markOffice: () => this.toastOf({ marked: 'office', sheet: null }, 'In office from 9:52 am'), markRemote: () => this.toastOf({ marked: 'remote', sheet: null }, 'Remote from 9:52 am'),
+      toast: !!s.toast, toastText: s.toast ? s.toast.text : '', held: !!(s.toast && s.toast.held),
+      undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null, party: false })); },
+      party: s.party, confetti: Array.from({ length: 22 }, (_, i) => ({ x: (4 + (i * 41) % 92) + '%', c: cols[i % 5], d: (1.3 + (i % 4) * .25) + 's', delay: (i % 7) * .05 + 's' })),
+      nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: i === 2 ? '#CAE6FF' : 'transparent', fg: i === 2 ? '#001E30' : '#41474D' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

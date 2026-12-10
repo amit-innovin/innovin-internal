@@ -38,7 +38,7 @@ body{margin:0}
 <section style="display: flex; flex-direction: column; gap: 10px">
 <div style="display: flex; align-items: flex-start; gap: 4px">
 <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding-top: 4px">
-<span style="font-size: 13px; font-weight: 700; color: #006493">Wednesday 10 December</span>
+<span style="font-size: 13px; font-weight: 700; color: #006493">Thursday 10 December</span>
 <h1 style="margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em">Good morning, Amit</h1>
 </div>
 <button type="button" aria-label="Notifications, 3 new" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: transparent; color: #41474D; position: relative; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"></path></svg><span style="position: absolute; top: 9px; right: 9px; width: 9px; height: 9px; border-radius: 5px; background: #BA1A1A; border: 2px solid #F1F4FA"></span></button>
@@ -148,12 +148,12 @@ body{margin:0}
 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#41474D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
 </a>
 <div class="row" style="align-items: flex-start">
-<span class="when">Fri<span class="xs">closes 6 pm</span></span>
+<span class="when">Today<span class="xs">closes 6 pm</span></span>
 <span style="flex: 1; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 14px; font-weight: 700">Poll: Year-end lunch, where?</span>
 <span style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ poll }}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{ o.vote }}" style="position: relative; overflow: hidden; min-height: 36px; padding: 0 12px; border-radius: 12px; border: {{ o.bd }}; background: #fff; font: 600 13px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ o.w }}; background: {{ o.fill }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span><span style="position: relative">{{ o.label }} {{ o.pct }}</span></button></sc-for></span></span>
 </div>
 <div class="row">
-<span class="when">Fri 12<span class="xs">1:00 pm</span></span>
+<span class="when">Fri 11<span class="xs">1:00 pm</span></span>
 <a href="#" style="flex: 1; min-width: 0; font-size: 14px; font-weight: 700; color: inherit">Year-end lunch <span class="xs" style="display: block; font-weight: 500">Terrace · {{ going }} going</span></a>
 <button type="button" class="btn" onClick="{{ rsvp }}" style="min-height: 36px; padding: 0 14px; font-size: 13px; background: {{ rsvpBg }}; color: {{ rsvpFg }}">{{ rsvpLabel }}</button>
 </div>
@@ -345,8 +345,8 @@ class Component extends DCLogic {
     const office = s.people.filter(k => DIR[k]);
     const all = Object.keys(DIR).filter(k => DIR[k][1] !== 'office' || office.indexOf(k) >= 0);
     const list = s.tab === 'office' ? office : all.filter(k => DIR[k][1] === s.tab);
-    const WK = [['M', 8, 'done'], ['T', 9, 'done'], ['W', 10, 'today'], ['T', 11, 'free'], ['F', 12, 'free']];
-    const planned = Object.keys(s.plan).filter(k => s.plan[k]).length, officeN = 5 + planned;
+    const WK = [['M', 7, 'remote'], ['T', 8, 'done'], ['W', 9, 'done'], ['T', 10, 'today'], ['F', 11, 'free']];
+    const planned = Object.keys(s.plan).filter(k => s.plan[k]).length, officeN = 4 + planned;
     const TEAM = [
       { tag: 'Kudos', tagBg: '#FFD9E2', tagFg: '#5C1130', card: '#FFF4F6', who: 'Meera K. · 4h', title: 'Kudos to Dev', body: 'Stayed late to ship the release and still walked us through it.' },
       { tag: 'Quote', tagBg: '#EBDCFF', tagFg: '#20142F', card: '#F8F4FF', who: 'Rahul K. · Yesterday', title: '“Make it work, then make it nice.”', body: 'Heard in today’s stand-up.' },
@@ -367,7 +367,7 @@ class Component extends DCLogic {
       markOffice: () => { this.act({ att: 'in', mode: 'office', inMin: now, sheet: null }, 'In office from ' + this.fmt(now)); },
       markRemote: () => { this.act({ att: 'in', mode: 'remote', inMin: now, sheet: null }, 'Remote from ' + this.fmt(now)); },
       doCheckout: () => { this.act({ att: 'out', outMin: now, sheet: null }, 'Checked out at ' + this.fmt(now)); },
-      fixDays: ['Today', 'Tue 9', 'Mon 8'].map((label, i) => ({ label, bg: s.fixDay === i ? '#D3E5F5' : 'transparent', fg: s.fixDay === i ? '#0C1D29' : '#41474D', bd: s.fixDay === i ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ fixDay: i, fixIn: [570, 590, 565][i], fixOut: [1110, 1095, 1120][i] }) })),
+      fixDays: ['Today', 'Wed 9', 'Tue 8'].map((label, i) => ({ label, bg: s.fixDay === i ? '#D3E5F5' : 'transparent', fg: s.fixDay === i ? '#0C1D29' : '#41474D', bd: s.fixDay === i ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ fixDay: i, fixIn: [570, 590, 565][i], fixOut: [1110, 1095, 1120][i] }) })),
       fixTimes: [['In', 'fixIn', 0], ['Out', 'fixOut', 1]].map(([label, key, j]) => ({ label, val: this.fmt(s[key]), was: s[key] !== fixBase[j] ? 'was ' + this.fmt(fixBase[j]) : ' ',
         minus: () => this.setState({ [key]: s[key] - 15 }), plus: () => this.setState({ [key]: s[key] + 15 }) })),
       reasons: ['Forgot to check in', 'Checked out by mistake', 'Phone was off', 'Other'].map((label, i) => ({ label, bg: s.reason === i ? '#006493' : '#fff', fg: s.reason === i ? '#fff' : '#181C20', bd: s.reason === i ? '#006493' : '#C1C7CE', go: () => this.setState({ reason: i }) })),
@@ -375,7 +375,7 @@ class Component extends DCLogic {
       sendFix: () => { if (s.reason == null) return; this.act({ fixPending: true, sheet: null }, 'Sending to admin…', true); },
       officeN, pace: officeN >= 8 ? 'On track this month' : 'Tap a day to plan · ' + (8 - officeN) + ' to go',
       week: WK.map(([dl, n, st], i) => { const on = !!s.plan[i]; const free = st === 'free';
-        return { dl, d: n, aria: dl + ' ' + n, bg: st === 'done' ? '#65587B' : st === 'today' ? '#EBDCFF' : on ? '#EBDCFF' : 'transparent', fg: st === 'done' ? '#fff' : '#20142F', bd: st === 'today' ? '2px solid #65587B' : on ? '1px solid #65587B' : '1px dashed #9A92A8', cur: free ? 'pointer' : 'default', sc: on ? 'scale(1.08)' : 'none',
+        return { dl, d: n, aria: dl + ' ' + n, bg: st === 'remote' ? '#EBEEF4' : st === 'done' ? '#65587B' : st === 'today' ? '#EBDCFF' : on ? '#EBDCFF' : 'transparent', fg: st === 'done' ? '#fff' : '#20142F', bd: st === 'today' ? '2px solid #65587B' : on ? '1px solid #65587B' : '1px dashed #9A92A8', cur: free ? 'pointer' : 'default', sc: on ? 'scale(1.08)' : 'none',
           tap: () => { if (!free) return; this.act({ plan: Object.assign({}, s.plan, { [i]: !on }) }, (on ? 'Unplanned ' : 'Planned ') + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][i] + ' ' + n); } }; }),
       mbps: s.checking ? '…' : s.wifi, wifiSub: s.checking ? 'Testing…' : 'Good · ' + s.wifiAt, wifiBtn: s.checking ? 'Testing' : 'Check again',
       checkWifi: () => { if (s.checking) return; this.setState({ checking: true }); this.t.wifi = setTimeout(() => this.setState({ checking: false, wifi: 70 + Math.floor(Math.random() * 40), wifiAt: this.fmt(this.mins()) }), 1400); },

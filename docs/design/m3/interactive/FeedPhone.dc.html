@@ -128,11 +128,11 @@ body{margin:0}
 <div class="h2"><h2>Waiting on you</h2><span style="font-size: 13px; font-weight: 700; color: {{ waitColor }}">{{ waitText }}</span></div>
 <div style="background: #fff; border-radius: 22px; padding: 4px 16px">
 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 0">
-<span style="font-size: 14px; font-weight: 600">Friday movie pick <span class="xs" style="display: block; font-weight: 500">Poll · closes Thu 6 pm</span></span>
+<span style="font-size: 14px; font-weight: 600">Friday movie pick <span class="xs" style="display: block; font-weight: 500">Poll · closes today 6 pm</span></span>
 <span style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ openPoll }}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{ o.vote }}" style="position: relative; overflow: hidden; min-height: 38px; padding: 0 12px; border-radius: 12px; border: {{ o.bd }}; background: #fff; font: 600 13px Figtree, system-ui, sans-serif; color: #181C20; cursor: pointer"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{ o.w }}; background: {{ o.fill }}; transition: width .6s cubic-bezier(.3,1.2,.5,1)"></span><span style="position: relative">{{ o.label }} {{ o.pct }}</span></button></sc-for></span>
 </div>
 <div style="display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid #E6E9EE">
-<span style="flex: 1; font-size: 14px; font-weight: 600">Diwali potluck photo walk <span class="xs" style="display: block; font-weight: 500">Event · Thu 11 Dec, 5:30 pm</span></span>
+<span style="flex: 1; font-size: 14px; font-weight: 600">Diwali potluck photo walk <span class="xs" style="display: block; font-weight: 500">Event · Mon 14 Dec, 5:30 pm</span></span>
 <button type="button" class="btn" onClick="{{ rsvp2 }}" style="min-height: 38px; font-size: 13px; background: {{ rsvp2Bg }}; color: {{ rsvp2Fg }}; border: 1px solid #71787E">{{ rsvp2Label }}</button>
 </div>
 </div>
@@ -236,7 +236,7 @@ class Component extends DCLogic {
       { k: 'announcement', ini: 'PT', who: 'People team · Admin', meta: 'Today, 9:10 am', title: 'Office closed on 25 December', body: 'Enjoy the break. Leave requests for the 24th and 26th are already open in Zoho.', important: true },
       { k: 'kudos', ini: 'MK', who: 'Meera K.', meta: 'Design · Today, 11:02 am', title: 'Kudos to Dev', body: 'You stayed late to get the release out and still walked everyone through it the next morning.' },
       { k: 'poll', ini: 'RK', who: 'Rahul K.', meta: 'Engineering · Today, 12:30 pm', title: 'Year-end lunch: where?', body: '' },
-      { k: 'event', ini: '12', who: 'Fri 12 Dec, 1:00 pm', meta: 'Terrace', title: 'Year-end lunch', body: 'Buffet on the terrace. Bring your secret-santa gift.' },
+      { k: 'event', ini: '12', who: 'Fri 11 Dec, 1:00 pm', meta: 'Terrace', title: 'Year-end lunch', body: 'Buffet on the terrace. Bring your secret-santa gift.' },
       { k: 'quote', ini: 'LM', who: 'Lina M.', meta: 'Design · Today, 2:05 pm', title: '“Make it work, then make it nice.”', body: '— heard at stand-up', image: true }
     ];
     const card = p => { const k = K[p.k]; return Object.assign({}, p, { tag: k[0], tagBg: k[1], tagFg: k[2], card: k[3], isPoll: p.k === 'poll', isEvent: p.k === 'event', isAnn: p.k === 'announcement', hasImage: !!p.image, canAppreciate: ['kudos', 'quote', 'feedback'].indexOf(p.k) >= 0, canReport: ['kudos', 'quote', 'feedback', 'poll'].indexOf(p.k) >= 0 }); };
@@ -249,8 +249,8 @@ class Component extends DCLogic {
     const _ROWS = [['SN', 'Snack shelf: three new items', 'Announcement · Mon', '#CAE6FF', '#001E30'], ['AT', 'Wi-Fi upgrade done on the 3rd floor', 'Announcement · Mon', '#CAE6FF', '#001E30'], ['RK', 'Kudos to the design team from Rahul', 'Kudos · Fri 5 Dec', '#FFD9E2', '#5C1130'], ['JO', 'Poll: Friday movie pick', 'Poll · Thu 4 Dec', '#FFDDB0', '#4A2800'], ['LM', 'Welcome, Lina!', 'Announcement · Wed 3 Dec', '#CAE6FF', '#001E30']];
     const sh = s.sheet;
     const KL = { announcement: 'Announcement', kudos: 'Kudos', poll: 'Poll', event: 'Event', quote: 'Post' };
-    const ALL = [['PT', 'Office closed on 25 December', 'announcement', 'Today', 'People', true], ['MK', 'Kudos to Dev', 'kudos', 'Today', 'Design', true], ['RK', 'Year-end lunch: where?', 'poll', 'Today', 'Engineering', true], ['12', 'Year-end lunch, Fri 12 Dec', 'event', 'Today', 'People', true], ['LM', '“Make it work, then make it nice.”', 'quote', 'Today', 'Design', true],
-      ['SN', 'Snack shelf: three new items', 'announcement', 'Mon', 'People'], ['AT', 'Wi-Fi upgrade done on the 3rd floor', 'announcement', 'Mon', 'Engineering'], ['RK', 'Kudos to the design team', 'kudos', 'Fri 5 Dec', 'Engineering'], ['JO', 'Friday movie pick', 'poll', 'Thu 4 Dec', 'Engineering'], ['LM', 'Welcome, Lina!', 'announcement', 'Wed 3 Dec', 'People']];
+    const ALL = [['PT', 'Office closed on 25 December', 'announcement', 'Today', 'People', true], ['MK', 'Kudos to Dev', 'kudos', 'Today', 'Design', true], ['RK', 'Year-end lunch: where?', 'poll', 'Today', 'Engineering', true], ['12', 'Year-end lunch, Fri 11 Dec', 'event', 'Today', 'People', true], ['LM', '“Make it work, then make it nice.”', 'quote', 'Today', 'Design', true],
+      ['SN', 'Snack shelf: three new items', 'announcement', 'Mon', 'People'], ['AT', 'Wi-Fi upgrade done on the 3rd floor', 'announcement', 'Mon', 'Engineering'], ['RK', 'Kudos to the design team', 'kudos', 'Fri 4 Dec', 'Engineering'], ['JO', 'Friday movie pick', 'poll', 'Thu 3 Dec', 'Engineering'], ['LM', 'Welcome, Lina!', 'announcement', 'Wed 2 Dec', 'People']];
     const shownRows = ALL.filter(x => (!s.filter || x[2] === s.filter) && (!s.team || x[4] === s.team));
     const PK = [['kudos', 'Kudos', 'Thank someone in public', 'K', '#FFD9E2', '#5C1130'], ['poll', 'Poll', 'Ask the team a quick question', 'P', '#FFDDB0', '#4A2800'], ['quote', 'Quote', 'Something worth remembering', 'Q', '#EBDCFF', '#20142F'], ['feedback', 'Feedback', 'Opens the Feedback board · named or anonymous', 'F', '#CDEBD6', '#0B3D1F']];
     const formK = sh && sh.k === 'form' ? sh.kind : null;
@@ -280,7 +280,7 @@ class Component extends DCLogic {
       rsvp: () => { this.setState({ rsvp: !s.rsvp, going: s.going + (s.rsvp ? -1 : 1) }); this.toast(s.rsvp ? 'Not going' : 'You’re going', { rsvp: s.rsvp, going: s.going }); },
       apLabel: s.ap[s.i] ? 'Appreciated' : 'Appreciate', apBg: s.ap[s.i] ? '#D3E5F5' : '#006493', apFg: s.ap[s.i] ? '#0C1D29' : '#fff', apScale: s.ap[s.i] ? 'scale(1.06)' : 'none',
       appreciate: () => this.setState({ ap: Object.assign({}, s.ap, { [s.i]: !s.ap[s.i] }) }),
-      cele: [['a', 'Thursday', 'Priya R.: 3 years at Innovin', '#CAE6FF', '#001E30', 'Congratulate'], ['c', 'Saturday', 'Dev V.’s birthday', '#EBDCFF', '#20142F', 'Send a wish'], ['d', 'Next Mon', 'Anil T.: 1 year at Innovin', '#CDEBD6', '#0B3D1F', 'Congratulate']].map(([k, when, title, bg, fg, btn]) => ({ when, title, bg, fg, btn: s.wished[k] ? 'Sent' : btn, btnBg: s.wished[k] ? 'rgba(255,255,255,.55)' : '#fff',
+      cele: [['a', 'Tomorrow', 'Priya R.: 3 years at Innovin', '#CAE6FF', '#001E30', 'Congratulate'], ['c', 'Saturday', 'Dev V.’s birthday', '#EBDCFF', '#20142F', 'Send a wish'], ['d', 'Next Mon', 'Anil T.: 1 year at Innovin', '#CDEBD6', '#0B3D1F', 'Congratulate']].map(([k, when, title, bg, fg, btn]) => ({ when, title, bg, fg, btn: s.wished[k] ? 'Sent' : btn, btnBg: s.wished[k] ? 'rgba(255,255,255,.55)' : '#fff',
         send: () => { if (s.wished[k]) return; this.setState({ sheet: { k: 'form', kind: 'kudos', to: title.split(/[’:]/)[0], wish: k }, sdy: 0 }); } })),
       openPoll: ['Inception', 'Lagaan', 'Up'].map((label, k) => Object.assign({ label, fill: s.vote2 === k ? '#CAE6FF' : '#EEF0F3', bd: s.vote2 === k ? '2px solid #006493' : '1px solid #C1C7CE', vote: () => { if (s.vote2 === k) return; this.setState({ vote2: k }); this.toast('Voted ' + label, { vote2: s.vote2 }); } }, t2(k))),
       rsvp2Label: s.rsvp2 ? 'Going' : 'I’m in', rsvp2Bg: s.rsvp2 ? '#D3E5F5' : 'transparent', rsvp2Fg: s.rsvp2 ? '#0C1D29' : '#006493',

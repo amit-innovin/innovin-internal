@@ -194,6 +194,13 @@ test.describe("Admin app", () => {
     await page.getByRole("button", { name: "Mark closed" }).click();
     await expect(page.locator("[data-sonner-toast]").filter({ hasText: "marked closed" })).toBeVisible();
     await expect(page.locator(".m3a-snack")).toHaveCount(0);
+    // Between 601px and 767px the bottom bar shows but sonner's own mobile layout does not: the toast must still clear the bar.
+    await page.setViewportSize({ width: 700, height: 900 });
+    const toast = page.locator("[data-sonner-toast]").filter({ hasText: "marked closed" });
+    const bar = page.locator(".m3-bottom");
+    await expect(bar).toBeVisible();
+    const barTop = (await bar.boundingBox())!.y;
+    await expect.poll(async () => { const t = await toast.boundingBox(); return t ? t.y + t.height : Infinity; }).toBeLessThanOrEqual(barTop);
     await page.getByRole("region", { name: "Upcoming closed days" }).getByRole("button", { name: /^Remove / }).last().click();
   });
 

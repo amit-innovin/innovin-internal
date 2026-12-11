@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+const CLEAR_BOTTOM_BAR = { bottom: "calc(96px + env(safe-area-inset-bottom))" }
 const DESKTOP = "(min-width: 768px)"
 const subscribe = (cb: () => void) => {
   const mq = window.matchMedia(DESKTOP)
@@ -17,7 +18,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       position={desktop ? "bottom-left" : "bottom-center"}
-      mobileOffset={{ bottom: "calc(96px + env(safe-area-inset-bottom))" }}
+      // Sonner's own mobile layout only applies up to 600px, but the bottom bar shows below 768px.
+      offset={desktop ? undefined : CLEAR_BOTTOM_BAR}
+      mobileOffset={CLEAR_BOTTOM_BAR}
       theme="light"
       className="toaster group"
       icons={{

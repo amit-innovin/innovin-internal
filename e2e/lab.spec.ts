@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, signInEmployee, test, uniqueEmail } from "./fixtures";
+import { expect, isMobile, signInEmployee, test, uniqueEmail } from "./fixtures";
 
 // /api/lab keeps its records in server memory, so each test clears it first. The suite runs on
 // one worker (playwright.config), so the desktop and mobile projects never overlap here.
@@ -62,4 +62,41 @@ test("a held send still goes out when the page is hidden", async ({ page }) => {
   await expect.poll(() => records(page), { timeout: 1000 }).toEqual([{ wave: "priya" }]);
   await page.waitForTimeout(6000);
   expect(await records(page)).toEqual([{ wave: "priya" }]);
+});
+
+const openSheet = async (page: Page) => {
+  await page.getByRole("main").getByRole("button", { name: "Suggest a snack" }).click();
+  const dialog = page.getByRole("dialog", { name: "Suggest a snack" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+};
+
+test("the sheet closes from the handle, not from scrolling", async ({ page }) => {
+  test.skip(!isMobile(page), "the handle is drawn below 1100px; this drags it with a phone-sized viewport");
+  const dialog = await openSheet(page);
+  await dialog.hover();
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(300);
+  await expect(dialog).toBeVisible();
+  const box = (await dialog.getByRole("button", { name: "Close", exact: true }).first().boundingBox())!;
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 250, { steps: 10 });
+  await page.mouse.up();
+  await expect(dialog).toBeHidden();
+});
+
+test("the sheet's handle is a Close button and focus stays inside", async ({ page }) => {
+  const dialog = await openSheet(page);
+  for (let i = 0; i < 15; i++) {
+    await page.keyboard.press("Tab");
+    expect(await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"))).toBe(true);
+  }
+  if (isMobile(page)) {
+    await dialog.getByRole("button", { name: "Close", exact: true }).first().click();
+  } else {
+    await page.keyboard.press("Escape");
+  }
+  await expect(dialog).toBeHidden();
 });

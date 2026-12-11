@@ -44,6 +44,7 @@ Without `DATABASE_URL`, data is stored in `data/store.json` (git-ignored).
 | `OFFICE_LAT` / `OFFICE_LNG` / `OFFICE_RADIUS_M` | Office geofence for attendance tagging (radius in metres, default 300). Unset → check-ins show "Location not shared". |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | OAuth "Web application" credentials (redirect URI `<app-url>/api/auth/callback`). Unset → attendance and directory show a sign-in configuration notice. |
 | `SESSION_SECRET` | **Required.** Signing key for 30-day employee sessions and OAuth state. Unset → sign-in reports "not configured". |
+| `USAGE_SECRET` | Keys the pseudonymous actor hash in usage telemetry. Set before the first deploy; changing it (or `SESSION_SECRET`, when this is unset) resets return-rate continuity. |
 
 Tables and indexes are created automatically on first use.
 
@@ -75,7 +76,7 @@ What's covered: every employee and admin flow in the browser (with console-error
 ## Deploy (Vercel)
 
 1. Create a Postgres database (Supabase: use the pooled connection string).
-2. In the Vercel project set `DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAILS`, `OFFICE_LAT`/`OFFICE_LNG`/`OFFICE_RADIUS_M` for attendance tagging, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` for sign-in, and optionally `ALLOWED_EMAIL_DOMAINS`.
+2. In the Vercel project set `DATABASE_URL`, `SESSION_SECRET`, `USAGE_SECRET`, `ADMIN_EMAILS`, `OFFICE_LAT`/`OFFICE_LNG`/`OFFICE_RADIUS_M` for attendance tagging, `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` for sign-in, and optionally `ALLOWED_EMAIL_DOMAINS`.
 3. `vercel link --token "$VERCEL_TOKEN"` then `vercel deploy --token "$VERCEL_TOKEN"`.
 
 ## Optional Zoho People read-only connection

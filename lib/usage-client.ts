@@ -1,6 +1,6 @@
 "use client";
 // Browser wiring for telemetry: track() queues events, the queue posts batches.
-import { cleanEvent, normalizeRoute, type UsageEventName } from "@/lib/usage";
+import { cleanEvent, isBlockedRoute, normalizeRoute, type UsageEventName } from "@/lib/usage";
 import { createUsageQueue } from "@/lib/usage-queue";
 
 // Telemetry is fire-and-forget: it deliberately bypasses lib/fetcher's `send`, which would
@@ -27,8 +27,14 @@ function wire() {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") queue.flush(true); });
 }
 
+// Once the page has been on Speak up, measure nothing more until a full reload: vitals cover the
+// whole document and report later under another route, and a gap in page views would reveal the visit.
+// Events queued before this point stay queued and flush as usual.
+let dark = false;
+
 export function track(name: UsageEventName, props: Record<string, string | number> = {}): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || dark) return;
+  if (isBlockedRoute(window.location.pathname)) { dark = true; return; }
   const route = normalizeRoute(window.location.pathname);
   if (route === null) return;
   const event = cleanEvent({ name, route, props });

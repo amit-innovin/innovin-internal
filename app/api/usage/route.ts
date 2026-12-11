@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   const limited = enforce([["usageUser", actor]]);
   if (limited) return limited;
 
-  const body = await readJSON(req);
+  const body = await readJSON(req, 64_000);
   if (!body || !Array.isArray(body.events) || body.events.length > MAX_BATCH) return badRequest();
 
   const now = Date.now();

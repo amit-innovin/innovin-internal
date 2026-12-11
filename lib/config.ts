@@ -38,6 +38,7 @@ const MIN = 60_000;
 export const LIMITS = {
   grievanceDevice: { max: 10, windowMs: 60 * MIN },
   grievanceIp: { max: 200, windowMs: 60 * MIN },
+  usageUser: { max: 30, windowMs: MIN },
   wifiDevice: { max: 20, windowMs: 60 * MIN },
   wifiIp: { max: 300, windowMs: 60 * MIN },
   speedtestDevice: { max: 10, windowMs: 10 * MIN },

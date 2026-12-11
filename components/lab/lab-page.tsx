@@ -131,14 +131,17 @@ function HeldWave() {
 
 function DraggableSheet() {
   const [open, setOpen] = useState(false);
+  const [viewer, setViewer] = useState(false); // a position:fixed child, like the device photo viewer
   return (
     <Section className="lab-sheet" title="Sheets you can drag" about="Every sheet: drag the handle down to close, with a button that does the same. It slides out instead of vanishing.">
       <Button variant="tonal" onClick={() => setOpen(true)}>Suggest a snack</Button>
       <Sheet open={open} onClose={() => setOpen(false)} label="Suggest a snack">
         <h2 style={{ margin: 0, fontSize: 20, lineHeight: "28px", fontWeight: 600 }}>Suggest a snack</h2>
-        {Array.from({ length: 14 }, (_, i) => (
+        {Array.from({ length: 40 }, (_, i) => (
           <p key={i} className="m3-small" style={{ margin: 0 }}>Sample snack idea {i + 1}</p>
         ))}
+        <Button variant="tonal" onClick={() => setViewer(true)}>Open viewer</Button>
+        {viewer && <div role="img" aria-label="Full-screen viewer" onClick={() => setViewer(false)} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "#000" }} />}
         <Button variant="filled" onClick={() => setOpen(false)}>Close</Button>
       </Sheet>
     </Section>

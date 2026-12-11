@@ -49,10 +49,16 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   // Dragging: the panel follows the finger through --sheet-dy; nothing re-renders.
   const drag = useRef<{ y0: number; last: { y: number; t: number }; v: number; moved: boolean } | null>(null);
   const suppressClick = useRef(false);
+  const settleTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const setDy = (dy: number) => panel.current?.style.setProperty("--sheet-dy", `${dy}px`);
+  // The transform exists only while dragging or settling (it would otherwise trap position:fixed children).
+  const rest = () => { clearTimeout(settleTimer.current); const el = panel.current; if (!el) return; el.removeAttribute("data-dragging"); el.removeAttribute("data-settling"); el.style.removeProperty("--sheet-dy"); };
+  const settle = () => { panel.current?.setAttribute("data-settling", ""); panel.current?.removeAttribute("data-dragging"); setDy(0); settleTimer.current = setTimeout(rest, CLOSE_MS); };
+  useEffect(() => { if (open) rest(); return () => clearTimeout(settleTimer.current); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const down = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (window.innerWidth >= DRAG_FROM || !e.isPrimary) return;
     e.currentTarget.setPointerCapture(e.pointerId);
+    clearTimeout(settleTimer.current);
     panel.current?.removeAttribute("data-settling");
     drag.current = { y0: e.clientY, last: { y: e.clientY, t: e.timeStamp }, v: 0, moved: false };
   };
@@ -63,7 +69,7 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
     const dt = e.timeStamp - d.last.t;
     if (dt > 0) d.v = (e.clientY - d.last.y) / dt;
     d.last = { y: e.clientY, t: e.timeStamp };
-    if (d.moved) setDy(dy);
+    if (d.moved) { panel.current?.setAttribute("data-dragging", ""); setDy(dy); }
   };
   const up = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const d = drag.current; drag.current = null;
@@ -72,9 +78,9 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
     setTimeout(() => { suppressClick.current = false; }, 0);
     const dy = Math.max(0, e.clientY - d.y0);
     if (sheetDragEnd(dy, d.v, panel.current?.offsetHeight ?? 1) === "close") onCloseRef.current();
-    else { panel.current?.setAttribute("data-settling", ""); setDy(0); }
+    else settle();
   };
-  const cancel = () => { if (drag.current?.moved) { panel.current?.setAttribute("data-settling", ""); setDy(0); } drag.current = null; };
+  const cancel = () => { if (drag.current?.moved) settle(); drag.current = null; };
 
   if (!present || !client) return null;
   const state = closing ? "closing" : "open";

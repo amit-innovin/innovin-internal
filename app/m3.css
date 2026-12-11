@@ -85,13 +85,15 @@
 :where(.m3-sheet-wrap) a { color: inherit; text-decoration: none; }
 .m3-sheet-wrap :focus-visible { outline: 3px solid var(--m3-primary); outline-offset: 2px; }
 .m3-sheet { background: var(--m3-surface, #FFFFFF); border-radius: 28px 28px 0 0; padding: 12px 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px;
-  max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; outline: none; animation: m3-sheet-up .3s var(--m3-ease, ease-out); transform: translateY(var(--sheet-dy, 0px)); }
+  max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; outline: none; animation: m3-sheet-up .3s var(--m3-ease, ease-out); }
+/* A transform makes the panel the containing block for position:fixed children, so it applies only while dragging or settling. */
+.m3-sheet[data-dragging], .m3-sheet[data-settling] { transform: translateY(var(--sheet-dy, 0px)); }
 .m3-sheet[data-settling] { transition: transform var(--m3-dur-fast) var(--m3-spring); }
 .m3-sheet[data-state="closing"] { animation: m3-sheet-down var(--m3-dur-fast) var(--m3-fade) forwards; }
 .m3-sheet-wrap[data-state="closing"] { animation: m3-fade-out var(--m3-dur-fast) var(--m3-fade) forwards; pointer-events: none; }
-/* The handle is a Close button you can also drag; its bar is drawn inside a 48x28 target that stays at the top while the sheet scrolls. */
-.m3-sheet-handle { position: sticky; top: -12px; z-index: 1; flex: none; align-self: center; width: 64px; height: 28px; margin: -12px 0 -14px; padding: 0; border: 0; background: var(--m3-surface, #FFFFFF); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
-.m3-sheet-handle::before { content: ""; position: absolute; left: 16px; top: 12px; width: 32px; height: 4px; border-radius: 2px; background: #C1C7CE; }
+/* The handle is a Close button you can also drag; its bar is drawn inside a full-width 28px strip that stays at the top while the sheet scrolls. */
+.m3-sheet-handle { position: sticky; top: -12px; z-index: 1; flex: none; align-self: stretch; height: 28px; margin: -12px -20px -14px; padding: 0; border: 0; background: var(--m3-surface, #FFFFFF); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.m3-sheet-handle::before { content: ""; position: absolute; left: calc(50% - 16px); top: 12px; width: 32px; height: 4px; border-radius: 2px; background: #C1C7CE; }
 .m3-sheet-handle:active { cursor: grabbing; transform: none !important; }
 @media (min-width: 1100px) {
   .m3-sheet-wrap { align-items: center; justify-content: center; padding: 16px; }
@@ -147,10 +149,11 @@
 @keyframes m3-slide-from-left { from { transform: translateX(-32px); } to { transform: none; } }
 @keyframes m3-slide-to-left { from { transform: none; } to { transform: translateX(-32px); } }
 @keyframes m3-slide-to-right { from { transform: none; } to { transform: translateX(32px); } }
-::view-transition-new(.m3-from-right) { animation: m3-slide-from-right var(--m3-dur-slow) var(--m3-spring) both, m3-fade-in 200ms var(--m3-fade) both; }
-::view-transition-new(.m3-from-left) { animation: m3-slide-from-left var(--m3-dur-slow) var(--m3-spring) both, m3-fade-in 200ms var(--m3-fade) both; }
-::view-transition-old(.m3-to-left) { animation: m3-slide-to-left var(--m3-dur-slow) var(--m3-spring) both, m3-fade-out 200ms var(--m3-fade) both; }
-::view-transition-old(.m3-to-right) { animation: m3-slide-to-right var(--m3-dur-slow) var(--m3-spring) both, m3-fade-out 200ms var(--m3-fade) both; }
+::view-transition { pointer-events: none; }
+::view-transition-new(.m3-from-right) { animation: m3-slide-from-right var(--m3-dur-fast) var(--m3-spring) both, m3-fade-in 200ms var(--m3-fade) both; }
+::view-transition-new(.m3-from-left) { animation: m3-slide-from-left var(--m3-dur-fast) var(--m3-spring) both, m3-fade-in 200ms var(--m3-fade) both; }
+::view-transition-old(.m3-to-left) { animation: m3-slide-to-left var(--m3-dur-fast) var(--m3-spring) both, m3-fade-out 200ms var(--m3-fade) both; }
+::view-transition-old(.m3-to-right) { animation: m3-slide-to-right var(--m3-dur-fast) var(--m3-spring) both, m3-fade-out 200ms var(--m3-fade) both; }
 ::view-transition-new(.m3-fade-in) { animation: m3-fade-in 200ms var(--m3-fade) both; }
 ::view-transition-old(.m3-fade-out) { animation: m3-fade-out 200ms var(--m3-fade) both; }
 @media (prefers-reduced-motion: reduce) {

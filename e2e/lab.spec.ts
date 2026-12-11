@@ -101,6 +101,19 @@ test("the sheet's handle is a Close button and focus stays inside", async ({ pag
   await expect(dialog).toBeHidden();
 });
 
+test("a full-screen viewer opened from a scrolled sheet covers the viewport", async ({ page }) => {
+  const dialog = await openSheet(page);
+  await dialog.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  expect(await dialog.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await dialog.getByRole("button", { name: "Open viewer" }).click();
+  const viewer = page.getByRole("img", { name: "Full-screen viewer" });
+  await expect(viewer).toBeVisible();
+  const box = (await viewer.boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box).toMatchObject({ x: 0, y: 0, width: vp.width, height: vp.height });
+  expect(await dialog.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+});
+
 test("numbers roll to the new value and read correctly", async ({ page }) => {
   const add = page.getByRole("main").getByRole("button", { name: "Add 1,250" });
   await add.click();

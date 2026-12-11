@@ -96,7 +96,7 @@ test.describe("Devices", () => {
     const firstImgSrc = await memberHistory.locator("img").first().getAttribute("src");
     expect(firstImgSrc).toMatch(/^\/api\/devices\/file\?id=/);
     expect((await page.request.get(firstImgSrc!)).status()).toBe(200);
-    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await page.keyboard.press("Escape");
 
     // Admins see it in Needs you and in the admin history with stored photos.
     await admin.page.goto("/admin");

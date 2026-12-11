@@ -4,9 +4,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Avatar, Button, Card } from "@/components/m3";
+import { celebrate } from "@/components/m3/celebrate";
+import { RollingNumber } from "@/components/m3/rolling-number";
 import { Sheet } from "@/components/m3/sheet";
 import { useHeldSend, useInstantAction } from "@/lib/actions";
+import { celebrateOnce } from "@/lib/celebrate";
 import { fetchJSON } from "@/lib/fetcher";
+import { todayIST } from "@/lib/time";
 
 type LabRecord = { method: string; json: Record<string, unknown>; at: string };
 
@@ -141,6 +145,32 @@ function DraggableSheet() {
   );
 }
 
+function RollingSteps() {
+  const [steps, setSteps] = useState(0);
+  return (
+    <Section className="lab-roll" title="Numbers that roll" about="Counts that change in front of you roll to the new value: steps, picks, votes, Wi-Fi speed. Never leave balances, which stay calm.">
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+        <RollingNumber value={steps} unit="steps today" className="m3-roll" />
+        <span aria-hidden="true" style={{ fontSize: 15, fontWeight: 600, color: "var(--m3-on-surface-variant, #41474D)" }}>steps today</span>
+      </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <Button variant="filled" onClick={() => setSteps((n) => n + 1250)}>Add 1,250</Button>
+        <Button variant="outlined" onClick={() => setSteps(0)}>Reset</Button>
+      </div>
+    </Section>
+  );
+}
+
+function CelebrateWin() {
+  return (
+    <Section className="lab-celebrate" title="Celebrate rare wins only" about="10K steps, a birthday, the first claim paid, all done for the day, passing someone in the league. Never on routine taps.">
+      <Button variant="filled" style={{ alignSelf: "flex-start" }} onClick={(e) => { if (celebrateOnce("lab-all-done", todayIST(), localStorage)) celebrate(e.currentTarget); }}>
+        All done for today
+      </Button>
+    </Section>
+  );
+}
+
 export function LabPage() {
   return (
     <main className="m3 m3-page" style={{ margin: "0 auto", padding: "32px 18px 56px", minHeight: "100dvh", boxSizing: "border-box", background: "var(--m3-ground)", display: "flex", flexDirection: "column", gap: 20 }}>
@@ -150,8 +180,8 @@ export function LabPage() {
         <HeldWave />
         {/* Tasks B3 and B4 fill these. */}
         <DraggableSheet />
-        <Section className="lab-roll" title="Numbers that roll" about="Counts that change in front of you roll to the new value: steps, picks, votes, Wi-Fi speed. Never leave balances, which stay calm." />
-        <Section className="lab-celebrate" title="Celebrate rare wins only" about="10K steps, a birthday, the first claim paid, all done for the day, passing someone in the league. Never on routine taps." />
+        <RollingSteps />
+        <CelebrateWin />
       </div>
     </main>
   );

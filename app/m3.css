@@ -124,6 +124,7 @@
 }
 .m3-enter { transition: transform var(--m3-dur) var(--m3-spring), opacity 200ms var(--m3-fade); }
 @starting-style { .m3-enter { opacity: 0; transform: translateY(8px) scale(.98); } }
+.m3 .m3-roll { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
 @keyframes m3-drain { from { width: 100%; } to { width: 0; } }
 @keyframes m3-fade-in { from { opacity: 0; } to { opacity: 1; } }
 /* The bar along the foot of a held send's Undo toast (components/m3/undo-toast.tsx); it empties as the send's hold runs out. */

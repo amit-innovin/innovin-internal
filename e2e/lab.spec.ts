@@ -100,3 +100,26 @@ test("the sheet's handle is a Close button and focus stays inside", async ({ pag
   }
   await expect(dialog).toBeHidden();
 });
+
+test("numbers roll to the new value and read correctly", async ({ page }) => {
+  const add = page.getByRole("main").getByRole("button", { name: "Add 1,250" });
+  await add.click();
+  await add.click();
+  await expect(page.getByRole("main").getByText("2,500 steps today")).toBeAttached();
+});
+
+test("celebration respects reduced motion", async ({ page }) => {
+  const win = page.getByRole("main").getByRole("button", { name: "All done for today" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await win.click();
+  await page.waitForTimeout(300);
+  await expect(page.locator(".m3-confetti")).toHaveCount(0);
+
+  // The guard allows one celebration per day; the reduced-motion click above used it up.
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("celebrated:")).forEach((k) => localStorage.removeItem(k)));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await win.click();
+  await expect(page.locator(".m3-confetti").first()).toBeAttached();
+  await page.waitForTimeout(2000);
+  await expect(page.locator(".m3-confetti")).toHaveCount(0);
+});

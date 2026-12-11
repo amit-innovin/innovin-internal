@@ -43,6 +43,9 @@ async function commit(req: HeldRequest, keepalive: boolean): Promise<boolean> {
 // One queue for the whole app, so a page hide flushes every held send exactly once.
 const held = createHeldSends({ commit, delayMs: HELD_MS });
 
+// The toast and pre-hold query data of each pending send, so a re-hold can take them over.
+const holding = new Map<string, { toastId: string | number; snapshot: unknown }>();
+
 let wired = false;
 function wire() {
   if (wired || typeof window === "undefined") return;
@@ -106,38 +109,51 @@ export function useHeldSend<V, D = unknown>(o: {
   return (v: V) => {
     wire();
     const { queryKey, apply } = o;
-    let snapshot: D | undefined;
+    const key = o.key(v);
+    const req = o.request(v);
+    // Holding a key that is still pending replaces that send (last intent wins): its toast goes,
+    // and Undo goes back to the state from before the first hold, not the first hold's own guess.
+    const prior = held.pending().includes(key) ? holding.get(key) : undefined;
+    if (prior) toast.dismiss(prior.toastId);
+    let snapshot: unknown = prior?.snapshot;
     if (queryKey && apply) {
       // Stop a refetch already in flight from overwriting the optimistic state.
       void qc.cancelQueries({ queryKey });
-      snapshot = qc.getQueryData<D>(queryKey);
+      if (!prior) snapshot = qc.getQueryData<D>(queryKey);
       qc.setQueryData<D>(queryKey, (d) => apply(d, v));
     }
-    const restore = () => { if (queryKey && apply) qc.setQueryData<D>(queryKey, snapshot); };
-    const key = o.key(v);
-    const req = o.request(v);
+    const settle = (restore: boolean) => {
+      // A newer hold of the same key may already own the entry once this send has gone out.
+      if (current()) holding.delete(key);
+      if (!queryKey) return;
+      if (restore && apply) qc.setQueryData<D>(queryKey, snapshot as D | undefined);
+      void qc.invalidateQueries({ queryKey });
+    };
+    const current = () => holding.get(key)?.toastId === toastId;
 
     const toastId = showUndoToast({
       text: o.message(v),
       heldMs: HELD_MS,
       onUndo: () => {
-        // Too late once it has gone out (a page hide flushes early); the toast just closes.
-        if (!held.undo(key)) return;
-        restore();
+        // A replaced toast no longer owns the send, and once it has gone out (a page hide
+        // flushes early) it is too late: either way the toast just closes.
+        if (!current() || !held.undo(key)) return;
+        settle(true);
         track("held_send", { feature: o.feature, outcome: "undone" });
       },
     });
+    holding.set(key, { toastId, snapshot });
 
     held.hold(key, req, (ok) => {
       toast.dismiss(toastId);
       if (ok) {
+        settle(false);
         track("held_send", { feature: o.feature, outcome: "sent" });
         o.onSent?.(v);
       } else {
-        restore();
+        settle(true);
         toast.error(failures.get(req) ?? "That didn't send. Please try again.");
       }
-      if (queryKey) void qc.invalidateQueries({ queryKey });
     });
   };
 }

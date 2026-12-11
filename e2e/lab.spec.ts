@@ -35,6 +35,12 @@ test("a failed instant action rolls back without Undo", async ({ page }) => {
 test("a held wave is not sent until the toast goes", async ({ page }) => {
   await page.getByRole("button", { name: "Wave", exact: true }).click();
   await expect(toast(page).filter({ hasText: "Waving at Priya…" })).toBeVisible();
+  // The drain bar is absolutely placed; the toast itself must be what it sits in, at its foot.
+  const bar = await page.locator(".m3-undo-drain").evaluate((el: HTMLElement) => {
+    const t = el.closest("[data-sonner-toast]") as HTMLElement, b = el.getBoundingClientRect(), r = t.getBoundingClientRect();
+    return { holder: el.offsetParent === t, position: getComputedStyle(t).position, atFoot: Math.abs(b.bottom - r.bottom) <= 1.5, inside: b.left >= r.left - 1 && b.right <= r.right + 1 };
+  });
+  expect(bar).toEqual({ holder: true, position: "absolute", atFoot: true, inside: true });
   await page.waitForTimeout(1000);
   expect(await records(page)).toEqual([]);
   await page.waitForTimeout(5000);

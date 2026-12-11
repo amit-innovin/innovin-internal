@@ -118,10 +118,14 @@
 @starting-style { .m3-enter { opacity: 0; transform: translateY(8px) scale(.98); } }
 @keyframes m3-drain { from { width: 100%; } to { width: 0; } }
 @keyframes m3-fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* The bar along the foot of a held send's Undo toast (components/m3/undo-toast.tsx); it empties as the send's hold runs out. */
+.m3-undo-drain { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; border-radius: 0 0 0 var(--border-radius, 8px); background: var(--m3-primary, #006493); animation: m3-drain linear forwards; pointer-events: none; }
+@keyframes m3-drain-fade { from { opacity: 1; } to { opacity: 0; } }
 /* Reduced motion: everything still works, but only opacity fades. No transforms, springs or spinning. */
 @media (prefers-reduced-motion: reduce) {
   .m3 *, .m3-sheet { transition-property: opacity !important; transition-duration: 150ms !important; transition-delay: 0s !important; animation-duration: 150ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
   .m3 [aria-pressed="true"], .m3-sheet, .m3 .m3-chip-enter { animation-name: m3-fade-in !important; }
+  .m3-undo-drain { width: 100%; animation-name: m3-drain-fade !important; }
   .m3 .m3-spin { animation-name: m3-pulse !important; animation-iteration-count: infinite !important; animation-duration: 1.4s !important; }
   .m3 button:active:not(:disabled), .m3 a.m3-row:active, .m3 .m3-btn:active, .m3-enter { transform: none !important; }
   @starting-style { .m3-enter { transform: none; } }

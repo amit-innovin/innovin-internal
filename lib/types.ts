@@ -1,4 +1,5 @@
 import type { LeaveType } from "./leave";
+import type { UsageEventName } from "./usage";
 
 // owner  — can grant/revoke admin; cannot be demoted by anyone else
 // admin  — the dashboard powers (approvals, publishing, order lists)
@@ -217,6 +218,15 @@ export type GrievanceRow = {
   reply?: string | null;
 };
 
+export type UsageEventRow = {
+  id: string;
+  at: string;
+  actor: string;
+  name: UsageEventName;
+  route: string;
+  props: Record<string, string | number>;
+};
+
 export type WifiRow = {
   id: string;
   quality: "good" | "poor";
@@ -403,6 +413,11 @@ export interface Store {
   addWifi(row: WifiRow): Promise<WifiRow>;
   updateWifi(id: string, patch: { area: string | null; note: string }): Promise<WifiRow | null>;
   listWifi(limit: number): Promise<WifiRow[]>;
+  addUsageEvents(rows: UsageEventRow[]): Promise<void>;
+  // Rows with at >= fromIso, newest first.
+  listUsageEvents(fromIso: string, limit: number): Promise<UsageEventRow[]>;
+  // Deletes rows with at < beforeIso; returns how many.
+  pruneUsageEvents(beforeIso: string): Promise<number>;
   addAnnouncement(row: AnnouncementRow): Promise<AnnouncementRow>;
   getAnnouncement(id: string): Promise<AnnouncementRow | null>;
   deleteAnnouncement(id: string): Promise<void>;

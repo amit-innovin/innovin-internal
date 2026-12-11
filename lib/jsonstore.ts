@@ -17,6 +17,7 @@ import type {
   RsvpRow,
   StepsRow,
   Store,
+  UsageEventRow,
   WifiRow,
   WorkspaceProfile,
  AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
@@ -31,6 +32,7 @@ type DB = {
   attendance: AttendanceRow[];
   grievances: GrievanceRow[];
   wifi: WifiRow[];
+  usageEvents: UsageEventRow[];
   announcements: AnnouncementRow[];
   employees: EmployeeRow[];
   away: AwayRow[];
@@ -70,7 +72,7 @@ type DB = {
 type LegacyEmployee = EmployeeRow & { showBirthday?: boolean };
 const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], claims: [], claimFiles: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], claims: [], claimFiles: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -476,6 +478,28 @@ export const jsonStore: Store = {
       return { result: row, changed: true };
     }),
   listWifi: (limit) => query((db) => db.wifi.sort(newestFirst).slice(0, limit)),
+
+  addUsageEvents: (rows) =>
+    rows.length === 0
+      ? Promise.resolve()
+      : mutate((db) => {
+          db.usageEvents.push(...rows);
+          return { result: undefined, changed: true };
+        }),
+  listUsageEvents: (fromIso, limit) =>
+    query((db) =>
+      db.usageEvents
+        .filter((r) => r.at >= fromIso)
+        .sort((a, b) => b.at.localeCompare(a.at))
+        .slice(0, limit),
+    ),
+  pruneUsageEvents: (beforeIso) =>
+    mutate((db) => {
+      const before = db.usageEvents.length;
+      db.usageEvents = db.usageEvents.filter((r) => r.at >= beforeIso);
+      const n = before - db.usageEvents.length;
+      return { result: n, changed: n > 0 };
+    }),
 
   addAnnouncement: (row) =>
     mutate((db) => {

@@ -39,3 +39,11 @@ export const ACCOUNT_MENU = () => [
   { label: "Settings", href: "/account", icon: "settings" as const },
   { label: "Help", href: "/help", icon: "help" as const },
 ];
+
+// Which way a tab change slides: toward a later tab is forward, an earlier one back. Null when
+// there is nothing to slide from (outside the tabs) or the tab is the same.
+export function tabDirection(from: NavId | null, to: NavId): "nav-forward" | "nav-back" | null {
+  if (!from || from === to) return null;
+  const at = (id: NavId) => ITEMS.findIndex((i) => i.id === id);
+  return at(to) > at(from) ? "nav-forward" : "nav-back";
+}

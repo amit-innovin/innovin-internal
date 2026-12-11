@@ -142,6 +142,24 @@
   @starting-style { .m3-enter { transform: none; } }
 }
 
+/* Tab changes slide the page the way the tabs run; in-place tab swaps (Crossfade) fade. These pseudo-elements sit outside .m3. */
+@keyframes m3-slide-from-right { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes m3-slide-from-left { from { transform: translateX(-32px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes m3-slide-to-left { from { transform: none; opacity: 1; } to { transform: translateX(-32px); opacity: 0; } }
+@keyframes m3-slide-to-right { from { transform: none; opacity: 1; } to { transform: translateX(32px); opacity: 0; } }
+::view-transition-new(.m3-from-right) { animation: m3-slide-from-right var(--m3-dur-slow) var(--m3-spring) both, m3-fade-in 200ms var(--m3-fade) both; }
+::view-transition-new(.m3-from-left) { animation: m3-slide-from-left var(--m3-dur-slow) var(--m3-spring) both, m3-fade-in 200ms var(--m3-fade) both; }
+::view-transition-old(.m3-to-left) { animation: m3-slide-to-left var(--m3-dur-slow) var(--m3-spring) both, m3-fade-out 200ms var(--m3-fade) both; }
+::view-transition-old(.m3-to-right) { animation: m3-slide-to-right var(--m3-dur-slow) var(--m3-spring) both, m3-fade-out 200ms var(--m3-fade) both; }
+::view-transition-new(.m3-fade-in) { animation: m3-fade-in 200ms var(--m3-fade) both; }
+::view-transition-old(.m3-fade-out) { animation: m3-fade-out 200ms var(--m3-fade) both; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(.m3-from-right), ::view-transition-new(.m3-from-left) { animation: m3-fade-in 150ms linear both; }
+  ::view-transition-old(.m3-to-left), ::view-transition-old(.m3-to-right) { animation: m3-fade-out 150ms linear both; }
+  ::view-transition-new(.m3-fade-in) { animation-duration: 150ms; }
+  ::view-transition-old(.m3-fade-out) { animation-duration: 150ms; }
+}
+
 /* App shell (design "Today"): no sidebar. A top bar with floating tabs from 768px; the bottom bar on phones. */
 .m3-app { display: flex; flex-direction: column; min-height: 100dvh; -webkit-font-smoothing: antialiased; }
 .m3-app *, .m3-app *::before, .m3-app *::after { box-sizing: border-box; }

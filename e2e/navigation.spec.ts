@@ -124,4 +124,17 @@ test.describe("Navigation", () => {
     }
   });
 
+  for (const missing of [false, true]) {
+    test(`tab changes still land when view transitions ${missing ? "are missing" : "run"}`, async ({ page, consoleErrors }) => {
+      if (missing) await page.addInitScript(() => { delete (Document.prototype as any).startViewTransition; });
+      await signInEmployee(page, undefined, "/");
+      const main = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+      await main.getByRole("link", { name: "Days", exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Days" })).toBeVisible();
+      await main.getByRole("link", { name: /^Feed(, \d+ new)?$/ }).click();
+      await expect(page).toHaveURL(/\/feed$/);
+      await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
+      expect(consoleErrors).toEqual([]);
+    });
+  }
 });

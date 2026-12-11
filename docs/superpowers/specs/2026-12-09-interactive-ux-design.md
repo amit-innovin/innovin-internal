@@ -188,6 +188,20 @@ Every member screen also gets a desktop board, following the app's existing brea
   Instamart/Blinkit integration.
 - Zoho's 3-day casual-leave stretch limit: noted; leave stays in Zoho, nothing to build.
 
+- **Attendance has no times (11 Dec).** Marking attendance records only office or remote for the day: no check-in time,
+  no check-out, nothing logged about when. Today, Days, Request a fix, admin Today, admin People, Fix a day and review mode
+  show office / remote / not marked only. Request a fix asks for the day, office or remote, and a reason. This replaces the
+  earlier "Check out with in/out times" design. (Office marking may still verify location once; it stores no time.)
+- Answers to the 25 board questions (11 Dec), in `docs/design/m3/interactive/OPEN-QUESTIONS.md`: PDFs over 2 MB refused;
+  Speak up desktop bar dark; sign-in tiles dropped; hover Wave kept; notification detail pane shows context; Wi-Fi report
+  fields area / issue / note; Snacks pick panel drops the repeated lines; Feed desktop opens on the catch-up stack; Events
+  calendar 4 weeks; only anonymous Feedback posts removable; claims can be approved in bulk; the Speak up note goes only on
+  Save; the audit log also records Speak up status, Feed post removals, Office settings and device status; no IT team, so
+  Wi-Fi reports go New → Acknowledged → Fixed and members see that status; Important switch on announcements; seen-by names
+  shown to admins; "edited" shown, re-pop only if Important; public holidays from Zoho People; Mark ordered instant with
+  Undo; time changes apply immediately; optional reason when rejecting leave; admin Fix a day instant with Undo; Speak up
+  leaves the review queue only when Resolved.
+
 ## Calls I made (owner can overturn)
 
 - Feedback is its own board (public, with status and admin replies) and absorbs the Feed's Feedback post type,

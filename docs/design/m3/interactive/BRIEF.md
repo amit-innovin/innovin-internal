@@ -6,7 +6,7 @@ The owner wants every screen "very useful and very interactive", things people e
 explicitly asked that NOTHING on a screen be missed.
 
 ## Where things are
-- Board folder: /private/tmp/claude-501/s/003053253516/scratchpad/canvas/project/
+- Board folder: /private/tmp/claude-501/s/003053253516/scratchpad/wt-design/docs/design/m3/interactive/
 - Write ONLY your own new files there (names given in your task). Do not edit any other file, do not edit
   canvas.json, do not publish anything, do not touch git. The coordinator does layout, publishing and commits.
 - Study these examples before writing (format + quality bar):
@@ -71,12 +71,15 @@ buttons ("Saved ✓" inline), next/previous person, multi-select for bulk where 
 screens in components/admin-app/*.tsx and app/(admin)/admin/(m3)/** and inventory every section, action and state first.
 
 ## Owner decisions already made (do not reopen)
-- Today: "Mark attendance" (office or remote) replaced "Check in"; Check out stays but shows in/out times and warns if
-  early; members can "Request a fix" for a past day (day, mode, in/out times in 15-min steps, reason) → admin queue.
+- Attendance has NO TIMES (owner, 11 Dec): "Mark attendance" records only office or remote for the day. No check-in time,
+  no check-out, no "since 9:52", no durations, no in/out anywhere (member or admin). Members can "Request a fix" for a past
+  day: the day, office or remote, and a reason → admin queue. Admin Fix a day sets office / remote / not marked only,
+  instant with Undo. (Device "check in / take / return" is a different thing and stays.)
 - No Zoho leave balances shown to members; leave is applied in Zoho. Admins still see balances.
 - "In the office" shows faces with +N to members (exception to admin-only headcounts).
 - Events: Going / Not going / No answer lists with names, visible to everyone. Events agenda screen exists.
-- Wi-Fi checks and reports are stored WITH names; admins can follow up.
+- Wi-Fi checks and reports are stored WITH names; admins can follow up. There is no IT team: reports go New → Acknowledged →
+  Fixed (no 'Escalate to IT'), and members see that status on their own reports.
 - Feedback board: public, posts named or anonymous; status Open → Planned → Done with admin reply; Me too.
   Anonymous posts store no author. Speak up stays private/anonymous to admins.
 - Snacks: food-delivery style menu (sections, compact rows, Menu jumper, pick bar), sized for 50 items; ₹50 a head;
@@ -90,6 +93,15 @@ screens in components/admin-app/*.tsx and app/(admin)/admin/(m3)/** and inventor
 - Devices: 4 condition photos (Front, Back, Screen / sides, Extra) to take, return, accept or report.
 - Telemetry: first-party totals only; nothing on Speak up.
 - No new npm dependencies.
+
+- 11 Dec answers (see OPEN-QUESTIONS.md): PDFs over 2 MB refused; Speak up desktop bar dark; sign-in tiles dropped; hover
+  Wave kept; notification detail pane shows context; Snacks pick panel without the repeated ₹50 / 'Who sees it' lines; Feed
+  desktop opens on the catch-up stack; Events calendar 4 weeks; admins remove only anonymous Feedback posts; claims can be
+  approved in bulk (select several, one confirm); the Speak up note to the sender goes only on Save (no autosave); audit log
+  also records Speak up status, Feed post removals, Office settings, device status; announcements get an Important switch
+  (on by default; only Important ones pop up), admins see seen-by names, members see 'edited' and an edited Important one
+  pops up again; public holidays come from Zoho People; Mark ordered instant with Undo; time changes apply immediately;
+  rejecting leave has an optional reason; a Speak up item leaves the review queue only when Resolved.
 
 ## What to return (your final message)
 For each board you wrote: the filename, a canvas note (≤ 150 words) in this shape: "<Screen>: every part of the

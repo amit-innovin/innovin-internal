@@ -28,6 +28,7 @@ const FAQ: FaqItem[] = [
   { q: "How do events work?", a: "Admins post events in the Feed. Tap I’m going so they can plan. Events can also arrive as Google Calendar invites." },
   { q: "What does the Wi-Fi check do?", a: "It measures download, upload and delay where you are. If it’s slow while you’re checked in, you can report where you’re sitting. Reports don’t carry your name." },
   { q: "What do notifications show?", a: "Turn them on in Account › Notification settings. Updates about you only say “Open the app to check your updates”, and Speak up never sends one." },
+  { q: "What does inhouse measure?", a: "Which screens and buttons get used, counted as totals, so we can improve the app. It uses a code instead of your name, admins only ever see totals, nothing is kept after 180 days, and nothing at all is measured on Speak up." },
 ];
 
 export function HelpPage() {

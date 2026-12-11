@@ -23,3 +23,38 @@ test("usage ingest: stores valid events and drops Speak up ones", async ({ page 
   const res = await page.request.post("/api/usage", { data: { events: [view("/feed"), view("/grievances")] } });
   expect(res.status()).toBe(204);
 });
+
+type Posted = { name: string; route: string }[];
+function collect(page: import("@playwright/test").Page) {
+  const batches: Posted[] = [];
+  // A route handler (rather than a request listener) is what exposes a beacon's body.
+  void page.route("**/api/usage", async (route) => {
+    const req = route.request();
+    if (req.method() === "POST") {
+      try { batches.push(JSON.parse(req.postData() ?? "{}").events ?? []); } catch { /* ignore */ }
+    }
+    await route.continue();
+  });
+  return batches;
+}
+
+test("a page view is sent on page hide", async ({ page }) => {
+  const batches = collect(page);
+  await signInEmployee(page, uniqueEmail("usage"));
+  await page.goto("/feed");
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect.poll(() => batches.flat().some((e) => e.name === "page_view" && e.route === "/feed")).toBe(true);
+});
+
+test("Speak up sends nothing", async ({ page }) => {
+  const batches = collect(page);
+  await signInEmployee(page, uniqueEmail("usage"));
+  await page.goto("/grievances");
+  await page.locator("textarea, input[type=text]").first().fill("something private");
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await page.waitForTimeout(1000);
+  await page.goto("/feed");
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect.poll(() => batches.flat().some((e) => e.name === "page_view" && e.route === "/feed")).toBe(true);
+  expect(batches.flat().filter((e) => e.route.startsWith("/grievances"))).toEqual([]);
+});

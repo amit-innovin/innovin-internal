@@ -143,10 +143,10 @@
 }
 
 /* Tab changes slide the page the way the tabs run; in-place tab swaps (Crossfade) fade. These pseudo-elements sit outside .m3. */
-@keyframes m3-slide-from-right { from { transform: translateX(32px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes m3-slide-from-left { from { transform: translateX(-32px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes m3-slide-to-left { from { transform: none; opacity: 1; } to { transform: translateX(-32px); opacity: 0; } }
-@keyframes m3-slide-to-right { from { transform: none; opacity: 1; } to { transform: translateX(32px); opacity: 0; } }
+@keyframes m3-slide-from-right { from { transform: translateX(32px); } to { transform: none; } }
+@keyframes m3-slide-from-left { from { transform: translateX(-32px); } to { transform: none; } }
+@keyframes m3-slide-to-left { from { transform: none; } to { transform: translateX(-32px); } }
+@keyframes m3-slide-to-right { from { transform: none; } to { transform: translateX(32px); } }
 ::view-transition-new(.m3-from-right) { animation: m3-slide-from-right var(--m3-dur-slow) var(--m3-spring) both, m3-fade-in 200ms var(--m3-fade) both; }
 ::view-transition-new(.m3-from-left) { animation: m3-slide-from-left var(--m3-dur-slow) var(--m3-spring) both, m3-fade-in 200ms var(--m3-fade) both; }
 ::view-transition-old(.m3-to-left) { animation: m3-slide-to-left var(--m3-dur-slow) var(--m3-spring) both, m3-fade-out 200ms var(--m3-fade) both; }

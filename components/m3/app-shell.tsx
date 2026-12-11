@@ -4,7 +4,7 @@ import { CheckInProvider } from "@/components/home/check-in";
 import { useFeed, useNotifications } from "@/lib/queries";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, ViewTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bell, CalendarDays, CircleHelp, Coffee, ExternalLink, LayoutGrid, LogOut, Newspaper, Settings, Sun, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
@@ -109,13 +109,7 @@ export function AppShell({ name, isAdmin, children }: { name: string; isAdmin: b
       </header>
 
       <main className="m3-main">
-        <ViewTransition
-          enter={{ "nav-forward": "m3-from-right", "nav-back": "m3-from-left", default: "none" }}
-          exit={{ "nav-forward": "m3-to-left", "nav-back": "m3-to-right", default: "none" }}
-          default="none"
-        >
-          <CheckInProvider>{children}</CheckInProvider>
-        </ViewTransition>
+        <CheckInProvider>{children}</CheckInProvider>
       </main>
       <ImportantSheet />
 

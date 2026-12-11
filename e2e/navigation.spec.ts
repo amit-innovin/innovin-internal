@@ -127,6 +127,17 @@ test.describe("Navigation", () => {
   for (const missing of [false, true]) {
     test(`tab changes still land when view transitions ${missing ? "are missing" : "run"}`, async ({ page, consoleErrors }) => {
       if (missing) await page.addInitScript(() => { delete (Document.prototype as any).startViewTransition; });
+      else {
+        // Record the types React hands to the browser, to prove the directional transition ran.
+        await page.addInitScript(() => {
+          const calls: string[][] = ((window as any).__vtTypes = []);
+          const orig = Document.prototype.startViewTransition;
+          Document.prototype.startViewTransition = function (this: Document, arg?: any) {
+            calls.push([...(arg?.types ?? [])]);
+            return orig.call(this, arg);
+          } as any;
+        });
+      }
       await signInEmployee(page, undefined, "/");
       const main = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
       await main.getByRole("link", { name: "Days", exact: true }).click();
@@ -135,6 +146,7 @@ test.describe("Navigation", () => {
       await expect(page).toHaveURL(/\/feed$/);
       await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
       expect(consoleErrors).toEqual([]);
+      if (!missing) expect((await page.evaluate(() => (window as any).__vtTypes as string[][])).flat()).toContain("nav-forward");
     });
   }
 });

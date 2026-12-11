@@ -185,18 +185,18 @@ class Component extends DCLogic {
     const K = { people: ['People', '#CAE6FF'], actions: ['Actions', '#24222F'], claims: ['Claims', '#CDEBD6'], devices: ['Devices', '#D3E5F5'], events: ['Events', '#EBDCFF'], ann: ['Announcements', '#FFD9E2'], pages: ['Pages', '#EBEEF4'], settings: ['Settings', '#FFF1C2'] };
     const I = [
       { id: 'p-sana', k: 'people', title: 'Sana N.', sub: 'Design · leave request waiting · 6 of 8 office days', ini: 'SN', av: '#FFD9E2', run: go('Sana N. on People') },
-      { id: 'p-rahul', k: 'people', title: 'Rahul K.', sub: 'Engineering · in the office since 9:44 · has QA iPhone 13', ini: 'RK', av: '#CAE6FF', run: go('Rahul K. on People') },
-      { id: 'p-priya', k: 'people', title: 'Priya R.', sub: 'QA · admin · in the office since 9:12', ini: 'PR', av: '#CDEBD6', run: go('Priya R. on People') },
+      { id: 'p-rahul', k: 'people', title: 'Rahul K.', sub: 'Engineering · in the office today · has QA iPhone 13', ini: 'RK', av: '#CAE6FF', run: go('Rahul K. on People') },
+      { id: 'p-priya', k: 'people', title: 'Priya R.', sub: 'QA · admin · in the office today', ini: 'PR', av: '#CDEBD6', run: go('Priya R. on People') },
       { id: 'p-dev', k: 'people', title: 'Dev P.', sub: 'Engineering · remote today · fix request for Tue 8 Dec', ini: 'DV', av: '#FFDDB0', run: go('Dev P. on People') },
       { id: 'p-kiran', k: 'people', title: 'Kiran S.', sub: 'Engineering · not in yet · has Team iPhone 15', ini: 'KI', av: '#CAE6FF', run: go('Kiran S. on People') },
-      { id: 'p-meera', k: 'people', title: 'Meera K.', sub: 'Design · in the office since 9:20', ini: 'MK', av: '#EBDCFF', run: go('Meera K. on People') },
+      { id: 'p-meera', k: 'people', title: 'Meera K.', sub: 'Design · in the office today', ini: 'MK', av: '#EBDCFF', run: go('Meera K. on People') },
       { id: 'a-sana', k: 'actions', title: 'Approve Sana’s leave', sub: 'Casual leave · Thu 31 Dec · “Family function in Thrissur”', icon: '✓', kw: 'sana leave approve', tag: 'Sends', run: held('a-sana', 'Approved Sana’s leave · Sana is told in 5 s') },
       { id: 'a-sana-r', k: 'actions', title: 'Reject Sana’s leave…', sub: 'Asks for a reason first', icon: '✕', kw: 'sana leave reject', tag: 'Sends', run: go('the leave decision for Sana with a reason box') },
-      { id: 'a-nudge', k: 'actions', title: 'Nudge not checked in', sub: 'Kiran S., Neha T., Arjun M. · 3 people', icon: '👋', kw: 'nudge remind attendance check in not in', tag: 'Sends', run: held('a-nudge', 'Nudging 3 people to mark attendance…') },
-      { id: 'a-dev', k: 'actions', title: 'Approve Dev’s fix for Tue 8 Dec', sub: 'In the office 9:30 am – 6:30 pm · was “not marked”', icon: '🕘', kw: 'dev fix attendance approve', tag: 'Sends', run: held('a-dev', 'Tue 8 Dec fixed for Dev · Dev is told in 5 s') },
+      { id: 'a-nudge', k: 'actions', title: 'Nudge people who haven’t marked attendance', sub: 'Kiran S., Neha T., Arjun M. · 3 people', icon: '👋', kw: 'nudge remind attendance mark not marked', tag: 'Sends', run: held('a-nudge', 'Nudging 3 people to mark attendance…') },
+      { id: 'a-dev', k: 'actions', title: 'Approve Dev’s fix for Tue 8 Dec', sub: 'Asked: Office · was “not marked”', icon: '🕘', kw: 'dev fix attendance approve', tag: 'Sends', run: held('a-dev', 'Tue 8 Dec fixed for Dev · Dev is told in 5 s') },
       { id: 'a-remind', k: 'actions', title: 'Remind Rahul to return QA iPhone 13', sub: 'Out since yesterday 4:10 pm · over a day', icon: '📱', kw: 'rahul device iphone remind return', tag: 'Sends', run: held('a-remind', 'Reminding Rahul to return QA iPhone 13…') },
       { id: 'a-extend', k: 'actions', title: 'Extend today’s snack order by 30 min', sub: 'Order time 3:30 pm → 4:00 pm · Kaju katli needs 1 more pick', icon: '🥟', kw: 'snack order extend time', tag: 'Undo', run: quick('a-extend', 'Order time extended to 4:00 pm') },
-      { id: 'a-audit', k: 'actions', title: 'Open the audit log', sub: 'Who changed what: roles, leave, claims, devices…', icon: '🗂️', kw: 'audit log history changes who', run: audit('') },
+      { id: 'a-audit', k: 'actions', title: 'Open the audit log', sub: 'Who changed what: roles, leave, claims, devices, Speak up status, Office…', icon: '🗂️', kw: 'audit log history changes who speak up feed office device', run: audit('') },
       { id: 'a-sana-log', k: 'actions', title: 'Changes about Sana N.', sub: 'Audit log filtered to Sana', icon: '🗂️', kw: 'sana audit history', run: audit('Sana N.') },
       { id: 'c-rahul', k: 'claims', title: 'Rahul K. · ₹1,240 · Cab to client', sub: 'Submitted 2 days ago · 1 bill', icon: '🧾', kw: 'rahul cab claim', run: go('Rahul’s claim') },
       { id: 'c-meera', k: 'claims', title: 'Meera K. · ₹830 · Team lunch', sub: 'Submitted yesterday · 2 bills', icon: '🧾', kw: 'meera lunch claim', run: go('Meera’s claim') },
@@ -242,24 +242,36 @@ class Component extends DCLogic {
     // audit
     const A = [
       { id: 'a1', d: 0, time: '11:02 am', by: 'Amit J.', kind: 'leave', who: 'Sana N.', what: 'approved Sana N.’s casual leave for Thu 31 Dec', from: 'Pending', to: 'Approved', note: '“Family function in Thrissur” · Sana was told', link: 'Open leave' },
-      { id: 'a2', d: 0, time: '10:48 am', by: 'Amit J.', kind: 'fix', who: 'Dev P.', what: 'fixed Dev P.’s attendance for Tue 8 Dec', from: 'Not marked', to: 'Office 9:30 am – 6:30 pm', note: 'Dev asked: “Forgot to mark”', link: 'Open Dev’s month' },
+      { id: 'a2', d: 0, time: '10:48 am', by: 'Amit J.', kind: 'fix', who: 'Dev P.', what: 'fixed Dev P.’s attendance for Tue 8 Dec', from: 'Not marked', to: 'Office', note: 'Dev asked: “Forgot to mark” · Dev was told', link: 'Open Dev’s month' },
+      { id: 'a14', d: 0, time: '10:40 am', by: 'Priya R.', kind: 'speakup', who: '', what: 'moved a Speak up message (Facilities) to In progress', from: 'New', to: 'In progress', note: 'Only the topic is logged. Nothing about the sender.', link: 'Open in Speak up' },
+      { id: 'a15', d: 0, time: '10:22 am', by: 'Amit J.', kind: 'office', who: '', what: 'extended today’s snack order', from: '3:30 pm', to: '4:00 pm', note: 'Today only · members saw the new time at once', link: 'Open Office' },
       { id: 'a3', d: 0, time: '10:15 am', by: 'Priya R.', kind: 'claim', who: 'Rahul K.', what: 'approved Rahul K.’s claim ₹1,240 · Cab to client', from: 'Submitted', to: 'Approved', note: '1 bill · within 90 days', link: 'Open claim' },
       { id: 'a4', d: 1, time: '6:20 pm', by: 'Priya R.', kind: 'claim', who: 'Meera K.', what: 'marked Meera K.’s claim ₹830 · Team lunch as paid', from: 'Approved', to: 'Paid', note: 'Paid by bank transfer', link: 'Open claim' },
+      { id: 'a16', d: 1, time: '5:10 pm', by: 'Amit J.', kind: 'feed', who: 'Lina M.', what: 'removed Lina M.’s Feed post “Quote of the day”', from: 'On the Feed · 2 reports', to: 'Removed', note: 'Reporters aren’t told who decided', link: 'Open reported posts' },
+      { id: 'a17', d: 1, time: '4:40 pm', by: 'Priya R.', kind: 'device', who: '', what: 'set MacBook Air 13 to In repair', from: 'Available', to: 'In repair', note: 'Screen flicker reported with 4 photos', link: 'Open device' },
       { id: 'a5', d: 1, time: '4:05 pm', by: 'Amit J.', kind: 'exempt', who: 'Arjun M.', what: 'made Arjun M. exempt from attendance', from: 'Not exempt', to: 'Exempt', note: '“Works from the Kochi client site until March”', link: 'Open Arjun' },
       { id: 'a6', d: 1, time: '2:30 pm', by: 'Amit J.', kind: 'leave', who: 'Kiran S.', what: 'rejected Kiran S.’s earned leave for 14–18 Dec', from: 'Pending', to: 'Rejected', note: 'Reason: “Release week, can you move it by a week?”', link: 'Open leave' },
       { id: 'a7', d: 1, time: '11:00 am', by: 'Amit J.', kind: 'role', who: 'Priya R.', what: 'made Priya R. an admin', from: 'Member', to: 'Admin', note: 'Priya can now see and act on every admin page', link: 'Open Priya' },
       { id: 'a8', d: 2, time: '10:05 am', by: 'Amit J.', kind: 'owner', who: 'Tess M.', what: 'set the owner of MacBook Pro 14', from: 'No owner', to: 'Tess M. (not accepted)', note: 'Waiting for Tess to accept with 4 photos', link: 'Open device' },
+      { id: 'a18', d: 2, time: '3:15 pm', by: 'Amit J.', kind: 'office', who: '', what: 'changed the afternoon tea round time', from: '4:00 pm', to: '4:15 pm', note: 'Applied right away', link: 'Open Office' },
+      { id: 'a19', d: 2, time: '12:30 pm', by: 'Priya R.', kind: 'speakup', who: '', what: 'resolved a Speak up message (Workload)', from: 'In progress', to: 'Resolved', note: 'Only the topic is logged. Nothing about the sender.', link: 'Open in Speak up' },
       { id: 'a9', d: 2, time: '9:12 am', by: 'Priya R.', kind: 'fix', who: 'Joel O.', what: 'declined Joel O.’s fix for Fri 4 Dec', from: 'Asked: Office', to: 'Declined', note: 'Reason: “No office record that day”', link: 'Open Joel’s month' },
       { id: 'a10', d: 3, time: '5:00 pm', by: 'Amit J.', kind: 'left', who: 'Ravi P.', what: 'marked Ravi P. as left', from: 'Active', to: 'Left · last day Fri 4 Dec', note: 'Ravi can’t sign in any more. His history stays.', link: 'Open Ravi' },
       { id: 'a11', d: 3, time: '1:10 pm', by: 'Amit J.', kind: 'owner', who: 'Priya R.', what: 'changed the owner of Team iPhone 15', from: 'Joel O.', to: 'Priya R.', note: 'Priya accepted on 20 Oct with 4 photos', link: 'Open device' },
+      { id: 'a20', d: 3, time: '12:05 pm', by: 'Amit J.', kind: 'office', who: '', what: 'marked Thu 24 Dec as a closed day', from: 'Open', to: 'Closed · Christmas Eve', note: 'Members see it on Days and Today', link: 'Open Office' },
+      { id: 'a21', d: 3, time: '11:45 am', by: 'Amit J.', kind: 'feed', who: '', what: 'removed an anonymous Feedback post', from: 'On the board · 1 Me too', to: 'Removed', note: 'No author is stored, so nobody is told', link: 'Open Feedback' },
+      { id: 'a22', d: 3, time: '10:30 am', by: 'Priya R.', kind: 'office', who: '', what: 'added Kaju katli to the snack shelf', from: 'Not on the shelf', to: '₹40 · group deal, 6 picks', note: 'Sweet · veg', link: 'Open Office' },
+      { id: 'a23', d: 3, time: '9:50 am', by: 'Amit J.', kind: 'device', who: '', what: 'set QA iPhone 13 back to Available', from: 'In repair', to: 'Available', note: 'Battery replaced', link: 'Open device' },
       { id: 'a12', d: 3, time: '11:30 am', by: 'Priya R.', kind: 'claim', who: 'Dev P.', what: 'rejected Dev P.’s claim ₹2,100 · Hotel', from: 'Submitted', to: 'Rejected', note: 'Reason: “Bill is older than 90 days”', link: 'Open claim' },
       { id: 'a13', d: 20, time: '3:00 pm', by: 'Amit J.', kind: 'role', who: 'Rahul K.', what: 'changed Rahul K.’s role', from: 'Admin', to: 'Member', note: 'Handover after the audit season', link: 'Open Rahul' }
     ];
-    const KINDS = { role: ['Role', '#EBDCFF', '#20142F'], exempt: ['Exempt', '#D3E5F5', '#0C1D29'], left: ['Left', '#FFDAD6', '#410002'], fix: ['Attendance fix', '#FFDDB0', '#4A2800'], leave: ['Leave', '#FFD9E2', '#5C1130'], claim: ['Claim', '#CDEBD6', '#0B3D1F'], owner: ['Device owner', '#CAE6FF', '#001E30'] };
+    const KINDS = { role: ['Role', '#EBDCFF', '#20142F'], exempt: ['Exempt', '#D3E5F5', '#0C1D29'], left: ['Left', '#FFDAD6', '#410002'], fix: ['Attendance fix', '#FFDDB0', '#4A2800'], leave: ['Leave', '#FFD9E2', '#5C1130'], claim: ['Claim', '#CDEBD6', '#0B3D1F'], owner: ['Device owner', '#CAE6FF', '#001E30'], device: ['Device status', '#E1E6F0', '#1B2533'], speakup: ['Speak up status', '#E3E1EC', '#24222F'], feed: ['Feed removal', '#FFE0CC', '#5A1F00'], office: ['Office settings', '#DDEFF0', '#00363A'] };
     const DAYL = { 0: 'Today · Thu 10 Dec', 1: 'Yesterday · Wed 9 Dec', 2: 'Tue 8 Dec', 3: 'Mon 7 Dec', 20: 'Fri 20 Nov' };
     const aq = s.aq.trim().toLowerCase();
     const maxD = s.aDate === 'today' ? 0 : s.aDate === '7' ? 6 : s.aDate === '30' ? 30 : 9999;
     const rows = A.filter(r => (!s.aPerson || r.who === s.aPerson) && (s.aBy === 'any' || r.by === s.aBy) && (s.aKind === 'all' || r.kind === s.aKind) && r.d <= maxD && (!aq || (r.by + ' ' + r.what + ' ' + r.note + ' ' + r.from + ' ' + r.to).toLowerCase().indexOf(aq) >= 0));
+    const tmin = t => { const m = t.match(/(\d+):(\d+) (am|pm)/); return (Number(m[1]) % 12 + (m[3] === 'pm' ? 12 : 0)) * 60 + Number(m[2]); };
+    rows.sort((x, y) => x.d - y.d || tmin(y.time) - tmin(x.time));
     const dayKeys = []; rows.forEach(r => { if (dayKeys.indexOf(r.d) < 0) dayKeys.push(r.d); });
     const chip = (on) => ({ bg: on ? '#D3E5F5' : 'transparent', fg: on ? '#0C1D29' : '#41474D', bd: on ? '#D3E5F5' : '#C1C7CE' });
     const AV = { 'Amit J.': ['AJ', '#CAE6FF'], 'Priya R.': ['PR', '#CDEBD6'] };
@@ -272,7 +284,7 @@ class Component extends DCLogic {
       onRootKey: e => { if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) { if (e.preventDefault) e.preventDefault(); this.setState({ view: v === 'palette' ? 'closed' : 'palette', q: '', idx: 0 }); } else if (e.key === 'Escape' && (v === 'menu' || v === 'palette')) this.setState({ view: 'closed' }); },
       onToday: v !== 'audit', onAudit: v === 'audit',
       needN: 10 - Object.keys(s.done).filter(k => ['a-sana', 'a-dev'].indexOf(k) >= 0).length,
-      bgItems: [['💬', '#24222F', '1 urgent Speak up message', 'Facilities · waiting 2 h'], ['🌴', '#EBDCFF', 'Sana N. · Casual leave · Thu 31 Dec', s.done['a-sana'] ? 'Approved · Sana is told' : '1 day · waiting 1 d'], ['🕘', '#FFDDB0', 'Dev P. asked to fix Tue 8 Dec', s.done['a-dev'] ? 'Fixed' : 'In the office 9:30 am – 6:30 pm'], ['🧾', '#CDEBD6', '3 claims to review · ₹2,370', 'Oldest: Rahul K. ₹1,240 cab, 2 days'], ['📱', '#CAE6FF', 'QA iPhone 13 out over a day · with Rahul K.', s.done['a-remind'] ? 'Reminded today' : 'Taken yesterday 4:10 pm']]
+      bgItems: [['💬', '#24222F', '1 urgent Speak up message', 'Facilities · waiting 2 h'], ['🌴', '#EBDCFF', 'Sana N. · Casual leave · Thu 31 Dec', s.done['a-sana'] ? 'Approved · Sana is told' : '1 day · waiting 1 d'], ['🕘', '#FFDDB0', 'Dev P. asked to fix Tue 8 Dec', s.done['a-dev'] ? 'Fixed · Office' : 'Asked: Office · was “not marked”'], ['🧾', '#CDEBD6', '3 claims to review · ₹2,370', 'Oldest: Rahul K. ₹1,240 cab, 2 days'], ['📱', '#CAE6FF', 'QA iPhone 13 out over a day · with Rahul K.', s.done['a-remind'] ? 'Reminded today' : 'Taken yesterday 4:10 pm']]
         .map(([icon, bg, title, sub]) => ({ icon, bg, title, sub })),
       notInN: s.done['a-nudge'] ? '3 nudged,' : '3', faces: ['PR', 'MK', 'RK', 'DV', 'TM', 'LM', 'VS', 'JO', 'NE', 'KI'].map((ini, i) => ({ ini, bg: ['#CDEBD6', '#EBDCFF', '#CAE6FF', '#FFDDB0', '#FFD9E2'][i % 5] })),
       // menu
@@ -305,7 +317,7 @@ class Component extends DCLogic {
       clearFilters: () => this.setState({ aPerson: '', aBy: 'any', aKind: 'all', aDate: '30', aq: '' }),
       days: dayKeys.map(dk => ({ label: DAYL[dk], rows: rows.filter(r => r.d === dk).map((r, i) => ({ time: r.time, by: r.by === 'Amit J.' ? 'You' : r.by, ini: AV[r.by][0], av: AV[r.by][1], what: r.what, kind: KINDS[r.kind][0], kBg: KINDS[r.kind][1], kFg: KINDS[r.kind][2],
         from: r.from, to: r.to, toBg: KINDS[r.kind][1], toFg: KINDS[r.kind][2], note: r.note, goLabel: r.link + ' ›', open: s.aOpen === r.id, bt: i ? '1px solid #EEF0F3' : '0', bg: s.aOpen === r.id ? '#F6F9FC' : 'transparent',
-        toggle: () => this.setState({ aOpen: s.aOpen === r.id ? null : r.id }), go: e => { if (e && e.stopPropagation) e.stopPropagation(); this.say('Opening ' + r.who + ' · ' + KINDS[r.kind][0].toLowerCase() + '…', {}); } })) })),
+        toggle: () => this.setState({ aOpen: s.aOpen === r.id ? null : r.id }), go: e => { if (e && e.stopPropagation) e.stopPropagation(); this.say('Opening ' + (r.who ? r.who + ' · ' + KINDS[r.kind][0].toLowerCase() : r.link.replace(/^Open (in )?/, '')) + '…', {}); } })) })),
       noAudit: v === 'audit' && rows.length === 0,
       bc: [['palette', '⌘K palette'], ['audit', 'Audit log'], ['menu', 'Avatar menu'], ['closed', 'Closed']].map(([k, label]) => ({ label, bg: v === k ? '#24222F' : '#fff', fg: v === k ? '#fff' : '#41474D', bd: v === k ? '#24222F' : '#C1C7CE', go: () => this.setState({ view: k, q: '', idx: 0 }) })),
       toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.before), held: !!(s.toast && s.toast.held),

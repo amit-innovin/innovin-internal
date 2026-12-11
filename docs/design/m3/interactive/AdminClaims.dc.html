@@ -85,8 +85,9 @@ body{margin:0}
 <sc-if value="{{ bulk }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; align-items: center; gap: 10px; background: #24222F; color: #fff; border-radius: 16px; padding: 8px 10px 8px 16px; animation: rise .3s cubic-bezier(.3,1.4,.5,1)">
 <b class="num" style="font-size: 14px">{{ bulkLine }}</b><span style="flex: 1"></span>
-<input value="{{ bulkRef }}" onInput="{{ onBulkRef }}" maxlength="80" placeholder="One payment reference (optional)" aria-label="Payment reference for all selected" class="field" style="width: 260px; height: 36px; border-color: #4A4758; background: #3A374A; color: #fff">
-<button type="button" class="btn" onClick="{{ bulkPaid }}" style="background: #8CCEFF; color: #001E30">{{ bulkBtn }}</button>
+<sc-if value="{{ bulkIsPay }}" hint-placeholder-val="{{ false }}"><input value="{{ bulkRef }}" onInput="{{ onBulkRef }}" maxlength="80" placeholder="One payment reference (optional)" aria-label="Payment reference for all selected" class="field" style="width: 260px; height: 36px; border-color: #4A4758; background: #3A374A; color: #fff"></sc-if>
+<sc-if value="{{ bulkIsApprove }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #C9C5D6">{{ bulkNote }}</span></sc-if>
+<button type="button" class="btn" onClick="{{ bulkGo }}" style="background: #8CCEFF; color: #001E30">{{ bulkBtn }}</button>
 <button type="button" class="btn" onClick="{{ clearChecks }}" style="background: transparent; color: #C9C5D6">Clear</button>
 </div>
 </sc-if>
@@ -94,7 +95,7 @@ body{margin:0}
 <!-- Table -->
 <section aria-label="Claims" style="background: #fff; border-radius: 20px; overflow: hidden">
 <div class="grid" style="height: 40px">
-<span><sc-if value="{{ canAll }}" hint-placeholder-val="{{ true }}"><span role="checkbox" class="ck" onClick="{{ toggleAll }}" aria-label="Select every claim to pay" style="background: {{ allBg }}; border-color: {{ allBd }}">{{ allMark }}</span></sc-if></span>
+<span><sc-if value="{{ canAll }}" hint-placeholder-val="{{ true }}"><span role="checkbox" class="ck" onClick="{{ toggleAll }}" aria-label="{{ allLabel }}" style="background: {{ allBg }}; border-color: {{ allBd }}">{{ allMark }}</span></sc-if></span>
 <sc-for list="{{ cols }}" as="h" hint-placeholder-count="5"><button type="button" class="th" onClick="{{ h.go }}" style="color: {{ h.c }}; justify-content: {{ h.j }}">{{ h.label }}<span>{{ h.arrow }}</span></button></sc-for>
 <span class="th" style="cursor: default">Status</span>
 </div>
@@ -213,8 +214,9 @@ body{margin:0}
 <div style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
 <div role="dialog" aria-modal="true" style="width: 450px; background: #fff; border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 12px; animation: pop .25s cubic-bezier(.3,1.4,.5,1)">
 <b class="num" style="font-size: 18px">{{ cTitle }}</b><span style="font-size: 14px; line-height: 20px; color: #41474D">{{ cBody }}</span>
+<sc-if value="{{ cHasList }}" hint-placeholder-val="{{ false }}"><div style="max-height: 170px; overflow-y: auto; border: 1px solid #EEF0F3; border-radius: 12px"><sc-for list="{{ cList }}" as="q" hint-placeholder-count="3"><div style="display: flex; gap: 10px; align-items: center; padding: 7px 12px; border-top: 1px solid #F3F4F7; font-size: 13px"><b style="flex: 1; min-width: 0">{{ q.name }} <span class="xs">· {{ q.what }}</span></b><b class="num">{{ q.amt }}</b></div></sc-for></div></sc-if>
 <sc-if value="{{ cWarn }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; line-height: 19px; background: #FFF4E5; color: #4A2800; border-radius: 10px; padding: 8px 10px">⚠️ {{ cWarnText }}</span></sc-if>
-<span class="xs" style="font-weight: 700">A claim is decided once. This can’t be undone.</span>
+<span class="xs" style="font-weight: 700">{{ cFoot }}</span>
 <div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center"><span class="xs" style="flex: 1">Esc cancels · Enter confirms</span><button type="button" class="btn" onClick="{{ cancelConfirm }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ doConfirm }}" style="background: {{ cBtnBg }}; color: #fff">{{ cBtn }}</button></div>
 </div></div>
 </sc-if>
@@ -261,7 +263,11 @@ class Component extends DCLogic {
     const own = c => c.name === ME;
     const go = id => this.setState({ sel: id, rejecting: false, reason: '', paidRef: '', zoom: 1 });
     const step = d => { if (!list.length) return; const i = list.findIndex(c => c.id === s.sel); go(list[i < 0 ? 0 : Math.max(0, Math.min(list.length - 1, i + d))].id); };
-    const checkedIds = Object.keys(s.checked).filter(id => s.checked[id] && all.find(c => c.id === id && c.status === 'approved' && !own(c)));
+    // Bulk: select several To review claims to approve together, or several To pay claims to mark paid. One kind at a time.
+    const kindOf = c => c && !own(c) ? (c.status === 'submitted' ? 'approve' : c.status === 'approved' ? 'pay' : null) : null;
+    const checkedAll = Object.keys(s.checked).filter(id => s.checked[id]).map(id => all.find(c => c.id === id)).filter(c => kindOf(c));
+    const bulkKind = checkedAll.length ? kindOf(checkedAll[0]) : null;
+    const checkedIds = checkedAll.filter(c => kindOf(c) === bulkKind).map(c => c.id);
     const checkedSum = checkedIds.reduce((a, id) => a + all.find(c => c.id === id).amt, 0);
     const toApprove = all.filter(IN.review), toPay = all.filter(IN.approved);
     const sum = L => L.reduce((a, c) => a + c.amt, 0);
@@ -270,8 +276,9 @@ class Component extends DCLogic {
     const dup = sel ? dupOf(sel) : null;
     const canDecide = !!sel && sel.status === 'submitted' && !own(sel);
     const canPay = !!sel && sel.status === 'approved' && !own(sel);
-    const toggle = id => { const n = Object.assign({}, s.checked); n[id] = !n[id]; this.setState({ checked: n }); };
-    const visiblePay = list.filter(c => c.status === 'approved' && !own(c));
+    const toggle = id => { const c = all.find(x => x.id === id), k = kindOf(c); if (!k) return; const n = bulkKind && bulkKind !== k ? {} : Object.assign({}, s.checked); n[id] = !n[id]; this.setState({ checked: n }); };
+    const headKind = s.filter === 'review' ? 'approve' : s.filter === 'approved' ? 'pay' : null;
+    const visiblePay = headKind ? list.filter(c => kindOf(c) === headKind) : [];
     const allOn = visiblePay.length > 0 && visiblePay.every(c => s.checked[c.id]);
     const ZOOMS = [1, 1.5, 2, 3];
 
@@ -291,16 +298,20 @@ class Component extends DCLogic {
       const c = s.confirm; if (!c) return;
       if (c.kind === 'approve') decide([c.id], { status: 'approved', decidedBy: ME, reason: '' }, rup(c.amt) + ' approved');
       if (c.kind === 'reject') decide([c.id], { status: 'rejected', decidedBy: ME, reason: c.reason }, 'Claim rejected');
+      if (c.kind === 'bulkApprove') decide(c.ids, { status: 'approved', decidedBy: ME, reason: '' }, rup(c.amt) + ' approved · ' + c.ids.length + ' claims');
       if (c.kind === 'paid') decide(c.ids, { status: 'paid', paidBy: ME, paidRef: c.ref }, rup(c.amt) + ' marked paid' + (c.ids.length > 1 ? ' · ' + c.ids.length + ' claims' : ''));
     };
     const askApprove = () => { if (canDecide) this.setState({ confirm: { kind: 'approve', id: sel.id, amt: sel.amt } }); };
     const askReject = () => { if (canDecide && s.reason.trim()) this.setState({ confirm: { kind: 'reject', id: sel.id, amt: sel.amt, reason: s.reason.trim() } }); };
     const conf = s.confirm, cc = conf && conf.id ? all.find(c => c.id === conf.id) : null;
+    const cSel = conf && conf.ids && conf.ids.length > 1 ? conf.ids.map(id => all.find(c => c.id === id)) : [];
+    const cDups = conf && conf.kind === 'bulkApprove' ? cSel.filter(c => dupOf(c)) : [];
     const first = n => n.split(' ')[0];
     const cDup = cc ? dupOf(cc) : null;
     let cTitle = '', cBody = '', cBtn = '', cBtnBg = '#006493';
     if (conf && conf.kind === 'approve') { cTitle = 'Approve ' + rup(cc.amt) + ' for ' + cc.name + '?'; cBody = first(cc.name) + ' sees “Approved · to be paid”, and it moves to To pay.'; cBtn = 'Approve'; }
     if (conf && conf.kind === 'reject') { cTitle = 'Reject ' + rup(cc.amt) + ' for ' + cc.name + '?'; cBody = first(cc.name) + ' sees it as Rejected with your reason: “' + conf.reason + '”'; cBtn = 'Reject'; cBtnBg = '#BA1A1A'; }
+    if (conf && conf.kind === 'bulkApprove') { const n = conf.ids.length; cTitle = 'Approve ' + n + ' claims · ' + rup(conf.amt) + '?'; cBody = 'Each person sees “Approved · to be paid”, and the claims move to To pay.'; cBtn = 'Approve ' + n; }
     if (conf && conf.kind === 'paid') { const n = conf.ids.length; const who = n === 1 ? all.find(c => c.id === conf.ids[0]).name : n + ' claims'; cTitle = 'Mark ' + rup(conf.amt) + ' paid' + (n === 1 ? ' for ' + who : ' · ' + who) + '?';
       cBody = (conf.ref ? 'Reference ' + conf.ref + (n > 1 ? ' on all ' + n : '') + '. ' : 'No payment reference. ') + (n === 1 ? first(who) + ' sees Paid.' : 'Each person sees Paid.') + ' The money itself moves outside the app.'; cBtn = n === 1 ? 'Mark paid' : 'Mark ' + n + ' paid'; }
 
@@ -322,9 +333,11 @@ class Component extends DCLogic {
         .map(([amt, label, sub, f, c]) => ({ amt, label, sub, c, bd: s.filter === f ? '#006493' : 'transparent', go: () => this.setState({ filter: f, checked: {} }) })),
       chips: [['review', 'To review'], ['approved', 'To pay'], ['paid', 'Paid'], ['rejected', 'Rejected'], ['all', 'All']].map(([k, l]) => ({ label: l + ' · ' + count(k), bg: s.filter === k ? '#D3E5F5' : 'transparent', fg: s.filter === k ? '#0C1D29' : '#41474D', bd: s.filter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ filter: k, checked: {} }) })),
       bulk: checkedIds.length > 0, bulkLine: checkedIds.length + ' selected · ' + rup(checkedSum), bulkRef: s.bulkRef, onBulkRef: e => this.setState({ bulkRef: e.target.value.slice(0, 80) }),
-      bulkBtn: 'Mark ' + checkedIds.length + ' paid…', bulkPaid: () => { if (!checkedIds.length) return; this.setState({ confirm: { kind: 'paid', ids: checkedIds, amt: checkedSum, ref: s.bulkRef.trim() } }); },
+      bulkIsPay: bulkKind === 'pay', bulkIsApprove: bulkKind === 'approve', bulkNote: 'Bills checked? Approving can’t be undone.',
+      bulkBtn: bulkKind === 'approve' ? 'Approve ' + checkedIds.length + '…' : 'Mark ' + checkedIds.length + ' paid…',
+      bulkGo: () => { if (!checkedIds.length) return; this.setState({ confirm: bulkKind === 'approve' ? { kind: 'bulkApprove', ids: checkedIds, amt: checkedSum } : { kind: 'paid', ids: checkedIds, amt: checkedSum, ref: s.bulkRef.trim() } }); },
       clearChecks: () => this.setState({ checked: {} }),
-      canAll: visiblePay.length > 0, allBg: allOn ? '#006493' : '#fff', allBd: allOn ? '#006493' : '#71787E', allMark: allOn ? '✓' : '',
+      canAll: visiblePay.length > 0, allLabel: headKind === 'approve' ? 'Select every claim to approve' : 'Select every claim to pay', allBg: allOn ? '#006493' : '#fff', allBd: allOn ? '#006493' : '#71787E', allMark: allOn ? '✓' : '',
       toggleAll: e => { if (e && e.stopPropagation) e.stopPropagation(); const n = {}; if (!allOn) visiblePay.forEach(c => { n[c.id] = true; }); this.setState({ checked: n }); },
       cols: [['amt', 'Amount', 'flex-end'], ['name', 'Person · what for', 'flex-start'], ['spent', 'Spent', 'flex-start'], ['wait', 'Waiting', 'flex-start']].map(([k, label, j]) => ({ label, j, c: s.sort.col === k ? '#006493' : '#6B7177', arrow: s.sort.col === k ? (s.sort.dir > 0 ? '↑' : '↓') : '↕',
         go: () => this.setState({ sort: { col: k, dir: s.sort.col === k ? -s.sort.dir : (k === 'name' ? 1 : -1) } }) })),
@@ -332,7 +345,7 @@ class Component extends DCLogic {
         return { amt: rup(c.amt), name: c.name, ini: PEOPLE[c.name][0], av: PEOPLE[c.name][1], own: own(c), dup: !!d && (c.status === 'submitted' || c.status === 'approved'), dupTip: d ? 'Same person, amount and day as another claim (' + LABEL[d.status] + ')' : '',
           sub: c.cat + ' · ' + c.purpose + ' · ' + c.spent, spent: c.spent.split(',')[0], wait: c.status === 'submitted' || c.status === 'approved' ? (c.wait === 0 ? 'today' : c.wait + ' d') : '–', waitC: c.status === 'submitted' && c.wait >= 5 ? '#BA1A1A' : '#41474D',
           st: LABEL[c.status], stBg: t[0], stFg: t[1], bg: on ? '#EEF6FD' : ck ? '#F6FAFE' : '#fff', sh: on ? 'inset 4px 0 0 #006493' : 'none',
-          canChk: c.status === 'approved' && !own(c), ckBg: ck ? '#006493' : '#fff', ckBd: ck ? '#006493' : '#71787E', ckMark: ck ? '✓' : '',
+          canChk: !!kindOf(c), ckBg: ck ? '#006493' : '#fff', ckBd: ck ? '#006493' : '#71787E', ckMark: ck ? '✓' : '',
           toggle: e => { if (e && e.stopPropagation) e.stopPropagation(); toggle(c.id); }, go: () => go(c.id) }; }),
       empty: list.length === 0, emptyIcon: EMPTY[s.mode === 'empty' ? 'all' : s.filter][0], emptyText: EMPTY[s.mode === 'empty' ? 'all' : s.filter][1], emptySub: EMPTY[s.mode === 'empty' ? 'all' : s.filter][2],
       people: people.map(p => ({ name: p.name, ini: PEOPLE[p.name][0], av: PEOPLE[p.name][1], total: rup(p.total), sub: p.n + (p.n === 1 ? ' claim' : ' claims') + (p.paid ? ' · ' + rup(p.paid) + ' paid' : '') + (p.toPay ? ' · ' + rup(p.toPay) + ' to pay' : ''),
@@ -362,7 +375,9 @@ class Component extends DCLogic {
 
       toast: !!s.toast, toastText: s.toast ? s.toast.text : '', toastBg: s.toast && s.toast.bad ? '#8C1D18' : '#2D3135',
       confirm: !!conf, cTitle, cBody, cBtn, cBtnBg,
-      cWarn: !!(conf && conf.kind === 'approve' && cDup), cWarnText: cDup ? first(cc.name) + ' has another ' + rup(cDup.amt) + ' claim for ' + cDup.spent.split(',')[0] + '.' : '',
+      cHasList: cSel.length > 0, cList: cSel.map(c => ({ name: c.name, what: c.cat + ' · ' + c.spent.split(',')[0], amt: rup(c.amt) })),
+      cWarn: !!(conf && ((conf.kind === 'approve' && cDup) || cDups.length)), cWarnText: cDup ? first(cc.name) + ' has another ' + rup(cDup.amt) + ' claim for ' + cDup.spent.split(',')[0] + '.' : cDups.length ? 'Possible repeat: ' + cDups.map(c => first(c.name) + ' ' + rup(c.amt) + ' on ' + c.spent.split(',')[0]).join(', ') + '. Check the bills first.' : '',
+      cFoot: conf && conf.ids && conf.ids.length > 1 ? 'Each claim is decided once. This can’t be undone.' : 'A claim is decided once. This can’t be undone.',
       cancelConfirm: () => this.setState({ confirm: null }), doConfirm,
       onKey: e => {
         const k = e.key;
@@ -372,7 +387,7 @@ class Component extends DCLogic {
         if (k === 'k') return step(-1);
         if (k === 'a') return askApprove();
         if (k === 'r') return canDecide && this.setState({ rejecting: true });
-        if (k === 'x' && sel && sel.status === 'approved' && !own(sel)) return toggle(sel.id);
+        if (k === 'x' && kindOf(sel)) return toggle(sel.id);
         if (k === 'Escape') this.setState(s.rejecting ? { rejecting: false } : { sel: null });
       }
     };

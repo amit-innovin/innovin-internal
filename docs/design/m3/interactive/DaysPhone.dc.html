@@ -18,7 +18,6 @@ body{margin:0}
 .h2{display:flex;align-items:baseline;justify-content:space-between;padding:0 4px}
 .h2 h2{margin:0;font-size:20px;line-height:26px;font-weight:700;letter-spacing:-0.01em}
 .cell{position:relative;width:40px;height:40px;margin:0 auto;border-radius:20px;display:grid;place-items:center;font:600 14px Figtree,system-ui,sans-serif;box-sizing:border-box;padding:0;border:0;background:transparent;color:#181C20;transition:background .25s,transform .35s cubic-bezier(.3,1.5,.5,1)}
-.step{width:40px;height:40px;border-radius:20px;border:1px solid #C1C7CE;background:#fff;font:700 18px Figtree,system-ui,sans-serif;color:#006493;cursor:pointer}
 .kv{display:flex;justify-content:space-between;font-size:15px;padding:4px 0}
 @keyframes rise{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
 @keyframes fall{0%{transform:translateY(-10px) rotate(0)}100%{transform:translateY(560px) rotate(540deg);opacity:0}}
@@ -60,7 +59,7 @@ body{margin:0}
 </div>
 <div onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerCancel="{{ up }}" style="touch-action: pan-y; transform: translateX({{ gridX }}); opacity: {{ gridOp }}; transition: {{ gridTrans }}">
 <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 6px; text-align: center">
-<sc-for list="{{ heads }}" as="h" hint-placeholder-count="7"><span style="font-size: 12px; font-weight: 600; color: #41474D">{{ h }}</span></sc-for>
+<sc-for list="{{ heads }}" as="h" hint-placeholder-count="7"><span style="font-size: 12px; font-weight: 600; color: #41474D">{{ h.l }}</span></sc-for>
 <sc-for list="{{ cells }}" as="c" hint-placeholder-count="35">
 <span style="display: block; height: 44px">
 <sc-if value="{{ c.real }}" hint-placeholder-val="{{ true }}">
@@ -131,10 +130,9 @@ body{margin:0}
 
 <sc-if value="{{ shRecord }}" hint-placeholder-val="{{ false }}">
 <div style="background: #fff; border-radius: 18px; padding: 10px 16px">
-<div class="kv"><span>In</span><b>{{ rIn }}</b></div>
-<div class="kv"><span>Out</span><b>{{ rOut }}</b></div>
+<div class="kv"><span>Marked as</span><b>{{ rWhere }}</b></div>
 <div style="height: 1px; background: #E6E9EE; margin: 4px 0"></div>
-<div class="kv"><span>Time</span><b>{{ rDur }}</b></div>
+<div class="kv"><span>Recorded by</span><b>{{ rBy }}</b></div>
 </div>
 <div style="display: flex; gap: 10px; background: #fff; border-radius: 18px; padding: 12px 16px; font-size: 13px; line-height: 18px"><b style="color: {{ whyColor }}; font-size: 15px">{{ whyIcon }}</b><span>{{ why }}</span></div>
 </sc-if>
@@ -153,20 +151,16 @@ body{margin:0}
 
 <sc-if value="{{ shFixForm }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 10px; animation: rise .3s cubic-bezier(.3,1.4,.5,1)">
-<div style="display: flex; gap: 8px"><sc-for list="{{ fixModes }}" as="m" hint-placeholder-count="2"><button type="button" class="btn" onClick="{{ m.go }}" style="flex: 1; min-height: 40px; font-size: 13px; background: {{ m.bg }}; color: {{ m.fg }}; border: 1px solid {{ m.bd }}">{{ m.label }}</button></sc-for></div>
-<sc-for list="{{ fixTimes }}" as="f" hint-placeholder-count="2">
-<div style="display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 8px 10px 8px 16px">
-<span style="flex: 1; display: flex; flex-direction: column"><span class="xs">{{ f.label }}</span><b style="font-size: 18px; font-variant-numeric: tabular-nums">{{ f.val }}</b></span>
-<button type="button" class="step" onClick="{{ f.minus }}" aria-label="15 minutes earlier">−</button><button type="button" class="step" onClick="{{ f.plus }}" aria-label="15 minutes later">+</button>
-</div>
-</sc-for>
-<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ reasons }}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{ r.go }}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ r.bd }}; background: {{ r.bg }}; color: {{ r.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ r.label }}</button></sc-for></div>
+<span class="xs" style="font-weight: 700">It should be</span>
+<div style="display: flex; gap: 8px; margin-top: -4px"><sc-for list="{{ fixModes }}" as="m" hint-placeholder-count="2"><button type="button" class="btn" onClick="{{ m.go }}" style="flex: 1; min-height: 44px; font-size: 14px; background: {{ m.bg }}; color: {{ m.fg }}; border: 1px solid {{ m.bd }}">{{ m.label }}</button></sc-for></div>
+<span class="xs" style="font-weight: 700">Why</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: -4px"><sc-for list="{{ reasons }}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{ r.go }}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{ r.bd }}; background: {{ r.bg }}; color: {{ r.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ r.label }}</button></sc-for></div>
 <button type="button" class="btn" onClick="{{ sendFix }}" style="min-height: 48px; background: {{ sendBg }}; color: {{ sendFg }}">Send to admin</button>
 </div>
 </sc-if>
 
 <sc-if value="{{ shToday }}" hint-placeholder-val="{{ false }}">
-<button type="button" onClick="{{ markOffice }}" style="display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #C1C7CE; border-radius: 18px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 20px; background: #CAE6FF; display: grid; place-items: center">🏢</span><span><b style="font-size: 15px">In the office</b><span class="xs" style="display: block">Checks your location once</span></span></button>
+<button type="button" onClick="{{ markOffice }}" style="display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #C1C7CE; border-radius: 18px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 20px; background: #CAE6FF; display: grid; place-items: center">🏢</span><span><b style="font-size: 15px">In the office</b><span class="xs" style="display: block">Counts toward your office days</span></span></button>
 <button type="button" onClick="{{ markRemote }}" style="display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #C1C7CE; border-radius: 18px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 20px; background: #EBDCFF; display: grid; place-items: center">🏠</span><span><b style="font-size: 15px">Working remotely</b><span class="xs" style="display: block">Doesn't count toward office days</span></span></button>
 </sc-if>
 
@@ -197,29 +191,28 @@ class Component extends DCLogic {
   constructor(p) {
     super(p);
     this.state = { m: 1, dx: 0, drag: false, slide: 0, plan: {}, usual: [1], sheet: null, sdy: 0, sdrag: false,
-      fixes: {}, fixing: false, fixMode: 'office', fixIn: 570, fixOut: 1110, reason: null, cancelled: {}, marked: null, toast: null, party: false };
+      fixes: {}, fixing: false, fixMode: 'office', reason: null, cancelled: {}, marked: null, toast: null, party: false };
     this.t = {};
   }
   componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); }
-  fmt(m) { const h = Math.floor(m / 60) % 24, mm = m % 60; return ((h + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); }
   data() {
     const TODAY = '2026-12-10', MONTHS = ['2026-11', '2026-12', '2027-01'];
     const CLOSED = { '2026-12-25': 'Christmas', '2027-01-01': 'New Year', '2027-01-26': 'Republic Day' };
     const LEAVE = { '2026-11-13': ['Sick leave', 'approved'], '2026-12-24': ['Casual leave', 'approved'], '2026-12-31': ['Casual leave', 'pending', true] };
     const REC = {};
     for (let d = 2; d <= 30; d++) { const ds = '2026-11-' + String(d).padStart(2, '0'), wd = this.wd(ds); if (wd > 4 || LEAVE[ds]) continue;
-      if (d === 19) REC[ds] = { mode: 'office', a: 585, b: 1105, src: 'admin' };
-      else if (wd >= 1 && wd <= 3 || d % 4 === 0) REC[ds] = { mode: 'office', a: 560 + (d * 7) % 40, b: 1090 + (d * 11) % 50, src: 'location' };
-      else REC[ds] = { mode: 'remote', a: 555 + (d * 5) % 30, b: 1080 + (d * 3) % 40, src: 'self' }; }
-    Object.assign(REC, { '2026-12-01': { mode: 'office', a: 572, b: 1102, src: 'location' }, '2026-12-02': { mode: 'remote', a: 548, b: 1090, src: 'self' }, '2026-12-03': { mode: 'office', a: 590, b: 1124, src: 'location' },
-      '2026-12-07': { mode: 'remote', a: 565, b: 1085, src: 'self' }, '2026-12-08': { mode: 'office', a: 581, b: 1110, src: 'location' }, '2026-12-09': { mode: 'office', a: 576, b: 1095, src: 'location' } });
+      if (d === 19) REC[ds] = { mode: 'office', src: 'admin' };
+      else if (wd >= 1 && wd <= 3 || d % 4 === 0) REC[ds] = { mode: 'office', src: 'self' };
+      else REC[ds] = { mode: 'remote', src: 'self' }; }
+    Object.assign(REC, { '2026-12-01': { mode: 'office', src: 'self' }, '2026-12-02': { mode: 'remote', src: 'self' }, '2026-12-03': { mode: 'office', src: 'self' },
+      '2026-12-07': { mode: 'remote', src: 'self' }, '2026-12-08': { mode: 'office', src: 'self' }, '2026-12-09': { mode: 'office', src: 'self' } });
     return { TODAY, MONTHS, CLOSED, LEAVE, REC };
   }
   wd(ds) { return (new Date(ds + 'T00:00:00Z').getUTCDay() + 6) % 7; }
   days(month) { const [y, m] = month.split('-').map(Number), n = new Date(Date.UTC(y, m, 0)).getUTCDate(); return Array.from({ length: n }, (_, i) => month + '-' + String(i + 1).padStart(2, '0')); }
   label(ds, o) { return new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'UTC' }, o)).format(new Date(ds + 'T00:00:00Z')); }
   info(ds, s) {
-    const D = this.data(), wd = this.wd(ds), rec = ds === D.TODAY && s.marked ? { mode: s.marked, a: 592, b: null, src: s.marked === 'office' ? 'location' : 'self' } : D.REC[ds];
+    const D = this.data(), wd = this.wd(ds), rec = ds === D.TODAY && s.marked ? { mode: s.marked, src: 'self' } : D.REC[ds];
     const leave = D.LEAVE[ds] && !s.cancelled[ds] ? D.LEAVE[ds] : null;
     const working = wd < 5, closed = D.CLOSED[ds];
     const future = ds > D.TODAY, past = ds < D.TODAY;
@@ -252,7 +245,7 @@ class Component extends DCLogic {
         return this.toastOf({ plan: next }, (now ? 'Planned ' : 'Skipping ') + short(x.ds) + (win ? ' · on track' : ''), false, win);
       }
       if (!x.working && !x.closed) return;
-      const r = x.rec || {}; this.setState({ sheet: x.ds, sdy: 0, fixing: false, reason: null, fixMode: r.mode || 'office', fixIn: r.a || 570, fixOut: r.b || 1110 });
+      const r = x.rec || {}; this.setState({ sheet: x.ds, sdy: 0, fixing: false, reason: null, fixMode: r.mode === 'office' ? 'remote' : 'office' });
     };
     const cellLook = x => {
       const today = x.ds === D.TODAY, base = { ol: today ? '2px solid #181C20' : 'none', fw: 600, cur: 'pointer', sc: 'none' };
@@ -276,17 +269,18 @@ class Component extends DCLogic {
     let shTitle = '', shTag = '', shTagBg = '#EBEEF4', shTagFg = '#41474D', why = '', whyIcon = '✓', whyColor = '#2E7D4F', infoText = '', infoZoho = false;
     if (sh) {
       shTitle = this.label(sh.ds, { weekday: 'long', day: 'numeric', month: 'long' });
-      if (sh.rec) { shTag = sh.rec.mode === 'office' ? 'Office day' : 'Remote';
+      if (sh.rec) { shTag = (sh.rec.mode === 'office' ? 'Office day' : 'Remote') + (sh.rec.src === 'admin' ? ' · fixed by admin' : '');
         [shTagBg, shTagFg] = sh.rec.mode === 'office' ? ['#CAE6FF', '#001E30'] : ['#D3E5F5', '#0C1D29'];
-        why = sh.rec.src === 'admin' ? 'Fixed by an admin on 21 Nov. Counts as an office day.' : sh.rec.mode === 'office' ? 'Checked in at the office, confirmed by location. Counts toward your ' + c.target + '.' : 'Marked as remote. Doesn’t count toward office days.';
+        why = sh.rec.src === 'admin' ? 'Fixed by an admin on 21 Nov. Office days count toward your ' + c.target + '.' : sh.rec.mode === 'office' ? 'Marked in the office. Office days count toward your ' + c.target + '.' : 'Marked as remote. Remote days don’t count toward office days.';
         if (sh.rec.mode === 'remote') { whyIcon = 'i'; whyColor = '#006493'; } }
-      else if (sh.missing) { shTag = 'Nothing marked'; shTagBg = '#FFDAD6'; shTagFg = '#410002'; }
+      else if (sh.missing) { shTag = 'Not marked'; shTagBg = '#FFDAD6'; shTagFg = '#410002'; }
       else if (sh.ds === D.TODAY) { shTag = 'Today · not marked yet'; shTagBg = '#CAE6FF'; shTagFg = '#001E30'; }
       else if (sh.leave) { shTag = sh.leave[0]; shTagBg = '#EBDCFF'; shTagFg = '#20142F'; infoText = sh.leave[1] === 'approved' ? 'Approved in Zoho People. Leave days don’t count against your office days.' : 'Waiting for your approver in Zoho People.'; infoZoho = true; }
       else if (sh.closed) { shTag = 'Office closed'; infoText = 'The office is closed for ' + sh.closed + '. It isn’t counted as a working day.'; }
     }
     const canFixDay = !!sh && (!!sh.rec || sh.missing) && sh.ds !== D.TODAY;
-    const fixDone = s.fixMode && s.reason != null;
+    const REASONS = ['Forgot to mark', 'Marked the wrong place', 'Phone was off', 'Other'];
+    const fixDone = !!s.fixMode && s.reason != null && !(sh && sh.rec && sh.rec.mode === s.fixMode);
     return {
       paceTitle: this.label(month + '-01', { month: 'long' }) + (isPast ? ': ' + c.done + ' office days' : ': ' + c.done + ' done, ' + c.planned + ' planned'),
       paceVerdict: isPast ? (c.done >= c.target ? 'Reached ' + c.target : 'Short by ' + (c.target - c.done)) : reach >= c.target ? 'On track' : 'Plan ' + (c.target - reach) + ' more',
@@ -299,8 +293,8 @@ class Component extends DCLogic {
       down: e => { this.x0 = e.clientX; },
       move: e => { if (this.x0 == null) return; const dx = e.clientX - this.x0; if (Math.abs(dx) > 8) this.setState({ drag: true, dx }); },
       up: () => { if (this.x0 == null) return; this.x0 = null; if (!s.drag) return; this.swiped = Date.now(); if (s.dx < -60) return this.go(1); if (s.dx > 60) return this.go(-1); this.setState({ drag: false, dx: 0 }); },
-      heads: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], cells, legend,
-      calHint: isPast ? 'Tap a day to see its times or ask for a fix. Swipe for other months.' : cur ? 'Tap a future date to plan it, a past one for its times. Swipe for other months.' : 'Tap a date to plan it. Swipe for other months.',
+      heads: ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(l => ({ l })), cells, legend,
+      calHint: isPast ? 'Tap a day to see how it counted or ask for a fix. Swipe for other months.' : cur ? 'Tap a future date to plan it, a past one to see how it counted. Swipe for other months.' : 'Tap a date to plan it. Swipe for other months.',
       usual: WDN.map((label, i) => { const on = s.usual.indexOf(i) >= 0; return { label, on: String(on), bg: on ? '#006493' : 'transparent', fg: on ? '#fff' : '#41474D', bd: on ? '#006493' : '#C1C7CE', sc: on ? 'scale(1.04)' : 'none',
         go: () => { const next = on ? s.usual.filter(d => d !== i) : s.usual.concat(i).sort(); const nc = this.count(D.MONTHS[1], Object.assign({}, s, { usual: next })), bc = this.count(D.MONTHS[1], s);
           this.toastOf({ usual: next }, next.length ? 'Usual: ' + next.map(d => WDN[d]).join(', ') : 'No usual days', false, nc.done + nc.planned >= 8 && bc.done + bc.planned < 8); } }; }),
@@ -317,17 +311,16 @@ class Component extends DCLogic {
       sUp: () => { if (this.y0 == null) return; this.y0 = null; this.setState({ sdrag: false, sdy: 0, sheet: s.sdy > 80 ? null : s.sheet }); },
       shTitle, shTag, shTagBg, shTagFg, why, whyIcon, whyColor, infoText, infoZoho,
       shRecord: !!sh && !!sh.rec, shMissing: !!sh && sh.missing, shToday: !!sh && sh.ds === D.TODAY && !sh.rec, shInfo: !!sh && !sh.rec && !sh.missing && sh.ds !== D.TODAY,
-      rIn: sh && sh.rec ? this.fmt(sh.rec.a) : '', rOut: sh && sh.rec ? (sh.rec.b ? this.fmt(sh.rec.b) : 'Still in') : '', rDur: sh && sh.rec && sh.rec.b ? Math.floor((sh.rec.b - sh.rec.a) / 60) + 'h ' + String((sh.rec.b - sh.rec.a) % 60).padStart(2, '0') + 'm' : '—',
-      shPending: !!sh && !!sh.fix, pendingLine: sh && sh.fix ? (sh.fix.mode === 'office' ? 'Office' : 'Remote') + ', ' + this.fmt(sh.fix.a) + ' – ' + this.fmt(sh.fix.b) : '',
+      rWhere: sh && sh.rec ? (sh.rec.mode === 'office' ? 'Office' : 'Remote') : '', rBy: sh && sh.rec ? (sh.rec.src === 'admin' ? 'Fixed by admin' : 'You') : '',
+      shPending: !!sh && !!sh.fix, pendingLine: sh && sh.fix ? 'change to ' + (sh.fix.mode === 'office' ? 'Office' : 'Remote') + ' (' + sh.fix.why + ')' : '',
       cancelFix: () => { const f = Object.assign({}, s.fixes); delete f[s.sheet]; this.toastOf({ fixes: f }, 'Fix request withdrawn'); },
       canFix: canFixDay && !sh.fix && !s.fixing, openFix: () => this.setState({ fixing: true }), fixBtnBg: sh && sh.missing ? '#006493' : '#D3E5F5', fixBtnFg: sh && sh.missing ? '#fff' : '#0C1D29',
       shFixForm: canFixDay && s.fixing,
       fixModes: [['office', 'In the office'], ['remote', 'Remote']].map(([k, label]) => ({ label, bg: s.fixMode === k ? '#D3E5F5' : 'transparent', fg: s.fixMode === k ? '#0C1D29' : '#41474D', bd: s.fixMode === k ? '#006493' : '#C1C7CE', go: () => this.setState({ fixMode: k }) })),
-      fixTimes: [['In', 'fixIn'], ['Out', 'fixOut']].map(([label, key]) => ({ label, val: this.fmt(s[key]), minus: () => this.setState({ [key]: s[key] - 15 }), plus: () => this.setState({ [key]: s[key] + 15 }) })),
-      reasons: (sh && sh.missing ? ['Forgot to mark', 'Phone was off', 'Location failed', 'Other'] : ['Wrong time', 'Checked out by mistake', 'Was in the office', 'Other']).map((label, i) => ({ label, bg: s.reason === i ? '#006493' : '#fff', fg: s.reason === i ? '#fff' : '#181C20', bd: s.reason === i ? '#006493' : '#C1C7CE', go: () => this.setState({ reason: i }) })),
+      reasons: REASONS.map((label, i) => ({ label, bg: s.reason === i ? '#006493' : '#fff', fg: s.reason === i ? '#fff' : '#181C20', bd: s.reason === i ? '#006493' : '#C1C7CE', go: () => this.setState({ reason: i }) })),
       sendBg: fixDone ? '#006493' : '#E1E3E6', sendFg: fixDone ? '#fff' : '#8B9198',
-      sendFix: () => { if (!fixDone) return; this.toastOf({ fixes: Object.assign({}, s.fixes, { [s.sheet]: { mode: s.fixMode, a: s.fixIn, b: s.fixOut } }), fixing: false }, 'Sending to admin…', true); },
-      markOffice: () => this.toastOf({ marked: 'office', sheet: null }, 'In office from 9:52 am'), markRemote: () => this.toastOf({ marked: 'remote', sheet: null }, 'Remote from 9:52 am'),
+      sendFix: () => { if (!fixDone) return; this.toastOf({ fixes: Object.assign({}, s.fixes, { [s.sheet]: { mode: s.fixMode, why: REASONS[s.reason] } }), fixing: false }, 'Sending to admin…', true); },
+      markOffice: () => this.toastOf({ marked: 'office', sheet: null }, 'Marked: in the office today'), markRemote: () => this.toastOf({ marked: 'remote', sheet: null }, 'Marked: remote today'),
       toast: !!s.toast, toastText: s.toast ? s.toast.text : '', held: !!(s.toast && s.toast.held),
       undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null, party: false })); },
       party: s.party, confetti: Array.from({ length: 22 }, (_, i) => ({ x: (4 + (i * 41) % 92) + '%', c: cols[i % 5], d: (1.3 + (i % 4) * .25) + 's', delay: (i % 7) * .05 + 's' })),

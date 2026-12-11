@@ -93,7 +93,29 @@ body{margin:0}
 <span class="xs">{{ histLine }}</span>
 </section>
 
+
+<!-- Your reports: status from admins (New → Acknowledged → Fixed) -->
+<section class="card">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><b style="font-size: 16px">Your reports</b><span class="xs">Admins fix Wi-Fi themselves</span></div>
+<sc-if value="{{ noReports }}" hint-placeholder-val="{{ false }}"><span class="xs">No reports yet. Slow checks and reports you send show here with their status.</span></sc-if>
+<sc-for list="{{ myReports }}" as="r" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #F7F9FC; animation: {{ r.anim }}">
+<div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; display: flex; flex-direction: column; min-width: 0"><b style="font-size: 14px">{{ r.title }}</b><span class="xs">{{ r.sub }}</span></span><span style="flex: none; padding: 4px 9px; border-radius: 8px; font-size: 12px; font-weight: 700; background: {{ r.sbg }}; color: {{ r.sfg }}; transition: background .3s">{{ r.status }}</span></div>
+<div style="display: flex; align-items: flex-start">
+<sc-for list="{{ r.steps }}" as="p" hint-placeholder-count="3"><span style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="display: flex; align-items: center"><span style="flex: none; width: 12px; height: 12px; border-radius: 6px; background: {{ p.dot }}; box-shadow: 0 0 0 3px {{ p.ring }}; transition: background .3s"></span><span style="flex: 1; height: 2px; margin: 0 4px; background: {{ p.line }}; opacity: {{ p.lineOp }}"></span></span><span style="font-size: 11px; font-weight: 700; color: {{ p.fg }}">{{ p.label }}</span><span style="font-size: 11px; color: #71787E">{{ p.when }}</span></span></sc-for>
+</div>
+<sc-if value="{{ r.fixed }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; align-items: flex-start; background: #CDEBD6; color: #0B3D1F; border-radius: 12px; padding: 8px 10px; font-size: 13px; line-height: 18px; animation: rise .4s cubic-bezier(.3,1.4,.5,1)"><b>Fixed</b><span style="flex: 1">{{ r.note }} <span style="opacity: .75">· {{ r.by }}</span></span></div></sc-if>
+</div>
+</sc-for>
+</section>
+
 <button type="button" class="btn" onClick="{{ reportAnyway }}" style="background: #fff; color: #006493; border: 1px solid #71787E">Report a problem without testing</button>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+<span class="xs" style="flex: 1"><b>Board control (not in the app)</b>: report status</span>
+<button type="button" class="btn" onClick="{{ adminStep }}" style="min-height: 32px; padding: 0 10px; font-size: 12px; background: #EBEEF4; color: #181C20">{{ adminLabel }}</button>
+<button type="button" class="btn" onClick="{{ clearReports }}" style="min-height: 32px; padding: 0 10px; font-size: 12px; background: #EBEEF4; color: #181C20">No reports</button>
+</div>
 
 <div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; gap: 8px">
 <span class="xs" style="flex: 1"><b>Board control</b>: next test result</span>
@@ -112,7 +134,7 @@ body{margin:0}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { phase: 'idle', live: 0, down: null, up: null, delay: null, nextSlow: false, area: null, caught: 0, px: 40, py: 30, hist: [72, 88, 64, 91, 23, 80, 86], fresh: false, toast: null }; this.t = {}; }
+  constructor(p) { super(p); this.state = { phase: 'idle', live: 0, down: null, up: null, delay: null, nextSlow: false, area: null, caught: 0, px: 40, py: 30, hist: [72, 88, 64, 91, 23, 80, 86], fresh: false, toast: null, reports: [{ id: 1, what: 'Calls break up', area: 'Meeting room', st: 2, when: ['9 Dec, 3:40 pm', '9 Dec, 4:05 pm', '10 Dec, 11:20 am'], note: 'Moved the access point above the whiteboard. Calls should hold now.', by: 'Priya (admin)' }, { id: 2, what: 'Slow', area: 'Desk area', st: 1, when: ['Today, 9:58 am', 'Today, 10:30 am', ''], note: '', by: '' }], newId: null }; this.t = {}; }
   componentWillUnmount() { clearInterval(this.t.tick); clearInterval(this.t.pk); clearTimeout(this.t.toast); }
   say(text) { this.setState({ toast: text }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 3500); }
   run() {
@@ -127,7 +149,8 @@ class Component extends DCLogic {
       if (s.phase === 'down') { const v = target.down * (0.55 + 0.45 * Math.min(1, k / 14)) * (0.9 + Math.random() * 0.2); this.setState({ live: v }); if (k >= 16) { k = 0; this.setState({ phase: 'up', down: target.down, live: 0 }); } }
       else if (s.phase === 'up') { const v = target.up * (0.5 + 0.5 * Math.min(1, k / 10)) * (0.9 + Math.random() * 0.2); this.setState({ live: v }); if (k >= 12) { k = 0; this.setState({ phase: 'delay', up: target.up, live: 0 }); } }
       else if (s.phase === 'delay') { this.setState({ live: target.delay * (0.8 + Math.random() * 0.4) }); if (k >= 6) { clearInterval(this.t.tick); clearInterval(this.t.pk);
-        this.setState({ phase: 'done', delay: target.delay, live: target.down, hist: s.hist.slice(1).concat(Math.round(target.down)), fresh: true }); } }
+        this.setState({ phase: 'done', delay: target.delay, live: target.down, hist: s.hist.slice(1).concat(Math.round(target.down)), fresh: true });
+        if (target.down < 30) { const id = Date.now(); this.setState({ newId: id, reports: [{ id, what: 'Slow', area: null, st: 0, when: ['Today, 4:02 pm', '', ''], note: '', by: '' }].concat(this.state.reports) }); } } }
     }, 160);
   }
   renderVals() {
@@ -145,13 +168,24 @@ class Component extends DCLogic {
       px: typeof s.px === 'number' ? s.px + '%' : s.px, py: typeof s.py === 'number' ? s.py + '%' : s.py, caught: s.caught, catchIt: () => this.setState({ caught: s.caught + 1 }),
       results: [['Download', s.down != null ? s.down.toFixed(1) : '—', slow ? '#8A4A00' : '#181C20'], ['Upload', s.up != null ? s.up.toFixed(1) : '—', '#181C20'], ['Delay', s.delay != null ? s.delay + ' ms' : '—', s.delay > 100 ? '#8A4A00' : '#181C20']].map(([k, v, c]) => ({ k, v, c })),
       slow, good: done && !slow,
-      areas: AREAS.map(a => ({ label: a, bg: s.area === a ? '#006493' : '#fff', fg: s.area === a ? '#fff' : '#181C20', bd: s.area === a ? '#006493' : '#C1C7CE', go: () => { this.setState({ area: a }); this.say('Added “' + a + '” to the report'); } })),
+      areas: AREAS.map(a => ({ label: a, bg: s.area === a ? '#006493' : '#fff', fg: s.area === a ? '#fff' : '#181C20', bd: s.area === a ? '#006493' : '#C1C7CE', go: () => { this.setState({ area: a, reports: s.reports.map((r, i) => i === 0 && r.st === 0 && r.what === 'Slow' ? Object.assign({}, r, { area: a }) : r) }); this.say('Added “' + a + '” to the report'); } })),
       areaLine: s.area ? 'Thanks. Admins see it came from you and where, so they can follow up.' : 'Optional, but it tells admins where to look.',
       reportAnyway: () => this.say('Opens the report form: area, what’s happening, a note'),
       office: OFF.map(([area, mbps, v]) => ({ area, w: Math.min(100, mbps / 100 * 100) + '%', c: v === 'good' ? '#2E7D4F' : v === 'no checks' ? '#9AA0A6' : '#8A4A00', v: mbps ? (v === 'good' ? mbps + ' Mbps' : v) : v })),
       hist: s.hist.map((n, i) => ({ h: Math.max(6, n / 100 * 60) + 'px', c: n < 30 ? '#E7A33E' : '#9CCBEA', anim: s.fresh && i === s.hist.length - 1 ? 'rise .5s cubic-bezier(.3,1.4,.5,1)' : 'none' })),
       histLine: 'Last ' + s.hist.length + ' checks · ' + s.hist.filter(n => n < 30).length + ' slow',
       flipSlow: () => this.setState({ nextSlow: !s.nextSlow }), slowLabel: s.nextSlow ? 'Slow (18 Mbps)' : 'Good (86 Mbps)',
+
+      noReports: s.reports.length === 0,
+      myReports: s.reports.map(r => ({ title: r.what + ' · ' + (r.area || 'No area given'), sub: 'Sent with your name · ' + r.when[0],
+        status: ['New', 'Acknowledged', 'Fixed'][r.st], sbg: ['#FFDDB0', '#D3E5F5', '#CDEBD6'][r.st], sfg: ['#4A2800', '#0C1D29', '#0B3D1F'][r.st],
+        anim: r.id === s.newId ? 'rise .45s cubic-bezier(.3,1.4,.5,1)' : 'none', fixed: r.st === 2, note: r.note, by: r.by,
+        steps: ['New', 'Acknowledged', 'Fixed'].map((label, i) => ({ label, when: i <= r.st ? r.when[i] : 'Not yet', dot: i <= r.st ? (r.st === 2 ? '#2E7D4F' : '#006493') : '#fff', ring: i <= r.st ? 'transparent' : '#C1C7CE', fg: i <= r.st ? '#181C20' : '#71787E', line: i < r.st ? (r.st === 2 ? '#2E7D4F' : '#006493') : '#C1C7CE', lineOp: i === 2 ? 0 : 1 })) })),
+      adminStep: () => { const open = s.reports.filter(r => r.st < 2); if (!open.length) { this.say('No open reports'); return; } const tgt = open[0], st = tgt.st + 1, stamp = 'Today, 4:15 pm';
+        this.setState({ reports: s.reports.map(r => r.id !== tgt.id ? r : Object.assign({}, r, { st, when: r.when.map((w, i) => i === st ? stamp : w), note: st === 2 ? 'Restarted the router by the pantry. Should be back to normal.' : r.note, by: st === 2 ? 'Priya (admin)' : r.by })) });
+        this.say(st === 2 ? 'Your Wi-Fi report was marked fixed' : 'An admin acknowledged your report'); },
+      adminLabel: 'Admin moves a report on',
+      clearReports: () => this.setState({ reports: [] }),
       toast: !!s.toast, toastText: s.toast || '',
       nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: i === 4 ? '#CAE6FF' : 'transparent', fg: i === 4 ? '#001E30' : '#41474D' }))
     };

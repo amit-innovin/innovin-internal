@@ -80,7 +80,7 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state;
     // kind → icon, tint, filter group. Unread ones are the first five.
-    const K = { hi: ['👋', '#FFE08A', 'you'], kudos: ['♥', '#FFD9E2', 'you'], tea: ['☕', '#EBDCFF', 'act'], checkin: ['🔔', '#FFF3CC', 'act'], device: ['💻', '#CAE6FF', 'act'], event: ['📅', '#D3E5F5', 'updates'], claim: ['🧾', '#CDEBD6', 'updates'], announcement: ['📣', '#CAE6FF', 'updates'], away: ['🌴', '#CDEBD6', 'updates'], grievance: ['💬', '#DFE3E8', 'updates'] };
+    const K = { hi: ['👋', '#FFE08A', 'you'], kudos: ['♥', '#FFD9E2', 'you'], tea: ['☕', '#EBDCFF', 'act'], attend: ['📍', '#FFF3CC', 'act'], device: ['💻', '#CAE6FF', 'act'], event: ['📅', '#D3E5F5', 'updates'], claim: ['🧾', '#CDEBD6', 'updates'], announcement: ['📣', '#CAE6FF', 'updates'], wifi: ['📶', '#CDEBD6', 'updates'], away: ['🌴', '#CDEBD6', 'updates'], grievance: ['💬', '#DFE3E8', 'updates'] };
     const N = [
       { id: 'inv', day: 'Today', kind: 'hi', title: 'Rahul invited you to lunch at 1:00', sub: '2 min ago', unread: true, acts: [['I’m in', 'yes', 'You said yes. Rahul can see it.', true], ['Not today', 'no', 'You said not today.', true]] },
       { id: 'tea', day: 'Today', kind: 'tea', title: 'Tea round closes at 3:30', sub: 'For the 4:00 round', unread: true, acts: [['Yes, tea', 'yes', 'You’re on the 4:00 list.'], ['Skip', 'skip', 'Skipping this round.']] },
@@ -88,6 +88,7 @@ class Component extends DCLogic {
       { id: 'kudos', day: 'Today', kind: 'kudos', title: 'Meera gave you kudos', sub: '“Stayed late to get the release out…” · 1h', unread: true, acts: [['Say thanks', 'ok', 'Thanks sent to Meera.', true]] },
       { id: 'wave', day: 'Today', kind: 'hi', title: 'Priya waved at you', sub: '3h', unread: true, acts: [['Wave back', 'ok', 'You waved back.', true]] },
       { id: 'evt', day: 'Yesterday', kind: 'event', title: 'Updated: Year-end lunch', sub: 'Now Fri 11 Dec, 1:00 pm · Terrace', link: true },
+      { id: 'wifi', day: 'Yesterday', kind: 'wifi', title: 'Your Wi-Fi report was marked fixed', sub: 'Meeting room · “Moved the access point above the whiteboard.”', link: true },
       { id: 'clm', day: 'Yesterday', kind: 'claim', title: 'Your ₹1,240 claim was approved', sub: 'Paid with the next payout', link: true },
       { id: 'away', day: 'Earlier this week', kind: 'away', title: 'Casual leave on Thu 24 Dec approved', sub: 'From Zoho People', link: true },
       { id: 'ann', day: 'Earlier this week', kind: 'announcement', title: 'Snack shelf: three new items', sub: 'Mon', link: true },

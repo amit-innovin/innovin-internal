@@ -123,7 +123,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     const s = this.state;
-    const K = { hi: ['👋', '#FFE08A', 'you', 'Say hi'], kudos: ['♥', '#FFD9E2', 'you', 'Kudos'], tea: ['☕', '#EBDCFF', 'act', 'Tea round'], checkin: ['🔔', '#FFF3CC', 'act', 'Reminder'], device: ['💻', '#CAE6FF', 'act', 'Devices'], event: ['📅', '#D3E5F5', 'updates', 'Event'], claim: ['🧾', '#CDEBD6', 'updates', 'Reimbursement'], announcement: ['📣', '#CAE6FF', 'updates', 'Announcement'], away: ['🌴', '#CDEBD6', 'updates', 'Leave'], grievance: ['💬', '#DFE3E8', 'updates', 'Speak up'] };
+    const K = { hi: ['👋', '#FFE08A', 'you', 'Say hi'], kudos: ['♥', '#FFD9E2', 'you', 'Kudos'], tea: ['☕', '#EBDCFF', 'act', 'Tea round'], attend: ['📍', '#FFF3CC', 'act', 'Mark attendance'], device: ['💻', '#CAE6FF', 'act', 'Devices'], event: ['📅', '#D3E5F5', 'updates', 'Event'], claim: ['🧾', '#CDEBD6', 'updates', 'Reimbursement'], announcement: ['📣', '#CAE6FF', 'updates', 'Announcement'], wifi: ['📶', '#CDEBD6', 'updates', 'Office Wi-Fi'], away: ['🌴', '#CDEBD6', 'updates', 'Leave'], grievance: ['💬', '#DFE3E8', 'updates', 'Speak up'] };
     const N = [
       { id: 'inv', day: 'Today', kind: 'hi', title: 'Rahul invited you to lunch at 1:00', sub: '2 min ago', unread: true, acts: [['I’m in', 'yes', 'You said yes. Rahul can see it.', true], ['Not today', 'no', 'You said not today.', true]],
         body: 'Rahul is in the office today and asked if you’d like lunch together.', facts: [['From', 'Rahul K. · Engineering'], ['When', 'Today, 1:00 pm'], ['Rahul today', 'In office']] },
@@ -137,6 +137,8 @@ class Component extends DCLogic {
         body: 'Priya is in the office today.', facts: [['From', 'Priya R. · Design'], ['Priya today', 'In office']], go: ['PeopleDesktop.dc.html', 'Open People'] },
       { id: 'evt', day: 'Yesterday', kind: 'event', title: 'Updated: Year-end lunch', sub: 'Now Fri 11 Dec, 1:00 pm · Terrace', link: true,
         body: 'The time changed. You said you’re going; your answer still stands.', facts: [['When', 'Fri 11 Dec, 1:00 pm (was 12:30)'], ['Where', 'Terrace'], ['Your answer', 'Going']], go: ['EventPhone.dc.html', 'Open event', true] },
+      { id: 'wifi', day: 'Yesterday', kind: 'wifi', title: 'Your Wi-Fi report was marked fixed', sub: 'Meeting room · “Moved the access point above the whiteboard.”', link: true,
+        body: 'Priya marked your report fixed: “Moved the access point above the whiteboard. Calls should hold now.” Run a check to see if it’s better.', facts: [['Report', 'Calls break up · Meeting room'], ['Status', 'New → Acknowledged → Fixed'], ['Fixed by', 'Priya (admin) · 10 Dec, 11:20 am']], go: ['WifiDesktop.dc.html', 'Open Office Wi-Fi', true] },
       { id: 'clm', day: 'Yesterday', kind: 'claim', title: 'Your ₹1,240 claim was approved', sub: 'Paid with the next payout', link: true,
         body: 'Approved by an admin. It will be paid with the next payout.', facts: [['Claim', 'Client lunch · ₹1,240'], ['Status', 'Approved'], ['Next', 'Paid with the next payout']], go: ['ClaimsPhone.dc.html', 'Open claim', true] },
       { id: 'away', day: 'Earlier this week', kind: 'away', title: 'Casual leave on Thu 24 Dec approved', sub: 'From Zoho People', link: true,

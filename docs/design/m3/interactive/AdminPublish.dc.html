@@ -175,7 +175,7 @@ textarea.fld{padding:10px 12px;line-height:21px;resize:none}
 </div>
 <sc-if value="{{ a.showBody }}" hint-placeholder-val="{{ true }}"><span style="font-size: 14px; line-height: 20px; color: #41474D; white-space: pre-wrap; padding-left: 48px">{{ a.body }}</span></sc-if>
 <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding-left: 48px">
-<sc-if value="{{ a.imp }}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #CAE6FF; color: #001E30">Pop-up</span></sc-if>
+<sc-if value="{{ a.imp }}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #CAE6FF; color: #001E30">Important · pops up</span></sc-if>
 <sc-if value="{{ a.pinned }}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #FFDDB0; color: #4A2800">📌 Pinned until {{ a.until }}</span></sc-if>
 <span style="flex: 1"></span>
 <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700"><span style="width: 70px; height: 6px; border-radius: 3px; background: #E8EDF4; overflow: hidden"><span style="display: block; height: 100%; width: {{ a.seenPct }}; background: {{ a.seenC }}; transition: width .6s cubic-bezier(.3,1.4,.5,1)"></span></span>{{ a.seenText }}</span>
@@ -186,9 +186,8 @@ textarea.fld{padding:10px 12px;line-height:21px;resize:none}
 <div style="display: flex; flex-direction: column; gap: 8px; background: #F7F9FC; border-radius: 14px; padding: 12px">
 <input class="fld" maxlength="120" value="{{ edTitle }}" onInput="{{ onEdTitle }}" aria-label="Title">
 <textarea class="fld" rows="3" maxlength="500" value="{{ edBody }}" onInput="{{ onEdBody }}" aria-label="Message"></textarea>
-<label style="display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer"><input type="checkbox" checked="{{ edAgain }}" onClick="{{ toggleEdAgain }}">Show it again to the {{ a.seenN }} who already saw it</label>
-<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ edCancel }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ edSave }}" style="opacity: {{ edOp }}; background: #006493; color: #fff">Save changes</button></div>
-<span class="xs">Members see “edited”. Nothing is re-sent unless you tick the box.</span>
+<div style="display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 19px; padding: 8px 10px; border-radius: 10px; background: {{ a.edNoteBg }}; color: {{ a.edNoteFg }}"><span aria-hidden="true">{{ a.edNoteIc }}</span><span>{{ a.edNote }}</span></div>
+<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ edCancel }}" style="background: transparent; color: #006493">Cancel</button><button type="button" class="btn" onClick="{{ edSave }}" style="opacity: {{ edOp }}; background: #006493; color: #fff">{{ a.edBtn }}</button></div>
 </div>
 </sc-if>
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
@@ -395,11 +394,14 @@ class Component extends DCLogic {
         nLabel: a.nudged === 'just now' ? 'Nudged just now' : (a.nudged ? 'Nudge the ' + notIdx.length + ' again' : 'Nudge the ' + notIdx.length), nBg: a.nudged === 'just now' ? '#D3E5F5' : P, nFg: a.nudged === 'just now' ? '#0C1D29' : W,
         nLine: all ? 'Everyone has opened it.' : (a.nudged ? 'Last nudged ' + a.nudged + '. A nudge is a push saying “1 announcement to read”.' : 'A nudge is a push saying “1 announcement to read”.'),
         nudge: () => { if (a.nudged === 'just now') return; this.hold('Nudging ' + notIdx.length + ' people to read it…', () => this.setAn(a.id, { nudged: 'just now' })); },
-        edit: () => this.setState({ edit: a.id, ed: { title: a.title, body: a.body, again: false } }),
+        edit: () => this.setState({ edit: a.id, ed: { title: a.title, body: a.body } }),
+        // Editing always shows “edited” to members; an edited Important announcement pops up again for everyone.
+        edNote: a.imp ? 'Members see “edited”. It’s Important, so it pops up again for everyone, including the ' + seenN + ' who already saw it. Seen-by starts over.' : 'Members see “edited” on the Feed post. It doesn’t pop up.',
+        edNoteIc: a.imp ? '🔔' : '✏️', edNoteBg: a.imp ? '#EEF6FD' : '#F1F4FA', edNoteFg: a.imp ? '#001E30' : '#41474D', edBtn: a.imp ? 'Save and pop up again' : 'Save changes',
         del: () => this.setState({ delAsk: a.id }), delAsk: s.delAsk === a.id, delKeep: () => this.setState({ delAsk: null }),
         delGo: () => { this.setState({ anns: s.anns.filter(x => x.id !== a.id), delAsk: null, open: null }); this.tip('“' + a.title + '” deleted'); } };
     });
-    const ed = s.ed || { title: '', body: '', again: false };
+    const ed = s.ed || { title: '', body: '' };
     const edBad = !ed.title.trim() || !ed.body.trim();
 
     const evs = !isEv ? [] : evVis.map(e => {
@@ -457,7 +459,7 @@ class Component extends DCLogic {
       isAn, isEv,
       anTitle: an.title, anTitleN: an.title.length, onAnTitle: e => setA({ title: e.target.value.slice(0, 120) }),
       anBody: an.body, anBodyN: an.body.length, onAnBody: e => setA({ body: e.target.value.slice(0, 500) }),
-      impBg: an.imp ? '#EEF6FD' : '#F4F6FA', impLine: an.imp ? 'Shows once to everyone as a pop-up when they open the app.' : 'Only a post on the Feed. No pop-up.',
+      impBg: an.imp ? '#EEF6FD' : '#F4F6FA', impLine: an.imp ? 'Pops up once for everyone when they next open the app, then stays on the Feed.' : 'Just appears in the Feed. No pop-up.',
       impAria: String(an.imp), toggleImp: () => setA({ imp: !an.imp }), impTrack: imp.track, impTrackBd: imp.bd, impKnob: imp.knob, impKnobTop: imp.top, impKnobX: imp.x, impKnobBg: imp.kbg,
       pinChips: [['none', 'Don’t pin'], ['fri', 'Until tomorrow'], ['week', 'For a week'], ['pick', 'Pick a date']].map(([k, label]) => ({ label: s.an.pin === k && k !== 'none' && k !== 'pick' ? '✓ ' + label : label, bg: an.pin === k ? '#D3E5F5' : 'transparent', fg: an.pin === k ? '#0C1D29' : '#41474D', bd: an.pin === k ? '#D3E5F5' : '#C1C7CE', go: () => setA({ pin: k }) })),
       pinPick: an.pin === 'pick', anUntil: an.until, onAnUntil: e => setA({ until: e.target.value }), untilBad,
@@ -479,10 +481,10 @@ class Component extends DCLogic {
       emptyIcon: isAn ? '📣' : '🗓️', emptyText: isAn ? 'Nothing published.' : s.when === 'up' ? 'No events coming up.' : 'No past events yet.', emptySub: isAn ? 'Your first announcement shows here with who has seen it.' : 'Post one on the left; Duplicate a past one to save typing.',
       ans, evs,
       edTitle: ed.title, onEdTitle: e => this.setState({ ed: Object.assign({}, ed, { title: e.target.value.slice(0, 120) }) }), edBody: ed.body, onEdBody: e => this.setState({ ed: Object.assign({}, ed, { body: e.target.value.slice(0, 500) }) }),
-      edAgain: ed.again, toggleEdAgain: () => this.setState({ ed: Object.assign({}, ed, { again: !ed.again }) }), edBad, edOp: edBad ? '.38' : '1',
+      edBad, edOp: edBad ? '.38' : '1',
       edCancel: () => this.setState({ edit: null }),
-      edSave: () => { if (edBad) return; const id = s.edit, again = ed.again, patch = { title: ed.title.trim(), body: ed.body.trim(), edited: true }; if (again) patch.seen = []; this.setState({ edit: null });
-        this.hold(again ? 'Updating it and showing it again to everyone…' : 'Updating it for everyone…', () => this.setAn(id, patch)); },
+      edSave: () => { if (edBad) return; const id = s.edit, cur = (s.anns || []).find(x => x.id === id), again = !!(cur && cur.imp), patch = { title: ed.title.trim(), body: ed.body.trim(), edited: true }; if (again) patch.seen = []; this.setState({ edit: null });
+        this.hold(again ? 'Updating it · it pops up again for everyone…' : 'Updating it · members see “edited”…', () => this.setAn(id, patch)); },
       edEv: !!ee, edEvClose: () => this.setState({ ee: null }),
       eeTitle: ee ? ee.title : '', onEeTitle: e => setEe({ title: e.target.value.slice(0, 120) }), eeDate: ee ? ee.date : '', onEeDate: e => setEe({ date: e.target.value }), eeTime: ee ? ee.time : '', onEeTime: e => setEe({ time: e.target.value }),
       eePlace: ee ? ee.place : '', onEePlace: e => setEe({ place: e.target.value.slice(0, 80) }), eeBody: ee ? ee.body : '', onEeBody: e => setEe({ body: e.target.value.slice(0, 500) }),

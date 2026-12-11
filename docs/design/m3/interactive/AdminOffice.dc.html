@@ -66,7 +66,7 @@ body{margin:0}
 <button type="button" onClick="{{ c.go }}" title="{{ c.tip }}" style="height: 62px; border-radius: 12px; border: {{ c.bd }}; background: {{ c.bg }}; color: {{ c.fg }}; opacity: {{ c.op }}; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 6px 7px; cursor: pointer; font: 700 14px Figtree, system-ui, sans-serif; visibility: {{ c.vis }}; overflow: hidden; animation: {{ c.anim }}"><span>{{ c.n }}</span><span style="font-size: 10px; line-height: 12px; font-weight: 700; color: {{ c.tagFg }}; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%">{{ c.tag }}</span></button>
 </sc-for>
 </div>
-<div style="display: flex; gap: 14px; flex-wrap: wrap" class="xs"><span>▦ Closed</span><span style="color: #8A4A00">● Public holiday</span><span>◯ Today</span><span>Weekends greyed · click a day to fill the form</span></div>
+<div style="display: flex; gap: 14px; flex-wrap: wrap" class="xs"><span>▦ Closed</span><span style="color: #8A4A00">● Public holiday (Zoho People)</span><span>◯ Today</span><span>Weekends greyed · click a day to fill the form</span></div>
 <div style="display: flex; gap: 10px; align-items: flex-end; padding-top: 6px; border-top: 1px solid #EEF0F3">
 <label style="flex: 1; display: flex; flex-direction: column; gap: 5px"><span class="lbl">Date</span><input type="date" class="fld" min="2026-12-10" value="{{ cdDate }}" onInput="{{ onCdDate }}"></label>
 <label style="flex: 1.6; display: flex; flex-direction: column; gap: 5px"><span class="lbl">Reason</span><input class="fld" maxlength="120" value="{{ cdReason }}" onInput="{{ onCdReason }}" placeholder="Building maintenance"></label>
@@ -87,12 +87,14 @@ body{margin:0}
 <sc-if value="{{ noClosed }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-top: 1px solid #EEF0F3; color: #41474D"><span>📅</span><span style="font-size: 14px">No closed days coming up.</span></div></sc-if>
 </div>
 <div class="card" style="gap: 8px">
-<b style="font-size: 15px">Public holidays not marked closed</b>
+<div style="display: flex; align-items: center; gap: 8px"><b style="font-size: 15px; flex: 1">Public holidays not marked closed</b><button type="button" class="btn" onClick="{{ syncHol }}" style="min-height: 30px; padding: 0 12px; background: transparent; color: #006493; border: 1px solid #C1C7CE">{{ syncBtn }}</button></div>
+<span class="xs" style="display: flex; align-items: center; gap: 6px; color: {{ zohoC }}">{{ zohoLine }}</span>
+<sc-if value="{{ zohoFail }}" hint-placeholder-val="{{ false }}"><div role="alert" style="display: flex; gap: 8px; align-items: center; background: #FFDAD6; color: #410002; border-radius: 12px; padding: 8px 10px; font-size: 13px; line-height: 18px; animation: rise .3s ease-out"><span>⚠️</span><span style="flex: 1">Couldn’t sync holidays from Zoho People. Showing the list from the last sync. You can still add or remove closed days.</span></div></sc-if>
 <sc-for list="{{ hols }}" as="h" hint-placeholder-count="2">
 <div style="display: flex; align-items: center; gap: 10px; animation: rise .3s ease-out"><span style="width: 8px; height: 8px; border-radius: 4px; background: #E7A33E; flex: none"></span><span style="flex: 1; font-size: 14px"><b>{{ h.date }}</b> · {{ h.name }}</span><button type="button" class="btn" onClick="{{ h.go }}" style="background: #D3E5F5; color: #0C1D29">Mark closed</button></div>
 </sc-for>
 <sc-if value="{{ noHols }}" hint-placeholder-val="{{ false }}"><span class="xs">Every public holiday in view is already closed.</span></sc-if>
-<span class="xs">Kerala public holidays for the next three months. Members see closed days on Days and Today.</span>
+<span class="xs">Public holidays come from Zoho People; you decide which are closed days. Members see closed days on Days and Today.</span>
 </div>
 </section>
 </div>
@@ -118,7 +120,7 @@ body{margin:0}
 </div>
 </sc-for>
 <sc-for list="{{ terrs }}" as="e" hint-placeholder-count="1"><span role="alert" style="font-size: 13px; font-weight: 600; color: #BA1A1A">{{ e.t }}</span></sc-for>
-<div style="display: flex; gap: 8px; align-items: center"><sc-if value="{{ canReset }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ resetTimes }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Reset to 11:00 · 4:00 · 3:30</button></sc-if><span class="xs">Changes save themselves and apply from tomorrow’s rounds; members see the new times right away.</span></div>
+<div style="display: flex; gap: 8px; align-items: center"><sc-if value="{{ canReset }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ resetTimes }}" style="background: transparent; color: #006493; border: 1px solid #C1C7CE">Reset to 11:00 · 4:00 · 3:30</button></sc-if><span class="xs">Changes save themselves and apply right away; members see the new times at once.</span></div>
 </section>
 
 <section style="display: flex; flex-direction: column; gap: 14px">
@@ -338,6 +340,7 @@ class Component extends DCLogic {
       ideas: [{ id: 'i1', name: 'Pani puri', votes: 9, emoji: '🥙', bg: '#F3E2B8', sec: 'savoury' }, { id: 'i2', name: 'Kozhukatta', votes: 6, emoji: '🍙', bg: '#EFE8DA', sec: 'sweet' }, { id: 'i3', name: 'Mango lassi', votes: 4, emoji: '🥭', bg: '#FBE0A8', sec: 'drinks' }, { id: 'i4', name: 'Roasted chana', votes: 2, emoji: '🫘', bg: '#E6D2B4', sec: 'healthy' }],
       times: { amAt: '11:00', amClose: '10:45', pmAt: '16:00', pmClose: '15:30', orderAt: '15:30' }, saved: null, ext: null, extAt: '', extErr: '', openR: {},
       closed: [{ date: '2026-12-24', reason: 'Christmas Eve · office party setup', by: 'amit' }, { date: '2026-12-25', reason: 'Christmas', by: 'meera' }, { date: '2027-01-01', reason: 'New Year’s Day', by: 'amit' }],
+      zoho: 'ok', syncing: false,
       month: '2026-12', cdDate: '', cdReason: '', cdTouched: '', fresh: null,
       q: '', secF: 'all', offOnly: false, panel: null, pk: null
     };
@@ -376,10 +379,15 @@ class Component extends DCLogic {
     const left = toMin(orderAt) - nowMin;
     const ordTag = ordered ? 'Ordered at ' + s.ordered : late ? 'Picks closed at ' + f12(orderAt) : 'Goes in at ' + f12(orderAt) + ' · in ' + (left >= 60 ? Math.floor(left / 60) + 'h ' : '') + (left % 60) + 'm';
     const extend = mins => { if (ordered) return; const n = Math.min(23 * 60 + 59, Math.max(toMin(orderAt), nowMin) + mins), at = toHM(n); this.act({ ext: at, extErr: '' }, 'Cutoff extended to ' + f12(at) + ' · members see the new time'); };
+    const RK = { amAt: 'am', amClose: 'am', pmAt: 'pm', pmClose: 'pm', orderAt: 'order' }, RN = { am: 'morning round', pm: 'afternoon round', order: 'snack order' };
+    const TODAYT = { amAt: '11:00', pmAt: '16:00' }; // the times today's rounds run at (set before today)
+    const doneR = { am: nowMin >= toMin(TODAYT.amAt), pm: nowMin >= toMin(TODAYT.pmAt), order: ordered };
     const step = (k, d) => () => {
       const nt = Object.assign({}, T, { [k]: toHM(Math.max(6 * 60, Math.min(22 * 60, toMin(T[k]) + d))) });
       const ok = nt.amClose < nt.amAt && nt.pmClose < nt.pmAt && nt.amAt <= nt.pmClose;
-      if (ok) this.act({ times: nt, saved: nt }, 'Times saved'); else this.setState({ times: nt });
+      // Time changes apply immediately. If today's round (or order) is already done, the new time applies from tomorrow for that round only.
+      const rk = RK[k], done = doneR[rk];
+      if (ok) this.act({ times: nt, saved: nt }, done ? 'Saved · today’s ' + RN[rk] + ' is done, so the new time applies from tomorrow' : 'Saved · applies now'); else this.setState({ times: nt });
     };
     const DEF = { amAt: '11:00', amClose: '10:45', pmAt: '16:00', pmClose: '15:30', orderAt: '15:30' };
     const isDef = Object.keys(DEF).every(k => T[k] === DEF[k]);
@@ -484,10 +492,14 @@ class Component extends DCLogic {
       closedRows: upcoming.map(d => ({ n: dt(d.date).getUTCDate(), label: fd(d.date) + ' · ' + d.reason, sub: 'Added by ' + d.by + (HOL[d.date] ? ' · public holiday' : ''), bg: s.cdDate === d.date ? '#EEF6FD' : 'transparent', anim: s.fresh === d.date ? 'pop .45s cubic-bezier(.3,1.4,.5,1)' : 'none',
         remove: () => this.act({ closed: s.closed.filter(x => x.date !== d.date), cdDate: '' }, fd(d.date) + ' removed · open again') })),
       noClosed: !upcoming.length, hols, noHols: !hols.length,
+      zohoFail: s.zoho === 'failed', zohoC: s.zoho === 'failed' ? '#BA1A1A' : '#41474D',
+      zohoLine: s.syncing ? 'Syncing with Zoho People…' : s.zoho === 'failed' ? 'From Zoho People · last synced 3 Dec · sync failed today' : 'From Zoho People · synced 10 Dec, 6:00 am',
+      syncBtn: s.syncing ? 'Syncing…' : s.zoho === 'failed' ? 'Try again' : 'Sync now',
+      syncHol: () => { if (s.syncing) return; this.setState({ syncing: true }); clearTimeout(this.t.sync); this.t.sync = setTimeout(() => { this.setState({ syncing: false, zoho: 'ok' }); }, 1200); },
       // times
       saveLine: valid ? (s.saved ? 'Saved ✓' : 'Defaults') : 'Not saved · fix the time below', saveC: valid ? '#2E7D4F' : '#BA1A1A',
       marks: TR.map(([k, l, , c]) => ({ l: f12(T[k]).replace(':00', ''), c, x: Math.max(0, Math.min(100, (toMin(T[k]) - 540) / 600 * 100)) + '%', top: k.indexOf('Close') > 0 || k === 'orderAt' ? '24px' : '0px' })),
-      trows: TR.map(([k, l, sub], i) => ({ label: l, sub, val: f12(T[k]), c: badK[k] ? '#BA1A1A' : '#181C20', bg: badK[k] ? '#FFDAD6' : '#F1F4FA', bt: i ? '1px solid #EEF0F3' : '0', dn: step(k, -15), up: step(k, 15) })),
+      trows: TR.map(([k, l, sub], i) => ({ label: l, sub: sub + (doneR[RK[k]] ? ' · today’s ' + RN[RK[k]] + ' is done; a change applies from tomorrow' : ''), val: f12(T[k]), c: badK[k] ? '#BA1A1A' : '#181C20', bg: badK[k] ? '#FFDAD6' : '#F1F4FA', bt: i ? '1px solid #EEF0F3' : '0', dn: step(k, -15), up: step(k, 15) })),
       terrs, canReset: !isDef, resetTimes: () => this.act({ times: DEF, saved: DEF }, 'Back to 11:00 · 4:00 · order 3:30'),
       extBd: late ? '#E7A33E' : 'transparent', ordTag, ordTagBg: ordered ? '#CDEBD6' : late ? '#FFDAD6' : '#FFDDB0', ordTagFg: ordered ? '#0B3D1F' : late ? '#410002' : '#4A2800',
       extLine: ordered ? 'Today’s order is in. Nothing to extend.' : 'Today’s snack order goes in at ' + f12(orderAt) + (s.ext ? ' (extended from ' + f12(baseOrder) + ')' : '') + '.' + (late ? ' Extending reopens picks.' : ''),
@@ -546,6 +558,7 @@ class Component extends DCLogic {
         BC('Clock', 'clock', [['am', '11:02 am'], ['late', '3:45 pm (past the cutoff)']]),
         BC('Today’s picks', 'picksOn', [['some', '18 picks'], ['none', 'No picks yet']]),
         BC('Kaju katli', 'dealHit', [[false, '5 of 6'], [true, 'Gets its 6th pick']]),
+        BC('Zoho holidays', 'zoho', [['ok', 'Synced'], ['failed', 'Sync failed']]),
         BC('Tea answers', 'teaErr', [[false, 'Loaded'], [true, 'Can’t load']]),
         BC('Image search', 'pickState', [['ok', 'Results'], ['loading', 'Searching'], ['none', 'No matches'], ['error', 'Error']])],
       toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.before),

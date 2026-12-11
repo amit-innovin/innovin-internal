@@ -71,6 +71,7 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 8px">
 <span style="height: 26px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; background: {{ c.tagBg }}; color: {{ c.tagFg }}">{{ c.tag }}</span>
 <sc-if value="{{ c.important }}" hint-placeholder-val="{{ false }}"><span style="height: 26px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; background: #BA1A1A; color: #fff">Important</span></sc-if>
+<sc-if value="{{ c.edited }}" hint-placeholder-val="{{ false }}"><span style="height: 26px; padding: 0 8px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 600; background: rgba(255,255,255,.8); color: #41474D; border: 1px solid #C1C7CE">edited</span></sc-if>
 <span style="flex: 1"></span>
 <sc-if value="{{ c.canReport }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ openMenu }}" aria-label="More options for this post" style="width: 36px; height: 36px; border-radius: 18px; border: 0; background: transparent; color: #41474D; font-size: 20px; cursor: pointer">⋯</button></sc-if>
 </div>
@@ -90,7 +91,7 @@ body{margin:0}
 <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
 <sc-if value="{{ c.isEvent }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 10px"><button type="button" class="btn" onClick="{{ rsvp }}" style="background: {{ rsvpBg }}; color: {{ rsvpFg }}">{{ rsvpLabel }}</button><span class="xs">{{ going }} going</span></div></sc-if>
 <sc-if value="{{ c.canAppreciate }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ appreciate }}" style="align-self: flex-start; background: {{ apBg }}; color: {{ apFg }}; transform: {{ apScale }}; transition: transform .4s cubic-bezier(.3,1.6,.5,1)">{{ apLabel }}</button></sc-if>
-<sc-if value="{{ c.isAnn }}" hint-placeholder-val="{{ false }}"><span class="xs">For everyone · pinned until 26 Dec</span></sc-if>
+<sc-if value="{{ c.isAnn }}" hint-placeholder-val="{{ false }}"><span class="xs">{{ c.annLine }}</span></sc-if>
 <sc-if value="{{ reporting }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: rgba(255,255,255,.8)">
 <span class="xs" style="color: #181C20">Report this post to admins? They'll see it was reported, not by whom.</span>
@@ -151,6 +152,11 @@ body{margin:0}
 <sc-if value="{{ canMore }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn" onClick="{{ more }}" style="width: 100%; background: transparent; color: #006493; margin: 4px 0">{{ moreLabel }}</button></sc-if>
 </div>
 </section>
+
+<div style="border: 1.5px dashed #9AA0A6; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<span class="xs"><b>Board control (not in the app)</b>: the top announcement</span>
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{ annModes }}" as="m" hint-placeholder-count="3"><button type="button" class="btn" onClick="{{ m.go }}" style="min-height: 32px; padding: 0 10px; font-size: 12px; background: {{ m.bg }}; color: #181C20">{{ m.label }}</button></sc-for></div>
+</div>
 </div>
 </main>
 
@@ -161,9 +167,10 @@ body{margin:0}
 
 <sc-if value="{{ isImportant }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 10px">
-<span style="align-self: flex-start; height: 26px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; background: #BA1A1A; color: #fff">Important announcement</span>
-<strong style="font-size: 22px; line-height: 28px">Office closed on 25 December</strong>
-<span style="font-size: 15px; line-height: 22px; color: #2B3036">Enjoy the break. Leave requests for the 24th and 26th are already open in Zoho. From People team.</span>
+<span style="align-self: flex-start; height: 26px; padding: 0 10px; border-radius: 8px; display: inline-flex; align-items: center; font-size: 12px; font-weight: 700; background: #BA1A1A; color: #fff">{{ popBadge }}</span>
+<strong style="font-size: 22px; line-height: 28px">{{ popTitle }}</strong>
+<span style="font-size: 15px; line-height: 22px; color: #2B3036">{{ popBody }}</span>
+<sc-if value="{{ popEdited }}" hint-placeholder-val="{{ false }}"><span class="xs" style="font-size: 13px">Edited at 2:40 pm. It shows again because it changed after you saw it.</span></sc-if>
 <button type="button" class="btn" onClick="{{ ack }}" style="background: #006493; color: #fff">Got it</button>
 </div>
 </sc-if>
@@ -221,7 +228,7 @@ body{margin:0}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { i: 0, dx: 0, drag: false, fly: 0, ap: {}, vote: null, vote2: null, rsvp: false, rsvp2: false, going: 13, menu: false, report: {}, toast: null, wished: {}, more: false, filter: null, team: null, seen: {}, sheet: { k: 'important' }, sdy: 0, sdrag: false }; this.t = {}; }
+  constructor(p) { super(p); this.state = { i: 0, dx: 0, drag: false, fly: 0, ap: {}, vote: null, vote2: null, rsvp: false, rsvp2: false, going: 13, menu: false, report: {}, toast: null, wished: {}, more: false, filter: null, team: null, seen: {}, sheet: { k: 'important' }, sdy: 0, sdrag: false, annMode: 'imp' }; this.t = {}; }
   componentWillUnmount() { Object.values(this.t).forEach(clearTimeout); }
   toast(text, before, undoable) { clearTimeout(this.t.toast); this.setState({ toast: { text, before, undoable: undoable !== false } }); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); }
   go(dir) {
@@ -231,15 +238,20 @@ class Component extends DCLogic {
   }
   renderVals() {
     const s = this.state;
+    const AM = s.annMode || 'imp';
+    const ANN0 = AM === 'edited' ? { title: 'Office closed on 25 and 26 December', body: 'Updated: the 26th is off too. Leave requests for the 24th are open in Zoho.', meta: 'Today, 9:10 am · edited 2:40 pm', important: true, edited: true, annLine: 'For everyone · pinned until 27 Dec' }
+      : { title: 'Office closed on 25 December', body: 'Enjoy the break. Leave requests for the 24th and 26th are already open in Zoho.', meta: 'Today, 9:10 am', important: AM !== 'normal', edited: false, annLine: AM === 'normal' ? 'For everyone' : 'For everyone · pinned until 26 Dec' };
+    const ANNV = { popBadge: ANN0.edited ? 'Important · updated' : 'Important announcement', popTitle: ANN0.title, popBody: ANN0.body + ' From People team.', popEdited: ANN0.edited,
+      annModes: [['imp', 'Important: pops up on open'], ['edited', 'Important, edited: pops up again'], ['normal', 'Normal: Feed only']].map(([k, label]) => ({ label, bg: AM === k ? '#D3E5F5' : '#EBEEF4', go: () => this.setState(Object.assign({ annMode: k, i: 0, dx: 0 }, ((x) => ({ sheet: x, sdy: 0 }))(k === 'normal' ? null : { k: 'important' }))) })) };
     const K = { announcement: ['Announcement', '#CAE6FF', '#001E30', '#F2F8FD'], kudos: ['Kudos', '#FFD9E2', '#5C1130', '#FFF4F6'], poll: ['Poll', '#FFDDB0', '#4A2800', '#FFF7EC'], event: ['Event', '#D3E5F5', '#0C1D29', '#F3F6FF'], quote: ['Quote', '#EBDCFF', '#20142F', '#F8F4FF'], feedback: ['Feedback', '#CDEBD6', '#0B3D1F', '#F2FAF4'] };
     const P = [
-      { k: 'announcement', ini: 'PT', who: 'People team · Admin', meta: 'Today, 9:10 am', title: 'Office closed on 25 December', body: 'Enjoy the break. Leave requests for the 24th and 26th are already open in Zoho.', important: true },
+      Object.assign({ k: 'announcement', ini: 'PT', who: 'People team · Admin' }, ANN0),
       { k: 'kudos', ini: 'MK', who: 'Meera K.', meta: 'Design · Today, 11:02 am', title: 'Kudos to Dev', body: 'You stayed late to get the release out and still walked everyone through it the next morning.' },
       { k: 'poll', ini: 'RK', who: 'Rahul K.', meta: 'Engineering · Today, 12:30 pm', title: 'Year-end lunch: where?', body: '' },
       { k: 'event', ini: '12', who: 'Fri 11 Dec, 1:00 pm', meta: 'Terrace', title: 'Year-end lunch', body: 'Buffet on the terrace. Bring your secret-santa gift.' },
       { k: 'quote', ini: 'LM', who: 'Lina M.', meta: 'Design · Today, 2:05 pm', title: '“Make it work, then make it nice.”', body: '— heard at stand-up', image: true }
     ];
-    const card = p => { const k = K[p.k]; return Object.assign({}, p, { tag: k[0], tagBg: k[1], tagFg: k[2], card: k[3], isPoll: p.k === 'poll', isEvent: p.k === 'event', isAnn: p.k === 'announcement', hasImage: !!p.image, canAppreciate: ['kudos', 'quote', 'feedback'].indexOf(p.k) >= 0, canReport: ['kudos', 'quote', 'feedback', 'poll'].indexOf(p.k) >= 0 }); };
+    const card = p => { const k = K[p.k]; return Object.assign({}, p, { tag: k[0], tagBg: k[1], tagFg: k[2], card: k[3], isPoll: p.k === 'poll', isEvent: p.k === 'event', isAnn: p.k === 'announcement', hasImage: !!p.image, important: !!p.important, edited: !!p.edited, annLine: p.annLine || '', canAppreciate: ['kudos', 'quote', 'feedback'].indexOf(p.k) >= 0, canReport: ['kudos', 'quote', 'feedback', 'poll'].indexOf(p.k) >= 0 }); };
     const done = s.i >= 5, c = card(P[Math.min(s.i, 4)]);
     const tally = (base, v) => { const vs = base.map((x, k) => x + (v === k ? 1 : 0)); const t = vs.reduce((a, b) => a + b, 0); return k => ({ pct: v == null ? '' : Math.round(vs[k] / t * 100) + '%', w: v == null ? '0%' : (vs[k] / t * 100) + '%' }); };
     const t1 = tally([12, 7, 4], s.vote), t2 = tally([5, 6, 2], s.vote2);
@@ -249,13 +261,13 @@ class Component extends DCLogic {
     const _ROWS = [['SN', 'Snack shelf: three new items', 'Announcement · Mon', '#CAE6FF', '#001E30'], ['AT', 'Wi-Fi upgrade done on the 3rd floor', 'Announcement · Mon', '#CAE6FF', '#001E30'], ['RK', 'Kudos to the design team from Rahul', 'Kudos · Fri 5 Dec', '#FFD9E2', '#5C1130'], ['JO', 'Poll: Friday movie pick', 'Poll · Thu 4 Dec', '#FFDDB0', '#4A2800'], ['LM', 'Welcome, Lina!', 'Announcement · Wed 3 Dec', '#CAE6FF', '#001E30']];
     const sh = s.sheet;
     const KL = { announcement: 'Announcement', kudos: 'Kudos', poll: 'Poll', event: 'Event', quote: 'Post' };
-    const ALL = [['PT', 'Office closed on 25 December', 'announcement', 'Today', 'People', true], ['MK', 'Kudos to Dev', 'kudos', 'Today', 'Design', true], ['RK', 'Year-end lunch: where?', 'poll', 'Today', 'Engineering', true], ['12', 'Year-end lunch, Fri 11 Dec', 'event', 'Today', 'People', true], ['LM', '“Make it work, then make it nice.”', 'quote', 'Today', 'Design', true],
+    const ALL = [['PT', ANN0.title, 'announcement', 'Today', 'People', true], ['MK', 'Kudos to Dev', 'kudos', 'Today', 'Design', true], ['RK', 'Year-end lunch: where?', 'poll', 'Today', 'Engineering', true], ['12', 'Year-end lunch, Fri 11 Dec', 'event', 'Today', 'People', true], ['LM', '“Make it work, then make it nice.”', 'quote', 'Today', 'Design', true],
       ['SN', 'Snack shelf: three new items', 'announcement', 'Mon', 'People'], ['AT', 'Wi-Fi upgrade done on the 3rd floor', 'announcement', 'Mon', 'Engineering'], ['RK', 'Kudos to the design team', 'kudos', 'Fri 4 Dec', 'Engineering'], ['JO', 'Friday movie pick', 'poll', 'Thu 3 Dec', 'Engineering'], ['LM', 'Welcome, Lina!', 'announcement', 'Wed 2 Dec', 'People']];
     const shownRows = ALL.filter(x => (!s.filter || x[2] === s.filter) && (!s.team || x[4] === s.team));
     const PK = [['kudos', 'Kudos', 'Thank someone in public', 'K', '#FFD9E2', '#5C1130'], ['poll', 'Poll', 'Ask the team a quick question', 'P', '#FFDDB0', '#4A2800'], ['quote', 'Quote', 'Something worth remembering', 'Q', '#EBDCFF', '#20142F'], ['feedback', 'Feedback', 'Opens the Feedback board · named or anonymous', 'F', '#CDEBD6', '#0B3D1F']];
     const formK = sh && sh.k === 'form' ? sh.kind : null;
     const cols = ['#006493','#E7A33E','#2E7D4F','#65587B','#E2605A'];
-    return {
+    return Object.assign(ANNV, {
       subtitle: done ? 'Nothing new since yesterday' : (s.i + 1) + ' of 5 new since yesterday',
       openCompose: () => this.setState({ sheet: { k: 'pick' }, sdy: 0 }),
       bdayConf: Array.from({ length: 12 }, (_, i) => ({ x: (4 + (i * 37) % 92) + '%', c: cols[i % 5], d: (1.2 + (i % 4) * .2) + 's', delay: (i % 6) * .08 + 's' })),
@@ -287,7 +299,7 @@ class Component extends DCLogic {
       rsvp2: () => { this.setState({ rsvp2: !s.rsvp2 }); this.toast(s.rsvp2 ? 'Not going' : 'You’re going', { rsvp2: s.rsvp2 }); },
       teamLabel: s.team || 'All teams', cycleTeam: () => { const order = [null].concat(TEAMS); this.setState({ team: order[(order.indexOf(s.team) + 1) % order.length], more: false }); },
       waitText: (s.vote2 == null ? 1 : 0) + (s.rsvp2 ? 0 : 1) ? ((s.vote2 == null ? 1 : 0) + (s.rsvp2 ? 0 : 1)) + ' to answer' : 'All answered', waitColor: (s.vote2 != null && s.rsvp2) ? '#2E7D4F' : '#41474D',
-      rows: shownRows.slice(0, s.more ? 99 : 4).map((x, i) => ({ ini: x[0], t: x[1], m: KL[x[2]] + ' · ' + x[3] + ' · ' + x[4], bg: K[x[2]][1], fg: K[x[2]][2], isNew: x[5] && !s.seen[x[1]], line: i ? '#E6E9EE' : 'transparent',
+      rows: shownRows.slice(0, s.more ? 99 : 4).map((x, i) => ({ ini: x[0], t: x[1], m: (x[1] === ANN0.title && ANN0.important ? 'Important announcement' : KL[x[2]]) + ' · ' + x[3] + ' · ' + x[4] + ((x[1] === ANN0.title ? ANN0.edited : x[1] === 'Wi-Fi upgrade done on the 3rd floor') ? ' · edited' : ''), bg: K[x[2]][1], fg: K[x[2]][2], isNew: x[5] && !s.seen[x[1]], line: i ? '#E6E9EE' : 'transparent',
         open: () => this.setState({ sheet: { k: 'post', title: x[1], meta: KL[x[2]] + ' · ' + x[3] }, sdy: 0, seen: Object.assign({}, s.seen, { [x[1]]: true }) }) })),
       noRows: shownRows.length === 0, emptyWhat: (s.filter ? FIL.find(f => f[0] === s.filter)[1].toLowerCase() : 'posts') + (s.team ? ' from ' + s.team : ''),
       clearFilters: () => this.setState({ filter: null, team: null }),
@@ -309,7 +321,7 @@ class Component extends DCLogic {
       toast: !!s.toast, toastText: s.toast ? s.toast.text : '', toastUndo: !!s.toast && s.toast.undoable,
       undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before || {}, { toast: null })); },
       nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, k) => ({ label, bg: k === 1 ? '#CAE6FF' : 'transparent', fg: k === 1 ? '#001E30' : '#41474D' }))
-    };
+    });
   }
 }
 </script>

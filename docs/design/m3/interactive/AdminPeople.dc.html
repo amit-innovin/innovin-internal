@@ -99,12 +99,11 @@ body{margin:0}
 <sc-if value="{{ f.blocked }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #41474D; background: #F6F8FB; border-radius: 10px; padding: 10px 12px">{{ f.blockMsg }}</span></sc-if>
 <sc-if value="{{ f.canEdit }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; border: 1px solid #71787E; border-radius: 18px; overflow: hidden"><sc-for list="{{ f.seg }}" as="m" hint-placeholder-count="3"><button type="button" onClick="{{ m.go }}" style="flex: 1; height: 36px; border: 0; border-left: {{ m.bl }}; background: {{ m.bg }}; color: {{ m.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ m.l }}</button></sc-for></div>
-<sc-if value="{{ f.hasTime }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 8px"><span class="lbl" style="flex: 1">Check-in (IST)</span><button type="button" onClick="{{ f.minus }}" style="width: 32px; height: 32px; border-radius: 16px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">−</button><b style="min-width: 70px; text-align: center; font-variant-numeric: tabular-nums">{{ f.time }}</b><button type="button" onClick="{{ f.plus }}" style="width: 32px; height: 32px; border-radius: 16px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">+</button></div></sc-if>
 </sc-if>
 <sc-if value="{{ f.hasZ }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; background: {{ f.zBg }}; color: {{ f.zFg }}; border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 16px"><span style="flex: 1">{{ f.zLine }}</span><sc-if value="{{ f.canUseZ }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sm" onClick="{{ f.useZ }}" style="background: #410002; color: #fff">Use Zoho’s</button></sc-if></div></sc-if>
 <sc-if value="{{ f.hasReq }}" hint-placeholder-val="{{ false }}">
 <div style="background: #FFF1DC; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
-<span style="font-size: 13px; line-height: 18px"><b>{{ f.reqWho }} asked:</b> {{ f.reqLine }}</span><span class="xs">Recorded: {{ f.reqRec }} · “{{ f.reqReason }}”</span>
+<span style="font-size: 13px; line-height: 18px"><b>{{ f.reqWho }} asked:</b> {{ f.reqLine }}</span><span class="xs">“{{ f.reqReason }}”</span>
 <sc-if value="{{ f.declining }}" hint-placeholder-val="{{ false }}"><input class="field" value="{{ f.declVal }}" onInput="{{ f.onDecl }}" maxlength="200" placeholder="Note they see (required)" style="height: 34px; width: 100%"></sc-if>
 <div style="display: flex; gap: 6px"><sc-for list="{{ f.reqActs }}" as="a" hint-placeholder-count="2"><button type="button" class="btn sm" onClick="{{ a.go }}" style="background: {{ a.bg }}; color: {{ a.fg }}; border: {{ a.bd }}">{{ a.l }}</button></sc-for></div>
 </div>
@@ -123,13 +122,16 @@ body{margin:0}
 <sc-if value="{{ hasPend }}" hint-placeholder-val="{{ true }}">
 <div class="card" style="padding: 4px 0; gap: 0">
 <sc-for list="{{ pend }}" as="r" hint-placeholder-count="3">
-<div style="display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-top: {{ r.bt }}; animation: rise .3s ease-out">
+<div style="display: flex; flex-direction: column; border-top: {{ r.bt }}; animation: rise .3s ease-out">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 18px">
 <button type="button" onClick="{{ r.toggle }}" aria-label="{{ r.ckLabel }}" style="width: 20px; height: 20px; flex: none; border-radius: 5px; border: 2px solid {{ r.ckBd }}; background: {{ r.ckBg }}; color: #fff; font: 800 12px/1 Figtree, system-ui, sans-serif; display: grid; place-items: center; padding: 0; cursor: pointer">{{ r.ck }}</button>
 <span style="width: 40px; height: 40px; border-radius: 20px; background: {{ r.av }}; display: grid; place-items: center; font-size: 12px; font-weight: 800; flex: none">{{ r.ini }}</span>
 <span style="flex: 1; min-width: 0"><b style="font-size: 14px">{{ r.title }}</b><span class="xs" style="display: block">{{ r.line }}</span><span class="xs" style="display: block; color: #181C20">“{{ r.reason }}”</span></span>
 <span class="xs" style="font-weight: 700; color: {{ r.waitC }}">{{ r.wait }}</span>
 <button type="button" class="btn" onClick="{{ r.approve }}" style="background: #006493; color: #fff">Approve</button>
-<button type="button" class="btn" onClick="{{ r.reject }}" style="background: #fff; color: #BA1A1A; border: 1px solid #C1C7CE">Reject</button>
+<button type="button" class="btn" onClick="{{ r.reject }}" style="background: #fff; color: #BA1A1A; border: 1px solid #C1C7CE">Reject…</button>
+</div>
+<sc-if value="{{ r.rejecting }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; padding: 0 18px 12px 102px; animation: rise .25s ease-out"><input class="field" value="{{ r.rejVal }}" onInput="{{ r.onRej }}" maxlength="200" placeholder="Reason {{ r.first }} sees (optional)" aria-label="Reason (optional)" style="flex: 1; height: 34px"><button type="button" class="btn" onClick="{{ r.sendRej }}" style="background: #BA1A1A; color: #fff">Reject</button><button type="button" class="btn" onClick="{{ r.cancelRej }}" style="background: transparent; color: #41474D">Cancel</button></div></sc-if>
 </div>
 </sc-for>
 <sc-for list="{{ zpend }}" as="r" hint-placeholder-count="1">
@@ -180,7 +182,7 @@ body{margin:0}
 <div class="card" style="align-items: center; justify-content: center; text-align: center; padding: 40px 30px; gap: 10px; border: 1.5px dashed #C1C7CE; background: transparent">
 <span style="width: 48px; height: 48px; border-radius: 24px; background: #D3E5F5; display: grid; place-items: center; font-size: 20px">👥</span>
 <b style="font-size: 17px">Pick an employee</b>
-<span class="xs" style="font-size: 13px; line-height: 18px">View their check-in/out times, remote &amp; office calendar, leave balances, joining date, steps, and access settings.</span>
+<span class="xs" style="font-size: 13px; line-height: 18px">View their office &amp; remote calendar, attendance log, leave balances, joining date, steps, and access settings.</span>
 </div>
 </sc-if>
 <sc-for list="{{ panel }}" as="p" hint-placeholder-count="1">
@@ -212,7 +214,7 @@ body{margin:0}
 <sc-for list="{{ p.reqs }}" as="r" hint-placeholder-count="1">
 <div style="background: #FFF1DC; border: 1px solid #F5D29E; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; animation: rise .3s ease-out">
 <span style="font-size: 13px; line-height: 18px"><b>Fix requested · {{ r.day }}</b><br>{{ r.line }}</span>
-<span class="xs">Recorded: {{ r.rec }} · “{{ r.reason }}” · {{ r.wait }}</span>
+<span class="xs">“{{ r.reason }}” · {{ r.wait }}</span>
 <sc-if value="{{ r.declining }}" hint-placeholder-val="{{ false }}"><input class="field" value="{{ r.declVal }}" onInput="{{ r.onDecl }}" maxlength="200" placeholder="Note they see (required)" style="height: 34px"></sc-if>
 <div style="display: flex; gap: 6px"><sc-for list="{{ r.acts }}" as="a" hint-placeholder-count="2"><button type="button" class="btn sm" onClick="{{ a.go }}" style="background: {{ a.bg }}; color: {{ a.fg }}; border: {{ a.bd }}">{{ a.l }}</button></sc-for></div>
 </div>
@@ -230,17 +232,16 @@ body{margin:0}
 <sc-if value="{{ f.blocked }}" hint-placeholder-val="{{ false }}"><span style="font-size: 13px; color: #41474D; background: #F6F8FB; border-radius: 10px; padding: 10px 12px">{{ f.blockMsg }}</span></sc-if>
 <sc-if value="{{ f.canEdit }}" hint-placeholder-val="{{ true }}">
 <div style="display: flex; border: 1px solid #71787E; border-radius: 18px; overflow: hidden"><sc-for list="{{ f.seg }}" as="m" hint-placeholder-count="3"><button type="button" onClick="{{ m.go }}" style="flex: 1; height: 36px; border: 0; border-left: {{ m.bl }}; background: {{ m.bg }}; color: {{ m.fg }}; font: 600 13px Figtree, system-ui, sans-serif; cursor: pointer">{{ m.l }}</button></sc-for></div>
-<sc-if value="{{ f.hasTime }}" hint-placeholder-val="{{ true }}"><div style="display: flex; align-items: center; gap: 8px"><span class="lbl" style="flex: 1">Check-in (IST)</span><button type="button" onClick="{{ f.minus }}" style="width: 32px; height: 32px; border-radius: 16px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">−</button><b style="min-width: 70px; text-align: center; font-variant-numeric: tabular-nums">{{ f.time }}</b><button type="button" onClick="{{ f.plus }}" style="width: 32px; height: 32px; border-radius: 16px; border: 1px solid #C1C7CE; background: #fff; cursor: pointer">+</button></div></sc-if>
 </sc-if>
 <sc-if value="{{ f.hasZ }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; background: {{ f.zBg }}; color: {{ f.zFg }}; border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 16px"><span style="flex: 1">{{ f.zLine }}</span><sc-if value="{{ f.canUseZ }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sm" onClick="{{ f.useZ }}" style="background: #410002; color: #fff">Use Zoho’s</button></sc-if></div></sc-if>
 </div>
 </sc-for>
 </section>
-<!-- check-in log -->
+<!-- attendance log (days, mode, source; no times) -->
 <section class="sub">
 <div style="display: flex; justify-content: space-between"><span class="lbl">{{ p.logTitle }}</span><span class="xs">{{ p.logN }}</span></div>
-<sc-for list="{{ p.log }}" as="l" hint-placeholder-count="6"><div style="display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid #E8ECF1"><span style="flex: 1; min-width: 0"><b style="font-size: 13px">{{ l.day }}</b><span class="xs" style="display: block; color: {{ l.srcC }}">{{ l.src }}</span></span><span class="xs" style="font-weight: 600; color: #181C20">{{ l.time }}</span></div></sc-for>
-<sc-if value="{{ p.noLog }}" hint-placeholder-val="{{ false }}"><span class="xs">No check-ins recorded in {{ p.monthName }}.</span></sc-if>
+<sc-for list="{{ p.log }}" as="l" hint-placeholder-count="6"><div style="display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid #E8ECF1"><span style="flex: 1; min-width: 0"><b style="font-size: 13px">{{ l.day }}</b></span><span class="tag" style="background: {{ l.srcBg }}; color: {{ l.srcC }}">{{ l.src }}</span></div></sc-for>
+<sc-if value="{{ p.noLog }}" hint-placeholder-val="{{ false }}"><span class="xs">No days marked in {{ p.monthName }}.</span></sc-if>
 <sc-if value="{{ p.hasEdits }}" hint-placeholder-val="{{ true }}"><div style="border-top: 1px solid #DDE2E9; padding-top: 8px; display: flex; flex-direction: column; gap: 3px"><span class="lbl">Admin edits</span><sc-for list="{{ p.edits }}" as="e" hint-placeholder-count="2"><span class="xs">• {{ e.l }}</span></sc-for></div></sc-if>
 <sc-if value="{{ p.hasZ }}" hint-placeholder-val="{{ true }}"><div style="border-top: 1px solid #DDE2E9; padding-top: 8px; display: flex; flex-direction: column; gap: 3px"><span class="lbl">{{ p.zTitle }}</span><sc-for list="{{ p.zlist }}" as="z" hint-placeholder-count="5"><span class="xs" style="display: flex; gap: 6px; align-items: center">• {{ z.l }}<sc-if value="{{ z.diff }}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: #FFDAD6; color: #410002">≠ app: {{ z.app }}</span></sc-if></span></sc-for></div></sc-if>
 <sc-if value="{{ p.noZ }}" hint-placeholder-val="{{ false }}"><span class="xs" style="border-top: 1px solid #DDE2E9; padding-top: 8px">No Zoho People attendance for {{ p.monthName }}, so nothing to compare.</span></sc-if>
@@ -260,7 +261,7 @@ body{margin:0}
 </sc-if>
 <sc-if value="{{ p.hasHist }}" hint-placeholder-val="{{ true }}">
 <div style="border-top: 1px solid #DDE2E9; padding-top: 8px; display: flex; flex-direction: column; gap: 6px"><span class="lbl">Leave history</span>
-<sc-for list="{{ p.hist }}" as="h" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 6px"><span style="flex: 1; min-width: 0"><b style="font-size: 13px">{{ h.line }}</b><sc-if value="{{ h.hasReason }}" hint-placeholder-val="{{ false }}"><span class="xs" style="display: block">{{ h.reason }}</span></sc-if></span><span class="tag" style="background: {{ h.bg }}; color: {{ h.fg }}">{{ h.st }}</span><sc-if value="{{ h.pending }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sm" onClick="{{ h.approve }}" style="background: #D3E5F5; color: #0C1D29">Approve</button><button type="button" class="btn sm" onClick="{{ h.reject }}" style="background: transparent; color: #BA1A1A">Reject</button></sc-if></div></sc-for>
+<sc-for list="{{ p.hist }}" as="h" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; align-items: center; gap: 6px"><span style="flex: 1; min-width: 0"><b style="font-size: 13px">{{ h.line }}</b><sc-if value="{{ h.hasReason }}" hint-placeholder-val="{{ false }}"><span class="xs" style="display: block">{{ h.reason }}</span></sc-if></span><span class="tag" style="background: {{ h.bg }}; color: {{ h.fg }}">{{ h.st }}</span><sc-if value="{{ h.pending }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn sm" onClick="{{ h.approve }}" style="background: #D3E5F5; color: #0C1D29">Approve</button><button type="button" class="btn sm" onClick="{{ h.reject }}" style="background: transparent; color: #BA1A1A">Reject…</button></sc-if></div><sc-if value="{{ h.rejecting }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 6px; animation: rise .25s ease-out"><input class="field" value="{{ h.rejVal }}" onInput="{{ h.onRej }}" maxlength="200" placeholder="Reason they see (optional)" aria-label="Reason (optional)" style="flex: 1; height: 32px"><button type="button" class="btn sm" onClick="{{ h.sendRej }}" style="background: #BA1A1A; color: #fff">Reject</button><button type="button" class="btn sm" onClick="{{ h.cancelRej }}" style="background: transparent; color: #41474D">Cancel</button></div></sc-if></div></sc-for>
 </div>
 </sc-if>
 </section>
@@ -317,7 +318,7 @@ body{margin:0}
 class Component extends DCLogic {
   constructor(p) {
     super(p);
-    this.state = { tab: 'att', q: '', lq: '', filter: 'all', mk: 'dec', sel: 'DV', pop: null, pfix: null, edits: {}, fixDone: {}, decl: null, declNote: '', lv: {}, lsel: {},
+    this.state = { tab: 'att', q: '', lq: '', filter: 'all', mk: 'dec', sel: 'DV', pop: null, pfix: null, edits: {}, fixDone: {}, decl: null, declNote: '', lv: {}, lsel: {}, lrej: null, lrejNote: '', lvNote: {},
       prof: {}, snapOpen: false, snap: {}, confirmLeft: false, sv: {}, svN: 0, toast: null, zoho: true, err: false };
     this.t = {}; this.keys = {};
   }
@@ -338,29 +339,28 @@ class Component extends DCLogic {
     const WDS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     const MAXD = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    const fmt = m => { const h = Math.floor(m / 60), mm = m % 60; return ((h + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' am' : ' pm'); };
     const MON = { dec: { name: 'December', sh: 'Dec', days: 31, dow1: 2, today: 10, prev: 'nov', next: null }, nov: { name: 'November', sh: 'Nov', days: 30, dow1: 0, today: 99, prev: null, next: 'dec' } };
     const M = MON[s.mk];
     const dow = d => (M.dow1 + d - 1) % 7;
     const closedWhy = d => { const w = dow(d); if (w === 0) return 'Sunday'; if (w === 6 && (Math.ceil(d / 7) === 2 || Math.ceil(d / 7) === 4)) return (Math.ceil(d / 7) === 2 ? '2nd' : '4th') + ' Saturday'; if (s.mk === 'dec' && d === 25) return 'Christmas'; return null; };
     const dl = d => WDS[dow(d)] + ' ' + d + ' ' + M.sh;
-    // People: id, name, colour, email, role, exempt, left, usual weekdays (0 Sun..6 Sat), December 1–10, today's source
+    // People: id, name, colour, email, role, exempt, left, usual weekdays (0 Sun..6 Sat), December 1–10
     const PP = [
-      ['PR', 'Priya R.', '#CDEBD6', 'priya', 'member', false, false, [2, 4], 'ooroo-oroo', 'GPS'],
-      ['MK', 'Meera K.', '#EBDCFF', 'meera', 'admin', false, false, [1, 3, 5], 'rooon-oooo', 'Office Wi-Fi'],
-      ['RK', 'Rahul K.', '#CAE6FF', 'rahul', 'member', false, false, [2, 3, 4], 'oornn-rooo', 'GPS'],
-      ['DV', 'Dev P.', '#FFDDB0', 'dev', 'member', false, false, [1, 4], 'rrorn-rnrr', 'Remote self'],
-      ['JO', 'Joel O.', '#FFD9E2', 'joel', 'member', false, false, [1, 2], 'ooron-roll', ''],
-      ['KI', 'Kiran S.', '#CAE6FF', 'kiran', 'member', false, false, [2, 4], 'onron-nonn', ''],
-      ['NE', 'Neha T.', '#CDEBD6', 'neha', 'member', false, false, [1, 4], 'nnoor-orrn', ''],
-      ['AR', 'Arjun M.', '#EBDCFF', 'arjun', 'member', false, false, [], 'nnnnn-nnnn', ''],
-      ['SN', 'Sana N.', '#FFD9E2', 'sana', 'member', false, false, [2, 4], 'oorrn-roor', 'Remote self'],
-      ['AJ', 'Amit J.', '#CAE6FF', 'amit', 'admin', false, false, [1, 2, 3, 4, 5], 'oooon-oooo', 'GPS'],
-      ['LM', 'Lina M.', '#CDEBD6', 'lina', 'member', false, false, [2, 5], 'orrro-rorr', 'Remote self'],
-      ['TM', 'Tess M.', '#FFD9E2', 'tess', 'member', true, false, [], 'rrrrn-rrrr', 'Remote self'],
-      ['VS', 'Vinod S.', '#CAE6FF', 'vinod', 'member', false, false, [1, 3], 'oorrn-oroo', 'Office Wi-Fi'],
-      ['FZ', 'Fatima Z.', '#EBEEF4', 'fatima', 'member', false, true, [1, 3], 'nnnnn-nnnn', '']
-    ].map((r, i) => ({ i, id: r[0], name: r[1], av: r[2], email: r[3] + '@innovinlabs.com', role: r[4], exempt: r[5], left: r[6], usual: r[7], dec: r[8], src: r[9] }));
+      ['PR', 'Priya R.', '#CDEBD6', 'priya', 'member', false, false, [2, 4], 'ooroo-oroo'],
+      ['MK', 'Meera K.', '#EBDCFF', 'meera', 'admin', false, false, [1, 3, 5], 'rooon-oooo'],
+      ['RK', 'Rahul K.', '#CAE6FF', 'rahul', 'member', false, false, [2, 3, 4], 'oornn-rooo'],
+      ['DV', 'Dev P.', '#FFDDB0', 'dev', 'member', false, false, [1, 4], 'rrorn-rnrr'],
+      ['JO', 'Joel O.', '#FFD9E2', 'joel', 'member', false, false, [1, 2], 'ooron-roll'],
+      ['KI', 'Kiran S.', '#CAE6FF', 'kiran', 'member', false, false, [2, 4], 'onron-nonn'],
+      ['NE', 'Neha T.', '#CDEBD6', 'neha', 'member', false, false, [1, 4], 'nnoor-orrn'],
+      ['AR', 'Arjun M.', '#EBDCFF', 'arjun', 'member', false, false, [], 'nnnnn-nnnn'],
+      ['SN', 'Sana N.', '#FFD9E2', 'sana', 'member', false, false, [2, 4], 'oorrn-roor'],
+      ['AJ', 'Amit J.', '#CAE6FF', 'amit', 'admin', false, false, [1, 2, 3, 4, 5], 'oooon-oooo'],
+      ['LM', 'Lina M.', '#CDEBD6', 'lina', 'member', false, false, [2, 5], 'orrro-rorr'],
+      ['TM', 'Tess M.', '#FFD9E2', 'tess', 'member', true, false, [], 'rrrrn-rrrr'],
+      ['VS', 'Vinod S.', '#CAE6FF', 'vinod', 'member', false, false, [1, 3], 'oorrn-oroo'],
+      ['FZ', 'Fatima Z.', '#EBEEF4', 'fatima', 'member', false, true, [1, 3], 'nnnnn-nnnn']
+    ].map((r, i) => ({ i, id: r[0], name: r[1], av: r[2], email: r[3] + '@innovinlabs.com', role: r[4], exempt: r[5], left: r[6], usual: r[7], dec: r[8] }));
     const EX = {
       PR: { z: 'INV-021 · Product Designer · Design', joined: '2022-03-14', bdZ: '14 March', steps: [212, 6, 8420], bal: [2.5, 6, 11, 2], extra: ['Comp off', 1] },
       MK: { z: 'INV-007 · Engineering Manager · Engineering', joined: '2019-07-01', bdZ: '2 August', steps: [340, 12, 10210], bal: [3, 5, 14, 1] },
@@ -378,10 +378,11 @@ class Component extends DCLogic {
     ];
     const ZPEND = [{ pid: 'LM', type: 'Sick Leave', when: 'Mon 14 Dec', days: '1 day' }];
     const HIST = [['JO', 'EL', 'Wed 9 – Thu 10 Dec', '2d', 'approved', 'Meera K.'], ['KI', 'CL', 'Fri 4 Dec', '1d', 'approved', 'Amit J.'], ['RK', 'SL', 'Mon 30 Nov', '1d', 'approved', 'Meera K.'], ['PR', 'CL', 'Mon 23 Nov', '1d', 'rejected', 'Amit J.'], ['DV', 'CL', 'Fri 20 Nov', '1d', 'cancelled', '']];
-    const FR = { 'MK-dec-9': { m: 'o', inT: 555, outT: 1080, rec: 'In office 9:20 am – 1:05 pm', reason: 'Checked out by mistake', wait: 'waiting 1 d' }, 'DV-dec-8': { m: 'o', inT: 570, outT: 1110, rec: 'Not marked', reason: 'Forgot to check in', wait: 'waiting 5 h' }, 'AR-dec-7': { m: 'r', inT: 600, outT: 1140, rec: 'Not marked', reason: 'Phone was off', wait: 'waiting 3 d' } };
-    const ZO = { 'RK-dec-3': ['Absent', null], 'DV-dec-8': ['Present', 568] };
+    // Fix requests: the mode they ask for (office / remote) and their reason. No times.
+    const FR = { 'MK-dec-9': { m: 'r', reason: 'Worked from home that day; tapped Office by mistake', wait: 'waiting 1 d' }, 'DV-dec-8': { m: 'o', reason: 'Forgot to mark', wait: 'waiting 5 h' }, 'AR-dec-7': { m: 'r', reason: 'Phone was off', wait: 'waiting 3 d' } };
+    const ZO = { 'RK-dec-3': 'Absent', 'DV-dec-8': 'Present' };
     const NOZOHO = { AR: true };
-    const ML = { o: 'In office', r: 'Remote', l: 'Leave', n: 'Not in', c: 'Office closed', f: '' };
+    const ML = { o: 'Office', r: 'Remote', l: 'Leave', n: 'Not marked', c: 'Office closed', f: '' };
     const base = (p, d) => {
       if (s.mk === 'dec') return p.dec[d - 1] || 'n';
       const h = (p.i * 31 + d * 17) % 10, w = dow(d);
@@ -392,13 +393,11 @@ class Component extends DCLogic {
     };
     const ck = (p, d) => p.id + '-' + s.mk + '-' + d;
     const kind = (p, d) => { if (closedWhy(d)) return 'c'; if (d > M.today) return 'f'; const e = s.edits[ck(p, d)]; return e ? e.m : base(p, d); };
-    const baseTime = (p, d) => 540 + ((d * 7 + p.i * 13) % 45);
-    const timeOf = (p, d) => { const e = s.edits[ck(p, d)]; return e && e.t ? e.t : baseTime(p, d); };
     const req = (p, d) => { const k = ck(p, d); return FR[k] && !s.fixDone[k] ? FR[k] : null; };
     const zohoOf = (p, d) => {
       if (!s.zoho || NOZOHO[p.id] || p.left || closedWhy(d) || d >= M.today) return null;
-      const o = ZO[ck(p, d)]; if (o) return { st: o[0], t: o[1] };
-      const b = base(p, d); return b === 'l' ? { st: 'Leave', t: null } : b === 'n' ? { st: 'Absent', t: null } : { st: 'Present', t: baseTime(p, d) - 2 };
+      const o = ZO[ck(p, d)]; if (o) return { st: o };
+      const b = base(p, d); return { st: b === 'l' ? 'Leave' : b === 'n' ? 'Absent' : 'Present' };
     };
     const differs = (p, d) => { const z = zohoOf(p, d); if (!z) return false; const k = kind(p, d); return (z.st === 'Present' && (k === 'n' || k === 'l')) || (z.st === 'Absent' && (k === 'o' || k === 'r')) || (z.st === 'Leave' && k !== 'l'); };
     const MARK = { o: [P, '0'], r: ['#D3E5F5', '1px solid #6BA2C8'], l: ['#EBDCFF', '1px solid #7D5BA6'], c: ['transparent', '1px dashed #71787E'], n: ['transparent', '1px solid #C1C7CE'], f: ['transparent', '0'] };
@@ -425,31 +424,31 @@ class Component extends DCLogic {
     const countK = (p, k) => { let n = 0; for (let d = 1; d <= M.days; d++) if (kind(p, d) === k) n++; return n; };
     const byId = id => PP.find(p => p.id === id);
     // Fix a day: one editor used by the grid popover and the panel.
-    const editDay = (p, d, m, t, text) => {
+    // Fix a day: office / remote / not marked only, instant with Undo. src: admin fix, request, or Zoho.
+    const editDay = (p, d, m, text, src) => {
       const k = ck(p, d); const before = { edits: s.edits };
-      this.setState({ edits: Object.assign({}, s.edits, { [k]: { m, t: m === 'n' ? null : t } }) });
+      this.setState({ edits: Object.assign({}, s.edits, { [k]: { m, src: src || 'admin' } }) });
       this.saving('fx');
-      this.toastOn({ text: text || dl(d) + ' → ' + ML[m] + (m !== 'n' ? ' ' + fmt(t) : '') + ' for ' + p.name.split(' ')[0], undo: true, before });
+      this.toastOn({ text: text || dl(d) + ' → ' + ML[m] + ' for ' + p.name.split(' ')[0], undo: true, before });
     };
     const reqActs = (p, d, r) => {
       const k = ck(p, d); const declining = s.decl === k;
-      const approve = () => { const before = { edits: s.edits, fixDone: s.fixDone }; this.setState({ edits: Object.assign({}, s.edits, { [k]: { m: r.m, t: r.inT, o: r.outT } }), fixDone: Object.assign({}, s.fixDone, { [k]: 'approved' }), decl: null }); this.toastOn({ text: 'Approving ' + p.name.split(' ')[0] + '’s fix for ' + dl(d) + '…', held: true, undo: true, before }); };
+      const approve = () => { const before = { edits: s.edits, fixDone: s.fixDone }; this.setState({ edits: Object.assign({}, s.edits, { [k]: { m: r.m, src: 'request' } }), fixDone: Object.assign({}, s.fixDone, { [k]: 'approved' }), decl: null }); this.toastOn({ text: 'Approving ' + p.name.split(' ')[0] + '’s fix for ' + dl(d) + '…', held: true, undo: true, before }); };
       const send = () => { if (!s.declNote.trim()) return; const before = { fixDone: s.fixDone }; this.setState({ fixDone: Object.assign({}, s.fixDone, { [k]: 'declined' }), decl: null, declNote: '' }); this.toastOn({ text: 'Declining with your note…', held: true, undo: true, before }); };
       return { declining, declVal: s.declNote, onDecl: e => this.setState({ declNote: e.target.value }),
         acts: declining ? [{ l: 'Send decline', bg: s.declNote.trim() ? RED : '#E1E3E6', fg: s.declNote.trim() ? W : '#8B9198', bd: '0', go: send }, { l: 'Cancel', bg: 'transparent', fg: '#41474D', bd: '0', go: () => this.setState({ decl: null, declNote: '' }) }]
           : [{ l: 'Approve request', bg: P, fg: W, bd: '0', go: approve }, { l: 'Decline…', bg: W, fg: RED, bd: '1px solid #C1C7CE', go: () => this.setState({ decl: k, declNote: '' }) }] };
     };
     const fixer = (p, d, close) => {
-      const k = kind(p, d); const cw = closedWhy(d); const r = req(p, d); const z = zohoOf(p, d); const t = timeOf(p, d);
+      const k = kind(p, d); const cw = closedWhy(d); const r = req(p, d); const z = zohoOf(p, d);
       const blockMsg = cw ? 'Office closed: ' + cw + '.' : k === 'f' ? 'You can’t mark a future day.' : k === 'l' ? 'That day is leave from Zoho People. It can only change there.' : '';
       const canEdit = !blockMsg;
       const dif = differs(p, d);
       const o = { title: dl(d) + ' · ' + p.name, blocked: !!blockMsg, blockMsg, canEdit, saved: svLine('fx'), svAnim: svAnim('fx'), close,
-        seg: [['o', 'In office'], ['r', 'Remote'], ['n', 'Not in']].map(([m, l], i) => ({ l: (k === m ? '✓ ' : '') + l, bl: i ? '1px solid #71787E' : '0', bg: k === m ? '#D3E5F5' : W, fg: k === m ? '#0C1D29' : '#41474D', go: () => { if (k !== m) editDay(p, d, m, t); } })),
-        hasTime: canEdit && k !== 'n', time: fmt(t), minus: () => editDay(p, d, k, t - 15), plus: () => editDay(p, d, k, t + 15),
-        hasZ: !!z, zLine: z ? 'Zoho People: ' + z.st + (z.t ? ' · in ' + fmt(z.t) : '') + (dif ? ' · the app says ' + ML[k] : ' · matches') : '', zBg: dif ? '#FFDAD6' : '#CDEBD6', zFg: dif ? '#410002' : '#0B3D1F',
-        canUseZ: dif && canEdit && !!z && z.st !== 'Leave', useZ: () => z && editDay(p, d, z.st === 'Present' ? 'o' : 'n', z.t || t, dl(d) + ' set to match Zoho People'),
-        hasReq: !!r, reqWho: p.name.split(' ')[0], reqLine: r ? ML[r.m] + ' ' + fmt(r.inT) + ' – ' + fmt(r.outT) : '', reqRec: r ? r.rec : '', reqReason: r ? r.reason : '' };
+        seg: [['o', 'Office'], ['r', 'Remote'], ['n', 'Not marked']].map(([m, l], i) => ({ l: (k === m ? '✓ ' : '') + l, bl: i ? '1px solid #71787E' : '0', bg: k === m ? '#D3E5F5' : W, fg: k === m ? '#0C1D29' : '#41474D', go: () => { if (k !== m) editDay(p, d, m); } })),
+        hasZ: !!z, zLine: z ? 'Zoho People: ' + z.st + (dif ? ' · the app says ' + ML[k] : ' · matches') : '', zBg: dif ? '#FFDAD6' : '#CDEBD6', zFg: dif ? '#410002' : '#0B3D1F',
+        canUseZ: dif && canEdit && !!z && z.st !== 'Leave', useZ: () => z && editDay(p, d, z.st === 'Present' ? 'o' : 'n', dl(d) + ' set to match Zoho People', 'zoho'),
+        hasReq: !!r, reqWho: p.name.split(' ')[0], reqLine: r ? ML[k] + ' → ' + ML[r.m] : '', reqReason: r ? r.reason : '' };
       if (r) { const ra = reqActs(p, d, r); o.declining = ra.declining; o.declVal = ra.declVal; o.onDecl = ra.onDecl; o.reqActs = ra.acts; } else { o.declining = false; o.reqActs = []; o.declVal = ''; o.onDecl = () => {}; }
       return o;
     };
@@ -463,7 +462,7 @@ class Component extends DCLogic {
         pick: () => this.setState({ sel: on ? null : p.id, pop: null, pfix: null }),
         cells: Array.from({ length: M.days }, (_, j) => { const d = j + 1; const k = kind(p, d); const [fill, bd] = MARK[k]; const r = req(p, d); const isPop = s.pop && s.pop.pid === p.id && s.pop.d === d;
           return { fill, bd, ring: r ? '0 0 0 2px #E7A33E' : isPop ? '0 0 0 2px #006493' : 'none', z: differs(p, d), cur: k === 'f' ? 'default' : 'pointer', colBg: isPop ? '#D3E5F5' : d === M.today ? 'rgba(0,100,147,.06)' : 'transparent',
-            tip: dl(d) + (ML[k] ? ': ' + ML[k] : '') + ((k === 'o' || k === 'r') ? ' (' + fmt(timeOf(p, d)) + (d < M.today ? ' · Checked out' : '') + ')' : '') + (r ? ' · fix requested' : '') + (differs(p, d) ? ' · Zoho differs' : ''),
+            tip: dl(d) + (ML[k] ? ': ' + ML[k] : '') + (r ? ' · fix requested' : '') + (differs(p, d) ? ' · Zoho differs' : ''),
             go: () => { if (k === 'f') return; this.setState({ pop: isPop ? null : { pid: p.id, d, ri }, sel: p.id, decl: null }); } }; }) };
     });
     let pop = [];
@@ -475,9 +474,14 @@ class Component extends DCLogic {
     // Leaves tab
     const lvOpen = LV.filter(l => !s.lv[l.id]);
     const lsel = Object.keys(s.lsel).filter(k => s.lsel[k] && lvOpen.some(l => l.id === k));
-    const decideLv = (ids, st) => { const before = { lv: s.lv, lsel: s.lsel }; const n = Object.assign({}, s.lv); ids.forEach(i => { n[i] = st; }); this.setState({ lv: n, lsel: {} });
+    const decideLv = (ids, st, note) => { const before = { lv: s.lv, lsel: s.lsel, lvNote: s.lvNote }; const n = Object.assign({}, s.lv); ids.forEach(i => { n[i] = st; });
+      const nn = Object.assign({}, s.lvNote); if (note) ids.forEach(i => { nn[i] = note; });
+      this.setState({ lv: n, lsel: {}, lvNote: nn, lrej: null, lrejNote: '' });
       const who = ids.length === 1 ? byId(LV.find(l => l.id === ids[0]).pid).name.split(' ')[0] + '’s leave' : ids.length + ' leaves';
-      this.toastOn({ text: (st === 'approved' ? 'Approving ' : 'Rejecting ') + who + '… they’re told when this closes', held: true, undo: true, before }); };
+      this.toastOn({ text: (st === 'approved' ? 'Approving ' : 'Rejecting ') + who + (note ? ' with your reason' : '') + '… they’re told when this closes', held: true, undo: true, before }); };
+    // Reject: optional reason the person sees (can be empty).
+    const rejUI = l => ({ rejecting: s.lrej === l.id, rejVal: s.lrejNote, onRej: e => this.setState({ lrejNote: e.target.value }),
+      sendRej: () => decideLv([l.id], 'rejected', s.lrejNote.trim()), cancelRej: () => this.setState({ lrej: null, lrejNote: '' }), openRej: () => this.setState({ lrej: l.id, lrejNote: '' }) });
     const lneedle = s.lq.trim().toLowerCase();
     const LN = ['cl', 'sl', 'el', 'fl'], LNAME = { cl: 'Casual', sl: 'Sick', el: 'Earned', fl: 'Flexible' }, ENT = { cl: 4, sl: 6, el: 15, fl: 2 };
     const balOf = p => { const e = ex(p); const sn = s.snap[p.id]; return LN.map((k, i) => sn && sn[k] !== undefined ? sn[k] : e.bal[i]); };
@@ -490,32 +494,32 @@ class Component extends DCLogic {
       const goP = q => q && this.setState({ sel: q.id, pop: null, pfix: null, snapOpen: false, confirmLeft: false, decl: null });
       const isSelf = p.id === 'AJ';
       const tk = s.mk === 'dec' ? kind(p, 10) : p.dec[9];
-      const tt = s.mk === 'dec' ? timeOf(p, 10) : baseTime(p, 10);
-      const live = tk === 'o' || tk === 'r' ? (tk === 'o' ? 'In office' : 'Remote') + ' · In ' + fmt(tt) + ' · Active now' + (p.src ? ' (' + p.src + ')' : '') : tk === 'l' ? 'On leave · EL' : 'Not checked in today';
+      const live = tk === 'o' ? 'Office today · marked' : tk === 'r' ? 'Remote today' : tk === 'l' ? 'On leave · EL' : 'Not marked today';
       const lead = (M.dow1 + 6) % 7;
       const cal = Array.from({ length: lead }, () => ({ n: '', bg: 'transparent', fg: '#181C20', bd: '0', ring: 'none', z: false, cur: 'default', op: 1, tip: '', go: () => {} }));
       for (let d = 1; d <= M.days; d++) {
         const k = kind(p, d); const r = req(p, d); const planned = k === 'f' && x.days.indexOf(dow(d)) >= 0; const isOpen = s.pfix && s.pfix.d === d;
         const C = { o: [P, W, '0'], r: ['#D3E5F5', '#0C1D29', '1px solid #6BA2C8'], l: ['#EBDCFF', '#20142F', '1px solid #7D5BA6'], c: ['#E5E8EE', '#71787E', '1px dashed #71787E'], n: [W, '#181C20', '1px solid #C1C7CE'], f: ['transparent', planned ? P : '#9AA0A6', planned ? '2px solid #006493' : '0'] }[k];
         cal.push({ n: d, bg: C[0], fg: C[1], bd: C[2], ring: isOpen ? '0 0 0 3px #001E30' : r ? '0 0 0 2px #E7A33E' : d === M.today ? '0 0 0 2px #65587B' : 'none', z: differs(p, d), cur: k === 'f' ? 'default' : 'pointer', op: k === 'f' && !planned ? .6 : 1,
-          tip: dl(d) + ': ' + (ML[k] || (planned ? 'planned office day' : 'nothing marked')) + ((k === 'o' || k === 'r') ? ' · ' + fmt(timeOf(p, d)) : ''),
+          tip: dl(d) + ': ' + (ML[k] || (planned ? 'planned office day' : 'nothing marked')),
           go: () => { if (k !== 'f') this.setState({ pfix: isOpen ? null : { d }, decl: null }); } });
       }
       const lastWork = () => { for (let d = Math.min(M.today, M.days) - 1; d >= 1; d--) if (!closedWhy(d)) return d; return 1; };
       const fx = s.pfix ? [Object.assign(fixer(p, s.pfix.d, () => this.setState({ pfix: null, decl: null })), {
         dPrev: () => s.pfix.d > 1 && this.setState({ pfix: { d: s.pfix.d - 1 }, decl: null }), dNext: () => s.pfix.d < Math.min(M.days, M.today) && this.setState({ pfix: { d: s.pfix.d + 1 }, decl: null }) })] : [];
       const logDays = []; for (let d = Math.min(M.today, M.days); d >= 1; d--) { const k = kind(p, d); if (k === 'o' || k === 'r') logDays.push(d); }
-      const myEdits = Object.keys(s.edits).filter(k => k.indexOf(p.id + '-' + s.mk + '-') === 0).map(k => { const d = Number(k.split('-')[2]); return { l: dl(d) + ' → ' + ML[s.edits[k].m] + ' · amit' }; });
+      const myEdits = Object.keys(s.edits).filter(k => k.indexOf(p.id + '-' + s.mk + '-') === 0).map(k => { const d = Number(k.split('-')[2]); return { l: dl(d) + ' → ' + ML[s.edits[k].m] + ' · amit' + (s.edits[k].src === 'zoho' ? ' (from Zoho)' : s.edits[k].src === 'request' ? ' (their request)' : '') }; });
       const preset = p.id === 'RK' && s.mk === 'dec' ? [{ l: 'Thu 3 Dec → Remote · meera' }] : [];
       const zl = []; for (let d = Math.min(M.today, M.days); d >= 1; d--) { const z = zohoOf(p, d); if (z) zl.push({ d, z }); }
-      const zlist = zl.sort((a, b) => differs(p, b.d) - differs(p, a.d)).slice(0, 6).map(({ d, z }) => ({ l: dl(d) + ' · ' + z.st + (z.t ? ' · In ' + fmt(z.t) : ''), diff: differs(p, d), app: ML[kind(p, d)] }));
+      const zlist = zl.sort((a, b) => differs(p, b.d) - differs(p, a.d)).slice(0, 6).map(({ d, z }) => ({ l: dl(d) + ' · ' + z.st, diff: differs(p, d), app: ML[kind(p, d)] }));
       const bal = balOf(p);
       const myLv = LV.filter(l => l.pid === p.id);
       const myHist = HIST.filter(h => h[0] === p.id);
-      const hist = myLv.map(l => { const st = s.lv[l.id] || 'pending'; return { line: l.short + ' · ' + l.when + ' (' + l.days + ')', hasReason: true, reason: l.reason, st, pending: st === 'pending',
-          bg: st === 'approved' ? '#CDEBD6' : st === 'pending' ? '#FFDDB0' : '#EBEEF4', fg: st === 'approved' ? '#0B3D1F' : st === 'pending' ? '#4A2800' : '#41474D', approve: () => decideLv([l.id], 'approved'), reject: () => decideLv([l.id], 'rejected') }; })
-        .concat(ZPEND.filter(z => z.pid === p.id).map(z => ({ line: z.type + ' · ' + z.when + ' (' + z.days + ')', hasReason: false, reason: '', st: 'Zoho pending', pending: false, bg: '#FFDDB0', fg: '#4A2800', approve: () => {}, reject: () => {} })))
-        .concat(myHist.map(h => ({ line: h[1] + ' · ' + h[2] + ' (' + h[3] + ')', hasReason: false, reason: '', st: h[4] === 'approved' ? 'Zoho' : h[4], pending: false, bg: h[4] === 'approved' ? '#EBDCFF' : '#EBEEF4', fg: h[4] === 'approved' ? '#20142F' : '#41474D', approve: () => {}, reject: () => {} })));
+      const hist = myLv.map(l => { const st = s.lv[l.id] || 'pending'; const rj = rejUI(l); return { line: l.short + ' · ' + l.when + ' (' + l.days + ')', hasReason: true, reason: '“' + l.reason + '”' + (s.lvNote[l.id] ? ' · Your reason: “' + s.lvNote[l.id] + '”' : ''), st, pending: st === 'pending',
+          rejecting: rj.rejecting && st === 'pending', rejVal: rj.rejVal, onRej: rj.onRej, sendRej: rj.sendRej, cancelRej: rj.cancelRej,
+          bg: st === 'approved' ? '#CDEBD6' : st === 'pending' ? '#FFDDB0' : '#EBEEF4', fg: st === 'approved' ? '#0B3D1F' : st === 'pending' ? '#4A2800' : '#41474D', approve: () => decideLv([l.id], 'approved'), reject: rj.openRej }; })
+        .concat(ZPEND.filter(z => z.pid === p.id).map(z => ({ line: z.type + ' · ' + z.when + ' (' + z.days + ')', hasReason: false, reason: '', st: 'Zoho pending', pending: false, bg: '#FFDDB0', fg: '#4A2800', approve: () => {}, reject: () => {}, rejecting: false, rejVal: '', onRej: () => {}, sendRej: () => {}, cancelRej: () => {} })))
+        .concat(myHist.map(h => ({ line: h[1] + ' · ' + h[2] + ' (' + h[3] + ')', hasReason: false, reason: '', st: h[4] === 'approved' ? 'Zoho' : h[4], pending: false, bg: h[4] === 'approved' ? '#EBDCFF' : '#EBEEF4', fg: h[4] === 'approved' ? '#20142F' : '#41474D', approve: () => {}, reject: () => {}, rejecting: false, rejVal: '', onRej: () => {}, sendRej: () => {}, cancelRej: () => {} })));
       const offN = Number(x.offset); const offOk = x.offset !== '' && Number.isInteger(offN) && offN >= 0 && offN <= 10000;
       const bdBad = x.bdD && x.bdM && Number(x.bdD) > MAXD[Number(x.bdM) - 1]; const bdHalf = !!x.bdD !== !!x.bdM;
       const setBd = patch => { const n = Object.assign({}, x, patch); const bad = n.bdD && n.bdM && Number(n.bdD) > MAXD[Number(n.bdM) - 1]; const half = !!n.bdD !== !!n.bdM; setProf(p, patch, bad || half ? null : 'bd'); };
@@ -529,7 +533,7 @@ class Component extends DCLogic {
       ].map((w, i) => Object.assign(w, { bt: i ? '1px solid #E2E7EF' : '0', cText: w.cText || '', cNo: w.cNo || (() => {}), cYes: w.cYes || (() => {}) }));
       const bs = SW(!x.hideBd);
       const myReqs = Object.keys(FR).filter(k => k.indexOf(p.id + '-' + s.mk + '-') === 0 && !s.fixDone[k]).map(k => { const d = Number(k.split('-')[2]); const r = FR[k]; const ra = reqActs(p, d, r);
-        return { day: dl(d), line: 'Asked for ' + ML[r.m] + ' ' + fmt(r.inT) + ' – ' + fmt(r.outT), rec: r.rec, reason: r.reason, wait: r.wait, declining: ra.declining, declVal: ra.declVal, onDecl: ra.onDecl, acts: ra.acts }; });
+        return { day: dl(d), line: ML[kind(p, d)] + ' → ' + ML[r.m], reason: r.reason, wait: r.wait, declining: ra.declining, declVal: ra.declVal, onDecl: ra.onDecl, acts: ra.acts }; });
       panel = [{
         prev: () => goP(order[oi - 1]), next: () => goP(order[oi + 1]), prevOp: oi > 0 ? 1 : .4, nextOp: oi < order.length - 1 ? 1 : .4, pos: (oi + 1) + ' of ' + order.length, close: () => this.setState({ sel: null, pop: null, pfix: null }),
         av: p.av, ini: p.id, name: p.name, email: p.email, hasZmeta: !!e.z, zmeta: e.z,
@@ -540,11 +544,12 @@ class Component extends DCLogic {
         reqs: myReqs,
         calTitle: M.name + ' attendance', fixADay: () => this.setState({ pfix: { d: lastWork() }, decl: null }),
         wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((l, i) => ({ l, w: i < 5 ? 700 : 400 })), cal,
-        legend: [['In office', P, '0', 'none'], ['Remote', '#D3E5F5', '1px solid #6BA2C8', 'none'], ['Leave', '#EBDCFF', '1px solid #7D5BA6', 'none'], ['Closed', '#E5E8EE', '1px dashed #71787E', 'none'], ['Not in', W, '1px solid #C1C7CE', 'none'], ['Fix requested', W, '1px solid #C1C7CE', '0 0 0 2px #E7A33E']].concat(s.zoho && !NOZOHO[p.id] ? [['Zoho differs', RED, '0', 'none']] : []).map(([l, fill, bd, ring]) => ({ l, fill, bd, ring })),
+        legend: [['Office', P, '0', 'none'], ['Remote', '#D3E5F5', '1px solid #6BA2C8', 'none'], ['Leave', '#EBDCFF', '1px solid #7D5BA6', 'none'], ['Closed', '#E5E8EE', '1px dashed #71787E', 'none'], ['Not marked', W, '1px solid #C1C7CE', 'none'], ['Fix requested', W, '1px solid #C1C7CE', '0 0 0 2px #E7A33E']].concat(s.zoho && !NOZOHO[p.id] ? [['Zoho differs', RED, '0', 'none']] : []).map(([l, fill, bd, ring]) => ({ l, fill, bd, ring })),
         fx,
-        logTitle: 'Check-in log (' + M.name + ')', logN: logDays.length + (logDays.length === 1 ? ' day' : ' days'), monthName: M.name, noLog: !logDays.length,
-        log: logDays.slice(0, 8).map(d => { const k = kind(p, d); const ed = !!s.edits[ck(p, d)];
-          return { day: dl(d) + ' · ' + (k === 'o' ? 'Office' : 'Remote'), src: ed ? 'Admin' : k === 'r' ? 'Remote self' : (d + p.i) % 3 ? 'GPS' : 'Office Wi-Fi', srcC: ed ? '#8A4A00' : '#41474D', time: fmt(timeOf(p, d)) + (d === M.today ? ' · Active' : ' · Checked out ' + fmt((s.edits[ck(p, d)] && s.edits[ck(p, d)].o) || 1080 + (d * 5 + p.i * 3) % 60)) }; }),
+        logTitle: 'Attendance log (' + M.name + ')', logN: logDays.length + (logDays.length === 1 ? ' day' : ' days'), monthName: M.name, noLog: !logDays.length,
+        log: logDays.slice(0, 8).map(d => { const k = kind(p, d); const e = s.edits[ck(p, d)]; const src = e ? e.src : 'self';
+          const SRC = { self: ['Self', '#EBEEF4', '#41474D'], admin: ['Admin fix', '#FFDDB0', '#4A2800'], request: ['Fix request · approved', '#FFDDB0', '#4A2800'], zoho: ['Zoho', '#EBDCFF', '#20142F'] }[src];
+          return { day: dl(d) + ' · ' + ML[k], src: SRC[0], srcBg: SRC[1], srcC: SRC[2] }; }),
         hasEdits: myEdits.length + preset.length > 0, edits: preset.concat(myEdits),
         hasZ: zl.length > 0, noZ: zl.length === 0, zTitle: 'Zoho People attendance (' + zl.length + ')' + (zl.some(z => differs(p, z.d)) ? ' · ' + zl.filter(z => differs(p, z.d)).length + ' differ' : ''), zlist,
         snapToggle: () => this.setState({ snapOpen: !s.snapOpen }), snapLabel: s.snapOpen ? 'Done' : 'Update snapshot', snapOpen: s.snapOpen, snapSaved: svLine('snap'), snapAnim: svAnim('snap'),
@@ -579,7 +584,7 @@ class Component extends DCLogic {
     }
     const pendLeaves = lvOpen.length;
     const fixCount = Object.keys(FR).filter(k => !s.fixDone[k]).length;
-    const decided = LV.filter(l => s.lv[l.id]).map(l => ({ title: byId(l.pid).name + ' · ' + l.short + ' (' + l.days + ')', sub: l.when + ' · Decided by Amit J.', st: s.lv[l.id], anim: 'rise .4s cubic-bezier(.3,1.4,.5,1)' }));
+    const decided = LV.filter(l => s.lv[l.id]).map(l => ({ title: byId(l.pid).name + ' · ' + l.short + ' (' + l.days + ')', sub: l.when + ' · Decided by Amit J.' + (s.lvNote[l.id] ? ' · “' + s.lvNote[l.id] + '”' : ''), st: s.lv[l.id], anim: 'rise .4s cubic-bezier(.3,1.4,.5,1)' }));
     return {
       tabs: [['Today', 'AdminToday.dc.html', 0], ['People', 'AdminPeople.dc.html', pendLeaves + fixCount], ['Speak up', 'AdminReview.dc.html', 1], ['Publish', '#', 0], ['Office', '#', 0], ['Wi-Fi', '#', 2], ['Claims', 'AdminReview.dc.html', 3], ['Devices', '#', 0]].map(([label, href, n], i) => ({ label, href, n, hasN: n > 0, bg: i === 1 ? '#CAE6FF' : 'transparent', fg: i === 1 ? '#001E30' : '#41474D' })),
       vtabs: [['att', 'Attendance & directory'], ['lv', pendLeaves ? 'Leaves & balances · ' + pendLeaves : 'Leaves & balances']].map(([k, label]) => ({ label, bg: s.tab === k ? W : 'transparent', fg: s.tab === k ? '#181C20' : '#41474D', sh: s.tab === k ? '0 1px 3px rgba(0,0,0,.12)' : 'none', go: () => this.setState({ tab: k, pop: null }) })),
@@ -592,15 +597,15 @@ class Component extends DCLogic {
       prevMonth: () => M.prev && this.setState({ mk: M.prev, pop: null, pfix: null }), nextMonth: () => M.next && this.setState({ mk: M.next, pop: null, pfix: null }), prevOp: M.prev ? 1 : .3, nextOp: M.next ? 1 : .3,
       heads: Array.from({ length: M.days }, (_, j) => { const d = j + 1; return { l: 'SMTWTFS'[dow(d)], n: d, c: d === M.today ? P : '#41474D', w: d === M.today ? 800 : 600 }; }),
       grid, noMatch: shown.length === 0, pop,
-      legend: [['In office', P, '0', 'none'], ['Remote', '#D3E5F5', '1px solid #6BA2C8', 'none'], ['Leave', '#EBDCFF', '1px solid #7D5BA6', 'none'], ['Closed', 'transparent', '1px dashed #71787E', 'none'], ['Not in', 'transparent', '1px solid #C1C7CE', 'none'], ['Fix requested', 'transparent', '1px solid #C1C7CE', '0 0 0 2px #E7A33E']].concat(s.zoho ? [['Zoho differs', RED, '0', 'none']] : []).map(([l, fill, bd, ring]) => ({ l, fill, bd, ring })),
+      legend: [['Office', P, '0', 'none'], ['Remote', '#D3E5F5', '1px solid #6BA2C8', 'none'], ['Leave', '#EBDCFF', '1px solid #7D5BA6', 'none'], ['Closed', 'transparent', '1px dashed #71787E', 'none'], ['Not marked', 'transparent', '1px solid #C1C7CE', 'none'], ['Fix requested', 'transparent', '1px solid #C1C7CE', '0 0 0 2px #E7A33E']].concat(s.zoho ? [['Zoho differs', RED, '0', 'none']] : []).map(([l, fill, bd, ring]) => ({ l, fill, bd, ring })),
       // leaves tab
       pendTitle: 'Pending approvals' + (pendLeaves + ZPEND.length ? ' · ' + (pendLeaves + ZPEND.length) : ''), pendC: pendLeaves + ZPEND.length ? '#65587B' : '#181C20',
       hasPend: pendLeaves + ZPEND.length > 0, noPend: pendLeaves + ZPEND.length === 0,
       lvSelAllLabel: lsel.length === lvOpen.length && lvOpen.length ? 'Select none' : 'Select all', lvSelAll: () => { const all = lsel.length === lvOpen.length; const n = {}; if (!all) lvOpen.forEach(l => { n[l.id] = true; }); this.setState({ lsel: n }); },
       lvBulk: lsel.length > 0, lvBulkLabel: lsel.length + ' selected', lvClear: () => this.setState({ lsel: {} }), lvBulkApprove: () => lsel.length && decideLv(lsel, 'approved'),
-      pend: lvOpen.map((l, i) => { const p = byId(l.pid); const c = !!s.lsel[l.id]; return { ini: p.id, av: p.av, title: p.name + ' · ' + l.short, line: l.when + ' · ' + l.days, reason: l.reason, wait: 'waiting ' + l.wait, waitC: l.wd >= 2 ? RED : '#6B7177', bt: i ? '1px solid #EEF0F3' : '0',
+      pend: lvOpen.map((l, i) => { const p = byId(l.pid); const c = !!s.lsel[l.id]; return Object.assign({ ini: p.id, av: p.av, title: p.name + ' · ' + l.short, line: l.when + ' · ' + l.days, reason: l.reason, wait: 'waiting ' + l.wait, waitC: l.wd >= 2 ? RED : '#6B7177', bt: i ? '1px solid #EEF0F3' : '0',
         ck: c ? '✓' : '', ckBg: c ? P : W, ckBd: c ? P : '#71787E', ckLabel: (c ? 'Unselect ' : 'Select ') + p.name, toggle: () => this.setState({ lsel: Object.assign({}, s.lsel, { [l.id]: !c }) }),
-        approve: () => decideLv([l.id], 'approved'), reject: () => decideLv([l.id], 'rejected') }; }),
+        approve: () => decideLv([l.id], 'approved'), first: p.name.split(' ')[0] }, (() => { const rj = rejUI(l); return { rejecting: rj.rejecting, rejVal: rj.rejVal, onRej: rj.onRej, sendRej: rj.sendRej, cancelRej: rj.cancelRej, reject: rj.openRej }; })()); }),
       zpend: ZPEND.map(z => { const p = byId(z.pid); return { ini: p.id, av: p.av, title: p.name + ' · ' + z.type, line: z.when + ' · ' + z.days + ' · Decides in Zoho People' }; }),
       lq: s.lq, onLq: e => this.setState({ lq: e.target.value }),
       bals: active.filter(p => !lneedle || p.name.toLowerCase().indexOf(lneedle) >= 0 || p.email.indexOf(lneedle) >= 0).map((p, i) => { const x = pr(p); const b = balOf(p); const e = ex(p);

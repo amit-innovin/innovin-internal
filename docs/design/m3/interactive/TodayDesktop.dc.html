@@ -52,7 +52,7 @@ h2{margin:0;font-size:20px}
 <span style="font-size: 26px">{{ attIcon }}</span>
 <span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 17px">{{ attTitle }}</b><span style="font-size: 13px; opacity: .85; font-variant-numeric: tabular-nums">{{ attSub }}</span></span>
 <sc-if value="{{ attNone }}" hint-placeholder-val="{{ true }}"><span style="display: flex; gap: 8px"><button type="button" class="btn" onClick="{{ markOffice }}" style="background: #fff; color: #006493">In the office</button><button type="button" class="btn" onClick="{{ markRemote }}" style="background: transparent; color: #fff; border: 1px solid #9CCBEA">Remote</button></span></sc-if>
-<sc-if value="{{ attIn }}" hint-placeholder-val="{{ false }}"><span style="display: flex; gap: 8px; align-items: center"><a href="DaysPhone.dc.html" style="font-size: 13px; font-weight: 600; color: #006493; text-decoration: none">Time wrong? Request a fix</a><button type="button" class="btn" onClick="{{ checkout }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Check out</button></span></sc-if>
+<sc-if value="{{ attIn }}" hint-placeholder-val="{{ false }}"><span style="display: flex; gap: 8px; align-items: center"><a href="DaysPhone.dc.html" style="font-size: 13px; font-weight: 600; color: #006493; text-decoration: none">Wrong day? Request a fix</a><button type="button" class="btn" onClick="{{ change }}" title="{{ changeTip }}" style="background: transparent; color: #006493; border: 1px solid #71787E">Change</button></span></sc-if>
 </section>
 
 <section class="card">
@@ -123,24 +123,13 @@ h2{margin:0;font-size:20px}
 <sc-if value="{{ held }}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #8CCEFF; transform-origin: left; animation: drain 5s linear forwards"></span></sc-if>
 </div>
 </sc-if>
-<!-- On desktop, sheets become a centred dialog -->
-<sc-if value="{{ dialog }}" hint-placeholder-val="{{ false }}">
-<div onClick="{{ closeDialog }}" style="position: absolute; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 9; animation: rise .2s ease-out">
-<div onClick="{{ stop }}" style="width: 440px; background: #fff; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
-<b style="font-size: 22px">Check out at 11:02 am?</b>
-<div style="background: #F1F4FA; border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px"><span style="display: flex; justify-content: space-between"><span>In</span><b>9:52 am</b></span><span style="display: flex; justify-content: space-between"><span>Out</span><b>11:02 am</b></span><span style="display: flex; justify-content: space-between"><span>Your day</span><b>1h 10m</b></span></div>
-<div style="background: #FFDDB0; color: #4A2800; border-radius: 14px; padding: 10px 14px; font-size: 13px">That’s early. Only check out if you’re leaving now.</div>
-<div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn" onClick="{{ closeDialog }}" style="background: transparent; color: #006493">Not yet</button><button type="button" class="btn" onClick="{{ doCheckout }}" style="background: #006493; color: #fff">Check out at 11:02 am</button></div>
-<span class="xs">Esc closes · Enter confirms</span>
-</div></div>
-</sc-if>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":860}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { att: 'none', tea: null, vote: null, rsvp: false, plan: {}, waved: {}, ap: {}, dialog: false, toast: null }; this.t = {}; }
+  constructor(p) { super(p); this.state = { att: 'none', mode: 'office', tea: null, vote: null, rsvp: false, plan: {}, waved: {}, ap: {}, toast: null }; this.t = {}; }
   componentWillUnmount() { clearTimeout(this.t.toast); }
-  act(patch, text, held) { const s = this.state, before = {}; Object.keys(patch).forEach(k => { if (k !== 'dialog') before[k] = s[k]; }); this.setState(Object.assign({}, patch, { toast: { text, before, held: !!held } })); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); }
+  act(patch, text, held) { const s = this.state, before = {}; Object.keys(patch).forEach(k => { before[k] = s[k]; }); this.setState(Object.assign({}, patch, { toast: { text, before, held: !!held } })); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), 5000); }
   renderVals() {
     const s = this.state, P = '#006493';
     const done = (s.tea ? 1 : 0) + (s.vote != null ? 1 : 0) + (s.rsvp ? 1 : 0);
@@ -153,14 +142,14 @@ class Component extends DCLogic {
     const TEAM = [['Kudos', '#FFD9E2', '#FFF4F6', 'Meera K. · 4h', 'Kudos to Dev for shipping the release'], ['Quote', '#EBDCFF', '#F8F4FF', 'Rahul K. · Yesterday', '“Make it work, then make it nice.”'], ['Event', '#CAE6FF', '#F2F8FF', 'Admin · Yesterday', 'Carrom finals, Friday 5 pm']];
     return {
       tabs: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedPhone.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 0 ? '#CAE6FF' : 'transparent', fg: i === 0 ? '#001E30' : '#41474D' })),
-      attNone: s.att === 'none', attIn: s.att === 'in', attBg: s.att === 'none' ? P : s.att === 'out' ? '#fff' : '#fff', attFg: s.att === 'none' ? '#fff' : '#181C20',
-      attIcon: s.att === 'none' ? '📍' : s.att === 'out' ? '✅' : '🟢', attTitle: s.att === 'none' ? 'Mark attendance' : s.att === 'out' ? 'Done for today' : 'In office since 9:52 am',
-      attSub: s.att === 'none' ? 'Not marked yet today. Where are you working?' : s.att === 'out' ? '9:52 am – 11:02 am · 1h 10m' : '1h 10m so far',
-      markOffice: () => this.act({ att: 'in' }, 'In office from 9:52 am'), markRemote: () => this.act({ att: 'in' }, 'Remote from 9:52 am'),
-      checkout: () => this.setState({ dialog: true }), closeDialog: () => this.setState({ dialog: false }), stop: e => e.stopPropagation(),
-      doCheckout: () => this.act({ att: 'out', dialog: false }, 'Checked out at 11:02 am'), dialog: s.dialog,
+      attNone: s.att === 'none', attIn: s.att === 'in', attBg: s.att === 'none' ? P : '#fff', attFg: s.att === 'none' ? '#fff' : '#181C20',
+      attIcon: s.att === 'none' ? '📍' : s.mode === 'office' ? '🏢' : '🏠', attTitle: s.att === 'none' ? 'Mark attendance' : s.mode === 'office' ? 'In the office today' : 'Remote today',
+      attSub: s.att === 'none' ? 'Not marked yet today. Where are you working?' : s.mode === 'office' ? 'Counts toward your office days' : 'Doesn’t count toward office days',
+      markOffice: () => this.act({ att: 'in', mode: 'office' }, 'Marked: in the office today'), markRemote: () => this.act({ att: 'in', mode: 'remote' }, 'Marked: remote today'),
+      change: () => { const m = s.mode === 'office' ? 'remote' : 'office'; this.act({ mode: m }, m === 'office' ? 'Changed to in the office today' : 'Changed to remote today'); },
+      changeTip: s.mode === 'office' ? 'Switch to remote today' : 'Switch to in the office today',
       leftText: done === 3 ? 'All done' : (3 - done) + ' to do', leftC: done === 3 ? '#2E7D4F' : '#41474D',
-      marks: [mark(592, s.att !== 'none' ? 'In 9:52' : 'Mark', s.att !== 'none'), mark(930, 'Snack 3:30', false), mark(960, 'Tea 4', !!s.tea), mark(1080, 'Poll 6', s.vote != null)],
+      marks: [mark(592, s.att !== 'none' ? 'Marked' : 'Mark', s.att !== 'none'), mark(930, 'Snack 3:30', false), mark(960, 'Tea 4', !!s.tea), mark(1080, 'Poll 6', s.vote != null)],
       tyLabel: s.tea === 'yes' ? '✓ You’re in' : 'Yes please', tyBg: s.tea === 'yes' ? P : '#D3E5F5', tyFg: s.tea === 'yes' ? '#fff' : '#0C1D29', tsBg: s.tea === 'skip' ? '#41474D' : 'transparent', tsFg: s.tea === 'skip' ? '#fff' : P,
       teaYes: () => this.act({ tea: 'yes' }, 'Tea: you’re in'), teaSkip: () => this.act({ tea: 'skip' }, 'Skipping tea'),
       poll: ['Terrace', 'Andhra Spice', 'Pizza'].map((label, k) => ({ label, pct: s.vote == null ? '' : Math.round(votes[k] / tot * 100) + '%', w: s.vote == null ? '0%' : votes[k] / tot * 100 + '%', fill: s.vote === k ? '#CAE6FF' : '#EEF0F3', bd: s.vote === k ? '2px solid ' + P : '1px solid #C1C7CE', vote: () => this.act({ vote: k }, 'Voted ' + label) })),

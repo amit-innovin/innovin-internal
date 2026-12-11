@@ -78,7 +78,7 @@ textarea,input{font-family:Figtree,system-ui,sans-serif}
 <div style="flex: 1; min-height: 0; overflow-y: auto">
 <sc-for list="{{ rows }}" as="r" hint-placeholder-count="6">
 <div class="row" onClick="{{ r.go }}" style="padding: 11px 14px 11px 12px; border-left: 4px solid {{ r.bl }}; background: {{ r.bg }}; border-bottom: 1px solid #EEF0F3; display: flex; flex-direction: column; gap: 5px; animation: {{ r.anim }}">
-<div style="display: flex; gap: 5px; align-items: center"><sc-if value="{{ r.urgent }}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: #FFDAD6; color: #410002; height: 20px; font-size: 11px">Urgent</span></sc-if><b style="font-size: 13px">{{ r.topic }}</b><span style="flex: 1"></span><span class="tag" style="background: {{ r.stBg }}; color: {{ r.stFg }}; height: 20px; font-size: 11px">{{ r.st }}</span></div>
+<div style="display: flex; gap: 5px; align-items: center"><sc-if value="{{ r.urgent }}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: #FFDAD6; color: #410002; height: 20px; font-size: 11px">Urgent</span></sc-if><b style="font-size: 13px">{{ r.topic }}</b><sc-if value="{{ r.unsaved }}" hint-placeholder-val="{{ false }}"><span class="tag" style="background: #FFDDB0; color: #4A2800; height: 20px; font-size: 11px">Unsaved note</span></sc-if><span style="flex: 1"></span><span class="tag" style="background: {{ r.stBg }}; color: {{ r.stFg }}; height: 20px; font-size: 11px">{{ r.st }}</span></div>
 <span style="font-size: 13px; line-height: 18px; color: #2A2F34; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{ r.snip }}</span>
 <span class="xs" style="display: flex; gap: 6px"><span>{{ r.meta }}</span><span style="flex: 1"></span><span style="font-weight: 700; color: {{ r.waitC }}">{{ r.wait }}</span></span>
 </div>
@@ -121,7 +121,8 @@ textarea,input{font-family:Figtree,system-ui,sans-serif}
 <sc-for list="{{ sugg }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ g.go }}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid #C1C7CE; background: #fff; color: #41474D; font: 500 12px Figtree, system-ui, sans-serif; cursor: pointer">{{ g.label }}</button></sc-for>
 <span style="flex: 1"></span>
 <span class="xs">{{ noteCount }}</span>
-<button type="button" class="btn" onClick="{{ saveNow }}" style="background: {{ saveBg }}; color: {{ saveFg }}; border: 1px solid {{ saveBd }}">Save</button>
+<sc-if value="{{ dirty }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ discardNote }}" style="background: transparent; color: #006493">Discard</button></sc-if>
+<button type="button" class="btn" onClick="{{ saveNow }}" title="⌘ Enter" style="background: {{ saveBg }}; color: {{ saveFg }}; border: 1px solid {{ saveBd }}">Save</button>
 </div>
 </div>
 
@@ -239,7 +240,9 @@ class Component extends DCLogic {
   }
   commitNote(id) {
     const v = (this.state.draft[id] || '').trim();
+    const before = { saved: this.state.saved, noteState: this.state.noteState, draft: this.state.draft };
     this.setState({ saved: Object.assign({}, this.state.saved, { [id]: v }), noteState: Object.assign({}, this.state.noteState, { [id]: v ? 'saved' : 'removed' }) });
+    this.say(v ? 'Note saved · the sender sees it in 5 s' : 'Note removed · the sender sees the status only, in 5 s', before, true);
   }
   commitFb(id) {
     const v = (this.state.fdraft[id] || '').trim();
@@ -276,9 +279,9 @@ class Component extends DCLogic {
       this.setState({ st: Object.assign({}, s.st, { [g.id]: k }), pending: { id: g.id, from: cur } });
       this.say('Status set to ' + SL(k)[1] + ' · the sender sees it in 5 s', before, true);
     };
+    // The note reaches the sender, so it is sent only on Save (no autosave). Drafts stay per message until saved or discarded.
     const setNote = (g, val) => {
-      this.setState({ draft: Object.assign({}, s.draft, { [g.id]: val.slice(0, 1000) }), noteState: Object.assign({}, s.noteState, { [g.id]: 'typing' }) });
-      clearTimeout(this.t.note); this.t.note = setTimeout(() => this.commitNote(g.id), 900);
+      this.setState({ draft: Object.assign({}, s.draft, { [g.id]: val.slice(0, 1000) }), noteState: Object.assign({}, s.noteState, { [g.id]: null }) });
     };
 
     // Reported Feed posts
@@ -343,7 +346,7 @@ class Component extends DCLogic {
       q: s.q, hasQ: !!s.q, onQ: e => this.setState({ q: e.target.value }), clearQ: () => this.setState({ q: '' }),
       chips: [['open', 'Open ' + openN], ['resolved', 'Resolved ' + (all.length - openN)], ['all', 'All ' + all.length]].map(([k, label]) => ({ label, bg: s.filter === k ? '#D3E5F5' : 'transparent', fg: s.filter === k ? '#0C1D29' : '#41474D', bd: s.filter === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ filter: k }) })),
       rows: shown.map(g => { const st = SL(stOf(g)), on = g.id === s.sel, a = age(g), res = stOf(g) === 'resolved';
-        return { urgent: g.urgent, topic: g.topic || 'No topic', st: st[1], stBg: st[2], stFg: st[3], snip: g.body, meta: (g.name ? 'From ' + g.name + ' · ' : '') + g.day,
+        return { unsaved: s.draft[g.id] !== undefined && s.draft[g.id].trim() !== savedOf(g), urgent: g.urgent, topic: g.topic || 'No topic', st: st[1], stBg: st[2], stFg: st[3], snip: g.body, meta: (g.name ? 'From ' + g.name + ' · ' : '') + g.day,
           wait: res ? '' : a === 0 ? 'new today' : 'waiting ' + a + ' d', waitC: !res && (g.urgent || a >= 7) ? '#BA1A1A' : '#6B7177',
           bl: on ? '#006493' : g.urgent ? '#F3B3AE' : 'transparent', bg: on ? '#EEF6FD' : '#fff', anim: 'rise .3s ease-out', go: () => this.setState({ sel: g.id }) }; }),
       listEmpty: shown.length === 0, emptyTitle: ql ? 'No messages match “' + s.q.trim() + '”' : 'Nothing here.', emptySub: ql ? 'Search looks at the message, topic and signed name.' : s.filter === 'open' ? 'Every message has been answered. 🎉' : 'Messages show here once they’re resolved.',
@@ -356,11 +359,12 @@ class Component extends DCLogic {
       seg: STATUS.map(([k, label], i) => { const on = sel && stOf(sel) === k; return { label, on: !!on, key: String(i + 1), bg: on ? '#D3E5F5' : '#fff', fg: on ? '#0C1D29' : '#41474D', go: () => sel && setStatus(sel, k) }; }),
       dPending: !!(s.pending && sel && s.pending.id === sel.id && s.toast), dPrevSt: s.pending ? SL(s.pending.from)[1] : '',
       draft, onNote: e => sel && setNote(sel, e.target.value),
-      noteLine: ns === 'typing' ? 'Saving when you pause…' : ns === 'saved' ? 'Saved ✓' : ns === 'removed' ? 'Note removed ✓' : '', noteC: ns === 'typing' ? '#6B7177' : '#2E7D4F', noteAnim: ns === 'saved' || ns === 'removed' ? 'tick .35s cubic-bezier(.3,1.4,.5,1)' : 'none',
+      noteLine: dirty ? '● Unsaved changes · not sent until you Save' : ns === 'saved' ? 'Saved ✓' : ns === 'removed' ? 'Note removed ✓' : '', noteC: dirty ? '#8A4A00' : '#2E7D4F', noteAnim: !dirty && (ns === 'saved' || ns === 'removed') ? 'tick .35s cubic-bezier(.3,1.4,.5,1)' : 'none',
+      dirty, discardNote: () => { if (!sel) return; const d = Object.assign({}, s.draft); delete d[sel.id]; this.setState({ draft: d }); },
       noteCount: draft.length + ' / 1000',
       sugg: ['We’re looking into it this week.', 'Fixed. Thank you for telling us.', 'We need a bit more detail. Send another message with what you can share.'].map(t => ({ label: t.length > 30 ? t.slice(0, 28) + '…' : t, go: () => { if (!sel) return; setNote(sel, t); } })),
-      saveNow: () => { if (!sel || !dirty) return; clearTimeout(this.t.note); this.commitNote(sel.id); },
-      saveBg: dirty ? '#fff' : '#F1F4FA', saveFg: dirty ? '#006493' : '#A0A6AC', saveBd: dirty ? '#71787E' : '#E3E7EE',
+      saveNow: () => { if (!sel || !dirty) return; this.commitNote(sel.id); },
+      saveBg: dirty ? '#006493' : '#F1F4FA', saveFg: dirty ? '#fff' : '#A0A6AC', saveBd: dirty ? '#006493' : '#E3E7EE',
       dTopicOr: sel && sel.topic || 'Your message', phSt: selSt[1], phStBg: selSt[0] === 'resolved' ? '#9ED9B0' : '#8CCEFF', phStFg: '#001E30',
       hasSaved: !!(sel && savedOf(sel)), noSaved: !(sel && savedOf(sel)), savedNote: sel ? savedOf(sel) : '',
       showRail, rpN: s.rp === 'err' ? '–' : livePosts.filter(p => !s.removed[p.id] && !s.kept[p.id]).length, rpErr: s.rp === 'err', rpRetry: () => this.setState({ rp: 'some' }),
@@ -397,7 +401,7 @@ class Component extends DCLogic {
       onKey: e => {
         const k = e.key;
         if (s.confirm) { if (k === 'Escape') this.setState({ confirm: null }); if (k === 'Enter') doConfirm(); return; }
-        if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
+        if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) { if (k === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.id === 'note' && sel && dirty) this.commitNote(sel.id); return; }
         if (k === 'j') return s.view === 'fb' ? fstep(1) : step(1);
         if (k === 'k') return s.view === 'fb' ? fstep(-1) : step(-1);
         if (s.view === 'msg' && sel && (k === '1' || k === '2' || k === '3')) return setStatus(sel, STATUS[Number(k) - 1][0]);

@@ -21,7 +21,6 @@ body{margin:0}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes blink{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-@keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 </style>
 </helmet>
 <div style="width: 1280px; height: 860px; background: #F1F4FA; font-family: Figtree, system-ui, sans-serif; color: #181C20; position: relative; overflow: hidden; display: flex; flex-direction: column">
@@ -38,10 +37,6 @@ body{margin:0}
 </div></div>
 <div style="position: absolute; left: 0; top: 138px; width: 240px; height: 22px; border-radius: 6px 6px 16px 16px; background: #004C70"></div>
 <div style="position: absolute; left: 99px; top: 92px; width: 42px; height: 14px; border-radius: 0 0 21px 21px; background: #001E30"></div>
-</div>
-<!-- What's inside, drawn as floating tiles (illustration, not tappable) -->
-<div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 520px">
-<sc-for list="{{ tiles }}" as="t" hint-placeholder-count="4"><span style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px; background: rgba(255,255,255,.75); font-size: 14px; font-weight: 600; color: #001E30; animation: drift 4s ease-in-out infinite; animation-delay: {{ t.delay }}"><span style="font-size: 18px">{{ t.icon }}</span>{{ t.label }}</span></sc-for>
 </div>
 </section>
 
@@ -81,7 +76,6 @@ class Component extends DCLogic {
     const E = { failed: 'That didn’t work. Use your @innovinlabs.com Google account.', busy: 'Too many tries. Wait a minute and try again.', left: 'This account no longer has access.', unavailable: 'Sign-in isn’t working right now. Try again in a minute.' };
     const loading = s.state === 'loading' || s.state === 'slow';
     return {
-      tiles: [['☕', 'Tea rounds'], ['🥟', 'Snacks'], ['📅', 'Your days'], ['👋', 'The team']].map(([icon, label], i) => ({ icon, label, delay: (i * 0.4) + 's' })),
       greet: s.err ? 'Let’s try that again' : 'Good morning', hasError: !!s.err && !loading, error: s.err ? E[s.err] : '',
       loading, idle: !loading, slow: s.state === 'slow', btnBg: loading ? '#4B8DB3' : '#006493',
       btnLabel: loading ? 'Opening Google…' : 'Continue with Google',

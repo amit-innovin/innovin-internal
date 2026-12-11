@@ -153,7 +153,12 @@ class Component extends DCLogic {
       ['santa', '2026-12-14', 1050, 1110, 'Secret-santa draw', 'social', 'Desk area', 21],
       ['allhands', '2026-12-16', 660, 720, 'All-hands: 2027 plans', 'company', 'Meeting room + Meet', 30],
       ['onam', '2026-12-17', 960, 1020, 'Christmas tree decorating', 'culture', 'Reception', 7],
-      ['cricket', '2026-12-19', 420, 540, 'Box cricket', 'sports', 'Turf, Kakkanad', 12, true]
+      ['cricket', '2026-12-19', 420, 540, 'Box cricket', 'sports', 'Turf, Kakkanad', 12, true],
+      ['cake', '2026-12-24', 960, 1020, 'Christmas Eve cake cutting', 'social', 'Pantry', 18],
+      ['review', '2026-12-29', 900, 990, 'Show and tell: our 2026 in demos', 'learning', 'Meeting room + Meet', 14],
+      ['nye', '2026-12-31', 990, 1080, 'New Year’s Eve snacks and countdown', 'social', 'Terrace, 5th floor', 20],
+      ['kickoff', '2027-01-05', 570, 630, '2027 kickoff breakfast', 'company', 'Desk area', 24],
+      ['chess', '2027-01-06', 1020, 1080, 'Lunch-break chess ladder starts', 'sports', 'Pantry', 6]
     ].map(([id, date, a, b, title, cat, place, n, cancelled]) => ({ id, date, a, b, title, cat, place, n, cancelled: !!cancelled }));
     const PAST = [['diwali', '2026-11-06', 960, 1080, 'Diwali potluck', 'culture', 'Pantry', 26], ['quiz', '2026-12-04', 1020, 1080, 'Friday quiz', 'social', 'Meeting room', 15]].map(([id, date, a, b, title, cat, place, n]) => ({ id, date, a, b, title, cat, place, n, past: true }));
     const fmt = m => ((Math.floor(m / 60) + 11) % 12 + 1) + (m % 60 ? ':' + String(m % 60).padStart(2, '0') : '') + (m < 720 ? ' am' : ' pm');
@@ -204,9 +209,9 @@ class Component extends DCLogic {
         return { wd: d === TODAY ? 'Today' : lab(d, { weekday: 'short' }), n: Number(d.slice(8)), bg: on ? '#006493' : d === TODAY ? '#EAF4FB' : 'transparent', fg: on ? '#fff' : '#181C20',
           aria: lab(d, { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + evs.length + ' events',
           go: () => { this.setState({ day: on ? null : d }); if (evs.length) this.scrollTo('day-' + d); } }; }),
-      weekLabel: s.week === 0 ? 'This week · 10 – 16 Dec' : 'Next week · 17 – 23 Dec',
-      prevWeek: () => this.setState({ week: 0 }), nextWeek: () => this.setState({ week: 1 }), thisWeek: () => this.setState({ week: 0, day: null }),
-      prevOp: s.week === 0 ? .4 : 1, nextOp: s.week === 1 ? .4 : 1,
+      weekLabel: ['This week', 'Next week', 'In 2 weeks', 'In 3 weeks'][s.week] + ' · ' + lab(week[0], { day: 'numeric', month: 'short' }) + ' – ' + lab(week[6], { day: 'numeric', month: 'short' }),
+      prevWeek: () => this.setState({ week: Math.max(0, s.week - 1), day: null }), nextWeek: () => this.setState({ week: Math.min(3, s.week + 1), day: null }), thisWeek: () => this.setState({ week: 0, day: null }),
+      prevOp: s.week === 0 ? .4 : 1, nextOp: s.week === 3 ? .4 : 1,
       hours: Array.from({ length: (H1 - H0) / 2 + 1 }, (_, i) => { const h = H0 + i * 2; return { top: ((h - H0) * PX) + 'px', label: ((h + 11) % 12 + 1) + (h < 12 ? 'a' : 'p') }; }),
       gridH: ((H1 - H0) * PX) + 'px', nowTop: y(NOW), cal,
       cats: [['all', 'All'], ['mine', 'I’m going']].concat(Object.keys(CAT).map(k => [k, CAT[k][0]])).map(([k, label]) => ({ label, dot: CAT[k] ? CAT[k][1] : 'transparent', dotShow: CAT[k] ? 'inline-block' : 'none', bg: s.cat === k ? '#D3E5F5' : 'transparent', fg: s.cat === k ? '#0C1D29' : '#41474D', bd: s.cat === k ? '#D3E5F5' : '#C1C7CE', go: () => this.setState({ cat: k }) })),

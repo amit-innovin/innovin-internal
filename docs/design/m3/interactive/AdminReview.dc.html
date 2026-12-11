@@ -91,7 +91,7 @@ body{margin:0}
 <div style="display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 8px 8px 8px 14px; background: #24222F; color: #fff; border-radius: 14px; animation: rise .3s cubic-bezier(.3,1.4,.5,1)">
 <b style="flex: 1; font-size: 13px">{{ bulkLabel }}</b>
 <button type="button" class="btn" onClick="{{ clearSel }}" style="background: transparent; color: #CAE6FF">Clear</button>
-<button type="button" class="btn" onClick="{{ bulkApprove }}" style="background: #8CCEFF; color: #001E30">Approve all</button>
+<button type="button" class="btn" onClick="{{ bulkApprove }}" style="background: #8CCEFF; color: #001E30">{{ bulkBtn }}</button>
 </div>
 </sc-if>
 <div style="flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 8px">
@@ -145,20 +145,21 @@ body{margin:0}
 <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 800; color: #65587B; letter-spacing: .05em">{{ d.typeUp }}</span><b style="font-size: 36px; line-height: 42px; letter-spacing: -.02em">{{ d.when }}</b><span style="font-size: 15px; color: #41474D">{{ d.days }} · {{ d.applied }}</span></div>
 <sc-if value="{{ d.hasReason }}" hint-placeholder-val="{{ true }}"><div style="padding: 14px 18px; background: #F7F3FC; border-radius: 16px; font-size: 18px; line-height: 26px">“{{ d.reason }}”</div></sc-if>
 <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px"><sc-for list="{{ d.ctx }}" as="c" hint-placeholder-count="3"><div style="background: #F6F8FB; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px"><span class="lbl">{{ c.k }}</span><b style="font-size: 15px; color: {{ c.c }}">{{ c.v }}</b><span class="xs">{{ c.s }}</span></div></sc-for></div>
+<sc-if value="{{ d.lRejecting }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px; animation: rise .3s ease-out"><label class="lbl">Reason {{ d.first }} sees (optional)</label><input class="field" maxlength="200" value="{{ d.reasonVal }}" onInput="{{ d.onReason }}" placeholder="For example: Release week, can you move it to January?"><span class="xs" style="align-self: flex-end">{{ d.reasonCount }}</span></div></sc-if>
 <sc-if value="{{ d.isZoho }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 12px; background: #FFDDB0; color: #4A2800; border-radius: 16px; padding: 14px 16px"><span style="font-size: 22px">⏳</span><span style="flex: 1; font-size: 14px; line-height: 20px"><b>Waiting in Zoho People.</b> It was applied there, so it's decided there; the result syncs here.</span><a href="#" class="btn" style="background: #4A2800; color: #fff">Open Zoho People ↗</a></div></sc-if>
 </sc-if>
 
 <!-- Attendance fix request -->
 <sc-if value="{{ d.isFix }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 800; color: #8A4A00; letter-spacing: .05em">ASKED TO FIX</span><b style="font-size: 36px; line-height: 42px; letter-spacing: -.02em">{{ d.day }}</b><span style="font-size: 15px; color: #41474D">{{ d.askLine }}</span></div>
-<div style="display: grid; grid-template-columns: 110px 1fr 1fr; border: 1px solid #E3E7EE; border-radius: 16px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 110px 1fr 1fr; border: 1px solid #E3E7EE; border-radius: 16px; overflow: hidden; max-width: 560px">
 <span class="lbl" style="padding: 10px 14px; background: #F6F8FB"></span><span class="lbl" style="padding: 10px 14px; background: #F6F8FB">Recorded</span><span class="lbl" style="padding: 10px 14px; background: #F6F8FB">Asked for</span>
 <sc-for list="{{ d.rows }}" as="r" hint-placeholder-count="3"><span class="xs" style="padding: 12px 14px; font-size: 13px; font-weight: 700; border-top: 1px solid #EEF0F3">{{ r.k }}</span><span style="padding: 12px 14px; font-size: 16px; color: {{ r.recC }}; text-decoration: {{ r.strike }}; border-top: 1px solid #EEF0F3">{{ r.rec }}</span><b style="padding: 12px 14px; font-size: 16px; background: {{ r.askBg }}; border-top: 1px solid #EEF0F3">{{ r.ask }}</b></sc-for>
 </div>
 <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center"><span style="font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 8px; background: #EBEEF4">Reason · {{ d.reason }}</span><sc-if value="{{ d.hasZoho }}" hint-placeholder-val="{{ true }}"><span style="font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 8px; background: {{ d.zBg }}; color: {{ d.zFg }}">Zoho People that day: {{ d.zoho }} · {{ d.zVerdict }}</span></sc-if></div>
 <span class="xs" style="font-size: 13px">{{ d.effect }}</span>
 <sc-if value="{{ d.declining }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: 6px; animation: rise .3s ease-out"><label class="lbl">Note to {{ d.first }} (required, they see it)</label><textarea class="field" rows="2" maxlength="200" value="{{ d.noteVal }}" onInput="{{ d.onNote }}" placeholder="The Wi-Fi log shows you left at 1:05 pm. Mark it from Today next time." style="resize: none"></textarea><span class="xs" style="align-self: flex-end">{{ d.noteCount }}</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px; animation: rise .3s ease-out"><label class="lbl">Note to {{ d.first }} (required, they see it)</label><textarea class="field" rows="2" maxlength="200" value="{{ d.noteVal }}" onInput="{{ d.onNote }}" placeholder="Zoho People shows you absent that day. Mark it from Today next time." style="resize: none"></textarea><span class="xs" style="align-self: flex-end">{{ d.noteCount }}</span></div>
 </sc-if>
 </sc-if>
 
@@ -198,7 +199,7 @@ body{margin:0}
 <p style="margin: 0; font-size: 20px; line-height: 30px; white-space: pre-wrap">{{ d.body }}</p>
 <sc-if value="{{ d.hasImg }}" hint-placeholder-val="{{ false }}"><div style="width: 260px; height: 160px; border-radius: 14px; background: linear-gradient(135deg, #E3E7EE, #CFD6DF); display: grid; place-items: center; font-size: 42px">📷</div></sc-if>
 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><span class="lbl">Status they see</span><div style="display: inline-flex; border: 1px solid #71787E; border-radius: 20px; overflow: hidden"><sc-for list="{{ d.seg }}" as="g" hint-placeholder-count="3"><button type="button" onClick="{{ g.go }}" style="height: 40px; padding: 0 16px; border: 0; border-left: {{ g.bl }}; background: {{ g.bg }}; color: {{ g.fg }}; font: 600 14px Figtree, system-ui, sans-serif; cursor: pointer">{{ g.l }}</button></sc-for></div></div>
-<div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl">Note the sender sees</label><textarea class="field" rows="2" maxlength="1000" value="{{ d.noteVal }}" onInput="{{ d.onNote }}" placeholder="For example: Facilities are looking at it this week" style="resize: none"></textarea><span class="xs" style="color: {{ d.savedC }}; font-weight: 600">{{ d.savedLine }}</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label class="lbl">Note the sender sees</label><textarea class="field" rows="2" maxlength="1000" value="{{ d.noteVal }}" onInput="{{ d.onNote }}" placeholder="For example: Facilities are looking at it this week" style="resize: none"></textarea><div style="display: flex; align-items: center; gap: 10px"><span class="xs" style="flex: 1; color: {{ d.savedC }}; font-weight: 600">{{ d.savedLine }}</span><button type="button" class="btn" onClick="{{ d.saveNote }}" style="background: {{ d.saveBg }}; color: {{ d.saveFg }}; cursor: {{ d.saveCur }}">Save note</button></div></div>
 </sc-if>
 
 <!-- Reported Feed post -->
@@ -253,7 +254,7 @@ body{margin:0}
 class Component extends DCLogic {
   constructor(p) {
     super(p);
-    this.state = { entry: 'today', q: 'leave', cur: null, next: null, leaving: null, done: {}, sel: {}, cst: {}, gst: {}, gnote: {}, saved: null, fpick: {}, freply: {},
+    this.state = { entry: 'today', q: 'leave', cur: null, next: null, leaving: null, done: {}, sel: {}, cst: {}, gst: {}, gnote: {}, gsent: {}, fpick: {}, freply: {},
       mode: null, reason: '', note: '', paidRef: '', toast: null, confirm: null, conflict: false, empty: false, payN: 0 };
     this.t = {}; this.keys = {}; this.vis = [];
   }
@@ -264,7 +265,7 @@ class Component extends DCLogic {
   }
   componentWillUnmount() { Object.keys(this.t).forEach(k => clearTimeout(this.t[k])); if (this.kd && typeof window !== 'undefined') window.removeEventListener('keydown', this.kd); }
   key(k) { const f = this.keys[k === 'Escape' ? 'esc' : k === 'Enter' ? 'enter' : k]; if (f) { f(); return true; } return false; }
-  snap(cur, q) { const s = this.state; return { done: s.done, cst: s.cst, gst: s.gst, fpick: s.fpick, freply: s.freply, sel: s.sel, cur, q }; }
+  snap(cur, q) { const s = this.state; return { done: s.done, cst: s.cst, gst: s.gst, gsent: s.gsent, fpick: s.fpick, freply: s.freply, sel: s.sel, cur, q }; }
   toastOn(t) { this.setState({ toast: t }); clearTimeout(this.t.toast); this.t.toast = setTimeout(() => this.setState({ toast: null }), t.held ? 5000 : 3500); }
   // Decide the current item: it animates out, then the next one comes in.
   decide(id, outcome, toast, patch) {
@@ -281,7 +282,6 @@ class Component extends DCLogic {
     if (patch && patch.cst) st.payN = s.payN + 1;
     this.setState(st);
   }
-  saveNote() { const sv = this.state.saved; if (sv) this.setState({ saved: { id: sv.id, st: 'ok' } }); }
   renderVals() {
     const s = this.state;
     const P = '#006493', W = '#fff', RED = '#BA1A1A';
@@ -298,9 +298,10 @@ class Component extends DCLogic {
         ctx: [['Balance', '5 of 6 SL left', 'Zoho People live'], ['Also away that day', 'Nobody else', ' '], ['Their December', 'Usually Tue, Fri', '3 of 8 office days so far']] }
     ];
     const F = [
-      { id: 'F1', q: 'fix', name: 'Dev P.', ini: 'DV', av: '#FFDDB0', day: 'Tue 8 Dec', mode: 'In office', inT: '9:30 am', outT: '6:30 pm', rMode: 'Not marked', rIn: '–', rOut: '–', reason: 'Forgot to check in', zoho: 'Present · in 9:28 am', zOk: true, wait: '5 h', wd: 0 },
-      { id: 'F2', q: 'fix', name: 'Meera K.', ini: 'MK', av: '#EBDCFF', day: 'Wed 9 Dec', mode: 'In office', inT: '9:15 am', outT: '6:00 pm', rMode: 'In office', rIn: '9:20 am', rOut: '1:05 pm', reason: 'Checked out by mistake', zoho: '', wait: '1 d', wd: 1 },
-      { id: 'F3', q: 'fix', name: 'Arjun M.', ini: 'AR', av: '#EBDCFF', day: 'Mon 7 Dec', mode: 'Remote', inT: '10:00 am', outT: '7:00 pm', rMode: 'Not marked', rIn: '–', rOut: '–', reason: 'Phone was off', zoho: 'Absent', zOk: false, wait: '3 d', wd: 3 }
+      // Attendance has no times: a fix is recorded mode → requested mode (Office / Remote), plus a reason.
+      { id: 'F1', q: 'fix', name: 'Dev P.', ini: 'DV', av: '#FFDDB0', day: 'Tue 8 Dec', mode: 'Office', rMode: 'Not marked', reason: 'Forgot to mark', zoho: 'Present', zOk: true, wait: '5 h', wd: 0 },
+      { id: 'F2', q: 'fix', name: 'Meera K.', ini: 'MK', av: '#EBDCFF', day: 'Wed 9 Dec', mode: 'Remote', rMode: 'Office', reason: 'Worked from home that day; tapped Office by mistake', zoho: '', wait: '1 d', wd: 1 },
+      { id: 'F3', q: 'fix', name: 'Arjun M.', ini: 'AR', av: '#EBDCFF', day: 'Mon 7 Dec', mode: 'Remote', rMode: 'Not marked', reason: 'Phone was off', zoho: 'Absent', zOk: false, wait: '3 d', wd: 3 }
     ];
     const C = [
       { id: 'C1', q: 'claims', name: 'Rahul K.', ini: 'RK', av: '#CAE6FF', amt: 1240, cat: 'Travel', purpose: 'Cab to the client office and back', spent: 'Tue 8 Dec', claimed: 'Wed 9 Dec', st: 'submitted', img: true, billHead: 'OLA CABS', billDate: '08-12-2026 · 2 rides', bill: [['Ride 1', '₹610'], ['Ride 2', '₹570'], ['Tolls', '₹60']], files: [['bill.jpg', '412 KB'], ['ola-trip-details.pdf', '88 KB']], wait: '2 d', wd: 2 },
@@ -355,7 +356,7 @@ class Component extends DCLogic {
       d = { id: cur.id, ini: cur.ini || '💬', avFs: cur.ini ? '15px' : '22px', av: cur.av || '#24222F', name: cur.name || (cur.topic + ' message'), meta: '', kind: '', kBg: '#EBEEF4', kFg: '#41474D',
         wait: /^(since|reported|approved)/.test(cur.wait) ? cur.wait : 'waiting ' + cur.wait, waitC: cur.wd >= 2 ? RED : '#6B7177',
         anim: s.leaving === cur.id ? 'out .38s ease-in forwards' : (ci % 2 ? 'riseA' : 'riseB') + ' .45s cubic-bezier(.3,1.4,.5,1)',
-        isLeave: false, isZoho: false, isFix: false, isClaim: false, isSpeak: false, isPost: false, isFb: false, acts: [], actNote: '', pos: (ci + 1) + ' of ' + list.length,
+        isLeave: false, lRejecting: false, reasonVal: '', reasonCount: '', onReason: () => {}, isZoho: false, isFix: false, isClaim: false, isSpeak: false, isPost: false, isFb: false, acts: [], actNote: '', pos: (ci + 1) + ' of ' + list.length,
         prev: prevF, next: nextF, first: fn };
       if (cur.q === 'leave') {
         Object.assign(d, { isLeave: true, isZoho: !!cur.zoho, meta: cur.zoho ? 'Applied in Zoho People' : 'Applied in the app', kind: cur.zoho ? 'Zoho pending' : 'Leave · ' + cur.short, kBg: cur.zoho ? '#FFDDB0' : '#EBDCFF', kFg: cur.zoho ? '#4A2800' : '#20142F',
@@ -364,19 +365,27 @@ class Component extends DCLogic {
         if (cur.zoho) { d.acts = [A('Skip', 'out', nextF, 'j')]; d.actNote = 'Decided in Zoho People, not here'; }
         else {
           keyA = () => this.decide(cur.id, 'approved', { text: 'Approving ' + fn + '’s leave… ' + fn + ' is told when this closes', held: true, undo: true });
-          keyR = () => this.decide(cur.id, 'rejected', { text: 'Rejecting ' + fn + '’s leave… ' + fn + ' is told when this closes', held: true, undo: true });
-          d.acts = [A('Approve', 'fill', keyA, 'a'), A('Reject', 'danger', keyR, 'r')];
-          d.actNote = 'Sent after 5 s · Undo until then';
+          const sendRej = () => { const why = s.reason.trim(); this.decide(cur.id, 'rejected', { text: 'Rejecting ' + fn + '’s leave' + (why ? ' with your reason' : '') + '… ' + fn + ' is told when this closes', held: true, undo: true }); };
+          Object.assign(d, { lRejecting: s.mode === 'lreject', reasonVal: s.reason, reasonCount: s.reason.length + ' / 200', onReason: e => this.setState({ reason: e.target.value }) });
+          if (s.mode === 'lreject') {
+            keyR = sendRej;
+            d.acts = [A('Reject and send', 'dangerFill', sendRej, 'r'), A('Cancel', 'ghost', () => this.setState({ mode: null, reason: '' }), 'Esc')];
+            d.actNote = s.reason.trim() ? 'Sent after 5 s · Undo until then' : 'No reason is fine; they just see Rejected';
+          } else {
+            keyR = () => this.setState({ mode: 'lreject', reason: '' });
+            d.acts = [A('Approve', 'fill', keyA, 'a'), A('Reject…', 'danger', keyR, 'r')];
+            d.actNote = 'Sent after 5 s · Undo until then';
+          }
         }
       } else if (cur.q === 'fix') {
         const ch = (a, b) => a !== b;
         Object.assign(d, { isFix: true, meta: 'Request a fix · from Today', kind: 'Attendance fix', kBg: '#FFDDB0', kFg: '#4A2800', day: cur.day,
-          askLine: 'Wants it to read ' + cur.mode + ', ' + cur.inT + ' – ' + cur.outT,
-          rows: [['Where', cur.rMode, cur.mode], ['In', cur.rIn, cur.inT], ['Out', cur.rOut, cur.outT]].map(([k, rec, ask]) => ({ k, rec, ask, recC: ch(rec, ask) ? '#71787E' : '#181C20', strike: ch(rec, ask) && rec !== '–' ? 'line-through' : 'none', askBg: ch(rec, ask) ? '#FFF1DC' : 'transparent' })),
+          askLine: cur.rMode + ' → ' + cur.mode,
+          rows: [['Mode', cur.rMode, cur.mode]].map(([k, rec, ask]) => ({ k, rec, ask, recC: ch(rec, ask) ? '#71787E' : '#181C20', strike: ch(rec, ask) && rec !== 'Not marked' ? 'line-through' : 'none', askBg: ch(rec, ask) ? '#FFF1DC' : 'transparent' })),
           reason: cur.reason, hasZoho: !!cur.zoho, zoho: cur.zoho, zVerdict: cur.zOk ? 'matches ✓' : 'doesn’t match', zBg: cur.zOk ? '#CDEBD6' : '#FFDAD6', zFg: cur.zOk ? '#0B3D1F' : '#410002',
-          effect: 'Approve changes ' + cur.day + ' to ' + cur.mode + (cur.mode === 'In office' ? ' and it counts toward the 8 office days.' : '.') + ' Decline keeps the day as recorded.',
+          effect: 'Approve changes ' + cur.day + ' to ' + cur.mode + (cur.mode === 'Office' ? ' and it counts toward the 8 office days.' : '.') + ' Decline keeps the day as recorded.',
           declining: s.mode === 'decline', noteVal: s.note, noteCount: s.note.length + ' / 200', onNote: e => this.setState({ note: e.target.value }) });
-        const approve = () => this.decide(cur.id, 'approved', { text: cur.day + ' → ' + cur.mode + ' ' + cur.inT + ' – ' + cur.outT + ' for ' + fn + '…', held: true, undo: true });
+        const approve = () => this.decide(cur.id, 'approved', { text: cur.day + ' → ' + cur.mode + ' for ' + fn + '…', held: true, undo: true });
         const sendDecline = () => { if (!s.note.trim()) return; this.decide(cur.id, 'declined', { text: 'Declining ' + fn + '’s fix with your note…', held: true, undo: true }); };
         if (s.mode === 'decline') {
           d.acts = [A('Decline and send note', s.note.trim() ? 'dangerFill' : 'off', sendDecline), A('Cancel', 'ghost', () => this.setState({ mode: null, note: '' }), 'Esc')];
@@ -423,20 +432,27 @@ class Component extends DCLogic {
       } else if (cur.q === 'speak') {
         const now = gst(cur);
         const SG = [['open', 'New'], ['in_progress', 'In progress'], ['resolved', 'Resolved']];
-        const setSt = k => { if (k === now) return; const l = SG.find(x => x[0] === k)[1]; this.decide(cur.id, 'status', { text: 'Status set to ' + l + '. The sender sees it when this closes.', held: true, undo: true }, { gst: { [cur.id]: k } }); };
-        const nv = s.gnote[cur.id] !== undefined ? s.gnote[cur.id] : cur.note;
-        const sv = s.saved && s.saved.id === cur.id ? s.saved.st : null;
+        // Only Resolved takes it out of the queue; New / In progress keep it here.
+        const setSt = k => { if (k === now) return; const l = SG.find(x => x[0] === k)[1]; const text = 'Status set to ' + l + '. The sender sees it when this closes.';
+          if (k === 'resolved') this.decide(cur.id, 'status', { text, held: true, undo: true }, { gst: { [cur.id]: k } });
+          else this.toastOn({ text, held: true, undo: true, before: { gst: s.gst } }), this.setState({ gst: Object.assign({}, s.gst, { [cur.id]: k }) }); };
+        // The note reaches the sender, so it goes only on Save (held send), never as you type.
+        const sent = s.gsent[cur.id] !== undefined ? s.gsent[cur.id] : cur.note;
+        const nv = s.gnote[cur.id] !== undefined ? s.gnote[cur.id] : sent;
+        const dirty = nv.trim() !== sent.trim();
+        const saveNote = () => { if (!dirty) return; const before = { gsent: s.gsent, gnote: s.gnote }; this.setState({ gsent: Object.assign({}, s.gsent, { [cur.id]: nv.trim() }), gnote: Object.assign({}, s.gnote, { [cur.id]: nv.trim() }) });
+          this.toastOn({ text: nv.trim() ? 'Sending your note… the sender sees it when this closes' : 'Removing the note… the sender sees it when this closes', held: true, undo: true, before }); };
         Object.assign(d, { isSpeak: true, ini: '', avFs: '22px', av: cur.urgent ? '#FFDAD6' : '#24222F', name: (cur.urgent ? 'Urgent · ' : '') + cur.topic, meta: 'Anonymous · sent ' + cur.day + ' (day only, never a time)', kind: SG.find(x => x[0] === now)[1], kBg: { open: '#D3E5F5', in_progress: '#FFDDB0' }[now], kFg: { open: '#0C1D29', in_progress: '#4A2800' }[now],
           tags: (cur.urgent ? [{ l: 'Urgent', bg: '#FFDAD6', fg: '#410002', bd: '0' }] : []).concat([{ l: cur.topic, bg: 'transparent', fg: '#181C20', bd: '1px solid #71787E' }], cur.from ? [{ l: 'From ' + cur.from, bg: '#EBEEF4', fg: '#181C20', bd: '0' }] : [], [{ l: cur.day, bg: '#EBEEF4', fg: '#41474D', bd: '0' }]),
           body: cur.body, hasImg: !!cur.img,
           seg: SG.map(([k, l], i) => ({ l: (k === now ? '✓ ' : '') + l, bl: i ? '1px solid #71787E' : '0', bg: k === now ? '#D3E5F5' : W, fg: k === now ? '#0C1D29' : '#41474D', go: () => setSt(k) })),
-          noteVal: nv, onNote: e => { const v = e.target.value; this.setState({ gnote: Object.assign({}, this.state.gnote, { [cur.id]: v }), saved: { id: cur.id, st: 'saving' } }); clearTimeout(this.t.note); this.t.note = setTimeout(() => this.saveNote(), 800); },
-          savedLine: sv === 'saving' ? 'Saving…' : sv === 'ok' ? 'Saved ✓ · they see it next time they open Speak up' : nv ? 'They see: “' + nv + '”' : 'Saves as you type. Only the device that sent it sees the note.',
-          savedC: sv === 'ok' ? '#2E7D4F' : '#41474D' });
+          noteVal: nv, onNote: e => this.setState({ gnote: Object.assign({}, this.state.gnote, { [cur.id]: e.target.value }) }),
+          savedLine: dirty ? 'Not sent yet · Save to send it' : sent ? 'They see: “' + sent + '”' : 'Nothing sent yet. Only the device that sent it sees the note.',
+          savedC: dirty ? '#8A4A00' : '#41474D', saveNote, saveBg: dirty ? P : '#E1E3E6', saveFg: dirty ? W : '#8B9198', saveCur: dirty ? 'pointer' : 'not-allowed' });
         const nx = now === 'open' ? 'in_progress' : 'resolved';
         keyA = () => setSt(nx);
         d.acts = [A(now === 'open' ? 'Mark in progress' : 'Mark resolved', 'fill', keyA, 'a')];
-        d.actNote = 'Status sent after 5 s · Undo until then';
+        d.actNote = dirty ? 'Your note isn’t sent yet · Save it first' : now === 'open' ? 'Stays in the queue until Resolved · sent after 5 s' : 'Resolved leaves the queue · sent after 5 s';
       } else if (cur.q === 'fb') {
         const pick = s.fpick[cur.id] || cur.st; const rp = s.freply[cur.id] || '';
         const SG = [['open', 'Open'], ['planned', 'Planned'], ['done', 'Done']];
@@ -457,13 +473,16 @@ class Component extends DCLogic {
       }
     }
     // Rows
-    const selIds = Object.keys(s.sel).filter(k => s.sel[k] && Q.leave.some(x => x.id === k));
+    const canPick = x => (x.q === 'leave' && !x.zoho) || (x.q === 'claims' && !x.own && cst(x) === 'submitted');
+    const selectable = (Q[s.q] || []).filter(canPick);
+    const selIds = Object.keys(s.sel).filter(k => s.sel[k] && selectable.some(x => x.id === k));
+    const selAmt = C.filter(c => selIds.indexOf(c.id) >= 0).reduce((a, c) => a + c.amt, 0);
     const rows = list.map((x, i) => {
       const on = cur && x.id === cur.id;
-      const canSel = s.q === 'leave' && !x.zoho; const ck = !!s.sel[x.id];
+      const canSel = canPick(x); const ck = !!s.sel[x.id];
       let title = x.name, sub = '', tag = '', tagBg = '', tagFg = '', head = '';
       if (x.q === 'leave') { title = x.name + ' · ' + x.short; sub = x.when + ' · ' + x.days; if (x.zoho) { tag = 'Zoho'; tagBg = '#FFDDB0'; tagFg = '#4A2800'; } }
-      if (x.q === 'fix') { sub = x.day + ' · ' + x.mode + ' ' + x.inT + ' – ' + x.outT; }
+      if (x.q === 'fix') { sub = x.day + ' · ' + x.rMode + ' → ' + x.mode; }
       if (x.q === 'claims') { const st = cst(x); title = rup(x.amt) + ' · ' + first(x.name); sub = x.cat + ' · ' + x.purpose; if (x.own) { tag = 'Yours'; tagBg = '#EBEEF4'; tagFg = '#41474D'; } if (x.dup) { tag = 'Duplicate?'; tagBg = '#FFDDB0'; tagFg = '#4A2800'; }
         const prevSt = i ? cst(list[i - 1]) : null; if (st !== prevSt) head = st === 'approved' ? 'To pay' : 'To review'; }
       if (x.q === 'speak') { if (x.post) { title = 'Reported post'; sub = x.name + ' · ' + x.body; tag = x.reports + ' 🚩'; tagBg = '#FFDAD6'; tagFg = '#410002'; } else { title = x.topic; sub = x.body; if (x.urgent) { tag = 'Urgent'; tagBg = '#FFDAD6'; tagFg = '#410002'; } else if (gst(x) === 'in_progress') { tag = 'In progress'; tagBg = '#FFDDB0'; tagFg = '#4A2800'; } } }
@@ -475,17 +494,26 @@ class Component extends DCLogic {
         hasCheck: canSel, ck: ck ? '✓' : '', ckBg: ck ? P : W, ckBd: ck ? P : '#71787E', ckLabel: (ck ? 'Unselect ' : 'Select ') + x.name,
         toggle: e => { if (e && e.stopPropagation) e.stopPropagation(); this.setState({ sel: Object.assign({}, s.sel, { [x.id]: !ck }) }); } };
     });
-    const selectable = Q.leave.filter(x => !x.zoho);
     const bulkApprove = () => {
       if (!selIds.length) return;
+      if (s.q === 'claims') {
+        // Claims are decided once: one confirm with the count and total, no undo.
+        const n = selIds.length;
+        confirm('Approve ' + n + ' claim' + (n === 1 ? '' : 's') + ' · ' + rup(selAmt) + '?', 'They move to To pay and each person sees Approved. Claims are decided once: this can’t be undone.', 'Approve ' + n, false, () => {
+          if (s.conflict) { this.setState({ confirm: null, conflict: true }); this.toastOn({ text: 'Someone already changed one of these claims. Refresh.' }); return; }
+          const cs = Object.assign({}, s.cst); selIds.forEach(k => { cs[k] = 'approved'; });
+          this.setState({ cst: cs, sel: {}, cur: null, confirm: null, payN: s.payN + 1 });
+          this.toastOn({ text: n + ' claims approved · ' + rup(selAmt) + ' added to To pay' }); });
+        return;
+      }
       const before = this.snap(selIds[0], 'leave'); const dn = Object.assign({}, s.done); selIds.forEach(k => { dn[k] = 'approved'; });
       this.setState({ done: dn, sel: {}, cur: null });
-      this.toastOn({ before, held: true, undo: true, text: 'Approving ' + selIds.length + ' leaves… each person is told when this closes' });
+      this.toastOn({ before, held: true, undo: true, text: 'Approving ' + selIds.length + (selIds.length === 1 ? ' leave' : ' leaves') + '… each person is told when this closes' });
     };
     const Qtitle = { leave: 'Leave requests', fix: 'Attendance fix requests', claims: 'Claims', speak: 'Speak up', fb: 'Feedback board' };
-    const Qsub = { leave: 'Oldest first · x or tick to select several', fix: 'From members’ Request a fix', claims: 'To review first, then to pay', speak: 'Urgent first, then reported posts', fb: 'Open posts with no reply yet' };
+    const Qsub = { leave: 'Oldest first · x or tick to select several', fix: 'From members’ Request a fix', claims: 'To review first, then to pay · tick to approve several', speak: 'Urgent first, then reported posts', fb: 'Open posts with no reply yet' };
     // Keys
-    const xSel = () => { if (s.q === 'leave' && cur && !cur.zoho) this.setState({ sel: Object.assign({}, s.sel, { [cur.id]: !s.sel[cur.id] }) }); };
+    const xSel = () => { if (cur && canPick(cur)) this.setState({ sel: Object.assign({}, s.sel, { [cur.id]: !s.sel[cur.id] }) }); };
     const esc = () => { if (s.confirm) this.setState({ confirm: null }); else if (s.mode) this.setState({ mode: null, reason: '', note: '' }); else this.toastOn({ text: 'Back to ' + ent[0] + ' · your decisions are kept' }); };
     const busy = !!(s.confirm || s.leaving);
     this.keys = { j: nextF, k: prevF, a: busy ? null : keyA, r: busy ? null : keyR, x: xSel, esc, enter: s.confirm ? () => s.confirm.run() : null };
@@ -501,9 +529,9 @@ class Component extends DCLogic {
       confetti: CONF.map((bg, i) => ({ bg, x: (8 + i * 9) + '%', dur: (1.6 + (i % 3) * .4) + 's', delay: (i * .12) + 's' })),
       qTitle: Qtitle[s.q], qSub: Qsub[s.q],
       showPay: s.q === 'claims', toPay: rup(toPayN), payAnim: (s.payN % 2 ? 'popA' : 'popB') + ' .5s cubic-bezier(.3,1.4,.5,1)',
-      showSelAll: s.q === 'leave' && selectable.length > 1, selAllLabel: selIds.length === selectable.length ? 'Select none' : 'Select all',
+      showSelAll: selectable.length > 1, selAllLabel: selIds.length === selectable.length ? 'Select none' : 'Select all',
       selAll: () => { const all = selIds.length === selectable.length; const n = {}; if (!all) selectable.forEach(x => { n[x.id] = true; }); this.setState({ sel: n }); },
-      bulk: s.q === 'leave' && selIds.length > 0, bulkLabel: selIds.length + ' selected', clearSel: () => this.setState({ sel: {} }), bulkApprove,
+      bulk: selIds.length > 0, bulkLabel: selIds.length + ' selected' + (s.q === 'claims' ? ' · ' + rup(selAmt) : ''), bulkBtn: s.q === 'claims' ? 'Approve all…' : 'Approve all', clearSel: () => this.setState({ sel: {} }), bulkApprove,
       rows,
       entries: Object.keys(ENTRY).map(k => ({ label: ENTRY[k][0], bg: s.entry === k ? '#24222F' : '#EBEEF4', fg: s.entry === k ? W : '#181C20', go: () => this.setState({ entry: k, q: ENTRY[k][3], cur: null, mode: null, sel: {} }) })),
       toggleConflict: () => this.setState({ conflict: !s.conflict }), conflictBg: s.conflict ? '#FFDAD6' : '#EBEEF4',

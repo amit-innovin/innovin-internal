@@ -19,6 +19,7 @@ import type {
   StepsRow,
   Role,
   Store,
+  UsageEventRow,
   WifiRow,
   WorkspaceProfile,
   AttendanceChangeRow,
@@ -88,6 +89,10 @@ CREATE TABLE IF NOT EXISTS wifi (
   down_mbps real,
   up_mbps real,
   created_at timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS usage_events (
+  id text PRIMARY KEY, at timestamptz NOT NULL, actor text NOT NULL, name text NOT NULL,
+  route text NOT NULL, props jsonb NOT NULL DEFAULT '{}'
 );
 CREATE TABLE IF NOT EXISTS announcements (
   id text PRIMARY KEY,
@@ -198,6 +203,7 @@ CREATE INDEX IF NOT EXISTS attendance_date_idx ON attendance (date);
 CREATE INDEX IF NOT EXISTS grievances_created_idx ON grievances (created_at DESC);
 CREATE INDEX IF NOT EXISTS grievances_submitter_idx ON grievances (submitter_ref, created_at DESC);
 CREATE INDEX IF NOT EXISTS wifi_created_idx ON wifi (created_at DESC);
+CREATE INDEX IF NOT EXISTS usage_events_at_idx ON usage_events (at);
 CREATE INDEX IF NOT EXISTS announcements_created_idx ON announcements (created_at DESC);
 CREATE INDEX IF NOT EXISTS away_created_idx ON away (created_at DESC);
 CREATE INDEX IF NOT EXISTS away_submitter_idx ON away (submitter_ref, created_at DESC);
@@ -511,6 +517,14 @@ const wifi = (r: any): WifiRow => ({
   upMbps: r.up_mbps,
   createdAt: r.created_at?.toISOString?.() ?? r.created_at,
   area: r.area ?? null,
+});
+const usageEvent = (r: any): UsageEventRow => ({
+  id: r.id,
+  at: r.at?.toISOString?.() ?? r.at,
+  actor: r.actor,
+  name: r.name,
+  route: r.route,
+  props: r.props ?? {},
 });
 const announcement = (r: any): AnnouncementRow => ({
   id: r.id,
@@ -1131,6 +1145,24 @@ class PgStore implements Store {
   async listWifi(limit: number) {
     const res = await this.q(`SELECT * FROM wifi ORDER BY created_at DESC LIMIT $1`, [limit]);
     return res.rows.map(wifi);
+  }
+  async addUsageEvents(rows: UsageEventRow[]) {
+    if (rows.length === 0) return;
+    const values: unknown[] = [];
+    const tuples = rows.map((r, i) => {
+      values.push(r.id, r.at, r.actor, r.name, r.route, JSON.stringify(r.props));
+      const b = i * 6;
+      return `($${b + 1},$${b + 2},$${b + 3},$${b + 4},$${b + 5},$${b + 6}::jsonb)`;
+    });
+    await this.q(`INSERT INTO usage_events (id, at, actor, name, route, props) VALUES ${tuples.join(",")}`, values);
+  }
+  async listUsageEvents(fromIso: string, limit: number) {
+    const res = await this.q(`SELECT * FROM usage_events WHERE at >= $1 ORDER BY at DESC LIMIT $2`, [fromIso, limit]);
+    return res.rows.map(usageEvent);
+  }
+  async pruneUsageEvents(beforeIso: string) {
+    const res = await this.q(`DELETE FROM usage_events WHERE at < $1`, [beforeIso]);
+    return res.rowCount ?? 0;
   }
   async addAnnouncement(row: AnnouncementRow) {
     const res = await this.q(

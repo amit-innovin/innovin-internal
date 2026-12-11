@@ -1101,5 +1101,22 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect(await store.listAttendance("2026-09-23")).toHaveLength(1);
       });
     });
+
+    describe("usage events", () => {
+      it("stores batches, lists newest first from a time, and prunes old rows", async () => {
+        const row = (id: string, at: string) => ({ id, at, actor: "a1b2", name: "page_view" as const, route: "/feed", props: {} });
+        await store.addUsageEvents([]);
+        await store.addUsageEvents([row("u1", iso()), row("u2", iso(60_000)), row("u3", iso(120_000))]);
+        expect((await store.listUsageEvents(iso(60_000), 10)).map((r) => r.id)).toEqual(["u3", "u2"]);
+        expect((await store.listUsageEvents(iso(), 1)).map((r) => r.id)).toEqual(["u3"]);
+        expect(await store.pruneUsageEvents(iso(60_000))).toBe(1);
+        expect(await store.pruneUsageEvents(iso(60_000))).toBe(0);
+        expect((await store.listUsageEvents(iso(), 10)).map((r) => r.id)).toEqual(["u3", "u2"]);
+      });
+      it("keeps props as given", async () => {
+        await store.addUsageEvents([{ id: "v", at: iso(), actor: "x", name: "web_vital", route: "/", props: { metric: "INP", value: 184, rating: "good" } }]);
+        expect((await store.listUsageEvents(iso(), 1))[0]).toMatchObject({ actor: "x", props: { metric: "INP", value: 184, rating: "good" } });
+      });
+    });
   });
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { Usage } from "@/components/usage";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={cn("font-sans", figtree.variable)}>
       <body className="antialiased">
         <Providers>
+          <Usage />
           <TooltipProvider delayDuration={200}>
             {children}
           </TooltipProvider>

@@ -32,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
           </TooltipProvider>
         </Providers>
-        <Toaster position="top-center" richColors closeButton />
+        <Toaster richColors closeButton />
       </body>
     </html>
   );

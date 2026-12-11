@@ -1,11 +1,23 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
+const DESKTOP = "(min-width: 768px)"
+const subscribe = (cb: () => void) => {
+  const mq = window.matchMedia(DESKTOP)
+  mq.addEventListener("change", cb)
+  return () => mq.removeEventListener("change", cb)
+}
+const isDesktop = () => window.matchMedia(DESKTOP).matches
+
 const Toaster = ({ ...props }: ToasterProps) => {
+  const desktop = useSyncExternalStore(subscribe, isDesktop, () => true)
   return (
     <Sonner
+      position={desktop ? "bottom-left" : "bottom-center"}
+      mobileOffset={{ bottom: "calc(96px + env(safe-area-inset-bottom))" }}
       theme="light"
       className="toaster group"
       icons={{

@@ -106,8 +106,25 @@
 /* Loading placeholders. */
 .m3 .m3-skeleton { background: var(--m3-surface-container); animation: m3-pulse 1.4s ease-in-out infinite; }
 @keyframes m3-pulse { 50% { opacity: .55; } }
+/* Motion tokens. Springs move position and size only; opacity and colour use --m3-fade and never bounce. */
+:root {
+  --m3-spring: linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.4%,1.067,1.099 24.3%,1.108 26%,1.1 27.8%,1.078 30.1%,1.003 37.5%,.988 41.4%,.983 45.1%,.993 56%,1);
+  --m3-dur-fast: 300ms;
+  --m3-dur: 500ms;
+  --m3-dur-slow: 800ms;
+  --m3-fade: cubic-bezier(.2,0,0,1);
+}
+.m3-enter { transition: transform var(--m3-dur) var(--m3-spring), opacity 200ms var(--m3-fade); }
+@starting-style { .m3-enter { opacity: 0; transform: translateY(8px) scale(.98); } }
+@keyframes m3-drain { from { width: 100%; } to { width: 0; } }
+@keyframes m3-fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* Reduced motion: everything still works, but only opacity fades. No transforms, springs or spinning. */
 @media (prefers-reduced-motion: reduce) {
-  .m3 *, .m3-sheet { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }
+  .m3 *, .m3-sheet { transition-property: opacity !important; transition-duration: 150ms !important; transition-delay: 0s !important; animation-duration: 150ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .m3 [aria-pressed="true"], .m3-sheet, .m3 .m3-chip-enter { animation-name: m3-fade-in !important; }
+  .m3 .m3-spin { animation-name: m3-pulse !important; animation-iteration-count: infinite !important; animation-duration: 1.4s !important; }
+  .m3 button:active:not(:disabled), .m3 a.m3-row:active, .m3 .m3-btn:active, .m3-enter { transform: none !important; }
+  @starting-style { .m3-enter { transform: none; } }
 }
 
 /* App shell (design "Today"): no sidebar. A top bar with floating tabs from 768px; the bottom bar on phones. */
@@ -198,8 +215,6 @@
 .m3a-role-pill { height: 22px; padding: 0 9px; border-radius: 11px; background: var(--m3-primary-container); color: var(--m3-on-primary-container); font-size: 11px; font-weight: 700; letter-spacing: .02em; display: inline-flex; align-items: center; }
 .m3a-mobile-member { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px; border-radius: 17px; background: var(--m3-surface); border: 1px solid #DDE2E9; font-size: 12px; font-weight: 600; color: var(--m3-primary); text-decoration: none; white-space: nowrap; }
 .m3a-mobile-member:hover { background: #EEF5FB; }
-.m3a-snack { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 70; width: calc(100% - 32px); max-width: 560px; box-sizing: border-box; background: #2D3135; color: #EFF1F5;
-  border-radius: 8px; padding: 14px 16px; font-size: 14px; line-height: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.2); pointer-events: none; animation: m3-chip-in .2s ease-out; }
 .m3 .m3a-h1 { margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em; }
 @media (min-width: 768px) { .m3 .m3a-h1 { font-size: 40px; line-height: 46px; letter-spacing: -0.025em; } }
 .m3 .m3a-card { background: var(--m3-surface); border-radius: 24px; padding: 18px 20px; box-sizing: border-box; border: 1px solid #E4E9F0; }
@@ -291,7 +306,6 @@
   .m3 .m3a-pphint { display: none; }
 }
 @media (max-width: 767px) {
-  .m3a-snack { bottom: calc(96px + env(safe-area-inset-bottom)); }
   .m3 .m3a-wrow { grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 16px; }
   .m3 .m3a-whead { display: none; }
   .m3 .m3a-wnote { grid-column: 1 / -1; }

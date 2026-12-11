@@ -36,7 +36,7 @@ export function shouldPrune(now: number, lastPrunedAt: number): boolean {
 const BLOCKED_PREFIXES = ["/grievances", "/speak-up", "/admin/speak-up", "/api"];
 
 export function isBlockedRoute(path: string): boolean {
-  const p = path.toLowerCase();
+  const p = path.toLowerCase().replace(/\/{2,}/g, "/");
   return BLOCKED_PREFIXES.some((prefix) => {
     if (!p.startsWith(prefix)) return false;
     const next = p[prefix.length];
@@ -55,6 +55,7 @@ export function normalizeRoute(path: string): string | null {
   if (isBlockedRoute(path)) return null;
   const bare = path.split(/[?#]/)[0].toLowerCase();
   if (isBlockedRoute(bare)) return null;
+  if (bare !== "/" && bare.split("/").slice(1).some((seg) => seg === "")) return null;
   const route = bare.split("/").map((seg) => (isIdSegment(seg) ? "[id]" : seg)).join("/");
   return /^\/[a-z0-9\-/[\]]{0,80}$/.test(route) ? route : null;
 }

@@ -8,6 +8,13 @@ describe("usage rules", () => {
       expect(normalizeRoute(p)).toBeNull();
     }
   });
+  it("blocks doubled-slash Speak up variants and rejects empty segments", () => {
+    for (const p of ["//grievances", "//speak-up", "/admin//speak-up"]) {
+      expect(isBlockedRoute(p)).toBe(true);
+      expect(normalizeRoute(p)).toBeNull();
+    }
+    expect(normalizeRoute("/feed//x")).toBeNull();
+  });
   it("normalizeRoute strips query and ids", () => {
     expect(normalizeRoute("/feed?filter=event#x")).toBe("/feed");
     expect(normalizeRoute("/feed/events/3f2b9c1e-8a7d-4c1b-9e2f-0a1b2c3d4e5f")).toBe("/feed/events/[id]");

@@ -160,8 +160,8 @@ body{margin:0}
 </sc-if>
 
 <sc-if value="{{ shToday }}" hint-placeholder-val="{{ false }}">
-<button type="button" onClick="{{ markOffice }}" style="display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #C1C7CE; border-radius: 18px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 20px; background: #CAE6FF; display: grid; place-items: center">🏢</span><span><b style="font-size: 15px">In the office</b><span class="xs" style="display: block">Counts toward your office days</span></span></button>
-<button type="button" onClick="{{ markRemote }}" style="display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #C1C7CE; border-radius: 18px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 20px; background: #EBDCFF; display: grid; place-items: center">🏠</span><span><b style="font-size: 15px">Working remotely</b><span class="xs" style="display: block">Doesn't count toward office days</span></span></button>
+<button type="button" onClick="{{ markOffice }}" style="display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #C1C7CE; border-radius: 18px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 20px; background: #CAE6FF; display: grid; place-items: center">🏢</span><span><b style="font-size: 15px">In the office</b></span></button>
+<button type="button" onClick="{{ markRemote }}" style="display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid #C1C7CE; border-radius: 18px; padding: 14px; font: inherit; color: inherit; text-align: left; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 20px; background: #EBDCFF; display: grid; place-items: center">🏠</span><span><b style="font-size: 15px">Working remotely</b></span></button>
 </sc-if>
 
 <sc-if value="{{ shInfo }}" hint-placeholder-val="{{ false }}">

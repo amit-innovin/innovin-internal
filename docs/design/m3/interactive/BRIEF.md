@@ -97,7 +97,7 @@ screens in components/admin-app/*.tsx and app/(admin)/admin/(m3)/** and inventor
 - 11 Dec answers (see OPEN-QUESTIONS.md): PDFs over 2 MB refused; Speak up desktop bar dark; sign-in tiles dropped; hover
   Wave kept; notification detail pane shows context; Snacks pick panel without the repeated ₹50 / 'Who sees it' lines; Feed
   desktop opens on the catch-up stack; Events calendar 4 weeks; admins remove only anonymous Feedback posts; claims can be
-  approved in bulk (select several, one confirm); the Speak up note to the sender goes only on Save (no autosave); audit log
+  approved in bulk (select several, one confirm); the Speak up note to the sender and the public Feedback reply go only on Save (no autosave); audit log
   also records Speak up status, Feed post removals, Office settings, device status; announcements get an Important switch
   (on by default; only Important ones pop up), admins see seen-by names, members see 'edited' and an edited Important one
   pops up again; public holidays come from Zoho People; Mark ordered instant with Undo; time changes apply immediately;

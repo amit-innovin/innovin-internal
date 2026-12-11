@@ -195,7 +195,7 @@ textarea,input{font-family:Figtree,system-ui,sans-serif}
 <div style="display: flex; flex-direction: column; gap: 8px">
 <div style="display: flex; align-items: baseline"><label for="freply" class="lbl">Reply everyone sees</label><span style="flex: 1"></span><span style="font-size: 12px; font-weight: 700; color: {{ fNoteC }}">{{ fNoteLine }}</span></div>
 <textarea id="freply" rows="3" maxlength="500" value="{{ fDraft }}" onInput="{{ onFReply }}" placeholder="Doing this from Monday. Thanks for asking." style="min-height: 76px; padding: 10px 14px; border-radius: 12px; border: 1px solid #71787E; font-size: 14px; line-height: 20px; resize: vertical"></textarea>
-<span class="xs">Shows under the post with “Admin reply”. Saves as you pause.</span>
+<div style="display: flex; align-items: center; gap: 8px"><span class="xs" style="flex: 1">Shows under the post with “Admin reply”. Everyone sees it once you Save.</span><sc-if value="{{ fDirty }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn" onClick="{{ fDiscard }}" style="background: transparent; color: #006493">Discard</button></sc-if><button type="button" class="btn" onClick="{{ fSaveNow }}" title="⌘ Enter" style="background: {{ fSaveBg }}; color: {{ fSaveFg }}; border: 1px solid {{ fSaveBd }}">Save</button></div>
 </div>
 <sc-if value="{{ fCanRemove }}" hint-placeholder-val="{{ true }}">
 <div style="border-top: 1px solid #EEF0F3; padding-top: 14px; display: flex; align-items: center; gap: 12px"><span class="xs" style="flex: 1">Anonymous post · no author is stored, so nobody can be asked to edit it. Remove it if it’s abusive.</span><button type="button" class="btn" onClick="{{ fRemove }}" style="background: transparent; color: #BA1A1A; border: 1px solid #C1C7CE">Remove post…</button></div>
@@ -246,7 +246,10 @@ class Component extends DCLogic {
   }
   commitFb(id) {
     const v = (this.state.fdraft[id] || '').trim();
-    this.setState({ fsaved: Object.assign({}, this.state.fsaved, { [id]: v }), fstate: Object.assign({}, this.state.fstate, { [id]: v ? 'saved' : 'removed' }) });
+    const before = { fsaved: this.state.fsaved, fstate: this.state.fstate, fdraft: this.state.fdraft };
+    const fd = Object.assign({}, this.state.fdraft); delete fd[id];
+    this.setState({ fsaved: Object.assign({}, this.state.fsaved, { [id]: v }), fstate: Object.assign({}, this.state.fstate, { [id]: v ? 'saved' : 'removed' }), fdraft: fd });
+    this.say(v ? 'Reply saved · everyone sees it in 5 s' : 'Reply removed · in 5 s', before, true);
   }
   renderVals() {
     const s = this.state;
@@ -317,6 +320,7 @@ class Component extends DCLogic {
     const dirty = sel ? draft.trim() !== savedOf(sel) : false;
     const selSt = sel ? SL(stOf(sel)) : STATUS[0];
     const fns = fsel ? s.fstate[fsel.id] : null;
+    const fDirty = fsel ? (s.fdraft[fsel.id] !== undefined && s.fdraft[fsel.id].trim() !== fSavedOf(fsel)) : false;
     const pos = sel ? shown.findIndex(g => g.id === sel.id) : -1;
     const confirmPost = s.confirm && s.confirm.kind === 'post' ? P.find(p => p.id === s.confirm.id) : null;
 
@@ -387,8 +391,12 @@ class Component extends DCLogic {
         go: () => { if (!fsel || on) return; const who = fsel.anon ? 'The poster' : fsel.who.split(' ')[0]; const before = { fst: s.fst }; this.setState({ fst: Object.assign({}, s.fst, { [fsel.id]: k }) });
           this.say('Marked ' + FS[k][0] + '. ' + who + (fsel.n ? ' and the ' + fsel.n + ' who want it' : '') + ' see it in 5 s', before, true); } }; }),
       fDraft: fsel ? (s.fdraft[fsel.id] !== undefined ? s.fdraft[fsel.id] : fSavedOf(fsel)) : '',
-      onFReply: e => { if (!fsel) return; const id = fsel.id; this.setState({ fdraft: Object.assign({}, s.fdraft, { [id]: e.target.value.slice(0, 500) }), fstate: Object.assign({}, s.fstate, { [id]: 'typing' }) }); clearTimeout(this.t.fb); this.t.fb = setTimeout(() => this.commitFb(id), 900); },
-      fNoteLine: fns === 'typing' ? 'Saving when you pause…' : fns === 'saved' ? 'Saved ✓ · everyone sees it' : fns === 'removed' ? 'Reply removed ✓' : '', fNoteC: fns === 'typing' ? '#6B7177' : '#2E7D4F',
+      // The reply is public, so like the Speak up note it goes out only on Save (no autosave).
+      onFReply: e => { if (!fsel) return; const id = fsel.id; this.setState({ fdraft: Object.assign({}, s.fdraft, { [id]: e.target.value.slice(0, 500) }), fstate: Object.assign({}, s.fstate, { [id]: null }) }); },
+      fDirty, fDiscard: () => { if (!fsel) return; const d = Object.assign({}, s.fdraft); delete d[fsel.id]; this.setState({ fdraft: d }); },
+      fSaveNow: () => { if (!fsel || !fDirty) return; this.commitFb(fsel.id); },
+      fSaveBg: fDirty ? '#006493' : '#F1F4FA', fSaveFg: fDirty ? '#fff' : '#A0A6AC', fSaveBd: fDirty ? '#006493' : '#E3E7EE',
+      fNoteLine: fDirty ? '● Unsaved · not public until you Save' : fns === 'saved' ? 'Saved ✓ · everyone sees it' : fns === 'removed' ? 'Reply removed ✓' : '', fNoteC: fDirty ? '#8A4A00' : '#2E7D4F',
       fCanRemove: !!(fsel && fsel.anon), fRemove: () => fsel && this.setState({ confirm: { kind: 'fb', id: fsel.id } }),
 
       toast: !!s.toast, toastText: s.toast ? s.toast.text : '', canUndo: !!(s.toast && s.toast.before), held: !!(s.toast && s.toast.held),
@@ -401,7 +409,7 @@ class Component extends DCLogic {
       onKey: e => {
         const k = e.key;
         if (s.confirm) { if (k === 'Escape') this.setState({ confirm: null }); if (k === 'Enter') doConfirm(); return; }
-        if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) { if (k === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.id === 'note' && sel && dirty) this.commitNote(sel.id); return; }
+        if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) { if (k === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.id === 'note' && sel && dirty) this.commitNote(sel.id); if (k === 'Enter' && (e.metaKey || e.ctrlKey) && e.target.id === 'freply' && fsel && fDirty) this.commitFb(fsel.id); return; }
         if (k === 'j') return s.view === 'fb' ? fstep(1) : step(1);
         if (k === 'k') return s.view === 'fb' ? fstep(-1) : step(-1);
         if (s.view === 'msg' && sel && (k === '1' || k === '2' || k === '3')) return setStatus(sel, STATUS[Number(k) - 1][0]);

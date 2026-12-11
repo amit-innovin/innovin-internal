@@ -55,7 +55,7 @@ body{margin:0}
 <div class="card" style="gap: 10px; animation: rise .4s cubic-bezier(.3,1.4,.5,1)">
 <div style="display: flex; align-items: center; gap: 10px">
 <span style="width: 10px; height: 10px; border-radius: 5px; background: {{ inDot }}; animation: pulse 1.6s ease-out infinite; flex: none"></span>
-<span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 15px">{{ inTitle }}</b><span class="xs">{{ inSub }}</span></span>
+<span style="flex: 1; display: flex; flex-direction: column"><b style="font-size: 15px">{{ inTitle }}</b></span>
 <button type="button" class="btn" onClick="{{ change }}" aria-label="{{ changeTip }}" style="min-height: 40px; background: transparent; color: #006493; border: 1px solid #71787E">Change</button>
 </div>
 <sc-if value="{{ fixPending }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; font-weight: 700; color: #8A4A00; background: #FFDDB0; border-radius: 8px; padding: 6px 10px; align-self: flex-start">Fix requested · waiting for an admin</span></sc-if>
@@ -203,7 +203,7 @@ body{margin:0}
 
 <sc-if value="{{ shMark }}" hint-placeholder-val="{{ false }}">
 <h3 style="margin: 0; font-size: 22px">Where are you working today?</h3>
-<button type="button" class="tap" onClick="{{ markOffice }}" style="border: 1px solid #C1C7CE; padding: 16px"><span style="width: 44px; height: 44px; border-radius: 22px; background: #CAE6FF; display: grid; place-items: center; flex: none">🏢</span><span style="flex: 1"><b style="font-size: 16px">In the office</b><span class="xs" style="display: block">Counts toward your office days</span></span></button>
+<button type="button" class="tap" onClick="{{ markOffice }}" style="border: 1px solid #C1C7CE; padding: 16px"><span style="width: 44px; height: 44px; border-radius: 22px; background: #CAE6FF; display: grid; place-items: center; flex: none">🏢</span><span style="flex: 1"><b style="font-size: 16px">In the office</b></span></button>
 <button type="button" class="tap" onClick="{{ markRemote }}" style="border: 1px solid #C1C7CE; padding: 16px"><span style="width: 44px; height: 44px; border-radius: 22px; background: #EBDCFF; display: grid; place-items: center; flex: none">🏠</span><span style="flex: 1"><b style="font-size: 16px">Working remotely</b><span class="xs" style="display: block">Shows you as remote to the team</span></span></button>
 </sc-if>
 
@@ -340,7 +340,6 @@ class Component extends DCLogic {
     return {
       attNone: s.att === 'none', attIn: s.att === 'in', fixPending: s.fixPending,
       inTitle: s.mode === 'office' ? 'In the office today' : 'Remote today',
-      inSub: s.mode === 'office' ? 'Counts toward your office days' : 'Doesn’t count toward office days',
       inDot: s.mode === 'office' ? '#2E7D4F' : '#65587B',
       openMark: open('mark'), openFix: open('fix'), openSnack: open('snack'), openPeople: open('people'), closeSheet: close,
       markOffice: () => { this.act({ att: 'in', mode: 'office', sheet: null }, 'Marked: in the office today'); },

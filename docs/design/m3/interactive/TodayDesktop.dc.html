@@ -144,7 +144,7 @@ class Component extends DCLogic {
       tabs: [['Today', 'TodayDesktop.dc.html'], ['Feed', 'FeedPhone.dc.html'], ['Days', 'DaysPhone.dc.html'], ['Snacks', 'SnacksPhone.dc.html'], ['Browse', 'BrowsePhone.dc.html']].map(([label, href], i) => ({ label, href, bg: i === 0 ? '#CAE6FF' : 'transparent', fg: i === 0 ? '#001E30' : '#41474D' })),
       attNone: s.att === 'none', attIn: s.att === 'in', attBg: s.att === 'none' ? P : '#fff', attFg: s.att === 'none' ? '#fff' : '#181C20',
       attIcon: s.att === 'none' ? '📍' : s.mode === 'office' ? '🏢' : '🏠', attTitle: s.att === 'none' ? 'Mark attendance' : s.mode === 'office' ? 'In the office today' : 'Remote today',
-      attSub: s.att === 'none' ? 'Not marked yet today. Where are you working?' : s.mode === 'office' ? 'Counts toward your office days' : 'Doesn’t count toward office days',
+      attSub: s.att === 'none' ? 'Not marked yet today. Where are you working?' : '',
       markOffice: () => this.act({ att: 'in', mode: 'office' }, 'Marked: in the office today'), markRemote: () => this.act({ att: 'in', mode: 'remote' }, 'Marked: remote today'),
       change: () => { const m = s.mode === 'office' ? 'remote' : 'office'; this.act({ mode: m }, m === 'office' ? 'Changed to in the office today' : 'Changed to remote today'); },
       changeTip: s.mode === 'office' ? 'Switch to remote today' : 'Switch to in the office today',

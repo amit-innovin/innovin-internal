@@ -45,6 +45,7 @@ export async function daysView(email: string, month: string) {
     zohoYearHolidays(monthYear),
     todayYear === monthYear ? Promise.resolve<Record<string, string>>({}) : zohoYearHolidays(todayYear),
   ]);
+  const pendingFixes = (await store.listFixRequests({ email, status: "pending" })).map((f) => ({ id: f.id, date: f.date, to: f.to }));
   const effTodayHolidays = todayYear === monthYear ? zHolidays : todayZHolidays;
   const officeDays = me?.officeDays ?? [];
   const holidays = holidaysFor(monthYear, zHolidays);
@@ -113,6 +114,7 @@ export async function daysView(email: string, month: string) {
     sayHi: !!me?.sayHi,
     sent: Object.fromEntries(sentToday.map((h) => [h.to, sentLabel(h)])),
     isOfficeDayToday: plannedOn({ date: today, officeDays, override: todayOverride[0]?.planned, working: isWorkingDay(today, closed, effTodayHolidays), leave: !!todayLeave }),
+    pendingFixes,
     days,
     around: {
       // First names, never a headcount (welfare: no "N in today" pressure).

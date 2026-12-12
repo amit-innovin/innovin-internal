@@ -52,6 +52,9 @@ export function useDirectory() {
 }
 
 // ---- office days ----
+export function useFixableDays() {
+  return useQuery({ queryKey: ["days", "fixable"], queryFn: () => fetchJSON<{ days: { date: string; recorded: "office" | "remote" | null }[] }>("/api/days/fix") });
+}
 export function useDays(month?: string) {
   return useQuery({ queryKey: queryKeys.days(month ?? "current"), queryFn: () => fetchJSON<DaysView>(month ? `/api/days?month=${month}` : "/api/days") });
 }

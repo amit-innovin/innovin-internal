@@ -202,6 +202,50 @@ test.describe("API: office days", () => {
     expect((await ctx.post("/api/days", { data: { mode: "desk" } })).status()).toBe(400);
   });
 
+  test("fix requests: ask, duplicate, approve once, decline needs a note", async () => {
+    const adm = await admin();
+    const member = await signedIn(email());
+    const other = await signedIn(email());
+    const list = async (ctx: APIRequestContext) => (await (await ctx.get("/api/days/fix")).json()).days as { date: string; recorded: string | null }[];
+    const [first] = await list(member);
+    expect(first.recorded).toBeNull();
+    const ask = (ctx: APIRequestContext, date: string, to = "office") => ctx.post("/api/days/fix", { data: { date, to, reason: "forgot" } });
+
+    const made = await ask(member, first.date);
+    expect(made.status()).toBe(201);
+    expect((await made.json()).pendingFixes).toMatchObject([{ date: first.date, to: "office" }]);
+    expect((await ask(member, first.date)).status()).toBe(409);
+
+    const id = async (ctx: APIRequestContext, date: string) => (await (await ctx.get(`/api/days?month=${date.slice(0, 7)}`)).json()).pendingFixes.find((f: { date: string }) => f.date === date).id as string;
+    const fixId = await id(member, first.date);
+    expect((await member.post("/api/admin/fixes", { data: { id: fixId, action: "approve" } })).status()).toBe(401);
+    expect((await adm.post("/api/admin/fixes", { data: { id: fixId, action: "decline", note: "  " } })).status()).toBe(400);
+    const approved = await adm.post("/api/admin/fixes", { data: { id: fixId, action: "approve" } });
+    expect(approved.status()).toBe(200);
+    const view = await (await member.get(`/api/days?month=${first.date.slice(0, 7)}`)).json();
+    expect(view.days.find((d: { date: string }) => d.date === first.date).mode).toBe("office");
+    expect(view.pendingFixes).toEqual([]);
+    expect((await adm.post("/api/admin/fixes", { data: { id: fixId, action: "approve" } })).status()).toBe(409);
+
+    // A closed or non-working day can't be approved as office; the request stays pending.
+    // (The closed-days API refuses past dates, so a past Sunday stands in for a closed day.)
+    const sunday = (() => { let d = isoDay(-1); while (new Date(`${d}T00:00:00Z`).getUTCDay() !== 0) d = new Date(Date.parse(`${d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10); return d; })();
+    expect((await ask(other, sunday)).status()).toBe(201);
+    const blockedId = await id(other, sunday);
+    const blocked = await adm.post("/api/admin/fixes", { data: { id: blockedId, action: "approve" } });
+    expect(blocked.status()).toBe(409);
+    expect(await blocked.json()).toMatchObject({ code: "non-working" });
+    expect(await id(other, sunday)).toBe(blockedId);
+    expect((await adm.post("/api/admin/fixes", { data: { id: blockedId, action: "decline", note: "Not needed" } })).status()).toBe(200);
+    expect((await (await other.get(`/api/days?month=${sunday.slice(0, 7)}`)).json()).pendingFixes).toEqual([]);
+
+    // Bad asks: today, the future, an unknown reason, a no-op.
+    expect((await ask(member, isoDay(0))).status()).toBe(400);
+    expect((await ask(member, isoDay(1))).status()).toBe(400);
+    expect((await member.post("/api/days/fix", { data: { date: first.date, to: "remote", reason: "nope" } })).status()).toBe(400);
+    expect((await ask(member, first.date)).status()).toBe(400);
+  });
+
   test("office days are yours to set, and plan your future working days", async () => {
     const ctx = await signedIn(email());
     const start = await (await ctx.get("/api/days")).json();

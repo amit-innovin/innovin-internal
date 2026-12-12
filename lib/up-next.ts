@@ -45,29 +45,40 @@ export function dayMarks(input: {
 
 // What's shown in Up next and whether you've answered it. null = not shown.
 export type UpNextState = {
-  tea: { open: boolean; answered: boolean } | null;
-  polls: { voted: boolean }[];
-  event: { going: boolean } | null;
+  tea: { id: string; open: boolean; answered: boolean } | null;
+  polls: { id: string; voted: boolean }[];
+  event: { id: string; going: boolean } | null;
   snack: { open: boolean; picked: boolean } | null;
 };
 
-// left: shown and still waiting for you; done: shown and answered. A round or order that closed
-// unanswered is neither.
-export function progress(s: UpNextState): { left: number; done: number } {
-  let left = 0, done = 0;
-  if (s.tea) { if (s.tea.answered) done++; else if (s.tea.open) left++; }
-  for (const p of s.polls) { if (p.voted) done++; else left++; }
-  if (s.event) { if (s.event.going) done++; else left++; }
-  if (s.snack) { if (s.snack.picked) done++; else if (s.snack.open) left++; }
-  return { left, done };
+// One entry per shown thing: left = still waiting for you, done = answered, closed = can't be
+// answered any more (a round or order that closed unanswered).
+export type TodoItem = { id: string; status: "left" | "done" | "closed" };
+
+export function todoItems(s: UpNextState): TodoItem[] {
+  const items: TodoItem[] = [];
+  const add = (id: string, answered: boolean, open: boolean) => items.push({ id, status: answered ? "done" : open ? "left" : "closed" });
+  if (s.tea) add(`tea:${s.tea.id}`, s.tea.answered, s.tea.open);
+  for (const p of s.polls) add(`poll:${p.id}`, p.voted, true);
+  if (s.event) add(`event:${s.event.id}`, s.event.going, true);
+  if (s.snack) add("snack", s.snack.picked, s.snack.open);
+  return items;
+}
+
+export function progress(items: TodoItem[]): { left: number; done: number } {
+  return { left: items.filter((i) => i.status === "left").length, done: items.filter((i) => i.status === "done").length };
 }
 
 export const leftText = (left: number) => (left ? `${left} to do` : "All done");
 
-// True only when your answer took the count from more than 0 to 0 on this page: never on first
-// load, and not when the last thing simply closed.
-export function justFinished(prev: { left: number; done: number } | null, next: { left: number; done: number }): boolean {
-  return !!prev && prev.left > 0 && next.left === 0 && next.done > prev.done;
+// True only when your answer cleared the list on this page: the same things are shown before and
+// after, nothing is left now, and one of them went from waiting to answered. Never on first load,
+// and not when the last thing closed, disappeared or was swapped for one already answered.
+export function justFinished(prev: TodoItem[] | null, next: TodoItem[]): boolean {
+  if (!prev || !prev.some((i) => i.status === "left") || next.some((i) => i.status === "left")) return false;
+  const ids = (l: TodoItem[]) => l.map((i) => i.id).sort().join("|");
+  if (ids(prev) !== ids(next)) return false;
+  return prev.some((p) => p.status === "left" && next.find((n) => n.id === p.id)?.status === "done");
 }
 
 // Events beyond the one Up next shows: tomorrow, and the rest of this week (Mon to Sun, IST).

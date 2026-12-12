@@ -22,7 +22,7 @@ import { teaToShow } from "@/lib/snacks-rules";
 import { useLastCheck } from "@/lib/wifi-last";
 import { wifiVerdict } from "@/lib/wifi-rules";
 import { TeaError, useAnswerTea, useDays, useFeed, useRsvp, useSnacks, useSteps, useTea, queryKeys, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
-import { dayMarks, dayPct, istDate, istMinutes, justFinished, leftText, moreEvents, moreEventsLine, progress, upNextItems, type DayMark } from "@/lib/up-next";
+import { dayMarks, dayPct, istDate, istMinutes, justFinished, leftText, moreEvents, moreEventsLine, progress, todoItems, upNextItems, type DayMark, type TodoItem } from "@/lib/up-next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { readError, send } from "@/lib/fetcher";
 
@@ -262,13 +262,14 @@ function UpNext({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snack
   const teaRow = teaToShow(tea, checkedIn) && tea?.round ? tea : null;
   const snackRow = snacks && snacks.shelf.length > 0 ? snacks : null;
   const voted = (p: (typeof polls)[number]) => p.options.some((o) => o.mine);
-  const state = {
-    tea: teaRow?.round ? { open: teaRow.round.open, answered: teaRow.mine !== null } : null,
-    polls: polls.map((p) => ({ voted: voted(p) })),
-    event: event ? { going: event.mine } : null,
+  const items = todoItems({
+    tea: teaRow?.round ? { id: teaRow.round.id, open: teaRow.round.open, answered: teaRow.mine !== null } : null,
+    polls: polls.map((p) => ({ id: p.id, voted: voted(p) })),
+    event: event ? { id: event.id, going: event.mine } : null,
     snack: snackRow ? { open: checkedIn && snackRow.today.open, picked: !!snackRow.today.mine } : null,
-  };
-  const { left, done } = progress(state);
+  });
+  const { left } = progress(items);
+  const itemsKey = items.map((i) => `${i.id}=${i.status}`).join("|");
   const todayPoll = polls.find((p) => p.closesAt && istDate(p.closesAt) === days.today);
   const marks = dayMarks({
     marked: !!days.me,
@@ -278,18 +279,23 @@ function UpNext({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snack
   });
   const more = moreEventsLine(moreEvents(posts.filter((p): p is Extract<FeedPost, { type: "event" }> => p.type === "event"), event?.id ?? null, days.today, at0));
 
-  // All done: only when your answer takes the count from more than 0 to 0 on this page.
-  const prev = useRef<{ left: number; done: number } | null>(null);
+  // All done: only when your answer clears the last shown thing on this page (see justFinished).
+  // Nothing is recorded until the real time is known, so the first paint's guesses never count.
+  const prev = useRef<TodoItem[] | null>(null);
+  const latest = useRef(items);
+  latest.current = items;
   const [cheer, setCheer] = useState(false);
   const card = useRef<HTMLDivElement>(null);
+  const ready = now !== null;
   useEffect(() => {
-    const next = { left, done };
+    if (!ready) return;
+    const next = latest.current;
     if (justFinished(prev.current, next)) {
       setCheer(true);
       if (celebrateOnce("today-all-done", days.today, localStorage)) celebrate(card.current ?? undefined);
     }
     prev.current = next;
-  }, [left, done, days.today]);
+  }, [ready, itemsKey, days.today]);
 
   return (
     <Section title="Up next" label="Up next"
@@ -380,7 +386,7 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
   }
   const d = days.data;
   return (
-    <div className="m3 m3-page m3-today m3-stack">
+    <div className="m3 m3-page m3-today m3-stack td-home">
       <div className="td-g-head">
         <Title firstName={firstName} name={name} isAdmin={isAdmin} days={d} />
       </div>

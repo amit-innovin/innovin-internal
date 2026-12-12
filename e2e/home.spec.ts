@@ -339,6 +339,18 @@ test.describe("Home", () => {
     // Pinned sits at the top of the right column, beside the header card.
     expect(p.y).toBeLessThan(u.y);
     expect(u.width).toBeGreaterThan(p.width);
+
+    // The columns are Home's own: other pages that share .m3-today still stack in one column.
+    for (const path of ["/feed", "/days"]) {
+      await page.goto(path);
+      const kids = page.locator(".m3-page.m3-today > *").filter({ visible: true });
+      // Retried: the page swaps its loading state for the content while we measure.
+      await expect(async () => {
+        const [a, b] = [await kids.nth(0).boundingBox(), await kids.nth(1).boundingBox()];
+        expect(a && b, path).toBeTruthy();
+        expect(b!.y, path).toBeGreaterThanOrEqual(a!.y + a!.height - 1);
+      }).toPass({ timeout: 10_000 });
+    }
   });
 
   test("office days show count of target and plan a day with Undo", async ({ page }) => {

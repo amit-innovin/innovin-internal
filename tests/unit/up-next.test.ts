@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayMarks, dayPct, justFinished, leftText, moreEvents, moreEventsLine, progress, shortTime, upNextItems } from "@/lib/up-next";
+import { dayMarks, dayPct, justFinished, leftText, moreEvents, moreEventsLine, progress, shortTime, todoItems, upNextItems } from "@/lib/up-next";
 
 // Fixed times, so this runs the same on a weekday or a weekend. Today is Wed 16 Dec 2026, 11:02 IST.
 const TODAY = "2026-12-16";
@@ -49,16 +49,21 @@ describe("dayMarks", () => {
 
 describe("progress: what's left to do", () => {
   const none = { tea: null, polls: [], event: null, snack: null };
+  const count = (s: Parameters<typeof todoItems>[0]) => progress(todoItems(s));
   it("counts the tea round, an unvoted poll, an unanswered event and an open snack without a pick", () => {
-    expect(progress({ tea: { open: true, answered: false }, polls: [{ voted: false }], event: { going: false }, snack: { open: true, picked: false } })).toEqual({ left: 4, done: 0 });
+    expect(count({ tea: { id: "am", open: true, answered: false }, polls: [{ id: "p", voted: false }], event: { id: "e", going: false }, snack: { open: true, picked: false } })).toEqual({ left: 4, done: 0 });
   });
   it("counts answered things as done", () => {
-    expect(progress({ tea: { open: true, answered: true }, polls: [{ voted: true }], event: { going: true }, snack: { open: true, picked: true } })).toEqual({ left: 0, done: 4 });
+    expect(count({ tea: { id: "am", open: true, answered: true }, polls: [{ id: "p", voted: true }], event: { id: "e", going: true }, snack: { open: true, picked: true } })).toEqual({ left: 0, done: 4 });
   });
   it("doesn't count what can't be answered any more", () => {
-    expect(progress({ ...none, tea: { open: false, answered: false }, snack: { open: false, picked: false } })).toEqual({ left: 0, done: 0 });
+    expect(count({ ...none, tea: { id: "am", open: false, answered: false }, snack: { open: false, picked: false } })).toEqual({ left: 0, done: 0 });
   });
-  it("is nothing when nothing is shown", () => expect(progress(none)).toEqual({ left: 0, done: 0 }));
+  it("is nothing when nothing is shown", () => expect(count(none)).toEqual({ left: 0, done: 0 }));
+  it("gives each item an id", () => {
+    expect(todoItems({ tea: { id: "pm", open: true, answered: false }, polls: [{ id: "p1", voted: true }], event: { id: "e1", going: false }, snack: { open: true, picked: false } }).map((i) => i.id))
+      .toEqual(["tea:pm", "poll:p1", "event:e1", "snack"]);
+  });
   it("reads as the header says", () => {
     expect(leftText(2)).toBe("2 to do");
     expect(leftText(0)).toBe("All done");
@@ -66,19 +71,29 @@ describe("progress: what's left to do", () => {
 });
 
 describe("justFinished: celebrate the last answer only", () => {
-  it("fires when the count goes from more than 0 to 0 by answering", () => {
-    expect(justFinished({ left: 1, done: 2 }, { left: 0, done: 3 })).toBe(true);
+  const items = (tea: boolean, going: boolean, eventId = "e1") => todoItems({ tea: { id: "pm", open: true, answered: tea }, polls: [], event: { id: eventId, going }, snack: null });
+  it("fires when your answer takes the last shown item from waiting to answered", () => {
+    expect(justFinished(items(true, false), items(true, true))).toBe(true);
   });
   it("never fires on first load, even at 0", () => {
-    expect(justFinished(null, { left: 0, done: 3 })).toBe(false);
-    expect(justFinished(null, { left: 0, done: 0 })).toBe(false);
+    expect(justFinished(null, items(true, true))).toBe(false);
   });
   it("doesn't fire while things are still left, or when already at 0", () => {
-    expect(justFinished({ left: 2, done: 0 }, { left: 1, done: 1 })).toBe(false);
-    expect(justFinished({ left: 0, done: 2 }, { left: 0, done: 2 })).toBe(false);
+    expect(justFinished(items(false, false), items(true, false))).toBe(false);
+    expect(justFinished(items(true, true), items(true, true))).toBe(false);
   });
   it("doesn't fire when the last thing just closed unanswered", () => {
-    expect(justFinished({ left: 1, done: 0 }, { left: 0, done: 0 })).toBe(false);
+    const open = todoItems({ tea: { id: "pm", open: true, answered: false }, polls: [], event: null, snack: null });
+    const closed = todoItems({ tea: { id: "pm", open: false, answered: false }, polls: [], event: null, snack: null });
+    expect(justFinished(open, closed)).toBe(false);
+  });
+  it("doesn't fire when the shown event is swapped for one you'd already answered (time caught up on load, or it started)", () => {
+    expect(justFinished(items(true, false, "started"), items(true, true, "next"))).toBe(false);
+  });
+  it("doesn't fire when an unanswered item simply disappears", () => {
+    const withPoll = todoItems({ tea: { id: "pm", open: true, answered: true }, polls: [{ id: "p", voted: false }], event: null, snack: null });
+    const without = todoItems({ tea: { id: "pm", open: true, answered: true }, polls: [], event: null, snack: null });
+    expect(justFinished(withPoll, without)).toBe(false);
   });
 });
 

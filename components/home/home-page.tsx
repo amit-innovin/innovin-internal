@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { CalendarDays, ChevronRight, CircleHelp, Footprints, Wifi } from "lucide-react";
 import { toast } from "sonner";
-import { Avatar, Button, QueryState } from "@/components/m3";
+import { Button, QueryState } from "@/components/m3";
 import { SpeakUpIcon } from "@/components/m3/icons";
 import { AccountButton, NotificationsBell } from "@/components/m3/app-shell";
 import { PostCard } from "@/components/feed/post-card";
@@ -11,7 +11,7 @@ import { clock, TeaActions, teaCopy } from "@/components/snacks/tea";
 import { SnackThumb } from "@/components/snacks/snack-images";
 import { RollingNumber } from "@/components/m3/rolling-number";
 import { Attendance } from "@/components/home/attendance";
-import { SayHiSheet, useSayHiSetting } from "@/components/home/say-hi";
+import { InOffice } from "@/components/home/in-office";
 import type { DaysView } from "@/lib/days";
 import { upNextAnnouncements } from "@/lib/feed-rules";
 import { useInstantAction } from "@/lib/actions";
@@ -20,7 +20,7 @@ import { applyPlan, canPlanDay, officeDaysLine, planToast, timeOfDayIST, weekStr
 import { teaToShow } from "@/lib/snacks-rules";
 import { useLastCheck } from "@/lib/wifi-last";
 import { wifiVerdict } from "@/lib/wifi-rules";
-import { useAround, useDays, useFeed, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, queryKeys, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
+import { useDays, useFeed, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, queryKeys, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { readError, send } from "@/lib/fetcher";
 
@@ -358,96 +358,34 @@ function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPo
   );
 }
 
-// ---- Who's around: in the office (with Say hi), remote, on leave; and today's snack ----
+// ---- Today's snack (the inline picker; Task 8 replaces it) ----
 
-type AroundTab = "office" | "remote" | "leave";
-const AROUND_TABS: [AroundTab, string][] = [["office", "In office"], ["remote", "Remote"], ["leave", "On leave"]];
-
-function AroundList({ tab }: { tab: Exclude<AroundTab, "office"> }) {
-  const q = useAround();
-  if (q.isPending) return <span className="m3-small">Loading…</span>;
-  if (q.isError) return <span className="m3-small">Couldn&apos;t load this. Try again in a moment.</span>;
-  const names = q.data[tab];
-  if (!names.length) return <span className="m3-small">{tab === "remote" ? "Nobody is working remotely yet." : "Nobody is on leave today."}</span>;
-  return (
-    <div className="td-people" role="list" aria-label={tab === "remote" ? "Working remotely" : "On leave"}>
-      {names.map((name, i) => (
-        <span key={`${name}-${i}`} className="td-person" role="listitem">
-          <Avatar name={name} size={52} />
-          {name}
-          <span className="m3-small" style={{ fontSize: 12, fontWeight: 500 }}>{tab === "remote" ? "Remote" : "On leave"}</span>
-        </span>
-      ))}
-    </div>
-  );
-}
-
-function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
-  const [tab, setTab] = useState<AroundTab>("office");
-  const turnOn = useSayHiSetting();
+function TodaySnack({ days, snacks }: { days: DaysView; snacks: Snacks }) {
   const pick = useSnackWrite<{ id: string; action: "pick" | "unpick" }>("PATCH");
-  const [hiFor, setHiFor] = useState<{ email: string; name: string } | null>(null);
   const checkedIn = !!days.me;
-  const inOffice = days.me?.mode === "office";
-  const { inToday } = days.around;
-  const people = inToday.people.length ? inToday.people : inToday.names.map((name) => ({ email: name, name, sayHi: false }));
-  const sentToday = Object.keys(days.sent).length;
+  if (!snacks.shelf.length) return null;
   return (
-    <Section title="Who's around" label="Who's around today" end={<Link href="/people" className="m3-btn m3-btn-text">See everyone</Link>}>
+    <Section title="Today's snack" label="Today's snack">
       <div className="td-card" style={{ gap: 16 }}>
-        <div role="group" aria-label="Show who's" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {AROUND_TABS.map(([id, text]) => (
-            <button key={id} type="button" className="m3a-chip" aria-pressed={tab === id} onClick={() => setTab(id)}>{text}</button>
-          ))}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+          <Link href="/snacks" style={{ fontWeight: 700, fontSize: 15, display: "inline-flex", alignItems: "center" }}>Today&apos;s snack<Chevron /></Link>
+          <span className="m3-small">{snacks.today.open ? `Order goes in at ${clock(snacks.today.orderAt)}` : snacks.today.ordered ? "Order placed" : "Picks closed"}</span>
         </div>
-        {tab !== "office" ? <AroundList tab={tab} /> : people.length ? (
-          <div className="td-people">
-            {people.map((p, i) => {
-              const sent = days.sent[p.email];
-              const canWave = days.sayHi && inOffice && p.sayHi;
-              return (
-                <span key={`${p.email}-${i}`} className="td-person">
-                  <Avatar name={p.name} size={52} />
-                  {p.name}
-                  {canWave ? (
-                    <button type="button" aria-pressed={!!sent} aria-label={sent ? `${sent} to ${p.name}` : `Wave at ${p.name}`} onClick={() => setHiFor(p)}
-                      className={`m3-btn ${sent ? "m3-btn-tonal" : "m3-btn-outlined"}`} style={{ height: 30, padding: "0 10px", fontSize: 12 }}>{sent ?? "Wave"}</button>
-                  ) : <span className="m3-small" style={{ fontSize: 12, fontWeight: 500 }}>In today</span>}
-                </span>
-              );
-            })}
-          </div>
-        ) : <span className="m3-small">Nobody else has checked in yet.</span>}
-        {tab === "office" && !days.sayHi && (
-          <span className="m3-small">Say hi is off. Turn it on to wave at people and get invites.{" "}
-            <button type="button" className="m3-btn m3-btn-text" style={{ height: 30, padding: "0 4px" }} disabled={turnOn.isPending} onClick={() => turnOn.mutate(true, { onError: (e) => toast.error(e.message) })}>Turn on</button>
-          </span>
-        )}
-        {snacks && snacks.shelf.length > 0 && (
-          <>
-            <div style={{ height: 1, background: "#E6E9EE" }} />
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-              <Link href="/snacks" style={{ fontWeight: 700, fontSize: 15, display: "inline-flex", alignItems: "center" }}>Today&apos;s snack<Chevron /></Link>
-              <span className="m3-small">{snacks.today.open ? `Order goes in at ${clock(snacks.today.orderAt)}` : snacks.today.ordered ? "Order placed" : "Picks closed"}</span>
-            </div>
-            <div className="td-snacks" role="group" aria-label="Pick today's snack">
-              {snacks.shelf.map((s) => {
-                const mine = snacks.today.mine === s.id;
-                return (
-                  <button key={s.id} type="button" className="td-snack" aria-pressed={mine} disabled={!checkedIn || !snacks.today.open || pick.isPending}
-                    style={{ display: "inline-flex", alignItems: "center" }}
-                    onClick={() => pick.mutate({ id: s.id, action: mine ? "unpick" : "pick" }, { onError: (e) => toast.error(e.message) })}>
-                    <SnackThumb name={s.name} size={22} radius={11} hideFallback />
-                    <span>{s.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <span className="m3-small">{!checkedIn ? "Check in to pick. Nobody sees who picked what." : !snacks.today.open ? (snacks.today.ordered ? "Today's order is in." : "Picks are closed for today.") : snacks.today.mine ? `You can switch until ${clock(snacks.today.orderAt)}. Nobody sees who picked what.` : "Pick one. Nobody sees who picked what."}</span>
-          </>
-        )}
+        <div className="td-snacks" role="group" aria-label="Pick today's snack">
+          {snacks.shelf.map((s) => {
+            const mine = snacks.today.mine === s.id;
+            return (
+              <button key={s.id} type="button" className="td-snack" aria-pressed={mine} disabled={!checkedIn || !snacks.today.open || pick.isPending}
+                style={{ display: "inline-flex", alignItems: "center" }}
+                onClick={() => pick.mutate({ id: s.id, action: mine ? "unpick" : "pick" }, { onError: (e) => toast.error(e.message) })}>
+                <SnackThumb name={s.name} size={22} radius={11} hideFallback />
+                <span>{s.name}</span>
+              </button>
+            );
+          })}
+        </div>
+        <span className="m3-small">{!checkedIn ? "Check in to pick. Nobody sees who picked what." : !snacks.today.open ? (snacks.today.ordered ? "Today's order is in." : "Picks are closed for today.") : snacks.today.mine ? `You can switch until ${clock(snacks.today.orderAt)}. Nobody sees who picked what.` : "Pick one. Nobody sees who picked what."}</span>
       </div>
-      {hiFor && <SayHiSheet person={hiFor} sentToday={sentToday} onClose={() => setHiFor(null)} />}
     </Section>
   );
 }
@@ -486,7 +424,10 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
           shortcuts, then team posts, then Speak up and Help. */}
       <div className="td-two">
         <UpNext days={d} tea={tea} posts={posts} />
-        <InTheOffice days={d} snacks={snacks} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 22, minWidth: 0 }}>
+          <InOffice days={d} />
+          {snacks && <TodaySnack days={d} snacks={snacks} />}
+        </div>
       </div>
       <Section title="Pinned" label="Pinned">
         <div className="td-pins">

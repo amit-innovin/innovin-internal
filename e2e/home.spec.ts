@@ -4,7 +4,7 @@ import { ADMIN_EMAIL, expect, isMobile, test, uniqueEmail, signInEmployee, signI
 // Today (design: https://claude.ai/artifact/1cR9t8dgrFiqAPsFeV1kPo): Apple Health-style summary in Material 3.
 // Check-in is verified by location only; the office network is not proof.
 test.describe("Home", () => {
-  test("who's around: members see who's in the office, remote or on leave, by first name only", async ({ page, browser }) => {
+  test("who's around: the In the office card and sheet show office, remote and leave by first name only", async ({ page, browser }) => {
     const prefix = `rm${Date.now().toString(36)}`;
     const other = await browser.newContext();
     const otherPage = await other.newPage();
@@ -12,6 +12,12 @@ test.describe("Home", () => {
     expect((await otherPage.request.post("/api/days", { data: { mode: "remote" } })).status()).toBe(200);
     await other.close();
     const name = prefix.replace(/^./, (c) => c.toUpperCase());
+    const inPrefix = `ro${Date.now().toString(36)}`;
+    const inCtx = await browser.newContext();
+    const inPage = await inCtx.newPage();
+    await signInOffice(inPage, uniqueEmail(inPrefix));
+    await inCtx.close();
+    const inName = inPrefix.replace(/^./, (c) => c.toUpperCase());
 
     expect((await page.request.get("/api/around")).status()).toBe(401);
     await signInEmployee(page, uniqueEmail("around-viewer"), "/");
@@ -19,16 +25,28 @@ test.describe("Home", () => {
     expect(around.remote).toContain(name);
     expect(Object.keys(around).sort()).toEqual(["leave", "remote", "today"]);
 
-    const region = page.getByRole("region", { name: "Who's around today" });
-    await expect(region.getByRole("button", { name: "In office", pressed: true })).toBeVisible();
-    await region.getByRole("button", { name: "Remote" }).click();
-    await expect(region.getByRole("list", { name: "Working remotely" }).getByRole("listitem").filter({ hasText: name })).toHaveCount(1);
-    await region.getByRole("button", { name: "On leave" }).click();
-    await expect(region.getByRole("list", { name: "On leave" }).or(region.getByText("Nobody is on leave today."))).toBeVisible();
+    // The card: a live row of first-name faces; it opens the Who's around sheet.
+    const card = page.getByRole("region", { name: "In the office" });
+    await expect(card).toContainText("Live");
+    await expect(card.getByRole("button", { name: "See who's in the office" })).toBeVisible();
+    if (!isMobile(page)) {
+      await expect(card.getByText(inName, { exact: true })).toBeVisible();
+      await expect(card).toContainText("Hover a face to wave · click for Say hi on People");
+    } else {
+      await expect(card).toContainText(/Tap to see everyone and wave|just arrived · tap to wave/);
+    }
+    await card.getByRole("button", { name: "See who's in the office" }).first().click();
+    const sheet = page.getByRole("dialog", { name: "Who's around" });
+    await expect(sheet.getByRole("button", { name: /^In office \d+$/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(sheet.getByRole("listitem").filter({ hasText: inName })).toHaveCount(1);
+    await sheet.getByRole("button", { name: /^Remote \d+$/ }).click();
+    await expect(sheet.getByRole("listitem").filter({ hasText: name })).toContainText("Remote today");
+    await sheet.getByRole("button", { name: /^On leave \d+$/ }).click();
+    await expect(sheet.getByRole("list", { name: "On leave" }).or(sheet.getByText("Nobody is on leave today."))).toBeVisible();
+    await page.keyboard.press("Escape");
 
     // People: everyone, filterable, with today's status; the filter lives in the URL.
-    await region.getByRole("link", { name: "See everyone" }).click();
-    await expect(page).toHaveURL(/\/people$/);
+    await page.goto("/people");
     expect((await page.request.get("/api/directory")).ok()).toBe(true);
     const list = page.getByRole("list", { name: "People" });
     await expect(list.getByRole("listitem", { name: new RegExp(`^${name}$`) })).toContainText("Remote");
@@ -40,6 +58,29 @@ test.describe("Home", () => {
     await page.getByLabel("Search by name or team").fill(name);
     await page.getByRole("group", { name: "Show" }).getByRole("button", { name: "Everyone" }).click();
     await expect(list.getByRole("listitem")).toHaveCount(1);
+  });
+
+  test("wave from Who's around is held and can be undone", async ({ page, browser }) => {
+    const prefix = `rw${Date.now().toString(36)}`;
+    const otherCtx = await browser.newContext();
+    const otherPage = await otherCtx.newPage();
+    await signInOffice(otherPage, uniqueEmail(prefix));
+    expect((await otherPage.request.post("/api/hi/setting", { data: { on: true } })).status()).toBe(200);
+    const name = prefix.replace(/^./, (c) => c.toUpperCase());
+    await signInOffice(page, uniqueEmail("wave-viewer"));
+    expect((await page.request.post("/api/hi/setting", { data: { on: true } })).status()).toBe(200);
+    await page.goto("/");
+    await page.getByRole("region", { name: "In the office" }).getByRole("button", { name: "See who's in the office" }).first().click();
+    const sheet = page.getByRole("dialog", { name: "Who's around" });
+    await sheet.getByRole("button", { name: `Wave at ${name}` }).click();
+    await expect(page.getByText(`Waving at ${name}…`)).toBeVisible();
+    await expect(sheet.getByRole("button", { name: `Waved at ${name}` })).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(sheet.getByRole("button", { name: `Wave at ${name}` })).toBeVisible();
+    // Nothing was held back and then sent: the sender's list of today's hi stays empty.
+    await page.waitForTimeout(6000);
+    expect((await (await page.request.get("/api/days")).json()).sent).toEqual({});
+    await otherCtx.close();
   });
 
   // Today counts as one of your days, so the full check-in card shows (skipped on a non-working day).
@@ -83,7 +124,7 @@ test.describe("Home", () => {
     await expect(card(page)).toContainText("In the office today");
     await expect(card(page).getByRole("button", { name: "Change to remote today" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Check in/ })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Who's around today" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "In the office" })).toBeVisible();
     // Your day: one midnight-to-midnight bar. Attendance has no time, so no check-in dot.
     const day = page.getByRole("region", { name: "Your day" });
     await expect(day.getByRole("listitem", { name: /^In \d/ })).toHaveCount(0);

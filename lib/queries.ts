@@ -1,6 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJSON, readError, send } from "@/lib/fetcher";
+import type { live } from "@/lib/live";
 import type { PeopleDirectory, WhoIsAround } from "@/lib/around-data";
 import type { DaysView } from "@/lib/days";
 import type { Notification } from "@/lib/notifications";
@@ -47,8 +48,8 @@ export function useAround(enabled = true) {
   return useQuery({ queryKey: queryKeys.around, queryFn: () => fetchJSON<WhoIsAround>("/api/around"), enabled, staleTime: 60_000 });
 }
 
-export function useDirectory() {
-  return useQuery({ queryKey: ["directory"], queryFn: () => fetchJSON<PeopleDirectory>("/api/directory"), staleTime: 60_000 });
+export function useDirectory(opts?: ReturnType<typeof live>) {
+  return useQuery({ queryKey: ["directory"], queryFn: () => fetchJSON<PeopleDirectory>("/api/directory"), staleTime: 60_000, ...opts });
 }
 
 // ---- office days ----

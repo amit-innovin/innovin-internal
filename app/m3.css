@@ -570,3 +570,33 @@
 
 /* Admin top bar: with eight tabs, the Member app button is icon-only until there's room for its label. */
 @media (max-width: 1399px) { .m3a-member-btn { padding: 0 !important; width: 38px; justify-content: center; } .m3a-member-label { display: none; } }
+
+/* Today: In the office (components/home/in-office.tsx) */
+.m3 .io-live { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--m3-success, #2E7D4F); }
+.m3 .io-dot { width: 7px; height: 7px; border-radius: 4px; background: var(--m3-success, #2E7D4F); animation: m3-pulse 1.6s ease-out infinite; }
+.m3 .io-tap { text-align: left; border: 0; font: inherit; color: inherit; cursor: pointer; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+.m3 .io-tap > .io-faces { grid-column: 1; display: flex; align-items: center; }
+.m3 .io-tap > .m3-small { grid-column: 1; }
+.m3 .io-tap > .io-chev { grid-column: 2; grid-row: 1 / span 2; color: var(--m3-on-surface-variant); }
+.m3 .io-ava { width: 38px; height: 38px; border-radius: 19px; box-sizing: border-box; display: grid; place-items: center; flex: none; font-size: 13px; font-weight: 700; border: 2px solid #fff; }
+.m3 .io-ava-lg { width: 46px; height: 46px; border-radius: 23px; border: 0; font-size: 14px; font-weight: 800; }
+.m3 .io-ava-md { width: 40px; height: 40px; border-radius: 20px; border: 0; font-size: 14px; }
+.m3 .io-more { min-width: 38px; width: auto; padding: 0 8px; background: #EBEEF4; color: #41474D; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.m3 .io-fresh { animation: io-pop .5s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes io-pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); } 100% { transform: none; opacity: 1; } }
+.m3 .io-grid { display: flex; flex-wrap: wrap; gap: 2px; }
+.m3 .io-face { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 76px; padding: 8px 0; border-radius: 14px; transition: background .15s; }
+.m3 .io-face:hover, .m3 .io-face:focus-within { background: #F1F4FA; }
+.m3 .io-face-open { display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+.m3 .io-name { font-size: 12px; font-weight: 600; max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m3 .io-wave { opacity: 0; transform: translateY(4px); transition: opacity .15s, transform .2s; border: 0; background: none; font: inherit; font-size: 11px; font-weight: 700; color: var(--m3-primary); cursor: pointer; padding: 2px 6px; border-radius: 10px; }
+.m3 .io-face:hover .io-wave, .m3 .io-face:focus-within .io-wave, .m3 .io-wave:focus-visible { opacity: 1; transform: none; }
+.m3 .io-waved { color: #41474D; cursor: default; opacity: 1; transform: none; }
+.m3 .io-rows { background: #fff; border-radius: 18px; padding: 2px 14px; }
+.m3 .io-row { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.m3 .io-row + .io-row { border-top: 1px solid #E6E9EE; }
+.m3 .io-who { flex: 1; min-width: 0; font-size: 15px; }
+.m3 .io-wave-btn { height: 36px; min-height: 36px; padding: 0 14px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  .m3 .io-fresh { animation-name: m3-fade-in !important; }
+}

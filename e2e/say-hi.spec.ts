@@ -6,9 +6,10 @@ import { expect, test, uniqueEmail, signInEmployee, signInOffice } from "./fixtu
 async function colleague(browser: Browser, prefix: string) {
   const context = await browser.newContext();
   const page = await context.newPage();
-  await signInOffice(page, uniqueEmail(prefix));
+  const email = uniqueEmail(prefix);
+  await signInOffice(page, email);
   expect((await page.request.post("/api/hi/setting", { data: { on: true } })).status()).toBe(200);
-  return { page, name: prefix.replace(/^./, (c) => c.toUpperCase()), close: () => context.close() };
+  return { page, email, name: prefix.replace(/^./, (c) => c.toUpperCase()), close: () => context.close() };
 }
 
 test.describe("Say hi", () => {
@@ -17,16 +18,9 @@ test.describe("Say hi", () => {
     const mePrefix = `ha${Date.now().toString(36)}`;
     await signInOffice(page, uniqueEmail(mePrefix));
     await page.request.post("/api/hi/setting", { data: { on: true } });
-    await page.goto("/");
-    const inOffice = page.getByRole("region", { name: "Who's around today" });
-    await inOffice.getByRole("button", { name: `Wave at ${them.name}` }).click();
-    const sheet = page.getByRole("dialog", { name: `Say hi to ${them.name}` });
-    await expect(sheet.getByRole("button", { name: /^Pick something to send$/ })).toBeDisabled();
-    await sheet.getByRole("button", { name: "Chai break?" }).click();
-    await expect(sheet.getByRole("button", { name: "Send Chai break" })).toBeDisabled();
-    await sheet.getByRole("button", { name: "Now" }).click();
-    await sheet.getByRole("button", { name: "Send Chai break" }).click();
-    await expect(inOffice.getByRole("button", { name: `Chai now to ${them.name}` })).toBeEnabled();
+    // Invites go out from the Say hi flow; Home's Who's around only waves.
+    const sent = await page.request.post("/api/hi", { data: { to: them.email, kind: "chai", time: "now" } });
+    expect(sent.status()).toBe(200);
 
     await them.page.goto("/notifications");
     const me = mePrefix.replace(/^./, (c) => c.toUpperCase());
@@ -43,7 +37,8 @@ test.describe("Say hi", () => {
     const them = await colleague(browser, `hc${Date.now().toString(36)}`);
     await signInOffice(page, uniqueEmail("hi-off"));
     await page.goto("/");
-    const inOffice = page.getByRole("region", { name: "Who's around today" });
+    await page.getByRole("region", { name: "In the office" }).getByRole("button", { name: "See who's in the office" }).first().click();
+    const inOffice = page.getByRole("dialog", { name: "Who's around" });
     await expect(inOffice).toContainText("Say hi is off. Turn it on to wave at people and get invites.");
     await expect(inOffice.getByRole("button", { name: `Wave at ${them.name}` })).toHaveCount(0);
     await inOffice.getByRole("button", { name: "Turn on" }).click();

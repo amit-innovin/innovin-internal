@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { ADMIN_EMAIL, expect, isMobile, test, uniqueEmail, signInEmployee, signInOffice } from "./fixtures";
+import { ADMIN_EMAIL, expect, isMobile, test, uniqueEmail, uniqueText, signInEmployee, signInOffice } from "./fixtures";
 
 // Today (design: https://claude.ai/artifact/1cR9t8dgrFiqAPsFeV1kPo): Apple Health-style summary in Material 3.
 // Check-in is verified by location only; the office network is not proof.
@@ -310,6 +310,51 @@ test.describe("Home", () => {
     await page.reload();
     await expect(pinned).toContainText("2,500 steps today");
     await expect(pinned).toContainText("2,500 this week");
+  });
+
+  test("today's snack is one line; the sheet picks with Undo", async ({ page, browser }) => {
+    const adminCtx = await browser.newContext();
+    const admin = await adminCtx.newPage();
+    await signInEmployee(admin, ADMIN_EMAIL, "/");
+    const times = (t: object) => admin.request.patch("/api/admin/snack-times", { data: { amAt: "11:00", amClose: "10:45", pmAt: "16:00", pmClose: "15:30", orderAt: "15:30", ...t } });
+    const a = uniqueText("Samosa"), b = uniqueText("Fruit bowl");
+    try {
+      expect((await times({ orderAt: "23:59" })).status()).toBe(200);
+      await admin.request.post("/api/snacks", { data: { name: a, shelf: true } });
+      await admin.request.post("/api/snacks", { data: { name: b, shelf: true } });
+      await signInOffice(page, uniqueEmail("home-snack"));
+      const row = page.getByRole("button", { name: /^Today's snack/ });
+      await expect(row).toContainText("Pick a snack");
+      await expect(row).toContainText(/\d+m \d\ds\s*to order/);
+      await expect(page.getByRole("group", { name: "Pick today's snack" })).toHaveCount(0);
+
+      await row.click();
+      const sheet = page.getByRole("dialog", { name: "Today's snack" });
+      await expect(sheet).toContainText("₹50 a head. Nobody sees who picked what.");
+      await expect(sheet).toContainText(/\d+m \d\ds left/);
+      await sheet.getByRole("button", { name: new RegExp(a) }).click();
+      await expect(page.getByText(`Picked ${a}`)).toBeVisible();
+      await expect(sheet.getByRole("button", { name: new RegExp(a), pressed: true })).toBeVisible();
+      // Switching to another item: Undo puts the first one back.
+      await sheet.getByRole("button", { name: new RegExp(b) }).click();
+      await expect(page.getByText(`Picked ${b}`)).toBeVisible();
+      await page.getByRole("button", { name: "Undo" }).first().click();
+      await expect(sheet.getByRole("button", { name: new RegExp(a), pressed: true })).toBeVisible();
+      // Tapping your pick removes it; Undo re-picks it.
+      await sheet.getByRole("button", { name: new RegExp(a) }).click();
+      await expect(page.getByText("Removed your pick")).toBeVisible();
+      await expect(sheet.getByRole("button", { pressed: true })).toHaveCount(0);
+      await page.getByRole("button", { name: "Undo" }).first().click();
+      await expect(sheet.getByRole("button", { name: new RegExp(a), pressed: true })).toBeVisible();
+      await sheet.getByRole("button", { name: "Done" }).click();
+      await expect(sheet).toHaveCount(0);
+      await expect(row).toContainText(a);
+      await page.reload();
+      await expect(page.getByRole("button", { name: /^Today's snack/ })).toContainText(a);
+    } finally {
+      await times({});
+      await adminCtx.close();
+    }
   });
 
   test("links to the old Home panels go to the real page", async ({ page }) => {

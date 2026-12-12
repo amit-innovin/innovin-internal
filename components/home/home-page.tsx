@@ -7,8 +7,8 @@ import { Button, QueryState } from "@/components/m3";
 import { SpeakUpIcon } from "@/components/m3/icons";
 import { AccountButton, NotificationsBell } from "@/components/m3/app-shell";
 import { PostCard } from "@/components/feed/post-card";
-import { clock, TeaActions, teaCopy } from "@/components/snacks/tea";
-import { SnackThumb } from "@/components/snacks/snack-images";
+import { TeaActions, teaCopy } from "@/components/snacks/tea";
+import { SnackLine } from "@/components/home/snack-line";
 import { RollingNumber } from "@/components/m3/rolling-number";
 import { Attendance } from "@/components/home/attendance";
 import { InOffice } from "@/components/home/in-office";
@@ -20,7 +20,7 @@ import { applyPlan, canPlanDay, officeDaysLine, planToast, timeOfDayIST, weekStr
 import { teaToShow } from "@/lib/snacks-rules";
 import { useLastCheck } from "@/lib/wifi-last";
 import { wifiVerdict } from "@/lib/wifi-rules";
-import { useDays, useFeed, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, queryKeys, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
+import { useDays, useFeed, useRsvp, useSnacks, useSteps, useTea, queryKeys, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { readError, send } from "@/lib/fetcher";
 
@@ -358,38 +358,6 @@ function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPo
   );
 }
 
-// ---- Today's snack (the inline picker; Task 8 replaces it) ----
-
-function TodaySnack({ days, snacks }: { days: DaysView; snacks: Snacks }) {
-  const pick = useSnackWrite<{ id: string; action: "pick" | "unpick" }>("PATCH");
-  const checkedIn = !!days.me;
-  if (!snacks.shelf.length) return null;
-  return (
-    <Section title="Today's snack" label="Today's snack">
-      <div className="td-card" style={{ gap: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-          <Link href="/snacks" style={{ fontWeight: 700, fontSize: 15, display: "inline-flex", alignItems: "center" }}>Today&apos;s snack<Chevron /></Link>
-          <span className="m3-small">{snacks.today.open ? `Order goes in at ${clock(snacks.today.orderAt)}` : snacks.today.ordered ? "Order placed" : "Picks closed"}</span>
-        </div>
-        <div className="td-snacks" role="group" aria-label="Pick today's snack">
-          {snacks.shelf.map((s) => {
-            const mine = snacks.today.mine === s.id;
-            return (
-              <button key={s.id} type="button" className="td-snack" aria-pressed={mine} disabled={!checkedIn || !snacks.today.open || pick.isPending}
-                style={{ display: "inline-flex", alignItems: "center" }}
-                onClick={() => pick.mutate({ id: s.id, action: mine ? "unpick" : "pick" }, { onError: (e) => toast.error(e.message) })}>
-                <SnackThumb name={s.name} size={22} radius={11} hideFallback />
-                <span>{s.name}</span>
-              </button>
-            );
-          })}
-        </div>
-        <span className="m3-small">{!checkedIn ? "Check in to pick. Nobody sees who picked what." : !snacks.today.open ? (snacks.today.ordered ? "Today's order is in." : "Picks are closed for today.") : snacks.today.mine ? `You can switch until ${clock(snacks.today.orderAt)}. Nobody sees who picked what.` : "Pick one. Nobody sees who picked what."}</span>
-      </div>
-    </Section>
-  );
-}
-
 // ---- From the team ----
 
 function FromTheTeam({ posts, newIds }: { posts: FeedPost[]; newIds: string[] }) {
@@ -426,7 +394,11 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
         <UpNext days={d} tea={tea} posts={posts} />
         <div style={{ display: "flex", flexDirection: "column", gap: 22, minWidth: 0 }}>
           <InOffice days={d} />
-          {snacks && <TodaySnack days={d} snacks={snacks} />}
+          {snacks && snacks.shelf.length > 0 && (
+            <Section title="Today's snack" label="Today's snack">
+              <SnackLine today={d.today} checkedIn={!!d.me} snacks={snacks} />
+            </Section>
+          )}
         </div>
       </div>
       <Section title="Pinned" label="Pinned">

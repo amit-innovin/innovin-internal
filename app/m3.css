@@ -456,10 +456,6 @@
 @media (min-width: 1100px) { .m3 .td-two { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: start; } }
 .m3 .td-people { display: flex; gap: 6px; overflow-x: auto; }
 .m3 .td-person { flex: 1 0 76px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 13px; font-weight: 600; }
-.m3 .td-snacks { display: flex; gap: 8px; flex-wrap: wrap; }
-.m3 .td-snack { height: 38px; padding: 0 14px; border-radius: 19px; font: 600 13px/1 var(--m3-font); cursor: pointer; border: 1px solid var(--m3-outline); background: transparent; color: var(--m3-on-surface); }
-.m3 .td-snack[aria-pressed="true"] { border-color: transparent; background: var(--m3-primary-container); color: var(--m3-on-primary-container); }
-.m3 .td-snack:disabled { opacity: .45; cursor: default; }
 
 /* From the team: a swipe row on phones, three across from 1100px */
 .m3 .td-team { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 0 18px 4px; }

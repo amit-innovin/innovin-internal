@@ -9,7 +9,7 @@ import { Avatar } from "@/components/m3";
 import { useAdminOverview, useTeamMonth, type PersonRow, type TeamMonth } from "@/lib/queries";
 import { LeavesTab } from "./leaves-tab";
 import { PersonPanel } from "./person-panel";
-import { Chips, Loading, PageHead, Tabs, dayLabel, timeAMPM, todayIST } from "./ui";
+import { Chips, Loading, PageHead, Tabs, dayLabel, todayIST } from "./ui";
 
 type Tab = "attendance" | "leaves";
 type Filter = "all" | "office" | "remote" | "leave" | "exempt" | "admin" | "left";
@@ -76,8 +76,7 @@ function OfficeDays({
                     {team.days.map((d) => {
                       const kind = d.closed ? "closed" : d.future ? null : p.marks[d.date] ?? "out";
                       const [fill, border, label] = kind ? MARK[kind] : ["transparent", "0", ""];
-                      const tm = p.times?.[d.date];
-                      const tip = tm ? `${dayLabel(d.date)}: ${label} (${timeAMPM(tm.checkInAt)}${tm.checkedOut ? " · Checked out" : ""})` : label ? `${dayLabel(d.date)}: ${label}` : undefined;
+                      const tip = label ? `${dayLabel(d.date)}: ${label}` : undefined;
                       return (
                         <td key={d.date} style={{ textAlign: "center", padding: 0 }} title={tip}>
                           <span aria-hidden="true" style={{ display: "inline-block", width: 14, height: 14, borderRadius: 7, boxSizing: "border-box", background: fill, border }} />

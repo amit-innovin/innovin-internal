@@ -11,7 +11,6 @@ import { MarkDayError, useDays, useMarkDay } from "@/lib/queries";
 export type CheckInStep = "idle" | "checking" | "success" | "remote" | "outside" | "blocked" | "no-fix" | "closed" | "manual";
 const PROBLEMS: CheckInStep[] = ["outside", "blocked", "no-fix", "closed"];
 const km = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`);
-export const timeIST = (iso: string) => new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date(iso)).replace(/\s?(am|pm)$/i, "");
 
 const skipKey = (today: string) => `inhouse:auto-checkin-skip:${today}`;
 const readSkipped = (today: string) => {
@@ -34,7 +33,7 @@ const readPermission = async (): Promise<"granted" | "denied" | "prompt" | "unkn
   }
 };
 
-const canUpgradeRemote = (view: DaysView | undefined) => view?.me?.mode === "remote" && !view.me.checkedOut;
+const canUpgradeRemote = (view: DaysView | undefined) => view?.me?.mode === "remote";
 
 const position = () => new Promise<GeolocationPosition>((resolve, reject) => {
   if (!("geolocation" in navigator)) return reject(new Error("unsupported"));
@@ -158,14 +157,14 @@ function useCheckInEngine(enabled = true): CheckInController {
       }
     }
 
-    const startedRemoteAt = stillUpgrading ? latest.me?.at : null;
+    const upgradedFromRemote = stillUpgrading;
     markRef.current.mutate(
       { mode: "office", lat: coords.latitude, lng: coords.longitude, accuracyM: coords.accuracy },
       {
         onSuccess: () => {
           checkingRef.current = false;
           setAutoCheckedIn(trigger === "auto");
-          if (startedRemoteAt) toast.success(`Switched to office · started remote at ${timeIST(startedRemoteAt)}`);
+          if (upgradedFromRemote) toast.success("Switched to office");
           settle("success", trigger === "auto" ? 1800 : 1100);
         },
         onError: (e) => fail(e, trigger === "auto"),
@@ -245,14 +244,14 @@ function useCheckInEngine(enabled = true): CheckInController {
               const canMark = !view?.me || canUpgradeRemote(view);
               if (d <= office.radiusM && canMark && !readSkipped(today) && !checkingRef.current) {
                 checkingRef.current = true;
-                const startedRemoteAt = canUpgradeRemote(view) ? view?.me?.at : null;
+                const upgradedFromRemote = canUpgradeRemote(view);
                 markRef.current.mutate(
                   { mode: "office", lat: pos.coords.latitude, lng: pos.coords.longitude, accuracyM: pos.coords.accuracy },
                   {
                     onSuccess: () => {
                       checkingRef.current = false;
                       setAutoCheckedIn(true);
-                      if (startedRemoteAt) toast.success(`Switched to office · started remote at ${timeIST(startedRemoteAt)}`);
+                      if (upgradedFromRemote) toast.success("Switched to office");
                       settle("success", 1800);
                     },
                     onError: (e) => fail(e, true),
@@ -353,7 +352,7 @@ export function CheckIn({ days }: { days: DaysView }) {
           <span>
             <span style={{ display: "block", fontSize: 20, lineHeight: "26px", fontWeight: 600, color: "var(--m3-on-success-container)" }}>You&apos;re in</span>
             <span className="m3-small" style={{ color: "var(--m3-on-success-container)" }}>
-              Checked in{days.me ? ` at ${timeIST(days.me.at)}` : ""} · {autoCheckedIn ? "automatic location check" : "location confirmed"}
+              Checked in · {autoCheckedIn ? "automatic location check" : "location confirmed"}
             </span>
           </span>
         </div>
@@ -361,7 +360,7 @@ export function CheckIn({ days }: { days: DaysView }) {
         <div role="status" style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <span>
             <span style={{ display: "block", fontSize: 20, lineHeight: "26px", fontWeight: 600, color: "#0C1D29" }}>Working remotely</span>
-            <span className="m3-small" style={{ color: "#0C1D29" }}>Checked in remotely{days.me ? ` at ${timeIST(days.me.at)}` : ""}</span>
+            <span className="m3-small" style={{ color: "#0C1D29" }}>Checked in remotely</span>
           </span>
         </div>
       ) : (

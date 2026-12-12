@@ -40,12 +40,8 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   const body = await readJSON(req);
   const mode = body?.mode;
-  if (mode !== "office" && mode !== "remote" && mode !== "out") return badRequest("Choose office or remote");
+  if (mode !== "office" && mode !== "remote") return badRequest("Choose office or remote");
   const today = todayIST();
-  if (mode === "out") {
-    await store.checkOut(user.email, today, null);
-    return NextResponse.json({ ok: true });
-  }
   const lat = num(body?.lat), lng = num(body?.lng), accuracyM = num(body?.accuracyM);
   if ((lat === null) !== (lng === null) || (lat !== null && (Math.abs(lat) > 90 || Math.abs(lng!) > 180)) || (accuracyM !== null && accuracyM < 0)) {
     return badRequest("Invalid coordinates");

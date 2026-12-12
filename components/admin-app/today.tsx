@@ -17,7 +17,7 @@ import { Avatar } from "@/components/m3";
 import {
   useAdminClaims, useAdminDevices, useAdminOverview, useNudgeCheckin, useSnacks, useSnackWrite, useTea, type AdminData, type PersonRow,
 } from "@/lib/queries";
-import { Chips, Loading, PageHead, dayLabel, fmtTime, hm, timeAMPM, todayIST, useSnack } from "./ui";
+import { Chips, Loading, PageHead, dayLabel, fmtTime, hm, todayIST, useSnack } from "./ui";
 
 type Need = { id: string; title: string; href: string; urgent: boolean; icon: LucideIcon; tone: [string, string] };
 const KIND: Record<AdminData["needsYou"][number]["kind"], [LucideIcon, [string, string]]> = {
@@ -31,21 +31,10 @@ const KIND: Record<AdminData["needsYou"][number]["kind"], [LucideIcon, [string, 
 
 type RosterFilter = "all" | "office" | "remote" | "leave" | "out";
 
-const SOURCE_LABEL: Record<string, string> = {
-  location: "GPS",
-  wifi: "Office Wi-Fi",
-  self: "Remote",
-  late: "Added later",
-  admin: "Set by admin",
-};
-
 function statusCopy(p: PersonRow) {
   if (p.today === "office" || p.today === "remote") {
     const mode = p.today === "office" ? "In office" : "Remote";
-    const inTime = p.markedAt ? timeAMPM(p.markedAt) : "";
-    const status = p.checkedOut ? " · Checked out" : " · Active";
-    const src = p.source ? SOURCE_LABEL[p.source] ?? p.source : "";
-    return { badge: mode, detail: `${inTime}${status}${src ? ` · ${src}` : ""}` };
+    return { badge: mode, detail: p.today === "office" ? "Office · marked" : "Remote" };
   }
   if (p.today === "leave") {
     const what = p.leaveType ? p.leaveType.toUpperCase() : "Leave";
@@ -154,7 +143,6 @@ export function TodayPage() {
     remote: remote.length,
     leave: onLeave.length,
     notMarked: notMarked.length,
-    checkedOut: active.filter((p) => p.checkedOut).length,
     pendingLeaves: 0,
   };
 
@@ -166,8 +154,8 @@ export function TodayPage() {
   ];
 
   const pins: { key: Exclude<RosterFilter, "all">; label: string; color: string; count: number; sub: string; icon: LucideIcon }[] = [
-    { key: "office", label: "In office", color: "var(--m3-primary)", count: counts.office, sub: `${inOffice.filter((p) => p.checkedOut).length} checked out`, icon: Building2 },
-    { key: "remote", label: "Remote", color: "#0C1D29", count: counts.remote, sub: `${remote.filter((p) => p.checkedOut).length} checked out`, icon: Laptop },
+    { key: "office", label: "In office", color: "var(--m3-primary)", count: counts.office, sub: "At the office", icon: Building2 },
+    { key: "remote", label: "Remote", color: "#0C1D29", count: counts.remote, sub: "Working remotely", icon: Laptop },
     { key: "leave", label: "On leave", color: "var(--m3-tertiary)", count: counts.leave, sub: counts.pendingLeaves ? `${counts.pendingLeaves} pending approval` : "Approved & pending", icon: Palmtree },
     { key: "out", label: "Not checked in", color: "var(--m3-on-surface-variant)", count: counts.notMarked, sub: `of ${counts.active} active`, icon: Clock },
   ];

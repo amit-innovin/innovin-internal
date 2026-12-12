@@ -22,8 +22,6 @@ export async function attendanceStatus(email: string | null, ip: string | null) 
     me: day
       ? {
           checkedIn: !isCheckedOut(day),
-          checkedOut: isCheckedOut(day),
-          checkInAt: day.checkInAt,
           location: attendanceLocation(day),
         }
       : null,

@@ -53,6 +53,7 @@ test.describe("Admin app", () => {
     await panel.getByRole("button", { name: "Fix a day" }).click();
     const fix = page.getByRole("dialog", { name: "Fix a day" });
     await expect(fix.getByRole("radio", { name: "Remote", exact: true })).toBeVisible();
+    await expect(fix.locator('input[type="time"]')).toHaveCount(0);
     await fix.getByRole("radio", { name: "Remote", exact: true }).click();
     await fix.getByRole("button", { name: "Save" }).click();
     await expect(fix).toHaveCount(0);
@@ -81,21 +82,29 @@ test.describe("Admin app", () => {
     const row = grid.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
     const remoteRow = grid.getByRole("row").filter({ has: page.getByRole("rowheader", { name: remoteName }) });
     const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" }).format(new Date()).replace(",", "");
-    await expect(row.getByText(`${today}: In office`)).toHaveCount(1);
-    await expect(remoteRow.getByText(`${today}: Remote`)).toHaveCount(1);
+    await expect(row.getByText(`${today}: In office`, { exact: true })).toHaveCount(1);
+    await expect(remoteRow.getByText(`${today}: Remote`, { exact: true })).toHaveCount(1);
+    await expect(row.locator("td[title]").filter({ hasText: today })).toHaveAttribute("title", `${today}: In office`);
     await expect(page.getByRole("button", { name: "Everyone", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= screen.width)).toBe(true);
     await grid.getByRole("button", { name }).click();
     const panel = page.getByRole("region", { name });
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("region", { name: "Leaves and balances" })).toBeVisible();
-    await expect(panel.getByRole("region", { name: "Check-in log" })).toBeVisible();
+    const log = panel.getByRole("region", { name: "Check-in log" });
+    await expect(log).toBeVisible();
+    await expect(log).toContainText("Office");
+    await expect(log).not.toContainText(/\d{1,2}:\d{2}|\b(am|pm)\b|Checked out|Active/i);
 
     await page.goto("/admin");
     await expect(page.getByRole("region", { name: "Attendance summary" })).toBeVisible();
     const todayCard = page.getByRole("region", { name: "Today in the office" });
     await expect(todayCard).toContainText(name);
     await expect(todayCard).toContainText(remoteName);
+    const officeRow = todayCard.locator(".m3a-roster-row").filter({ hasText: name });
+    await expect(officeRow).toContainText("Office · marked");
+    await expect(officeRow).not.toContainText(/\d{1,2}:\d{2}|\b(am|pm)\b|Checked out|Active/i);
+    await expect(todayCard.locator(".m3a-roster-row").filter({ hasText: remoteName })).not.toContainText(/\d{1,2}:\d{2}|Checked out|Active/);
 
     const lateCtx = await browser.newContext();
     const latePage = await lateCtx.newPage();

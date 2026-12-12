@@ -50,7 +50,7 @@ describe("teamMonth", () => {
     const anita = t.people.find((p) => p.email === "a@innovinlabs.com")!;
     expect(anita.marks).toEqual({ "2026-11-02": "office", "2026-11-03": "remote", "2026-11-19": "office" });
     expect(anita).toMatchObject({ office: 2, remote: 1, leave: 0, target: 8 });
-    expect(anita.times["2026-11-02"]).toMatchObject({ checkInAt: "2026-11-02T04:00:00.000Z", checkedOut: false, source: "admin" });
+    expect(anita).not.toHaveProperty("times");
     const arjun = t.people.find((p) => p.email === "b@innovinlabs.com")!;
     expect(arjun).toMatchObject({ name: "Arjun Kumar", exempt: true, left: false, office: 0, remote: 0, leave: 2, target: null });
     expect(arjun.marks).toEqual({ "2026-11-09": "leave", "2026-11-10": "leave" });
@@ -63,20 +63,23 @@ describe("teamMonth", () => {
     expect(t.people.find((p) => p.email === "gone@innovinlabs.com")?.left).toBe(true);
   });
 
-  it("includes remote days and status-only check-out in personMonth and adminOverview", async () => {
+  it("includes remote days in personMonth and adminOverview, with no times or check-out", async () => {
     const { adminOverview, personMonth } = await import("@/lib/admin-view");
     const { todayIST } = await import("@/lib/time");
     const today = todayIST();
     await person("r@innovinlabs.com", "Remote Dev");
     await remoteDay("r@innovinlabs.com", today);
-    await store.checkOut("r@innovinlabs.com", today, null);
     const [ov, pm] = await Promise.all([adminOverview(), personMonth("r@innovinlabs.com", today.slice(0, 7))]);
-    expect(ov.people.find((p) => p.email === "r@innovinlabs.com")).toMatchObject({ today: "remote", checkedOut: true });
-    expect(ov.counts.checkedOut).toBe(1);
-    const todayCell = pm.days.find((d) => d.date === today);
-    expect(todayCell).toMatchObject({ mode: "remote", checkedOut: true });
-    expect(todayCell).not.toHaveProperty("checkOutAt");
-  });
+    const row = ov.people.find((p) => p.email === "r@innovinlabs.com")!;
+    expect(row).toMatchObject({ today: "remote" });
+    expect(row).not.toHaveProperty("markedAt");
+    expect(row).not.toHaveProperty("checkedOut");
+    expect(ov.counts).not.toHaveProperty("checkedOut");
+    const todayCell = pm.days.find((d) => d.date === today)!;
+    expect(todayCell).toMatchObject({ mode: "remote" });
+    expect(todayCell).not.toHaveProperty("checkInAt");
+    expect(todayCell).not.toHaveProperty("checkedOut");
+});
 });
 
 it("strips Zoho check-out times and total hours from personMonth", async () => {

@@ -65,8 +65,6 @@ async function monthView(month: string, email: string | null, verified: boolean,
       present: !!day,
       open: !!day && !isCheckedOut(day),
       location: day ? attendanceLocation(day) : null,
-      checkInAt: day?.checkInAt ?? null,
-      checkedOut: isCheckedOut(day),
       holiday: holidays[date] ?? null,
       working: isWorkingDay(date, closed, zohoHolidays),
       off: nonWorkingReason(date, closed, zohoHolidays),
@@ -105,7 +103,7 @@ export async function POST(req: NextRequest) {
   if (!isAllowedEmail(email)) {
     return NextResponse.json({ error: "Use your Innovin email" }, { status: 403 });
   }
-  if (action !== "in" && action !== "out") return badRequest("Invalid attendance action");
+  if (action !== "in") return badRequest("Invalid attendance action");
 
   // Optional browser geolocation — present on check-in when the employee shared it.
   let lat = num(body.lat);
@@ -119,14 +117,8 @@ export async function POST(req: NextRequest) {
   const now = new Date().toISOString();
   const day = await store.getAttendance(email, date);
 
-  let row;
-  if (action === "out") {
-    if (!day || isCheckedOut(day)) return NextResponse.json({ error: "Check in first" }, { status: 404 });
-    row = await store.checkOut(email, date, null);
-  } else {
-    // Idempotent while checked in; after checkout the same day-row reopens.
-    row = day && !isCheckedOut(day) ? day : await store.checkIn({ id: id(), email, date, checkInAt: now, checkOutAt: null, checkedOut: false, lat, lng, accuracyM });
-  }
+  // Idempotent: one row per day.
+  const row = day && !isCheckedOut(day) ? day : await store.checkIn({ id: id(), email, date, checkInAt: now, checkOutAt: null, checkedOut: false, lat, lng, accuracyM });
 
   const res = NextResponse.json(row);
   res.cookies.set(EMAIL_COOKIE, email, longLivedCookie);

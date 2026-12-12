@@ -60,13 +60,13 @@ test.describe("Home", () => {
     await plannedToday(page);
 
     await expect(page.getByRole("button", { name: "Change today's status" })).toBeVisible();
-    await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText("In office", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^In office · \d/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Check in remotely" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Who's around today" })).toBeVisible();
-    // Your day: one midnight-to-midnight bar, with the check-in time on it.
+    // Your day: one midnight-to-midnight bar. Attendance has no time, so no check-in dot.
     const day = page.getByRole("region", { name: "Your day" });
-    await expect(day.getByRole("listitem", { name: /^In \d{1,2}:\d{2} (am|pm)$/ })).toHaveCount(1);
-    await expect(day.getByText(/^In \d{1,2}:\d{2} (am|pm)$/)).toBeVisible();
+    await expect(day.getByRole("listitem", { name: /^In \d/ })).toHaveCount(0);
     await expect(day).toContainText("12 am");
     await page.screenshot({ path: `output/playwright/m3-home-${test.info().project.name}.png`, fullPage: true });
 
@@ -84,22 +84,24 @@ test.describe("Home", () => {
     await expect(page.getByText(/about \d+(\.\d)? km from the office/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Try office check-in" })).toBeVisible();
     await page.getByRole("button", { name: "Check in remotely" }).click();
-    await expect(page.getByText(/^Remote · \d{1,2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText("Remote", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Remote · /)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "At the office" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Change today's status" })).toBeVisible();
   });
 
-  test("remote to office: moving into the office upgrades today's check-in and keeps remote start", async ({ page, context }) => {
+  test("remote to office: moving into the office upgrades today's check-in", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 12.99, longitude: 77.7 });
     await signInEmployee(page, uniqueEmail("home-hybrid"), "/");
     await plannedToday(page);
     await page.getByRole("button", { name: "Check in remotely" }).click();
-    await expect(page.getByText(/^Remote · \d{1,2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText("Remote", { exact: true })).toBeVisible();
 
     await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241 });
     await page.getByRole("button", { name: "At the office" }).click();
-    await expect(page.getByText(/^In office · \d{1,2}:\d{2} \(remote \d{1,2}:\d{2}\)/)).toBeVisible();
+    await expect(page.getByText("In office", { exact: true })).toBeVisible();
+    await expect(page.getByText(/\(remote|started remote/)).toHaveCount(0);
   });
 
   test("location blocked: says so and shows manual remote check-in immediately", async ({ page }) => {
@@ -113,7 +115,7 @@ test.describe("Home", () => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241 });
     await signInEmployee(page, uniqueEmail("home-quiet"), "/");
-    await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
+    await expect(page.getByText("In office", { exact: true })).toBeVisible();
   });
 
   test("large title greets by time of day; Your day shows only when something is due today", async ({ page }) => {

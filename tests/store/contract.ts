@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { AttendanceRow, AwayRow, EmployeeRow, EventRow, GrievanceRow, StepsRow, Store, WifiRow } from "@/lib/types";
+import type { AttendanceRow, AwayRow, EmployeeRow, EventRow, FixRequestRow, GrievanceRow, StepsRow, Store, WifiRow } from "@/lib/types";
 
 // Behavioural contract every Store adapter must satisfy (JSON file + Postgres).
 export function storeContract(name: string, getStore: () => Promise<Store>, resetData: () => Promise<void>) {
@@ -1099,6 +1099,41 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       it("checks in once even when the same email checks in in parallel", async () => {
         await Promise.all(Array.from({ length: 5 }, () => store.checkIn(attendance())));
         expect(await store.listAttendance("2026-09-23")).toHaveLength(1);
+      });
+    });
+
+    describe("fix requests", () => {
+      const fix = (over: Partial<FixRequestRow> = {}): FixRequestRow => ({ id: uid(), email: "a@innovinlabs.com", date: "2026-09-22", from: null, to: "office", reason: "forgot", status: "pending", note: "", decidedBy: null, decidedAt: null, createdAt: iso(), ...over });
+      const decision = (status: "approved" | "declined" | "withdrawn", note = "") => ({ status, note, decidedBy: "admin@innovinlabs.com", decidedAt: iso(5000) });
+      it("adds one pending request per person and day", async () => {
+        expect(await store.addFixRequest(fix())).not.toBeNull();
+        expect(await store.addFixRequest(fix())).toBeNull();
+        expect(await store.addFixRequest(fix({ date: "2026-09-21" }))).not.toBeNull();
+      });
+      it("after a decision the same day can be asked again", async () => {
+        const first = fix();
+        await store.addFixRequest(first);
+        expect(await store.decideFixRequest(first.id, "pending", decision("declined"))).toBe(true);
+        expect(await store.addFixRequest(fix())).not.toBeNull();
+      });
+      it("decides once", async () => {
+        const row = fix();
+        await store.addFixRequest(row);
+        expect(await store.decideFixRequest(row.id, "pending", decision("approved", "ok"))).toBe(true);
+        expect(await store.decideFixRequest(row.id, "pending", decision("declined", "no"))).toBe(false);
+        expect(await store.getFixRequest(row.id)).toMatchObject({ status: "approved", note: "ok", decidedBy: "admin@innovinlabs.com", decidedAt: iso(5000) });
+        expect(await store.getFixRequest("missing")).toBeNull();
+      });
+      it("lists by email and status, newest first", async () => {
+        const a1 = fix({ date: "2026-09-20", createdAt: iso(1000) });
+        const a2 = fix({ date: "2026-09-21", createdAt: iso(2000) });
+        const b1 = fix({ email: "b@innovinlabs.com", createdAt: iso(3000) });
+        for (const r of [a1, a2, b1]) await store.addFixRequest(r);
+        await store.decideFixRequest(a1.id, "pending", decision("approved"));
+        expect((await store.listFixRequests({})).map((r) => r.id)).toEqual([b1.id, a2.id, a1.id]);
+        expect((await store.listFixRequests({ email: "a@innovinlabs.com" })).map((r) => r.id)).toEqual([a2.id, a1.id]);
+        expect((await store.listFixRequests({ status: "pending" })).map((r) => r.id)).toEqual([b1.id, a2.id]);
+        expect((await store.listFixRequests({ email: "A@innovinlabs.com", status: "approved" })).map((r) => r.id)).toEqual([a1.id]);
       });
     });
 

@@ -50,6 +50,13 @@ export type EventInviteRow = { eventId: string; owner: string; googleId: string;
 export type AttendanceSource = "wifi" | "location" | "self" | "late" | "admin";
 export type DayMode = "office" | "remote";
 
+// A member's request that an admin fix a past day's attendance. One pending request per person and day;
+// once decided it never changes, and the day can be asked about again.
+export type FixReason = "forgot" | "wrong-place" | "phone-off" | "other";
+export type FixStatus = "pending" | "approved" | "declined" | "withdrawn";
+export type FixRequestRow = { id: string; email: string; date: string; from: DayMode | null; to: DayMode;
+  reason: FixReason; status: FixStatus; note: string; decidedBy: string | null; decidedAt: string | null; createdAt: string };
+
 // One entry per day changed after the fact, by the person or by an admin.
 export type HiKind = "wave" | "five" | "thanks" | "chai" | "lunch" | "walk";
 // One wave or invite, today. atTime: "now", "30" (minutes) or "HH:MM" for invites; reply only for invites.
@@ -374,6 +381,12 @@ export interface Store {
   addClaimFile(row: ClaimFileRow, data: string | null): Promise<void>;
   listClaimFiles(claimIds: string[]): Promise<ClaimFileRow[]>;
   getClaimFile(id: string): Promise<{ row: ClaimFileRow; data: string | null } | null>;
+  // Fix requests, newest first. addFixRequest is null when that email+date already has a pending one;
+  // decideFixRequest is false unless the row is still `from` (decided once, like updateClaim).
+  addFixRequest(row: FixRequestRow): Promise<FixRequestRow | null>;
+  listFixRequests(q: { email?: string; status?: FixStatus }): Promise<FixRequestRow[]>;
+  getFixRequest(id: string): Promise<FixRequestRow | null>;
+  decideFixRequest(id: string, from: "pending", patch: { status: Exclude<FixStatus, "pending">; note: string; decidedBy: string | null; decidedAt: string }): Promise<boolean>;
   listDevices(): Promise<DeviceRow[]>;
   getDevice(id: string): Promise<DeviceRow | null>;
   addDevice(row: DeviceRow): Promise<void>;

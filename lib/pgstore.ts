@@ -27,6 +27,8 @@ import type {
   ClaimFileRow,
   ClaimPatch,
   ClaimRow,
+  FixRequestRow,
+  FixStatus,
   ClaimStatus,
   DeviceFileRow,
   DeviceLogRow,
@@ -353,6 +355,21 @@ CREATE TABLE IF NOT EXISTS device_files (
   created_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS device_files_device_idx ON device_files (device_id, log_id);
+CREATE TABLE IF NOT EXISTS fix_requests (
+  id text PRIMARY KEY,
+  email text NOT NULL,
+  date text NOT NULL,
+  from_mode text,
+  to_mode text NOT NULL,
+  reason text NOT NULL,
+  status text NOT NULL,
+  note text NOT NULL DEFAULT '',
+  decided_by text,
+  decided_at timestamptz,
+  created_at timestamptz NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS fix_requests_pending_idx ON fix_requests (lower(email), date) WHERE status = 'pending';
+CREATE INDEX IF NOT EXISTS fix_requests_email_idx ON fix_requests (lower(email), created_at DESC);
 CREATE TABLE IF NOT EXISTS claims (
   id text PRIMARY KEY,
   email text NOT NULL,
@@ -476,6 +493,7 @@ const deviceRow = (r: any): DeviceRow => ({ id: r.id, kind: r.kind, name: r.name
 const deviceLogRow = (r: any): DeviceLogRow => ({ id: r.id, deviceId: r.device_id, email: r.email, action: r.action, note: r.note, at: isoOf(r.at) });
 const deviceFileRow = (r: any): DeviceFileRow => ({ id: r.id, deviceId: r.device_id, logId: r.log_id, name: r.name, mime: r.mime, size: r.size, storage: r.storage, key: r.key, createdAt: isoOf(r.created_at) });
 const claimRow = (r: any): ClaimRow => ({ id: r.id, email: r.email, category: r.category, purpose: r.purpose, amountPaise: Number(r.amount_paise), spentAt: isoOf(r.spent_at), status: r.status, decidedBy: r.decided_by, decidedAt: r.decided_at ? isoOf(r.decided_at) : null, reason: r.reason, paidBy: r.paid_by, paidAt: r.paid_at ? isoOf(r.paid_at) : null, paidRef: r.paid_ref, createdAt: isoOf(r.created_at), updatedAt: isoOf(r.updated_at) });
+const fixRow = (r: any): FixRequestRow => ({ id: r.id, email: r.email, date: r.date, from: r.from_mode, to: r.to_mode, reason: r.reason, status: r.status, note: r.note, decidedBy: r.decided_by, decidedAt: r.decided_at ? isoOf(r.decided_at) : null, createdAt: isoOf(r.created_at) });
 const claimFileRow = (r: any): ClaimFileRow => ({ id: r.id, claimId: r.claim_id, kind: r.kind, name: r.name, mime: r.mime, size: r.size, storage: r.storage, key: r.key, createdAt: isoOf(r.created_at) });
 const CLAIM_COLUMNS: Record<keyof ClaimPatch, string> = { status: "status", decidedBy: "decided_by", decidedAt: "decided_at", reason: "reason", paidBy: "paid_by", paidAt: "paid_at", paidRef: "paid_ref" };
 const DEVICE_COLUMNS: Record<keyof DevicePatch, string> = { name: "name", model: "model", serial: "serial", team: "team", ownerEmail: "owner_email", ownerAccepted: "owner_accepted", status: "status", note: "note" };
@@ -1006,6 +1024,23 @@ class PgStore implements Store {
     const sets = keys.map((k, i) => `${CLAIM_COLUMNS[k]} = $${i + 3}`);
     const res = await this.q(`UPDATE claims SET ${[...sets, `updated_at = $${keys.length + 3}`].join(", ")} WHERE id = $1 AND status = ANY($2) RETURNING *`, [id, from, ...keys.map((k) => patch[k]), updatedAt]);
     return res.rows[0] ? claimRow(res.rows[0]) : null;
+  }
+  async addFixRequest(f: FixRequestRow) {
+    const res = await this.q(`INSERT INTO fix_requests (id, email, date, from_mode, to_mode, reason, status, note, decided_by, decided_at, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT DO NOTHING RETURNING *`,
+      [f.id, f.email, f.date, f.from, f.to, f.reason, f.status, f.note, f.decidedBy, f.decidedAt, f.createdAt]);
+    return res.rows[0] ? fixRow(res.rows[0]) : null;
+  }
+  async listFixRequests(q: { email?: string; status?: FixStatus }) {
+    const res = await this.q(`SELECT * FROM fix_requests WHERE ($1::text IS NULL OR lower(email) = lower($1)) AND ($2::text IS NULL OR status = $2) ORDER BY created_at DESC, id DESC`, [q.email ?? null, q.status ?? null]);
+    return res.rows.map(fixRow);
+  }
+  async getFixRequest(id: string) {
+    const res = await this.q(`SELECT * FROM fix_requests WHERE id = $1`, [id]);
+    return res.rows[0] ? fixRow(res.rows[0]) : null;
+  }
+  async decideFixRequest(id: string, _from: "pending", p: { status: Exclude<FixStatus, "pending">; note: string; decidedBy: string | null; decidedAt: string }) {
+    const res = await this.q(`UPDATE fix_requests SET status = $2, note = $3, decided_by = $4, decided_at = $5 WHERE id = $1 AND status = 'pending'`, [id, p.status, p.note, p.decidedBy, p.decidedAt]);
+    return (res.rowCount ?? 0) > 0;
   }
   async addClaimFile(f: ClaimFileRow, data: string | null) {
     await this.q(`INSERT INTO claim_files (id, claim_id, kind, name, mime, size, storage, key, data, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, [f.id, f.claimId, f.kind, f.name, f.mime, f.size, f.storage, f.key, data, f.createdAt]);

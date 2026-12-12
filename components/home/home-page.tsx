@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronRight, CircleHelp, Footprints, Palmtree, Wifi } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleHelp, Footprints, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, QueryState } from "@/components/m3";
 import { SpeakUpIcon } from "@/components/m3/icons";
@@ -9,17 +9,18 @@ import { AccountButton, NotificationsBell } from "@/components/m3/app-shell";
 import { PostCard } from "@/components/feed/post-card";
 import { clock, TeaActions, teaCopy } from "@/components/snacks/tea";
 import { SnackThumb } from "@/components/snacks/snack-images";
+import { RollingNumber } from "@/components/m3/rolling-number";
 import { Attendance } from "@/components/home/attendance";
 import { SayHiSheet, useSayHiSetting } from "@/components/home/say-hi";
 import type { DaysView } from "@/lib/days";
 import { upNextAnnouncements } from "@/lib/feed-rules";
+import { useInstantAction } from "@/lib/actions";
 import { boardHref } from "@/lib/journey";
-import { displayBalances } from "@/lib/leave";
 import { paceVerdict, plannedCount, timeOfDayIST, weekStrip, type WeekDay } from "@/lib/pace";
 import { teaToShow } from "@/lib/snacks-rules";
 import { useLastCheck } from "@/lib/wifi-last";
 import { wifiVerdict } from "@/lib/wifi-rules";
-import { useAround, useDays, useFeed, useLeaveBalances, usePlanDay, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
+import { useAround, useDays, useFeed, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, queryKeys, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { readError, send } from "@/lib/fetcher";
 
@@ -173,40 +174,50 @@ function PinHead({ href, color, icon, label, when }: { href: string; color: stri
 }
 
 const DOT: Record<WeekDay["state"], React.CSSProperties> = {
-  done: { background: "var(--m3-tertiary)", color: "#FFFFFF", border: 0 },
-  remote: { background: "#D3E5F5", color: "#0C1D29", border: "1.5px solid #6BA2C8" },
-  planned: { color: "var(--m3-tertiary)", border: "2px solid var(--m3-tertiary)" },
+  done: { background: "#65587B", color: "#FFFFFF", border: 0 },
+  remote: { background: "var(--m3-surface-variant)", color: "var(--m3-on-surface-variant)", border: 0 },
+  planned: { color: "#65587B", border: "2px solid #65587B" },
   leave: { background: "var(--m3-tertiary-container)", color: "var(--m3-on-tertiary-container)", border: 0 },
   off: { color: "var(--m3-outline)", border: "1px solid transparent" },
   empty: { color: "var(--m3-outline)", border: "1.5px dashed var(--m3-outline-variant)" },
 };
 
+const SHORT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+type PlanVars = { date: string; planned: boolean };
+
 function OfficeDaysPin({ days }: { days: DaysView }) {
-  const plan = usePlanDay();
-  const pace = paceVerdict({ done: days.summary.done, planned: plannedCount(days), target: days.summary.target, month: days.month });
-  const [head, tail] = pace.short.split(" · ");
-  const big = pace.state === "short" ? head.replace(/^Plan /, "").replace(/ more$/, "") : head;
-  const unit = pace.state === "short" ? "more to plan this month" : pace.state === "track" ? (tail ? `${tail} ${tail.startsWith("1 ") ? "day" : "days"}` : "this month") : "";
+  const plan = useInstantAction<PlanVars, DaysView>({
+    feature: "today",
+    queryKey: queryKeys.days("current"),
+    request: (v) => ({ url: "/api/days/plan", method: "PATCH", json: v }),
+    apply: (d, v) => d && { ...d, days: d.days.map((x) => (x.date === v.date ? { ...x, planned: v.planned } : x)) },
+    reverse: (v) => ({ date: v.date, planned: !v.planned }),
+    message: (v) => `${v.planned ? "Planned" : "Unplanned"} ${SHORT_DAY.format(new Date(`${v.date}T00:00:00Z`))} ${Number(v.date.slice(8))}`,
+  });
+  const target = days.summary.target;
+  const count = days.summary.done + plannedCount(days);
+  const pace = !target ? "No office days needed" : count >= target ? "On track this month" : `Tap a day to plan · ${target - count} to go`;
   return (
     <div className="td-pin td-wide">
-      <PinHead href="/days" color="var(--m3-tertiary)" icon={<CalendarDays size={16} strokeWidth={2.2} aria-hidden="true" />} label="Office days" when="This week" />
-      <span><span className="td-big">{big}</span> <span className="td-unit">{unit}</span></span>
-      <div className="td-week" role="group" aria-label={pace.long}>
+      <PinHead href="/days" color="#65587B" icon={<CalendarDays size={16} strokeWidth={2.2} aria-hidden="true" />} label="Office days" when="This week" />
+      <span><span className="td-big">{count}</span>{target ? <span className="td-unit"> of {target}</span> : null}</span>
+      <div className="td-week" role="group" aria-label={pace}>
         {weekStrip(days).map((d) => {
           const row = days.days.find((x) => x.date === d.date);
-          const canPlan = !!row && d.date > days.today && row.working && !row.leave;
+          const canPlan = !!row && d.date > days.today && row.working && !row.leave && !row.mode;
           const style = { ...DOT[d.state], ...(d.today ? { outline: "2px solid var(--m3-on-surface)", outlineOffset: 2 } : {}) };
           return (
             <span key={d.date} className="td-day" style={{ fontWeight: d.today ? 800 : 500 }}>
               {canPlan
-                ? <button type="button" className="td-dot" style={style} aria-pressed={!!row?.planned} aria-label={`${d.label} ${d.day}: ${row?.planned ? "planned, tap to unplan" : "tap to plan"}`} disabled={plan.isPending}
-                  onClick={() => plan.mutate({ date: d.date, planned: !row?.planned }, { onError: (e) => toast.error(e.message) })}>{d.day}</button>
+                ? <button type="button" className="td-dot" style={style} aria-pressed={!!row?.planned} aria-label={`${d.label} ${d.day}: ${row?.planned ? "planned, tap to unplan" : "tap to plan"}`}
+                  onClick={() => plan({ date: d.date, planned: !row?.planned })}>{d.day}</button>
                 : <span className="td-dot" style={style} aria-label={`${d.label} ${d.day}: ${d.state}`}>{d.day}</span>}
               {d.label}
             </span>
           );
         })}
       </div>
+      <span className="m3-small">{pace}</span>
     </div>
   );
 }
@@ -243,10 +254,10 @@ function StepsPin() {
   return (
     <div className="td-pin td-wide">
       <PinHead href="/steps" color="var(--m3-success)" icon={<Footprints size={16} strokeWidth={2.2} aria-hidden="true" />} label="10K steps" when="Today" />
-      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0, flex: 1 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
           <span style={{ display: "flex", flexDirection: "column" }}>
-            <span><span className="td-big">{fmt(today)}</span> <span className="td-unit">steps today</span></span>
+            <span><RollingNumber className="td-big" value={today} unit="steps today" /> <span className="td-unit" aria-hidden="true">steps today</span></span>
             {week > 0 && <span className="m3-small">{fmt(week)} this week</span>}
           </span>
           <form onSubmit={submit} style={{ display: "flex", gap: 6 }}>
@@ -256,36 +267,10 @@ function StepsPin() {
             <Button type="submit" variant="tonal" disabled={!value || add.isPending} style={{ height: 34, padding: "0 12px", fontSize: 13, background: "var(--m3-success-container)", color: "var(--m3-on-success-container)" }}>Add</Button>
           </form>
         </span>
-        <svg role="img" aria-label={`${fmt(today)} of 10,000 steps`} width="60" height="60" viewBox="0 0 44 44" style={{ flex: "none" }}>
-          <circle cx="22" cy="22" r="17" fill="none" stroke="#DDF1E4" strokeWidth="7" />
-          <circle cx="22" cy="22" r="17" fill="none" stroke="var(--m3-success)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(pct * 106.8).toFixed(1)} 106.8`} transform="rotate(-90 22 22)" />
-        </svg>
-      </div>
-    </div>
-  );
-}
-
-const LEAVE_NAME = { cl: "Casual", sl: "Sick", el: "Earned", fl: "Flexible" } as const;
-const showLeaveCount = (n: number | null) => (n === null ? "—" : fmt(n));
-function LeavePin() {
-  const leaveQuery = useLeaveBalances();
-  const leave = leaveQuery.data;
-  const bal = displayBalances(leave);
-  const cl = bal.rows.find((l) => l.type === "cl");
-  const rest = bal.rows.filter((l) => l.type !== "cl");
-  const asOf = bal.at ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: IST }).format(new Date(bal.at)) : null;
-  return (
-    <div className="td-pin">
-      <PinHead href="/days?tab=leave" color="#8A4A00" icon={<Palmtree size={16} strokeWidth={2.2} aria-hidden="true" />} label="Leave" when={bal.fromZoho && asOf ? `${bal.shortSource} · ${asOf}` : bal.shortSource} />
-      {leaveQuery.isError ? (
-        <span role="alert" className="m3-small" style={{ color: "var(--m3-error)" }}>Couldn&apos;t load leave balances.</span>
-      ) : cl ? (
-        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <span><span className="td-big">{showLeaveCount(cl.remaining)}</span> <span className="td-unit">casual days left</span></span>
-          <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>{rest.map((l) => <span key={l.type} className="td-tag">{LEAVE_NAME[l.type]} {showLeaveCount(l.remaining)}</span>)}</span>
+        <div role="progressbar" aria-label="Steps toward 10,000" aria-valuemin={0} aria-valuemax={10000} aria-valuenow={Math.min(today, 10000)} style={{ height: 6, borderRadius: 3, background: "var(--m3-surface-variant)", overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${pct * 100}%`, background: "var(--m3-success)", transition: "width var(--m3-dur) var(--m3-spring)" }} />
         </div>
-      ) : <span className="m3-small">{leave && !leave.signedIn ? "Sign in with Google to see your balances." : "Balances show here once Zoho has them."}</span>}
-      {leave?.applyUrl && <a href={leave.applyUrl} target="_blank" rel="noreferrer" className="m3-btn m3-btn-text" style={{ alignSelf: "flex-start", height: 32, padding: "0 6px", fontSize: 13 }}>Apply in Zoho</a>}
+      </div>
     </div>
   );
 }
@@ -511,7 +496,6 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
       <Section title="Pinned" label="Pinned">
         <div className="td-pins">
           <OfficeDaysPin days={d} />
-          <LeavePin />
           <WifiPin />
           <StepsPin />
         </div>

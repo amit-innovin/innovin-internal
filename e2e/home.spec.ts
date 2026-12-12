@@ -223,12 +223,29 @@ test.describe("Home", () => {
     await expect(page.getByRole("region", { name: "Pinned" })).toBeVisible();
   });
 
-  test("office days show a verdict, not counts", async ({ page }) => {
+  test("office days show count of target and plan a day with Undo", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("home-week"), "/");
     const pinned = page.getByRole("region", { name: "Pinned" });
-    await expect(pinned).toContainText(/more to plan|On track|Done for|No office days needed/);
+    await expect(pinned).toContainText(/\d+ of \d+/);
+    await expect(pinned).toContainText(/On track this month|Tap a day to plan · \d+ to go|No office days needed/);
     await expect(page.getByText(/\d+ in (the office|today)/)).toHaveCount(0);
-    await expect(page.getByText(/\d+ done · \d+ planned/)).toHaveCount(0);
+    const free = pinned.getByRole("button", { name: /tap to plan$/ }).first();
+    test.skip(!(await free.count()), "no free future day left this week");
+    const label = (await free.getAttribute("aria-label")) ?? "";
+    const [, wd, num] = label.match(/^(\w+) (\d+):/) ?? [];
+    const short = wd === "Today" ? "" : wd;
+    await free.click();
+    await expect(page.getByText(`Planned ${short} ${num}`)).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(pinned.getByRole("button", { name: new RegExp(`^${wd} ${num}: tap to plan$`) })).toBeVisible();
+  });
+
+  test("no leave balances on Today", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("home-noleave"), "/");
+    const pinned = page.getByRole("region", { name: "Pinned" });
+    await expect(pinned).toBeVisible();
+    await expect(pinned).not.toContainText(/casual days left|Apply in Zoho/i);
+    await expect(pinned.getByText("Leave", { exact: true })).toHaveCount(0);
   });
 
   test("the bell, Wi-Fi and Speak up open their own pages", async ({ page }) => {

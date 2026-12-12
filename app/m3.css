@@ -450,7 +450,6 @@
 .m3 .td-day { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--m3-on-surface-variant); }
 .m3 .td-dot { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; font: 700 12px/1 var(--m3-font); padding: 0; background: transparent; }
 .m3 button.td-dot { cursor: pointer; }
-.m3 .td-tag { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 8px; font-size: 12px; font-weight: 600; background: #FFF1E3; color: #4A2800; }
 
 /* Two columns: Up next | In the office */
 .m3 .td-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }

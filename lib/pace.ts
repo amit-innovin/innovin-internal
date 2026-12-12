@@ -62,3 +62,33 @@ export function timeOfDayIST(now: Date): TimeOfDay {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", hourCycle: "h23" }).format(now));
   return hour < 5 ? "evening" : hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
 }
+
+// ---- Today's Pinned "Office days": what the card shows and how a tap on a day writes ----
+
+// "3 of 8" plus the line under the week strip. A null or zero target means nothing is required.
+export function officeDaysLine(view: DaysView): { count: number; target: number | null; line: string } {
+  const count = view.summary.done + plannedCount(view);
+  const target = view.summary.target || null;
+  const line = !target ? "No office days needed" : count >= target ? "On track this month" : `Tap a day to plan · ${target - count} to go`;
+  return { count, target, line };
+}
+
+// Free means a future working day, not on leave, and not already marked.
+export function canPlanDay(view: DaysView, date: string): boolean {
+  const row = view.days.find((d) => d.date === date);
+  return !!row && date > view.today && row.working && !row.leave && !row.mode;
+}
+
+export type PlanVars = { date: string; planned: boolean };
+
+export function planToast(v: PlanVars): string {
+  const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(`${v.date}T00:00:00Z`));
+  return `${v.planned ? "Planned" : "Unplanned"} ${weekday} ${Number(v.date.slice(8))}`;
+}
+
+// The optimistic view: `added` (planned on top of the usual weekdays) follows `planned`, as the server computes it.
+export function applyPlan(view: DaysView | undefined, v: PlanVars): DaysView | undefined {
+  if (!view) return view;
+  const usual = view.officeDays.includes(weekdayIndex(v.date));
+  return { ...view, days: view.days.map((d) => (d.date === v.date ? { ...d, planned: v.planned, added: v.planned && !usual } : d)) };
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DaysView } from "@/lib/days";
-import { paceVerdict, plannedCount, timeOfDayIST, weekStrip } from "@/lib/pace";
+import { applyPlan, canPlanDay, officeDaysLine, paceVerdict, planToast, plannedCount, timeOfDayIST, weekStrip } from "@/lib/pace";
 
 describe("pace verdict", () => {
   it("done at 8 of 8", () =>
@@ -85,5 +85,46 @@ describe("this week strip", () => {
     const v = view({ me: { mode: "remote", source: "self" } });
     v.days[1] = { ...v.days[1], mode: "remote" };
     expect(weekStrip(v)[0].state).toBe("remote");
+  });
+});
+
+describe("office days card", () => {
+  it("counts done plus planned against the target", () => {
+    expect(officeDaysLine(view())).toEqual({ count: 8, target: 8, line: "On track this month" });
+  });
+  it("says how many are left to plan", () => {
+    const v = view({ summary: { done: 2, target: 8 } as DaysView["summary"] });
+    expect(officeDaysLine(v)).toEqual({ count: 5, target: 8, line: "Tap a day to plan · 3 to go" });
+  });
+  it("shows no requirement for a null or zero target", () => {
+    expect(officeDaysLine(view({ summary: { done: 1, target: null } as unknown as DaysView["summary"] })).line).toBe("No office days needed");
+    expect(officeDaysLine(view({ summary: { done: 1, target: 0 } as DaysView["summary"] })).target).toBeNull();
+  });
+  it("lets only a free future working day be planned (weekday today)", () => {
+    const v = view({ days: [...view().days, day("2026-11-24", { mode: "remote" })] });
+    expect(canPlanDay(v, "2026-11-17")).toBe(true);
+    expect(canPlanDay(v, "2026-11-16")).toBe(false); // today
+    expect(canPlanDay(v, "2026-11-13")).toBe(false); // past
+    expect(canPlanDay(v, "2026-11-19")).toBe(false); // leave
+    expect(canPlanDay(v, "2026-11-20")).toBe(false); // not a working day
+    expect(canPlanDay(v, "2026-11-24")).toBe(false); // already marked
+    expect(canPlanDay(v, "2026-11-30")).toBe(false); // not in the view
+  });
+  it("words the toast with weekday and day number", () => {
+    expect(planToast({ date: "2026-11-20", planned: true })).toBe("Planned Fri 20");
+    expect(planToast({ date: "2026-11-20", planned: false })).toBe("Unplanned Fri 20");
+  });
+  it("applies a plan and keeps added consistent", () => {
+    const v = view();
+    const on = applyPlan(v, { date: "2026-11-17", planned: true })!;
+    const tue = on.days.find((d) => d.date === "2026-11-17")!;
+    expect(tue.planned).toBe(true);
+    expect(tue.added).toBe(true); // Tuesday is not a usual office day (Mon, Wed)
+    const usual = applyPlan(v, { date: "2026-11-18", planned: true })!.days.find((d) => d.date === "2026-11-18")!;
+    expect(usual.added).toBe(false);
+    const off = applyPlan(on, { date: "2026-11-17", planned: false })!.days.find((d) => d.date === "2026-11-17")!;
+    expect([off.planned, off.added]).toEqual([false, false]);
+    expect(v.days.find((d) => d.date === "2026-11-17")!.planned).toBe(false); // input untouched
+    expect(applyPlan(undefined, { date: "2026-11-17", planned: true })).toBeUndefined();
   });
 });

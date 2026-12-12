@@ -16,7 +16,7 @@ import type { DaysView } from "@/lib/days";
 import { upNextAnnouncements } from "@/lib/feed-rules";
 import { useInstantAction } from "@/lib/actions";
 import { boardHref } from "@/lib/journey";
-import { paceVerdict, plannedCount, timeOfDayIST, weekStrip, type WeekDay } from "@/lib/pace";
+import { applyPlan, canPlanDay, officeDaysLine, planToast, timeOfDayIST, weekStrip, type PlanVars, type WeekDay } from "@/lib/pace";
 import { teaToShow } from "@/lib/snacks-rules";
 import { useLastCheck } from "@/lib/wifi-last";
 import { wifiVerdict } from "@/lib/wifi-rules";
@@ -182,21 +182,16 @@ const DOT: Record<WeekDay["state"], React.CSSProperties> = {
   empty: { color: "var(--m3-outline)", border: "1.5px dashed var(--m3-outline-variant)" },
 };
 
-const SHORT_DAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
-type PlanVars = { date: string; planned: boolean };
-
 function OfficeDaysPin({ days }: { days: DaysView }) {
   const plan = useInstantAction<PlanVars, DaysView>({
     feature: "today",
     queryKey: queryKeys.days("current"),
     request: (v) => ({ url: "/api/days/plan", method: "PATCH", json: v }),
-    apply: (d, v) => d && { ...d, days: d.days.map((x) => (x.date === v.date ? { ...x, planned: v.planned } : x)) },
+    apply: applyPlan,
     reverse: (v) => ({ date: v.date, planned: !v.planned }),
-    message: (v) => `${v.planned ? "Planned" : "Unplanned"} ${SHORT_DAY.format(new Date(`${v.date}T00:00:00Z`))} ${Number(v.date.slice(8))}`,
+    message: planToast,
   });
-  const target = days.summary.target;
-  const count = days.summary.done + plannedCount(days);
-  const pace = !target ? "No office days needed" : count >= target ? "On track this month" : `Tap a day to plan · ${target - count} to go`;
+  const { count, target, line: pace } = officeDaysLine(days);
   return (
     <div className="td-pin td-wide">
       <PinHead href="/days" color="#65587B" icon={<CalendarDays size={16} strokeWidth={2.2} aria-hidden="true" />} label="Office days" when="This week" />
@@ -204,7 +199,7 @@ function OfficeDaysPin({ days }: { days: DaysView }) {
       <div className="td-week" role="group" aria-label={pace}>
         {weekStrip(days).map((d) => {
           const row = days.days.find((x) => x.date === d.date);
-          const canPlan = !!row && d.date > days.today && row.working && !row.leave && !row.mode;
+          const canPlan = canPlanDay(days, d.date);
           const style = { ...DOT[d.state], ...(d.today ? { outline: "2px solid var(--m3-on-surface)", outlineOffset: 2 } : {}) };
           return (
             <span key={d.date} className="td-day" style={{ fontWeight: d.today ? 800 : 500 }}>

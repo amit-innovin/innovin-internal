@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
-import { useSayHiSetting } from "@/components/home/say-hi";
+import { SayHiSheet, useSayHiSetting } from "@/components/home/say-hi";
 import { Sheet } from "@/components/m3/sheet";
 import { useHeldSend } from "@/lib/actions";
 import { arrivalOrder, newArrivals } from "@/lib/arrivals";
@@ -36,6 +37,8 @@ export function InOffice({ days }: { days: DaysView }) {
   const wide = useWide();
   const [open, setOpen] = useState(false);
   const turnOn = useSayHiSetting();
+  const qc = useQueryClient();
+  const [hiFor, setHiFor] = useState<Wave | null>(null);
   // Arrivals are spotted while rendering (not in an effect): compare each new poll's office list
   // with the previous one. The first load is the baseline, so nobody "just arrived" on page open.
   const [seen, setSeen] = useState<{ data: unknown; ids: string[] | null; arrived: string[]; fresh: string[] }>({ data: null, ids: null, arrived: [], fresh: [] });
@@ -46,6 +49,11 @@ export function InOffice({ days }: { days: DaysView }) {
     const fresh = seen.ids ? newArrivals(seen.ids, officeIds) : [];
     setSeen({ data: dir.data, ids: officeIds, arrived: [...fresh.slice().reverse(), ...seen.arrived], fresh });
   }
+  // Someone new may have turned Say hi on or just checked in: refresh the days view (not polled) so
+  // Wave eligibility matches the live list the card is announcing.
+  useEffect(() => {
+    if (seen.fresh.length) void qc.invalidateQueries({ queryKey: queryKeys.days("current") });
+  }, [seen.fresh, qc]);
   const order = arrivalOrder(officeIds, seen.arrived);
   const byEmail = new Map(office.map((p) => [p.email, p]));
   const faces = order.map((id) => byEmail.get(id)!);
@@ -58,7 +66,7 @@ export function InOffice({ days }: { days: DaysView }) {
   const waved = (email: string) => !!days.sent[email.toLowerCase()];
   const wave = useHeldSend<Wave, DaysView>({
     feature: "today",
-    key: (v) => `wave:${v.email}`,
+    key: (v) => `wave:${v.email.toLowerCase()}`,
     request: (v) => ({ url: "/api/hi", method: "POST", json: { to: v.email, kind: "wave" } }),
     message: (v) => `Waving at ${firstOf(v.name)}…`,
     queryKey: queryKeys.days("current"),
@@ -74,14 +82,16 @@ export function InOffice({ days }: { days: DaysView }) {
         <h2>In the office {live_}</h2>
         {wide && <Link href="/people" className="m3-btn m3-btn-text">Everyone</Link>}
       </div>
-      {dir.isError && !dir.data ? (
+      {dir.isPending ? (
+        <div className="td-card"><span className="m3-small">Loading…</span></div>
+      ) : dir.isError && !dir.data ? (
         <div className="td-card"><span className="m3-small">Couldn&apos;t load this. Try again in a moment.</span></div>
       ) : wide ? (
         <div className="td-card">
           <div className="io-grid">
             {shown.map((p, i) => (
               <div key={p.email} className={`io-face${seen.fresh.includes(p.email) ? " io-fresh" : ""}`}>
-                <button type="button" className="io-face-open" onClick={() => setOpen(true)} aria-label={`${firstOf(p.name)}, in the office. See who's in the office`}>
+                <button type="button" className="io-face-open" onClick={() => (canWave(p.email) ? setHiFor({ email: p.email, name: firstOf(p.name) }) : setOpen(true))} aria-label={canWave(p.email) ? `Say hi to ${firstOf(p.name)}` : `${firstOf(p.name)}, in the office. See who's in the office`}>
                   <span className="io-ava io-ava-lg" style={tone(i)} aria-hidden="true">{ini(p.name)}</span>
                   <span className="io-name">{firstOf(p.name)}</span>
                 </button>
@@ -92,7 +102,7 @@ export function InOffice({ days }: { days: DaysView }) {
             ))}
             {more > 0 && <button type="button" className="io-ava io-more" onClick={() => setOpen(true)} aria-label={`${more} more. See who's in the office`}>+{more}</button>}
           </div>
-          <span className="m3-small">{faces.length ? "Hover a face to wave · click for Say hi on People" : line}</span>
+          <span className="m3-small">{faces.length ? "Hover a face to wave · click for Say hi" : line}</span>
         </div>
       ) : (
         <button type="button" className="td-card io-tap" onClick={() => setOpen(true)} aria-label="See who's in the office">
@@ -106,18 +116,19 @@ export function InOffice({ days }: { days: DaysView }) {
           <ChevronRight size={18} aria-hidden="true" className="io-chev" />
         </button>
       )}
+      {hiFor && <SayHiSheet person={hiFor} sentToday={Object.keys(days.sent).length} onClose={() => setHiFor(null)} />}
       <AroundSheet open={open} onClose={() => setOpen(false)} people={everyone.filter((p) => !p.me)} order={order} sayHiOn={days.sayHi}
-        canWave={canWave} waved={waved} wave={(p) => wave({ email: p.email, name: p.name })}
+        canWave={canWave} waved={waved} sayHi={(p) => { setOpen(false); setHiFor({ email: p.email, name: firstOf(p.name) }); }} wave={(p) => wave({ email: p.email, name: p.name })}
         turnOn={{ pending: turnOn.isPending, run: () => turnOn.mutate(true, { onError: (e) => toast.error(e.message) }) }} />
     </section>
   );
 }
 
-function AroundSheet({ open, onClose, people, order, sayHiOn, canWave, waved, wave, turnOn }: {
+function AroundSheet({ open, onClose, people, order, sayHiOn, canWave, waved, wave, sayHi, turnOn }: {
   open: boolean; onClose: () => void;
   people: (Person & { today: "office" | "remote" | "leave" | null })[];
   order: string[]; sayHiOn: boolean;
-  canWave: (email: string) => boolean; waved: (email: string) => boolean; wave: (p: Person) => void;
+  canWave: (email: string) => boolean; waved: (email: string) => boolean; wave: (p: Person) => void; sayHi: (p: Person) => void;
   turnOn: { pending: boolean; run: () => void };
 }) {
   const [tab, setTab] = useState<Tab>("office");
@@ -140,8 +151,17 @@ function AroundSheet({ open, onClose, people, order, sayHiOn, canWave, waved, wa
         <div role="list" aria-label={label} className="io-rows">
           {rows.map((p, i) => (
             <div key={p.email} role="listitem" className="io-row">
-              <span className="io-ava io-ava-md" style={tone(i)} aria-hidden="true">{ini(p.name)}</span>
-              <span className="io-who"><b>{firstOf(p.name)}</b>{(tab === "office" ? p.team : tab === "remote" ? "Remote today" : "On leave") && <span className="m3-small" style={{ display: "block" }}>{tab === "office" ? p.team : tab === "remote" ? "Remote today" : "On leave"}</span>}</span>
+              {tab === "office" && canWave(p.email) ? (
+                <button type="button" className="io-who-open" aria-label={`Say hi to ${firstOf(p.name)}`} onClick={() => sayHi(p)}>
+                  <span className="io-ava io-ava-md" style={tone(i)} aria-hidden="true">{ini(p.name)}</span>
+                  <span className="io-who"><b>{firstOf(p.name)}</b>{(tab === "office" ? p.team : tab === "remote" ? "Remote today" : "On leave") && <span className="m3-small" style={{ display: "block" }}>{tab === "office" ? p.team : tab === "remote" ? "Remote today" : "On leave"}</span>}</span>
+                </button>
+              ) : (
+                <>
+                  <span className="io-ava io-ava-md" style={tone(i)} aria-hidden="true">{ini(p.name)}</span>
+                  <span className="io-who"><b>{firstOf(p.name)}</b>{(tab === "office" ? p.team : tab === "remote" ? "Remote today" : "On leave") && <span className="m3-small" style={{ display: "block" }}>{tab === "office" ? p.team : tab === "remote" ? "Remote today" : "On leave"}</span>}</span>
+                </>
+              )}
               {tab === "office" && canWave(p.email) && (waved(p.email)
                 ? <button type="button" disabled className="m3-btn m3-btn-tonal io-wave-btn" aria-label={`Waved at ${firstOf(p.name)}`}>Waved</button>
                 : <button type="button" className="m3-btn m3-btn-outlined io-wave-btn" aria-label={`Wave at ${firstOf(p.name)}`} onClick={() => wave(p)}>👋 Wave</button>)}

@@ -18,9 +18,19 @@ test.describe("Say hi", () => {
     const mePrefix = `ha${Date.now().toString(36)}`;
     await signInOffice(page, uniqueEmail(mePrefix));
     await page.request.post("/api/hi/setting", { data: { on: true } });
-    // Invites go out from the Say hi flow; Home's Who's around only waves.
-    const sent = await page.request.post("/api/hi", { data: { to: them.email, kind: "chai", time: "now" } });
-    expect(sent.status()).toBe(200);
+    await page.goto("/");
+    await page.getByRole("region", { name: "In the office" }).getByRole("button", { name: "See who's in the office" }).or(page.getByRole("button", { name: `Say hi to ${them.name}` })).first().click();
+    if (await page.getByRole("dialog", { name: "Who's around" }).isVisible()) {
+      await page.getByRole("dialog", { name: "Who's around" }).getByRole("button", { name: `Say hi to ${them.name}` }).click();
+    }
+    const sheet = page.getByRole("dialog", { name: `Say hi to ${them.name}` });
+    await expect(sheet.getByRole("button", { name: /^Pick something to send$/ })).toBeDisabled();
+    await sheet.getByRole("button", { name: "Chai break?" }).click();
+    await expect(sheet.getByRole("button", { name: "Send Chai break" })).toBeDisabled();
+    await sheet.getByRole("button", { name: "Now" }).click();
+    await sheet.getByRole("button", { name: "Send Chai break" }).click();
+    await expect(page.getByText(`Sent to ${them.name}`)).toBeVisible();
+    await expect.poll(async () => (await (await page.request.get("/api/days")).json()).sent[them.email.toLowerCase()]).toMatch(/^Chai/);
 
     await them.page.goto("/notifications");
     const me = mePrefix.replace(/^./, (c) => c.toUpperCase());

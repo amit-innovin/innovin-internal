@@ -31,7 +31,7 @@ test.describe("Home", () => {
     await expect(card.getByRole("button", { name: "See who's in the office" })).toBeVisible();
     if (!isMobile(page)) {
       await expect(card.getByText(inName, { exact: true })).toBeVisible();
-      await expect(card).toContainText("Hover a face to wave · click for Say hi on People");
+      await expect(card).toContainText("Hover a face to wave · click for Say hi");
     } else {
       await expect(card).toContainText(/Tap to see everyone and wave|just arrived · tap to wave/);
     }

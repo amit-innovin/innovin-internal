@@ -422,17 +422,25 @@
 .m3 .td-grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .m3 .td-grow b { font-size: 15px; line-height: 20px; }
 
-/* Your day ribbon */
-.m3 .td-ribbon { position: relative; height: 92px; margin: 0 6px; overflow: hidden; }
-.m3 .td-track, .m3 .td-past { position: absolute; left: 0; top: 44px; height: 6px; border-radius: 3px; }
-.m3 .td-track { right: 0; background: #E3E8EF; }
-.m3 .td-past { background: #9CCBEA; }
-.m3 .td-hour { position: absolute; top: 72px; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: var(--m3-outline); white-space: nowrap; }
-.m3 .td-pin-label { position: absolute; transform: translateX(-50%); white-space: nowrap; max-width: 48%; overflow: hidden; text-overflow: ellipsis; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; }
-.m3 .td-pin-dot { position: absolute; top: 40px; width: 14px; height: 14px; border-radius: 7px; transform: translateX(-50%); }
-.m3 .td-now-line { position: absolute; top: 36px; height: 22px; width: 2px; border-radius: 1px; background: var(--m3-on-surface); transform: translateX(-50%); }
-.m3 .td-now { display: none; position: absolute; top: 6px; transform: translateX(-50%); font-size: 10px; font-weight: 800; letter-spacing: .04em; color: #FFFFFF; background: var(--m3-on-surface); border-radius: 6px; padding: 3px 6px; white-space: nowrap; }
-@media (max-width: 767px) { .m3 .td-hour-mid { display: none; } .m3 .td-pin-label { font-size: 11px; padding: 3px 7px; } }
+/* Up next: the day bar (8 am to 8 pm) on top of the card, then rows */
+.m3 .td-upnext { padding-top: 12px; padding-bottom: 4px; }
+.m3 .td-daybar { position: relative; height: 50px; margin: 0 6px 4px; }
+.m3 .td-daybar-track, .m3 .td-daybar-past { position: absolute; left: 0; top: 10px; height: 6px; border-radius: 3px; }
+.m3 .td-daybar-track { right: 0; background: #EBEEF4; }
+.m3 .td-daybar-past { background: var(--m3-primary-container); }
+.m3 .td-daybar-now { position: absolute; top: 2px; width: 2px; height: 22px; border-radius: 1px; background: var(--m3-on-surface); transform: translateX(-1px); z-index: 1; }
+.m3 .td-daybar-marks { list-style: none; margin: 0; padding: 0; }
+.m3 .td-mark { position: absolute; top: 6px; transform: translateX(-7px); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.m3 .td-mark-end { align-items: flex-end; transform: translateX(calc(-100% + 7px)); }
+.m3 .td-mark-dot { box-sizing: border-box; width: 14px; height: 14px; border-radius: 7px; background: #FFFFFF; border: 2px solid #FFFFFF; box-shadow: 0 0 0 1px var(--m3-primary); transition: background .3s, box-shadow .3s; }
+.m3 .td-mark[data-done] .td-mark-dot { background: var(--m3-success); box-shadow: 0 0 0 1px var(--m3-success); }
+.m3 .td-mark-label { font-size: 11px; font-weight: 600; color: var(--m3-on-surface-variant); white-space: nowrap; }
+.m3 .td-mark-low .td-mark-label { margin-top: 14px; }
+.m3 .td-daybar + .td-row { border-top: 1px solid #E6E9EE; }
+.m3 .td-more { min-height: 44px; color: var(--m3-primary); font-size: 14px; font-weight: 600; }
+.m3 .td-alldone { display: flex; align-items: center; gap: 10px; background: var(--m3-success-container); color: var(--m3-on-success-container); border-radius: 16px; padding: 12px 14px; font-size: 14px; animation: td-rise .5s cubic-bezier(.3,1.4,.5,1); }
+@keyframes td-rise { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .m3 .td-alldone { animation: none; } .m3 .td-mark-dot { transition: none; } }
 
 /* Pinned summary cards */
 .m3 .td-pins { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -451,11 +459,29 @@
 .m3 .td-dot { width: 32px; height: 32px; border-radius: 16px; display: grid; place-items: center; font: 700 12px/1 var(--m3-font); padding: 0; background: transparent; }
 .m3 button.td-dot { cursor: pointer; }
 
-/* Two columns: Up next | In the office */
+/* Two columns (7 : 5) from 1100px, used by the primary tabs */
 .m3 .td-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 @media (min-width: 1100px) { .m3 .td-two { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: start; } }
-.m3 .td-people { display: flex; gap: 6px; overflow-x: auto; }
-.m3 .td-person { flex: 1 0 76px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 13px; font-weight: 600; }
+
+/* Today's page order. One column below 1100px (the groups dissolve into the page's stack). From
+   1100px, 7 : 5 columns by grid areas, the DOM still in phone order: the header card, then the
+   right column's top (Pinned, In the office, Today's snack), then Up next and From the team on the
+   left, then Speak up and Help on the right. The last row is flexible, so a tall left column
+   doesn't push Speak up away from the cards above it. */
+.m3 .td-g-head, .m3 .td-g-side, .m3 .td-g-main { display: contents; }
+@media (min-width: 1100px) {
+  .m3-page.m3-today { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto 1fr;
+    grid-template-areas: "head side" "main side" "main foot"; gap: 22px 20px; align-items: start; }
+  .m3 .td-g-head, .m3 .td-g-side, .m3 .td-g-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  .m3 .td-g-head { grid-area: head; gap: 14px; }
+  .m3 .td-g-side { grid-area: side; }
+  .m3 .td-g-main { grid-area: main; }
+  .m3-page.m3-today .td-g-foot { grid-area: foot; grid-template-columns: minmax(0, 1fr); }
+  /* Pinned in the right column, as drawn: Office days across, then Wi-Fi and Steps side by side. */
+  .m3-page.m3-today .td-pins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .m3-page.m3-today .td-pins > .td-wide { grid-column: span 1; }
+  .m3-page.m3-today .td-pins > :first-child { grid-column: span 2; }
+}
 
 /* From the team: a swipe row on phones, three across from 1100px */
 .m3 .td-team { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -18px; padding: 0 18px 4px; }
@@ -472,7 +498,7 @@
 @media (min-width: 768px) { .m3 .td-fab { display: none; } }
 @media (max-width: 767px) { .m3 .td-pin:not(.td-wide) .td-pinwhen { display: none; } }
 
-/* Primary Member tabs aligned with Today (.m3-today + .td-two / .td-team / .td-foot) */
+/* Primary Member tabs aligned with Today (.td-two / .td-team / .td-foot) */
 @media (max-width: 1099px) { .m3 .td-rail-first { order: -1; } }
 
 .m3 .td-caughtup { align-items: center; text-align: center; padding: 28px 24px; gap: 10px; }
@@ -510,7 +536,7 @@
 }
 .m3 .td-hscroll { overflow-x: auto; }
 @supports (animation-timeline: scroll()) {
-  .m3 .td-people, .m3 .m3a-tabs {
+  .m3 .m3a-tabs {
     --fade-size: 20px;
     scroll-padding-inline: 20px;
     mask:

@@ -125,10 +125,9 @@ test.describe("Home", () => {
     await expect(card(page).getByRole("button", { name: "Change to remote today" })).toBeVisible();
     await expect(page.getByRole("button", { name: /Check in/ })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "In the office" })).toBeVisible();
-    // Your day: one midnight-to-midnight bar. Attendance has no time, so no check-in dot.
-    const day = page.getByRole("region", { name: "Your day" });
-    await expect(day.getByRole("listitem", { name: /^In \d/ })).toHaveCount(0);
-    await expect(day).toContainText("12 am");
+    // The day bar in Up next: attendance is marked, with no check-in time.
+    const day = page.getByRole("region", { name: "Up next" }).getByRole("list", { name: "Your day" });
+    await expect(day.getByRole("listitem", { name: "Marked, 9:30, done" })).toBeVisible();
     await page.screenshot({ path: `output/playwright/m3-home-${test.info().project.name}.png`, fullPage: true });
     await expect(page.getByRole("button", { name: "Check out", exact: true })).toHaveCount(0);
   });
@@ -250,18 +249,96 @@ test.describe("Home", () => {
     expect(pending).toEqual([expect.objectContaining({ date: day.date, to: "office" })]);
   });
 
-  test("large title greets by time of day; Your day shows only when something is due today", async ({ page }) => {
+  test("up next shows the day bar and what's left to do", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("home-hello"), "/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Good (morning|afternoon|evening), /);
-    const feed = await (await page.request.get("/api/feed")).json();
-    const tea = await (await page.request.get("/api/tea")).json();
-    const snacks = await (await page.request.get("/api/snacks")).json();
-    const today = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
-    const ist = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3600_000).toISOString().slice(0, 10);
-    const due = !!tea.round || (snacks.shelf.length > 0 && (snacks.today.open || snacks.today.ordered)) || feed.posts.some((p: { type: string; closesAt?: string; startsAt?: string; closed?: boolean; cancelled?: boolean }) =>
-      (p.type === "poll" && !p.closed && p.closesAt && ist(p.closesAt) === today) || (p.type === "event" && !p.cancelled && p.startsAt && ist(p.startsAt) === today));
-    await expect(page.getByRole("region", { name: "Your day" })).toHaveCount(due ? 1 : 0);
-    await expect(page.getByRole("region", { name: "Pinned" })).toBeVisible();
+    const upNext = page.getByRole("region", { name: "Up next" });
+    await expect(upNext.getByRole("heading", { name: "Up next" })).toBeVisible();
+    await expect(upNext.getByText(/^(\d+ to do|All done)$/)).toHaveText(/^(\d+ to do|All done)$/);
+    // The bar covers the working day, 8 am to 8 pm; attendance sits at 9:30 and fills once marked.
+    const bar = upNext.getByRole("list", { name: "Your day" });
+    await expect(bar.getByRole("listitem", { name: "Mark, 9:30" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Your day" })).toHaveCount(0);
+    expect((await page.request.post("/api/days", { data: { mode: "remote" } })).ok()).toBe(true);
+    await page.reload();
+    await expect(bar.getByRole("listitem", { name: "Marked, 9:30, done" })).toBeVisible();
+    // Footer: Speak up, then Help. No Feedback row until its board ships.
+    await expect(page.getByRole("link", { name: /How inhouse works/ })).toContainText("Install guide, office days, tea rounds and privacy");
+    await expect(page.getByRole("link", { name: /^Feedback/ })).toHaveCount(0);
+  });
+
+  test("answering the last thing shows All done", async ({ page, browser }) => {
+    // Someone else asks a poll, so there's at least one thing to answer on any day of the week.
+    const authorCtx = await browser.newContext();
+    const author = await authorCtx.newPage();
+    await signInEmployee(author, uniqueEmail("home-poller"), "/");
+    const closesOn = new Date(Date.now() + 5.5 * 3600_000 + 3 * 86_400_000).toISOString().slice(0, 10);
+    expect((await author.request.post("/api/notices", { data: { kind: "poll", title: uniqueText("Lunch where?"), options: ["Terrace", "Pizza"], closesOn } })).status()).toBe(201);
+    await authorCtx.close();
+
+    await signInOffice(page, uniqueEmail("home-alldone"));
+    await page.goto("/");
+    const upNext = page.getByRole("region", { name: "Up next" });
+    const left = upNext.getByText(/^(\d+ to do|All done)$/);
+    await expect(left).toHaveText(/^\d+ to do$/);
+    await expect(page.getByText("All done for today. Enjoy the tea.")).toHaveCount(0);
+
+    // Answer whatever is shown: the tea round, the poll, the next event, today's snack.
+    await expect(async () => {
+      if ((await left.textContent()) === "All done") return;
+      const tea = upNext.getByRole("button", { name: "Yes please" });
+      if (await tea.isVisible()) await tea.click();
+      const poll = upNext.getByRole("group", { name: /^Poll: / });
+      if ((await poll.isVisible()) && !(await poll.getByRole("button", { pressed: true }).count())) await poll.getByRole("button").first().click();
+      const going = upNext.getByRole("button", { name: "I'm in" });
+      if (await going.isVisible()) await going.click();
+      const snack = page.getByRole("button", { name: /^Today's snack/ });
+      if ((await snack.isVisible()) && /Pick a snack/.test((await snack.textContent()) ?? "") && /to order/.test((await snack.textContent()) ?? "")) {
+        await snack.click();
+        const sheet = page.getByRole("dialog", { name: "Today's snack" });
+        await sheet.getByRole("group", { name: "Pick today's snack" }).getByRole("button").first().click();
+        await sheet.getByRole("button", { name: "Done" }).click();
+      }
+      await expect(left).toHaveText("All done", { timeout: 3000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(page.getByText("All done for today. Enjoy the tea.")).toBeVisible();
+    // Percentages show in place once you've voted.
+    await expect(upNext.getByRole("group", { name: /^Poll: / })).toContainText("%");
+  });
+
+  test("phone order: Pinned comes right after the header", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signInEmployee(page, uniqueEmail("home-order"), "/");
+    await expect(page.getByRole("region", { name: "Up next" })).toBeVisible();
+    const order = ["Today's attendance", "Pinned", "In the office", "Today's snack", "Up next", "From the team"];
+    const labels = await page.locator(".m3-today section[aria-label]").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    const seen = labels.filter((l, i): l is string => !!l && order.includes(l) && labels.indexOf(l) === i);
+    expect(seen.slice(0, 2)).toEqual(["Today's attendance", "Pinned"]);
+    expect(seen).toEqual(order.filter((l) => seen.includes(l)));
+    // Speak up, then Help, at the end.
+    const speak = await page.getByRole("link", { name: /Speak up anonymously/ }).boundingBox();
+    const help = await page.getByRole("link", { name: /How inhouse works/ }).boundingBox();
+    const upNext = await page.getByRole("region", { name: "Up next" }).boundingBox();
+    expect(speak!.y).toBeGreaterThan(upNext!.y);
+    expect(help!.y).toBeGreaterThan(speak!.y);
+  });
+
+  test("desktop: Up next is in the left column, Pinned in the right", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await signInEmployee(page, uniqueEmail("home-cols"), "/");
+    const upNext = page.getByRole("region", { name: "Up next" });
+    const pinned = page.getByRole("region", { name: "Pinned" });
+    await expect(upNext).toBeVisible();
+    await expect(pinned).toBeVisible();
+    const u = (await upNext.boundingBox())!, p = (await pinned.boundingBox())!;
+    const att = (await page.getByRole("region", { name: "Today's attendance" }).boundingBox())!;
+    const office = (await page.getByRole("region", { name: "In the office" }).boundingBox())!;
+    expect(p.x).toBeGreaterThanOrEqual(u.x + u.width);
+    expect(office.x).toBeCloseTo(p.x, 0);
+    expect(att.x).toBeCloseTo(u.x, 0);
+    // Pinned sits at the top of the right column, beside the header card.
+    expect(p.y).toBeLessThan(u.y);
+    expect(u.width).toBeGreaterThan(p.width);
   });
 
   test("office days show count of target and plan a day with Undo", async ({ page }) => {

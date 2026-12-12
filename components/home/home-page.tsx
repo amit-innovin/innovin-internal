@@ -1,38 +1,38 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronRight, CircleHelp, Footprints, Wifi } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CalendarDays, Check, ChevronRight, CircleHelp, Footprints, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Button, QueryState } from "@/components/m3";
 import { SpeakUpIcon } from "@/components/m3/icons";
 import { AccountButton, NotificationsBell } from "@/components/m3/app-shell";
-import { PostCard } from "@/components/feed/post-card";
-import { TeaActions, teaCopy } from "@/components/snacks/tea";
+import { PollOptions, PostCard } from "@/components/feed/post-card";
+import { teaCopy } from "@/components/snacks/tea";
+import { celebrate } from "@/components/m3/celebrate";
 import { SnackLine } from "@/components/home/snack-line";
 import { RollingNumber } from "@/components/m3/rolling-number";
 import { Attendance } from "@/components/home/attendance";
 import { InOffice } from "@/components/home/in-office";
 import type { DaysView } from "@/lib/days";
-import { upNextAnnouncements } from "@/lib/feed-rules";
 import { useInstantAction } from "@/lib/actions";
+import { celebrateOnce } from "@/lib/celebrate";
 import { boardHref } from "@/lib/journey";
 import { applyPlan, canPlanDay, officeDaysLine, planToast, timeOfDayIST, weekStrip, type PlanVars, type WeekDay } from "@/lib/pace";
 import { teaToShow } from "@/lib/snacks-rules";
 import { useLastCheck } from "@/lib/wifi-last";
 import { wifiVerdict } from "@/lib/wifi-rules";
-import { useDays, useFeed, useRsvp, useSnacks, useSteps, useTea, queryKeys, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
+import { TeaError, useAnswerTea, useDays, useFeed, useRsvp, useSnacks, useSteps, useTea, queryKeys, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
+import { dayMarks, dayPct, istDate, istMinutes, justFinished, leftText, moreEvents, moreEventsLine, progress, upNextItems, type DayMark } from "@/lib/up-next";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { readError, send } from "@/lib/fetcher";
 
 // Today (design: https://claude.ai/artifact/1cR9t8dgrFiqAPsFeV1kPo). Apple Health's Summary
-// structure in Material 3: a large title, the Your day ribbon, then sections with bold headers.
+// structure in Material 3: a large title and attendance, then sections with bold headers.
 // Everything acts in place; a section's header or a card's label opens the full page.
 
 const IST = "Asia/Kolkata";
 const longDate = (date: string) => new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
 const at = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-IN", { timeZone: IST, ...o }).format(new Date(iso));
-const istDate = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3600_000).toISOString().slice(0, 10);
-const istHours = (iso: string) => { const d = new Date(Date.parse(iso) + 5.5 * 3600_000); return d.getUTCHours() + d.getUTCMinutes() / 60; };
 const fmt = (n: number) => n.toLocaleString("en-IN");
 const Chevron = () => <ChevronRight size={16} aria-hidden="true" />;
 
@@ -62,108 +62,6 @@ function Title({ firstName, name, isAdmin, days }: { firstName: string; name: st
       </header>
       <Attendance days={days} />
     </>
-  );
-}
-
-// ---- Your day: one bar for the whole day, midnight to midnight ----
-// Each thing today is a dot on the bar with a short label above it. Labels that would touch
-// move up a row (never down onto the hour marks); with no room left, the dot stays unlabelled.
-
-type DayItem = { key: string; iso: string; label: string; tone: "done" | "open" | "info" };
-
-function useNow() {
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
-  return now;
-}
-
-const hhmmIso = (today: string, hhmm: string) => `${today}T${hhmm}:00+05:30`;
-const timeOf = (iso: string) => at(iso, { hour: "numeric", minute: "2-digit" });
-const dayPct = (iso: string) => Math.min(100, Math.max(0, (istHours(iso) / 24) * 100));
-const TICKS: [number, string][] = [[0, "12 am"], [6, "6 am"], [12, "12 pm"], [18, "6 pm"], [24, "12 am"]];
-const short = (t: string) => (t.length > 18 ? `${t.slice(0, 17)}…` : t);
-
-function dayItems(days: DaysView, tea: Tea | undefined, snacks: Snacks | undefined, posts: FeedPost[]): DayItem[] {
-  const items: DayItem[] = [];
-  if (tea?.round) {
-    const iso = hhmmIso(days.today, tea.round.at);
-    items.push({ key: "tea", iso, label: tea.mine === true ? "Tea · you're in" : tea.mine === false ? "Tea · skipped" : `Tea ${timeOf(iso)}`, tone: tea.mine !== null ? "done" : tea.round.open && days.me ? "open" : "info" });
-  }
-  if (snacks && snacks.shelf.length > 0 && (snacks.today.open || snacks.today.ordered)) {
-    const iso = hhmmIso(days.today, snacks.today.orderAt);
-    const mine = snacks.shelf.find((x) => x.id === snacks.today.mine)?.name;
-    items.push({ key: "snack", iso, label: mine ? `Snack: ${short(mine)}` : snacks.today.ordered ? "Snack ordered" : `Snack by ${timeOf(iso)}`, tone: mine || snacks.today.ordered ? "done" : snacks.today.open && days.me ? "open" : "info" });
-  }
-  for (const p of posts) {
-    if (p.type === "poll" && !p.closed && p.closesAt && istDate(p.closesAt) === days.today) {
-      const voted = p.options.some((o) => o.mine);
-      items.push({ key: p.id, iso: p.closesAt, label: voted ? "Poll · voted" : `Poll closes ${timeOf(p.closesAt)}`, tone: voted ? "done" : "open" });
-    }
-    if (p.type === "event" && !p.cancelled && istDate(p.startsAt) === days.today) {
-      items.push({ key: p.id, iso: p.startsAt, label: `${short(p.title)} ${timeOf(p.startsAt)}`, tone: p.mine ? "done" : "info" });
-    }
-  }
-  return items.sort((a, b) => a.iso.localeCompare(b.iso));
-}
-
-const DAY_DOT: Record<DayItem["tone"], React.CSSProperties> = {
-  done: { background: "var(--m3-primary)" },
-  open: { background: "#FFFFFF", border: "3px solid var(--m3-primary)" },
-  info: { background: "#FFFFFF", border: "3px solid #9AA0A6" },
-};
-const CHIP: Record<DayItem["tone"], [string, string]> = { done: ["#CAE6FF", "#001E30"], open: ["#FFF3CC", "#5C4300"], info: ["#EBEEF4", "#41474D"] };
-const ROW_H = 26, MAX_ROWS = 3;
-
-function YourDay({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snacks?: Snacks; posts: FeedPost[] }) {
-  const now = useNow();
-  const [width, setWidth] = useState(0);
-  const [box, setBox] = useState<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!box) return;
-    const ro = new ResizeObserver(([e]) => setWidth(e.contentRect.width));
-    ro.observe(box);
-    return () => ro.disconnect();
-  }, [box]);
-  const items = dayItems(days, tea, snacks, posts);
-  if (items.length === 0 || now === null) return null;
-  const nowIso = new Date(now).toISOString();
-  const left = items.filter((i) => i.tone === "open").length;
-
-  // Place labels: nearest row first, moving up a row when the one below is taken there.
-  const rowsEnd: number[] = [];
-  const placed = items.map((i) => {
-    const w = i.label.length * 6.6 + 18;
-    const x = Math.min(Math.max(0, (dayPct(i.iso) / 100) * width - w / 2), Math.max(0, width - w));
-    let row = rowsEnd.findIndex((end) => x >= end + 4);
-    if (row === -1 && rowsEnd.length < MAX_ROWS) row = rowsEnd.length;
-    if (row === -1) return { ...i, x, row: -1 };
-    rowsEnd[row] = x + w;
-    return { ...i, x, row };
-  });
-  const rows = Math.max(1, rowsEnd.length);
-  const trackTop = rows * ROW_H + 6;
-
-  return (
-    <section aria-label="Your day" className="td-card" style={{ gap: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <b style={{ fontSize: 14 }}>Your day<span className="m3-small" style={{ fontWeight: 600 }}> · now {timeOf(nowIso)}</span></b>
-        <span className="m3-small">{left ? `${left} to do` : "All done"}</span>
-      </div>
-      <div ref={setBox} role="list" aria-label="Today" style={{ position: "relative", height: trackTop + 34, margin: "0 6px" }}>
-        <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: trackTop, height: 4, borderRadius: 2, background: "#E3E8EF" }} />
-        <div aria-hidden="true" style={{ position: "absolute", left: 0, top: trackTop, height: 4, borderRadius: 2, background: "#9CCBEA", width: `${dayPct(nowIso)}%` }} />
-        {width > 0 && placed.map((i) => (
-          <span key={i.key} role="listitem" aria-label={i.label}>
-            {i.row >= 0 && <span aria-hidden="true" style={{ position: "absolute", left: i.x, top: (rows - 1 - i.row) * ROW_H, height: 22, padding: "0 8px", borderRadius: 8, display: "inline-flex", alignItems: "center", whiteSpace: "nowrap", fontSize: 12, fontWeight: 700, background: CHIP[i.tone][0], color: CHIP[i.tone][1] }}>{i.label}</span>}
-            <span aria-hidden="true" style={{ position: "absolute", top: trackTop - 5, left: `${dayPct(i.iso)}%`, width: 14, height: 14, borderRadius: 7, transform: "translateX(-50%)", boxSizing: "border-box", ...DAY_DOT[i.tone] }} />
-          </span>
-        ))}
-        <span aria-hidden="true" style={{ position: "absolute", top: trackTop - 9, left: `${dayPct(nowIso)}%`, width: 2, height: 22, borderRadius: 1, background: "var(--m3-on-surface)", transform: "translateX(-50%)" }} />
-        {TICKS.map(([h, label]) => (
-          <span key={h} aria-hidden="true" style={{ position: "absolute", top: trackTop + 14, fontSize: 11, fontWeight: 600, color: "var(--m3-outline)", whiteSpace: "nowrap", ...(h === 0 ? { left: 0 } : h === 24 ? { right: 0 } : { left: `${(h / 24) * 100}%`, transform: "translateX(-50%)" }) }}>{label}</span>
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -293,38 +191,117 @@ function WifiPin() {
   );
 }
 
-// ---- Up next ----
+// ---- Up next, with your day on top ----
+// The bar covers the working day, 8 am to 8 pm, with a now needle and a mark for each thing on
+// today (filled once done). Below it, everything acts in place. The header counts what's left.
 
-function upNextItems(posts: FeedPost[], today: string, now: number) {
-  const announcements = upNextAnnouncements(posts, today, now);
-  const polls = posts.filter((p): p is Extract<FeedPost, { type: "poll" }> => p.type === "poll" && !p.closed && !p.options.some((o) => o.mine)).slice(0, 2);
-  const events = posts.filter((p): p is Extract<FeedPost, { type: "event" }> => p.type === "event" && !p.cancelled && Date.parse(p.startsAt) > now)
-    .sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 2);
-  return { announcements, polls, events };
+function useNow() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
+  return now;
 }
 
-function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPost[] }) {
-  const rsvp = useRsvp();
-  const showTea = teaToShow(tea, !!days.me) && tea && teaCopy(tea);
-  const { announcements, polls, events } = upNextItems(posts, days.today, Date.now());
-  const copy = showTea && tea ? teaCopy(tea) : null;
+function DayBar({ marks, now }: { marks: DayMark[]; now: number | null }) {
+  const nowPct = now === null ? null : dayPct(istMinutes(new Date(now).toISOString()));
   return (
-    <Section title="Up next" label="Up next" end={<Link href="/feed" className="m3-btn m3-btn-text">Feed</Link>}>
-      <div className="td-card td-list">
-        {copy && tea && (
-          <div className="td-row" style={{ alignItems: "flex-start" }}>
-            <span className="td-when"><b>{copy.at}</b><span className="m3-small">Today</span></span>
-            <span className="td-grow" style={{ gap: 8 }}>
-              <span style={{ display: "flex", flexDirection: "column" }}><b>{copy.round.open && tea.mine === null ? "Tea round" : copy.title}</b><span className="m3-small">{copy.line}</span></span>
-              <TeaActions tea={tea} compact />
-            </span>
-          </div>
-        )}
+    <div className="td-daybar">
+      <span aria-hidden="true" className="td-daybar-track" />
+      {nowPct !== null && <span aria-hidden="true" className="td-daybar-past" style={{ width: `${nowPct}%` }} />}
+      {nowPct !== null && <span aria-hidden="true" className="td-daybar-now" style={{ left: `${nowPct}%` }} />}
+      <ul aria-label="Your day" className="td-daybar-marks">
+        {marks.map((m) => (
+          <li key={m.key} aria-label={`${m.label.split(" ")[0]}, ${m.time}${m.done ? ", done" : ""}`} data-done={m.done || undefined}
+            className={`td-mark${m.row ? " td-mark-low" : ""}${m.pct > 75 ? " td-mark-end" : ""}`} style={{ left: `${m.pct}%` }}>
+            <span aria-hidden="true" className="td-mark-dot" />
+            <span aria-hidden="true" className="td-mark-label">{m.label}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// "16:00" → "4:00", as the board writes the tea round's time.
+const hm = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")}`; };
+
+function TeaRow({ tea }: { tea: Tea }) {
+  const answer = useAnswerTea();
+  const copy = teaCopy(tea);
+  if (!copy) return null;
+  const r = copy.round;
+  // A round that closed (or moved on) while the page was open isn't an error: the refetch shows it.
+  const send = (going: boolean) => {
+    if (tea.mine === going) return;
+    answer.mutate({ round: r.id, going }, { onError: (e) => { if (!(e instanceof TeaError && (e.code === "closed" || e.code === "wrong-round"))) toast.error(e.message); } });
+  };
+  const busy = answer.isPending || !r.open;
+  return (
+    <div className="td-row" style={{ alignItems: "flex-start" }}>
+      <span className="td-when"><b>{hm(r.at)}</b><span className="m3-small">by {hm(r.closesAt)}</span></span>
+      <span className="td-grow" style={{ gap: 8 }}>
+        <span style={{ display: "flex", flexDirection: "column" }}><b>{tea.mine === null && r.open ? "Tea round" : copy.title}</b><span className="m3-small">{copy.line}</span></span>
+        <span style={{ display: "flex", gap: 8 }}>
+          <Button variant={tea.mine === true ? "filled" : "tonal"} aria-pressed={tea.mine === true} disabled={busy} style={{ flex: 1, height: 38 }} onClick={() => send(true)}>{tea.mine === true ? "You're in" : "Yes please"}</Button>
+          <Button variant="outlined" aria-pressed={tea.mine === false} disabled={busy} style={{ flex: 1, height: 38, ...(tea.mine === false ? { background: "var(--m3-on-surface-variant)", color: "#FFFFFF", borderColor: "transparent" } : {}) }} onClick={() => send(false)}>Skip</Button>
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function UpNext({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snacks?: Snacks; posts: FeedPost[] }) {
+  const rsvp = useRsvp();
+  const now = useNow();
+  const at0 = now ?? Date.parse(`${days.today}T00:00:00+05:30`);
+  // The poll on screen stays there after you vote, so its results show in place.
+  const [keptPoll, setKeptPoll] = useState<string | null>(null);
+  const { announcements, polls, event } = upNextItems(posts, days.today, at0, keptPoll ? [keptPoll] : []);
+  if (polls[0] && polls[0].id !== keptPoll) setKeptPoll(polls[0].id);
+
+  const checkedIn = !!days.me;
+  const teaRow = teaToShow(tea, checkedIn) && tea?.round ? tea : null;
+  const snackRow = snacks && snacks.shelf.length > 0 ? snacks : null;
+  const voted = (p: (typeof polls)[number]) => p.options.some((o) => o.mine);
+  const state = {
+    tea: teaRow?.round ? { open: teaRow.round.open, answered: teaRow.mine !== null } : null,
+    polls: polls.map((p) => ({ voted: voted(p) })),
+    event: event ? { going: event.mine } : null,
+    snack: snackRow ? { open: checkedIn && snackRow.today.open, picked: !!snackRow.today.mine } : null,
+  };
+  const { left, done } = progress(state);
+  const todayPoll = polls.find((p) => p.closesAt && istDate(p.closesAt) === days.today);
+  const marks = dayMarks({
+    marked: !!days.me,
+    snack: snackRow ? { cutoff: snackRow.today.orderAt, picked: !!snackRow.today.mine } : null,
+    tea: teaRow?.round ? { at: teaRow.round.at, answered: teaRow.mine !== null } : null,
+    poll: todayPoll?.closesAt ? { closesAt: todayPoll.closesAt, voted: voted(todayPoll) } : null,
+  });
+  const more = moreEventsLine(moreEvents(posts.filter((p): p is Extract<FeedPost, { type: "event" }> => p.type === "event"), event?.id ?? null, days.today, at0));
+
+  // All done: only when your answer takes the count from more than 0 to 0 on this page.
+  const prev = useRef<{ left: number; done: number } | null>(null);
+  const [cheer, setCheer] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const next = { left, done };
+    if (justFinished(prev.current, next)) {
+      setCheer(true);
+      if (celebrateOnce("today-all-done", days.today, localStorage)) celebrate(card.current ?? undefined);
+    }
+    prev.current = next;
+  }, [left, done, days.today]);
+
+  return (
+    <Section title="Up next" label="Up next"
+      end={<span style={{ fontSize: 13, fontWeight: 700, color: left ? "var(--m3-on-surface-variant)" : "var(--m3-success)" }}>{leftText(left)}</span>}>
+      <div ref={card} className="td-card td-list td-upnext">
+        <DayBar marks={marks} now={now} />
+        {teaRow && <TeaRow tea={teaRow} />}
         {announcements.map((a) => (
           <Link key={a.id} href={boardHref(a.id)} className="td-row">
             <span className="td-when">
               <b>{istDate(a.at) === days.today ? "Today" : at(a.at, { day: "numeric", month: "short" })}</b>
-              <span className="m3-small">{a.tag || "Announcement"}</span>
+              <span className="m3-small">{a.important ? "Important" : a.tag || "Announcement"}</span>
             </span>
             <span className="td-grow">
               <b>{a.title}</b>
@@ -336,24 +313,38 @@ function UpNext({ days, tea, posts }: { days: DaysView; tea?: Tea; posts: FeedPo
           </Link>
         ))}
         {polls.map((p) => (
-          <Link key={p.id} href="/feed" className="td-row">
-            <span className="td-when"><b>{p.closesAt ? at(p.closesAt, { weekday: "short" }) : "Open"}</b><span className="m3-small">{p.closesAt ? `closes ${at(p.closesAt, { hour: "numeric", minute: "2-digit" })}` : "poll"}</span></span>
-            <span className="td-grow"><b>Poll: {p.question}</b><span className="m3-small">Waiting for your vote</span></span>
-            <Chevron />
-          </Link>
-        ))}
-        {events.map((e) => (
-          <div key={e.id} className="td-row">
-            <span className="td-when"><b>{istDate(e.startsAt) === days.today ? "Today" : at(e.startsAt, { weekday: "short", day: "numeric" })}</b><span className="m3-small">{at(e.startsAt, { hour: "numeric", minute: "2-digit" })}</span></span>
-            <Link href={`/feed/events/${e.id}`} className="td-grow"><b>{e.title}</b>{e.location && <span className="m3-small">{e.location}</span>}</Link>
-            <Button variant={e.mine ? "tonal" : "filled"} aria-pressed={e.mine} style={{ height: 36, padding: "0 14px", flex: "none" }} disabled={rsvp.isPending}
-              onClick={() => rsvp.mutate({ eventId: e.id, going: !e.mine }, { onError: (err) => toast.error(err.message) })}>{e.mine ? "Going" : "I'm in"}</Button>
+          <div key={p.id} className="td-row" style={{ alignItems: "flex-start" }}>
+            <span className="td-when">
+              <b>{!p.closesAt ? "Open" : istDate(p.closesAt) === days.today ? "Today" : at(p.closesAt, { weekday: "short" })}</b>
+              <span className="m3-small">{p.closesAt ? `closes ${at(p.closesAt, { hour: "numeric", minute: "2-digit" })}` : "poll"}</span>
+            </span>
+            <span role="group" aria-label={`Poll: ${p.question}`} className="td-grow" style={{ gap: 8 }}>
+              <b>Poll: {p.question}</b>
+              <PollOptions post={p} compact />
+            </span>
           </div>
         ))}
-        {!copy && !announcements.length && !polls.length && !events.length && (
+        {event && (
+          <div className="td-row">
+            <span className="td-when"><b>{istDate(event.startsAt) === days.today ? "Today" : at(event.startsAt, { weekday: "short", day: "numeric" })}</b><span className="m3-small">{at(event.startsAt, { hour: "numeric", minute: "2-digit" })}</span></span>
+            <Link href={`/feed/events/${event.id}`} className="td-grow"><b>{event.title}</b>{event.location && <span className="m3-small">{event.location}</span>}</Link>
+            <Button variant={event.mine ? "tonal" : "filled"} aria-pressed={event.mine} style={{ height: 36, padding: "0 14px", flex: "none", ...(event.mine ? { background: "var(--m3-success-container)", color: "var(--m3-on-success-container)" } : {}) }} disabled={rsvp.isPending}
+              onClick={() => rsvp.mutate({ eventId: event.id, going: !event.mine }, { onError: (err) => toast.error(err.message) })}>{event.mine ? "Going" : "I'm in"}</Button>
+          </div>
+        )}
+        {more && (
+          <Link href="/feed" className="td-row td-more"><span className="td-when" /><span className="td-grow">{more}</span><span aria-hidden="true">›</span></Link>
+        )}
+        {!teaRow && !announcements.length && !polls.length && !event && (
           <div className="td-row"><span className="td-grow"><b>Nothing coming up</b></span></div>
         )}
       </div>
+      {cheer && left === 0 && (
+        <div role="status" className="td-alldone">
+          <Check size={22} strokeWidth={2.6} aria-hidden="true" />
+          <b>All done for today. Enjoy the tea.</b>
+        </div>
+      )}
     </Section>
   );
 }
@@ -374,6 +365,10 @@ function FromTheTeam({ posts, newIds }: { posts: FeedPost[]; newIds: string[] })
   );
 }
 
+// Page order (boards TodayPhone / TodayDesktop). Phones: header and attendance, Pinned, In the
+// office, Today's snack, Up next, From the team, Speak up, Help. From 1100px, 7 : 5 columns by grid
+// areas, so the DOM keeps the phone order: left is the header card, Up next and From the team;
+// right is Pinned, In the office, Today's snack, Speak up and Help.
 export function HomePage({ firstName, name, isAdmin }: { firstName: string; name: string; isAdmin: boolean }) {
   const days = useDays();
   const tea = useTea().data;
@@ -386,30 +381,29 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
   const d = days.data;
   return (
     <div className="m3 m3-page m3-today m3-stack">
-      <Title firstName={firstName} name={name} isAdmin={isAdmin} days={d} />
-      <YourDay days={d} tea={tea} snacks={snacks} posts={posts} />
-      {/* Priority order: what's due today (tea, polls, events, today's snack pick), who's in, then the
-          shortcuts, then team posts, then Speak up and Help. */}
-      <div className="td-two">
-        <UpNext days={d} tea={tea} posts={posts} />
-        <div style={{ display: "flex", flexDirection: "column", gap: 22, minWidth: 0 }}>
-          <InOffice days={d} />
-          {snacks && snacks.shelf.length > 0 && (
-            <Section title="Today's snack" label="Today's snack">
-              <SnackLine today={d.today} checkedIn={!!d.me} snacks={snacks} />
-            </Section>
-          )}
-        </div>
+      <div className="td-g-head">
+        <Title firstName={firstName} name={name} isAdmin={isAdmin} days={d} />
       </div>
-      <Section title="Pinned" label="Pinned">
-        <div className="td-pins">
-          <OfficeDaysPin days={d} />
-          <WifiPin />
-          <StepsPin />
-        </div>
-      </Section>
-      <FromTheTeam posts={posts} newIds={feed?.newIds ?? []} />
-      <div className="td-foot">
+      <div className="td-g-side">
+        <Section title="Pinned" label="Pinned">
+          <div className="td-pins">
+            <OfficeDaysPin days={d} />
+            <WifiPin />
+            <StepsPin />
+          </div>
+        </Section>
+        <InOffice days={d} />
+        {snacks && snacks.shelf.length > 0 && (
+          <Section title="Today's snack" label="Today's snack">
+            <SnackLine today={d.today} checkedIn={!!d.me} snacks={snacks} />
+          </Section>
+        )}
+      </div>
+      <div className="td-g-main">
+        <UpNext days={d} tea={tea} snacks={snacks} posts={posts} />
+        <FromTheTeam posts={posts} newIds={feed?.newIds ?? []} />
+      </div>
+      <div className="td-g-foot td-foot">
         <Link href="/grievances" className="td-speak">
           <span className="m3-icon" style={{ background: "#3A374A", color: "#FFFFFF" }}><SpeakUpIcon size={20} /></span>
           <span className="td-grow"><b style={{ fontSize: 16 }}>Speak up anonymously</b><span style={{ fontSize: 13, color: "#C9C6D6" }}>Admins see the day it was sent, never who sent it.</span></span>
@@ -417,10 +411,11 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
         </Link>
         <Link href="/help" className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
           <span className="m3-icon m3-tone-neutral"><CircleHelp size={20} aria-hidden="true" /></span>
-          <span className="td-grow"><b style={{ fontSize: 16 }}>How inhouse works</b><span className="m3-small">Install guide, office days, leave, tea rounds and privacy</span></span>
+          <span className="td-grow"><b style={{ fontSize: 16 }}>How inhouse works</b><span className="m3-small">Install guide, office days, tea rounds and privacy</span></span>
           <Chevron />
         </Link>
       </div>
     </div>
   );
 }
+

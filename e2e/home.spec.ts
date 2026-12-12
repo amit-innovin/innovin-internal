@@ -31,9 +31,10 @@ test.describe("Home", () => {
     await expect(card.getByRole("button", { name: "See who's in the office" }).first()).toBeVisible();
     if (!isMobile(page)) {
       await expect(card.getByText(inName, { exact: true })).toBeVisible();
-      await expect(card).toContainText("Hover a face to wave · click for Say hi");
+      // The viewer isn't marked in the office, so they can't wave: no wave hint.
+      await expect(card).not.toContainText("Hover a face to wave");
     } else {
-      await expect(card).toContainText(/Tap to see everyone and wave|just arrived · tap to wave/);
+      await expect(card).toContainText("Tap to see who's around");
     }
     await card.getByRole("button", { name: "See who's in the office" }).first().click();
     const sheet = page.getByRole("dialog", { name: "Who's around" });

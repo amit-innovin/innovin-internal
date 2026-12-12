@@ -32,7 +32,7 @@ export async function daysView(email: string, month: string) {
   const closed = await closedMap(first < today ? first : today, last > today ? last : today);
   const monthYear = Number(month.slice(0, 4));
   const todayYear = Number(today.slice(0, 4));
-  const [me, rows, leave, todayRows, employees, overrides, todayOverride, zoho, todayZoho, zHolidays, todayZHolidays] = await Promise.all([
+  const [me, rows, leave, todayRows, employees, overrides, todayOverride, zoho, todayZoho, zHolidays, todayZHolidays, fixRows] = await Promise.all([
     store.getEmployee(email),
     store.listAttendanceRange(email, first, last),
     store.listAwayByEmail(email, 200),
@@ -44,8 +44,9 @@ export async function daysView(email: string, month: string) {
     zohoLeave(email, todayYear),
     zohoYearHolidays(monthYear),
     todayYear === monthYear ? Promise.resolve<Record<string, string>>({}) : zohoYearHolidays(todayYear),
+    store.listFixRequests({ email, status: "pending" }),
   ]);
-  const pendingFixes = (await store.listFixRequests({ email, status: "pending" })).map((f) => ({ id: f.id, date: f.date, to: f.to }));
+  const pendingFixes = fixRows.map((f) => ({ id: f.id, date: f.date, to: f.to }));
   const effTodayHolidays = todayYear === monthYear ? zHolidays : todayZHolidays;
   const officeDays = me?.officeDays ?? [];
   const holidays = holidaysFor(monthYear, zHolidays);

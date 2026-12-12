@@ -25,6 +25,7 @@ type Mark = { mode: Mode | "none"; was: Mode | "none"; coords?: Coords };
 type Fix = { date: string; to: Mode; reason: FixReason };
 
 const KEY = queryKeys.days("current");
+const ALL = queryKeys.days();
 const where = (m: Mode) => (m === "office" ? "in the office" : "remote");
 const withMe = (d: DaysView | undefined, mode: Mode | "none"): DaysView | undefined =>
   d && { ...d, me: mode === "none" ? null : { mode, source: d.me?.source ?? "self" } };
@@ -40,6 +41,7 @@ export function Attendance({ days }: { days: DaysView }) {
   const write = useInstantAction<Mark, DaysView>({
     feature: "today",
     queryKey: KEY,
+    invalidate: ALL,
     request: (v) => ({ url: "/api/days", method: "POST", json: { mode: v.mode, ...v.coords } }),
     apply: (d, v) => withMe(d, v.mode),
     reverse: (v) => {
@@ -68,7 +70,7 @@ export function Attendance({ days }: { days: DaysView }) {
       qc.setQueryData(KEY, before);
       toast.error(await readError(res));
     }
-    void qc.invalidateQueries({ queryKey: KEY });
+    void qc.invalidateQueries({ queryKey: ALL });
   };
 
   const office = async (was: Mode | "none") => {
@@ -163,7 +165,8 @@ export function Attendance({ days }: { days: DaysView }) {
 const ML: Record<Mode, string> = { office: "In the office", remote: "Remote" };
 
 function FixForm({ onDone }: { onDone: () => void }) {
-  const fixable = useFixableDays().data?.days;
+  const fixableQ = useFixableDays();
+  const fixable = fixableQ.data?.days;
   const days = [...(fixable ?? [])].sort((a, b) => b.date.localeCompare(a.date));
   const [picked, setPicked] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode | null>(null);
@@ -180,8 +183,31 @@ function FixForm({ onDone }: { onDone: () => void }) {
     request: (v) => ({ url: "/api/days/fix", method: "POST", json: v }),
     message: () => "Sending to admin…",
     queryKey: KEY,
+    invalidate: ALL,
     apply: (d, v) => d && { ...d, pendingFixes: [...d.pendingFixes.filter((f) => f.date !== v.date), { id: `pending:${v.date}`, date: v.date, to: v.to }] },
   });
+
+  if (!fixable) {
+    return (
+      <>
+        <h3 className="td-sheet-h">Request a fix</h3>
+        {fixableQ.isError ? (
+          <div role="alert" className="td-fix-state">
+            <span className="m3-small">Couldn&apos;t load your days</span>
+            <Button variant="outlined" onClick={() => void fixableQ.refetch()}>Retry</Button>
+          </div>
+        ) : <span className="m3-small" aria-busy="true">Loading…</span>}
+      </>
+    );
+  }
+  if (!days.length) {
+    return (
+      <>
+        <h3 className="td-sheet-h">Request a fix</h3>
+        <span className="m3-small">No past days to fix</span>
+      </>
+    );
+  }
 
   return (
     <>

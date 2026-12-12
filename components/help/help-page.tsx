@@ -10,7 +10,7 @@ type FaqItem = {
 
 // Help (canvas: M3Help): today's answers, one open at a time.
 const FAQ: FaqItem[] = [
-  { q: "How do I check in?", a: "Tap Check in on Today when you start work. Near the office, it checks you into the office automatically; away from the office or without location access, you can Check in remotely and switch to At the office if you come in later." },
+  { q: "How do I check in?", a: "Tap Mark attendance on Today when you start work. Near the office, you are marked in the office automatically; away from the office or without location access, choose Working remotely and switch to In the office if you come in later." },
   {
     q: "How do I install Inhouse on Mac, iPhone or Android?",
     a: [

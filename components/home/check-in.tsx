@@ -303,12 +303,12 @@ function useCheckInEngine(enabled = true): CheckInController {
           ? "The office is closed today"
           : "Location is off for inhouse",
     body: step === "outside"
-      ? "Office check-in happens automatically near the office. Working remotely today? Check in manually below."
+      ? "Office check-in happens automatically near the office. Working remotely today? Choose Working remotely below."
       : step === "no-fix"
-        ? "Indoors GPS was unavailable. Try checking office location again, or check in remotely below."
+        ? "Indoors GPS was unavailable. Try again, or choose Working remotely below."
         : step === "closed"
-          ? "Check-in is off for today."
-          : "Turn on location permission for automatic office check-in, or check in remotely manually.",
+          ? "Attendance is off for today."
+          : "Turn on location to be marked in the office, or choose Working remotely.",
   };
 
   return {

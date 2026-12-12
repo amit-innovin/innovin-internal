@@ -74,7 +74,8 @@ export function InOffice({ days }: { days: DaysView }) {
   });
 
   const live_ = <span className="io-live"><span className="io-dot" aria-hidden="true" />Live</span>;
-  const line = !faces.length ? "Nobody else has checked in yet." : newest ? `${firstOf(newest.name)} just arrived · tap to wave` : "Tap to see everyone and wave";
+  const waving = days.sayHi && days.me?.mode === "office";
+  const line = !faces.length ? "Nobody else has checked in yet." : newest ? `${firstOf(newest.name)} just arrived${waving ? " · tap to wave" : ""}` : waving ? "Tap to see everyone and wave" : "Tap to see who's around";
 
   return (
     <section aria-label="In the office" className="td-sec">
@@ -102,7 +103,7 @@ export function InOffice({ days }: { days: DaysView }) {
             ))}
             {more > 0 && <button type="button" className="io-ava io-more" onClick={() => setOpen(true)} aria-label={`${more} more. See who's in the office`}>+{more}</button>}
           </div>
-          <span className="m3-small">{faces.length ? "Hover a face to wave · click for Say hi" : line}</span>
+          {(!faces.length || waving) && <span className="m3-small">{faces.length ? "Hover a face to wave · click for Say hi" : line}</span>}
         </div>
       ) : (
         <button type="button" className="td-card io-tap" onClick={() => setOpen(true)} aria-label="See who's in the office">

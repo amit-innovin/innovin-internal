@@ -23,7 +23,7 @@ import type { GrievanceRow } from "./types";
 
 export type Notification = {
   id: string;
-  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device" | "claim";
+  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device" | "claim" | "fix";
   // Say hi invites you received: answer inline. yes/no once answered.
   hi?: { id: string; invite: boolean; reply: "yes" | "no" | null; from: string };
   title: string;
@@ -41,13 +41,14 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   // The bell is for things meant for you. New announcements and events are for everyone and
   // already count on the Feed badge, so they aren't repeated here; an event you said you'd go
   // to that then changes or is cancelled is yours, so that one rings (as its push does).
-  const [events, going, away, employees, devices, claims] = await Promise.all([
+  const [events, going, away, employees, devices, claims, fixes] = await Promise.all([
     opts.email ? store.listEvents(new Date(opts.now).toISOString(), 500) : Promise.resolve([]),
     opts.email ? store.myRsvpEventIds(accountRef(`rsvp:${opts.email}`), opts.email) : Promise.resolve([] as string[]),
     opts.email ? store.listAwayByEmail(opts.email, 20) : Promise.resolve([]),
     opts.email ? store.listEmployees() : Promise.resolve([]),
     opts.email ? store.listDevices() : Promise.resolve([]),
     opts.email ? store.listClaims(opts.email) : Promise.resolve([]),
+    opts.email ? store.listFixRequests({ email: opts.email }) : Promise.resolve([]),
   ]);
 
   const items: Notification[] = [];
@@ -57,6 +58,13 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
     if (c.updatedAt < since || (c.status !== "approved" && c.status !== "rejected" && c.status !== "paid")) continue;
     const amount = `₹${(c.amountPaise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
     items.push({ id: `claim-${c.id}-${c.status}`, kind: "claim", title: `Your ${amount} claim was ${c.status === "paid" ? "paid" : c.status}`, body: c.status === "rejected" ? c.reason : c.purpose, at: c.updatedAt, href: "/claims" });
+  }
+
+  // Your fix requests, once decided: approved, or declined with the admin's note.
+  for (const f of fixes) {
+    if ((f.status !== "approved" && f.status !== "declined") || !f.decidedAt || f.decidedAt < since) continue;
+    const day = new Date(`${f.date}T00:00:00Z`).toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+    items.push({ id: `fix-${f.id}-${f.status}`, kind: "fix", title: `Your fix for ${day} ${f.status === "approved" ? "was approved" : "wasn't approved"}`, body: f.status === "declined" ? f.note : "", at: f.decidedAt, href: "/days" });
   }
 
   // A company device you've been made the owner of, until you accept it.

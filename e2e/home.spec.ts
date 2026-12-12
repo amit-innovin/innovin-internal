@@ -127,7 +127,7 @@ test.describe("Home", () => {
     await expect(page.getByRole("region", { name: "In the office" })).toBeVisible();
     // The day bar in Up next: attendance is marked, with no check-in time.
     const day = page.getByRole("region", { name: "Up next" }).getByRole("list", { name: "Your day" });
-    await expect(day.getByRole("listitem", { name: "Marked, 9:30, done" })).toBeVisible();
+    await expect(day.getByRole("listitem", { name: "Marked, done" })).toBeVisible();
     await page.screenshot({ path: `output/playwright/m3-home-${test.info().project.name}.png`, fullPage: true });
     await expect(page.getByRole("button", { name: "Check out", exact: true })).toHaveCount(0);
   });
@@ -255,13 +255,13 @@ test.describe("Home", () => {
     const upNext = page.getByRole("region", { name: "Up next" });
     await expect(upNext.getByRole("heading", { name: "Up next" })).toBeVisible();
     await expect(upNext.getByText(/^(\d+ to do|All done)$/)).toHaveText(/^(\d+ to do|All done)$/);
-    // The bar covers the working day, 8 am to 8 pm; attendance sits at 9:30 and fills once marked.
+    // The bar covers the working day, 8 am to 8 pm; attendance sits early in the day and fills once marked.
     const bar = upNext.getByRole("list", { name: "Your day" });
-    await expect(bar.getByRole("listitem", { name: "Mark, 9:30" })).toBeVisible();
+    await expect(bar.getByRole("listitem", { name: "Mark attendance, to do" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Your day" })).toHaveCount(0);
     expect((await page.request.post("/api/days", { data: { mode: "remote" } })).ok()).toBe(true);
     await page.reload();
-    await expect(bar.getByRole("listitem", { name: "Marked, 9:30, done" })).toBeVisible();
+    await expect(bar.getByRole("listitem", { name: "Marked, done" })).toBeVisible();
     // Footer: Speak up, then Help. No Feedback row until its board ships.
     await expect(page.getByRole("link", { name: /How inhouse works/ })).toContainText("Install guide, office days, tea rounds and privacy");
     await expect(page.getByRole("link", { name: /^Feedback/ })).toHaveCount(0);

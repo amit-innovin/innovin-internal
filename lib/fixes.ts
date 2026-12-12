@@ -23,7 +23,7 @@ export function fixProblem(i: { date: string; today: string; to: DayMode; record
 
 export type FixResult = { ok: true } | { ok: false; status: 404 | 409; code?: string; error: string };
 
-// An admin sets anyone's day (null clears it), any day before today. No location check; every
+// An admin sets anyone's day (null clears it), any day up to today. No location check; every
 // change is logged with the admin's email.
 export async function applyDayFix(i: { email: string; date: string; mode: DayMode | null; by: string }): Promise<FixResult> {
   const { email, date, mode } = i;

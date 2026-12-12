@@ -406,6 +406,7 @@
 .m3-sheet .td-att-option { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 16px; border-radius: 20px; border: 1px solid var(--m3-outline-variant); background: var(--m3-surface); color: var(--m3-on-surface); font: inherit; cursor: pointer; }
 .m3-sheet .td-att-option .m3-icon { width: 44px; height: 44px; border-radius: 22px; font-size: 20px; }
 .m3-sheet .td-fix-lbl { font-size: 13px; font-weight: 700; color: var(--m3-on-surface-variant); }
+.m3-sheet .td-fix-state { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .m3-sheet .td-fix-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: -6px; }
 .m3-sheet .td-fix-day, .m3-sheet .td-fix-why { min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--m3-outline-variant); background: var(--m3-surface); color: var(--m3-on-surface); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .m3-sheet .td-fix-day { color: var(--m3-on-surface-variant); }

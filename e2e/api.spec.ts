@@ -242,6 +242,8 @@ test.describe("API: office days", () => {
     expect(await blocked.json()).toMatchObject({ code: "non-working" });
     expect(await id(other, sunday)).toBe(blockedId);
     expect((await adm.post("/api/admin/fixes", { data: { id: blockedId, action: "decline", note: "Not needed" } })).status()).toBe(200);
+    const bell = (await (await other.get("/api/notifications")).json()).items as { title: string; body: string }[];
+    expect(bell.find((n) => n.title.startsWith("Your fix for") && n.title.endsWith("wasn't approved"))).toMatchObject({ body: "Not needed" });
     expect((await (await other.get(`/api/days?month=${sunday.slice(0, 7)}`)).json()).pendingFixes).toEqual([]);
 
     // Bad asks: today, the future, an unknown reason, a no-op.

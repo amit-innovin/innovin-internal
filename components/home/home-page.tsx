@@ -210,7 +210,7 @@ function DayBar({ marks, now }: { marks: DayMark[]; now: number | null }) {
       {nowPct !== null && <span aria-hidden="true" className="td-daybar-now" style={{ left: `${nowPct}%` }} />}
       <ul aria-label="Your day" className="td-daybar-marks">
         {marks.map((m) => (
-          <li key={m.key} aria-label={`${m.label.split(" ")[0]}, ${m.time}${m.done ? ", done" : ""}`} data-done={m.done || undefined}
+          <li key={m.key} aria-label={m.key === "mark" ? `${m.done ? "Marked" : "Mark attendance"}, ${m.done ? "done" : "to do"}` : `${m.label.split(" ")[0]}, ${m.time}${m.done ? ", done" : ""}`} data-done={m.done || undefined}
             className={`td-mark${m.row ? " td-mark-low" : ""}${m.pct > 75 ? " td-mark-end" : ""}`} style={{ left: `${m.pct}%` }}>
             <span aria-hidden="true" className="td-mark-dot" />
             <span aria-hidden="true" className="td-mark-label">{m.label}</span>

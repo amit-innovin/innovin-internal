@@ -87,7 +87,7 @@ export function SnackLine({ today, checkedIn, snacks }: { today: string; checked
             <b style={{ fontSize: 14, fontVariantNumeric: "tabular-nums", color: "var(--m3-primary)" }}>{left ? `${left} left` : closedLine}</b>
           </div>
           <span className="m3-small">₹50 a head. Nobody sees who picked what.</span>
-          {!checkedIn && <span className="m3-small">Check in to pick.</span>}
+          {!checkedIn && <span className="m3-small">Mark attendance to pick.</span>}
           <div role="group" aria-label="Pick today's snack" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             {shelf.map((s) => {
               const on = t.mine === s.id;

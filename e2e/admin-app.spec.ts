@@ -220,4 +220,50 @@ test.describe("Admin app", () => {
     await page.goto("/admin/speak-up");
     await expect(page.getByText(/What the sender sees|Anonymous by design/)).toHaveCount(0);
   });
+
+  test.describe("fix requests", () => {
+    // A member (office check-in today) asks to fix their first unmarked past day as Remote.
+    async function ask(browser: Browser) {
+      // The name comes from the email prefix, so a letters-only random prefix makes this person findable.
+      const tag = "Fx" + Array.from({ length: 8 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join("");
+      const m = await member(browser, tag);
+      const first = ((await (await m.page.request.get("/api/days/fix")).json()).days as { date: string }[])[0];
+      expect((await m.page.request.post("/api/days/fix", { data: { date: first.date, to: "remote", reason: "forgot" } })).status()).toBe(201);
+      const label = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(`${first.date}T00:00:00Z`));
+      return { m, date: first.date, label, who: new RegExp(`${tag}.*asked to fix ${label}`, "i") };
+    }
+
+    test("a fix request shows in Needs you; Approve fix changes the day", async ({ page, browser }) => {
+      test.setTimeout(60_000);
+      const { m, date, who } = await ask(browser);
+      await admin(page);
+      const item = page.getByRole("region", { name: "Needs you" }).locator("[data-fix]").filter({ hasText: who });
+      await expect(item).toBeVisible();
+      await expect(item).toContainText("Not marked → Remote · “Forgot to mark”");
+      await item.getByRole("button", { name: "Approve fix" }).click();
+      await expect(page.locator("[data-sonner-toast]").filter({ hasText: /Approving .+'s fix…/ })).toBeVisible();
+      await expect(item).toHaveCount(0, { timeout: 15_000 });
+      // The item leaves at once; the write lands when the 5 s hold ends.
+      await expect.poll(async () => {
+        const view = await (await m.page.request.get(`/api/days?month=${date.slice(0, 7)}`)).json();
+        return view.days.find((d: { date: string }) => d.date === date).mode;
+      }, { timeout: 15_000 }).toBe("remote");
+      await m.close();
+    });
+
+    test("Decline stays disabled until a note is typed, and Cancel closes the field", async ({ page, browser }) => {
+      const { m, who } = await ask(browser);
+      await admin(page);
+      const item = page.getByRole("region", { name: "Needs you" }).locator("[data-fix]").filter({ hasText: who });
+      await item.getByRole("button", { name: "Decline…" }).click();
+      const send = item.getByRole("button", { name: "Decline and send" });
+      await expect(send).toBeDisabled();
+      await item.getByLabel("Note to").fill("Please ask on the day");
+      await expect(send).toBeEnabled();
+      await item.getByRole("button", { name: "Cancel" }).click();
+      await expect(item.getByLabel("Note to")).toHaveCount(0);
+      await expect(item.getByRole("button", { name: "Approve fix" })).toBeVisible();
+      await m.close();
+    });
+  });
 });

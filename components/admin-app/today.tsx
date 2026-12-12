@@ -9,9 +9,11 @@ import { timeOfDayIST } from "@/lib/pace";
 import { useAdminActor } from "./shell";
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useHeldSend } from "@/lib/actions";
 import {
   BellRing, Building2, CalendarOff, CalendarX, CheckCircle2, ChevronRight, Clock, Coffee,
-  Cookie, Flag, Laptop, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Wifi, type LucideIcon,
+  CalendarClock, Cookie, Flag, Laptop, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Wifi, type LucideIcon,
 } from "lucide-react";
 import { Avatar } from "@/components/m3";
 import {
@@ -19,7 +21,8 @@ import {
 } from "@/lib/queries";
 import { Chips, Loading, PageHead, dayLabel, fmtTime, hm, todayIST, useSnack } from "./ui";
 
-type Need = { id: string; title: string; href: string; urgent: boolean; icon: LucideIcon; tone: [string, string] };
+type Need = { id: string; title: string; sub?: string; href: string; urgent: boolean; icon: LucideIcon; tone: [string, string]; fix?: { requestId: string; first: string } };
+type FixVars = { requestId: string; first: string; action: "approve" | "decline"; note?: string };
 const KIND: Record<AdminData["needsYou"][number]["kind"], [LucideIcon, [string, string]]> = {
   speak: [ShieldCheck, ["#D3E5F5", "#0C1D29"]],
   leave: [Palmtree, ["#EBDCFF", "#20142F"]],
@@ -27,6 +30,7 @@ const KIND: Record<AdminData["needsYou"][number]["kind"], [LucideIcon, [string, 
   announcement: [Megaphone, ["#FFDDB0", "#4A2800"]],
   wifi: [Wifi, ["#E5E8EE", "#41474D"]],
   invite: [CalendarX, ["#FFDAD6", "#410002"]],
+  fix: [CalendarClock, ["#FFDDB0", "#4A2800"]],
 };
 
 type RosterFilter = "all" | "office" | "remote" | "leave" | "out";
@@ -102,6 +106,19 @@ export function TodayPage() {
   const snack = useSnack();
   const [names, setNames] = useState(false);
   const [filter, setFilter] = useState<RosterFilter>("all");
+  const [declining, setDeclining] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const qc = useQueryClient();
+  // Held 5 s with Undo; the item leaves the list straight away and comes back if the send fails or is undone.
+  const decideFix = useHeldSend<FixVars, AdminData>({
+    feature: "admin_today",
+    key: (v) => `fix-${v.requestId}`,
+    request: (v) => ({ url: "/api/admin/fixes", method: "POST", json: { id: v.requestId, action: v.action, ...(v.action === "decline" && { note: v.note }) } }),
+    message: (v) => v.action === "approve" ? `Approving ${v.first}'s fix…` : `Declining ${v.first}'s fix with your note…`,
+    queryKey: ["admin", "overview"],
+    apply: (d, v) => d && { ...d, needsYou: d.needsYou.filter((n) => n.fix?.requestId !== v.requestId) },
+    onSent: () => { void qc.invalidateQueries({ queryKey: ["admin"] }); },
+  });
 
   const actor = useAdminActor();
   const today = todayIST();
@@ -113,6 +130,8 @@ export function TodayPage() {
   const needs: Need[] = data.needsYou.map((n) => ({
     id: n.id,
     title: n.title,
+    sub: n.sub || undefined,
+    fix: n.fix,
     href: n.href,
     urgent: n.urgent,
     icon: KIND[n.kind][0],
@@ -200,7 +219,34 @@ export function TodayPage() {
         </div>
         {needs.length ? (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
-            {needs.map((n) => (
+            {needs.map((n) => n.fix ? (
+              <div key={n.id} data-fix className="td-card" style={{ gap: 10, border: "1px solid #E4E9F0" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span aria-hidden="true" className="m3-icon" style={{ background: n.tone[0], color: n.tone[1] }}><n.icon size={20} strokeWidth={1.9} /></span>
+                  <span className="td-grow"><b>{n.title}</b>{n.sub && <span className="m3-small">{n.sub}</span>}</span>
+                </div>
+                {declining === n.fix.requestId ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <label className="m3-small" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                      Note to {n.fix.first}
+                      <textarea className="m3a-field" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} style={{ height: "auto", minHeight: 64, padding: "10px 14px", lineHeight: "20px" }} />
+                    </label>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button type="button" className="m3-btn m3-btn-filled" style={{ height: 36, padding: "0 14px", background: "var(--m3-error)" }} disabled={!note.trim()}
+                        onClick={() => { decideFix({ requestId: n.fix!.requestId, first: n.fix!.first, action: "decline", note: note.trim() }); setDeclining(null); setNote(""); }}>Decline and send</button>
+                      <button type="button" className="m3-btn m3-btn-text" style={{ height: 36, padding: "0 14px" }} onClick={() => { setDeclining(null); setNote(""); }}>Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button type="button" className="m3-btn m3-btn-filled" style={{ height: 36, padding: "0 14px" }}
+                      onClick={() => decideFix({ requestId: n.fix!.requestId, first: n.fix!.first, action: "approve" })}>Approve fix</button>
+                    <button type="button" className="m3-btn m3-btn-outlined" style={{ height: 36, padding: "0 14px", color: "var(--m3-error)" }}
+                      onClick={() => { setDeclining(n.fix!.requestId); setNote(""); }}>Decline…</button>
+                  </div>
+                )}
+              </div>
+            ) : (
               <Link key={n.id} href={n.href} className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 12, border: n.urgent ? "1.5px solid #F3B3AE" : "1px solid #E4E9F0" }}>
                 <span aria-hidden="true" className="m3-icon" style={{ background: n.tone[0], color: n.tone[1] }}><n.icon size={20} strokeWidth={1.9} /></span>
                 <span className="td-grow">

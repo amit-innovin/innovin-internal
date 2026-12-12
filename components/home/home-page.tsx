@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { CalendarDays, ChevronRight, CircleHelp, Footprints, LoaderCircle, MapPin, Palmtree, Wifi } from "lucide-react";
+import { CalendarDays, ChevronRight, CircleHelp, Footprints, Palmtree, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, Button, QueryState } from "@/components/m3";
 import { SpeakUpIcon } from "@/components/m3/icons";
@@ -9,7 +9,7 @@ import { AccountButton, NotificationsBell } from "@/components/m3/app-shell";
 import { PostCard } from "@/components/feed/post-card";
 import { clock, TeaActions, teaCopy } from "@/components/snacks/tea";
 import { SnackThumb } from "@/components/snacks/snack-images";
-import { useCheckIn } from "@/components/home/check-in";
+import { Attendance } from "@/components/home/attendance";
 import { SayHiSheet, useSayHiSetting } from "@/components/home/say-hi";
 import type { DaysView } from "@/lib/days";
 import { upNextAnnouncements } from "@/lib/feed-rules";
@@ -19,7 +19,7 @@ import { paceVerdict, plannedCount, timeOfDayIST, weekStrip, type WeekDay } from
 import { teaToShow } from "@/lib/snacks-rules";
 import { useLastCheck } from "@/lib/wifi-last";
 import { wifiVerdict } from "@/lib/wifi-rules";
-import { useAround, useDays, useFeed, useLeaveBalances, useMarkDay, usePlanDay, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
+import { useAround, useDays, useFeed, useLeaveBalances, usePlanDay, useRsvp, useSnacks, useSnackWrite, useSteps, useTea, type FeedPost, type Snacks, type Tea } from "@/lib/queries";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { readError, send } from "@/lib/fetcher";
 
@@ -46,12 +46,7 @@ function Section({ title, label, end, children, tone }: { title: ReactNode; labe
 
 // ---- Large title + check-in ----
 
-function Title({ firstName, name, isAdmin, days, check }: { firstName: string; name: string; isAdmin: boolean; days: DaysView; check: ReturnType<typeof useCheckIn> }) {
-  const mark = useMarkDay();
-  const me = days.me;
-  const showManualRow = !me && check.step !== "success" && check.step !== "remote" && check.step !== "closed" && !check.problem;
-  const modeLabel = me?.mode === "remote" ? "Remote" : "In office";
-  const statusText = me ? modeLabel : "";
+function Title({ firstName, name, isAdmin, days }: { firstName: string; name: string; isAdmin: boolean; days: DaysView }) {
   return (
     <>
       <header className="td-title">
@@ -59,67 +54,12 @@ function Title({ firstName, name, isAdmin, days, check }: { firstName: string; n
           <span className="td-eyebrow">{longDate(days.today)}</span>
           <h1 className="td-h1">Good {timeOfDayIST(new Date())}, {firstName}</h1>
         </div>
-        {showManualRow && (
-          <div className="td-checkin-lg">
-            <span className="m3-small" style={{ textAlign: "right" }}>
-              {check.step === "checking" ? "Checking your office location…" : days.isOfficeDayToday ? "One of your office days." : "Not checked in yet."}
-            </span>
-            {check.canRemote && (
-              <Button className="m3-btn-lg" variant="tonal" disabled={mark.isPending} onClick={check.checkInRemote} style={{ height: 48, borderRadius: 16, padding: "0 20px" }}>
-                Check in remotely
-              </Button>
-            )}
-            <Button className="m3-btn-lg" variant="outlined" disabled={check.busy} onClick={() => void check.checkIn()} style={{ height: 48, borderRadius: 16, padding: "0 18px" }}>
-              {check.busy ? <LoaderCircle size={18} className="m3-spin" aria-hidden="true" /> : <MapPin size={18} aria-hidden="true" />}Check in at office
-            </Button>
-          </div>
-        )}
         <div className="td-title-end td-phone-only" style={{ gap: 8 }}>
           <NotificationsBell />
           <AccountButton name={name} isAdmin={isAdmin} />
         </div>
       </header>
-      {showManualRow && (
-        <div className="td-phone-only td-status" style={{ gap: 8 }}>
-          {check.canRemote && (
-            <Button variant="filled" disabled={mark.isPending} onClick={check.checkInRemote}>Check in remotely</Button>
-          )}
-          <Button variant="outlined" disabled={check.busy} onClick={() => void check.checkIn()}>
-            {check.busy ? <LoaderCircle size={16} className="m3-spin" aria-hidden="true" /> : <MapPin size={16} aria-hidden="true" />}Check in at office
-          </Button>
-        </div>
-      )}
-      {me && (
-        <div className="td-status">
-          <span className={`m3-chip ${me.mode === "office" ? "m3-chip-success" : "m3-chip-neutral"} m3-chip-enter`}
-            style={me.mode === "remote" ? { background: "#D3E5F5", color: "#0C1D29" } : undefined}>{statusText}</span>
-          {me.mode === "remote" && (
-            <Button variant="tonal" style={{ height: 36, padding: "0 14px" }} disabled={check.busy}
-              onClick={() => void check.checkIn()}>
-              {check.busy ? <LoaderCircle size={15} className="m3-spin" aria-hidden="true" /> : <MapPin size={15} aria-hidden="true" />}At the office
-            </Button>
-          )}
-          <Button variant="text" style={{ height: 36, padding: "0 10px" }} aria-label="Change today's status" disabled={mark.isPending}
-            onClick={check.clearToday}>Change</Button>
-        </div>
-      )}
-      {check.step === "checking" && !me && <div role="status" className="td-status m3-small"><LoaderCircle size={18} className="m3-spin" aria-hidden="true" />Checking your office location…</div>}
-      {check.step === "success" && !me && <div role="status" className="td-status"><span className="m3-chip m3-chip-success">You&apos;re in{check.autoCheckedIn ? " · automatic check-in" : ""}</span></div>}
-      {check.step === "remote" && !me && <div role="status" className="td-status"><span className="m3-chip" style={{ background: "#D3E5F5", color: "#0C1D29" }}>Working remotely</span></div>}
-      {check.problem && (
-        <div role={check.step === "closed" ? "status" : "alert"} className="td-card" style={{ background: check.step === "closed" ? "var(--m3-surface)" : "var(--m3-warn-container)", color: check.step === "closed" ? "var(--m3-on-surface)" : "var(--m3-on-warn-container)", gap: 10 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <b>{check.problem.title}</b>
-            <span className="m3-body">{check.problem.body}</span>
-          </div>
-          {check.canRemote && (
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <Button disabled={check.busy} onClick={check.checkInRemote}>Check in remotely</Button>
-              <Button variant="outlined" disabled={check.busy} onClick={() => void check.checkIn()}>Try office check-in</Button>
-            </div>
-          )}
-        </div>
-      )}
+      <Attendance days={days} />
     </>
   );
 }
@@ -553,7 +493,6 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
   const tea = useTea().data;
   const snacks = useSnacks().data;
   const feed = useFeed().data;
-  const check = useCheckIn();
   const posts = feed?.posts ?? [];
   if (days.isPending || days.isError) {
     return <div className="m3 m3-page m3-today m3-stack"><QueryState error={days.error} onRetry={() => days.refetch()} what="your day" /></div>;
@@ -561,7 +500,7 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
   const d = days.data;
   return (
     <div className="m3 m3-page m3-today m3-stack">
-      <Title firstName={firstName} name={name} isAdmin={isAdmin} days={d} check={check} />
+      <Title firstName={firstName} name={name} isAdmin={isAdmin} days={d} />
       <YourDay days={d} tea={tea} snacks={snacks} posts={posts} />
       {/* Priority order: what's due today (tea, polls, events, today's snack pick), who's in, then the
           shortcuts, then team posts, then Speak up and Help. */}

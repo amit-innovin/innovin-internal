@@ -1,4 +1,5 @@
-import { expect, test, uniqueEmail, signInEmployee, signInOffice } from "./fixtures";
+import type { Page } from "@playwright/test";
+import { ADMIN_EMAIL, expect, isMobile, test, uniqueEmail, signInEmployee, signInOffice } from "./fixtures";
 
 // Today (design: https://claude.ai/artifact/1cR9t8dgrFiqAPsFeV1kPo): Apple Health-style summary in Material 3.
 // Check-in is verified by location only; the office network is not proof.
@@ -49,7 +50,27 @@ test.describe("Home", () => {
     await page.reload();
   }
 
-  test("near the office: auto checks in by location on load and collapses to a chip", async ({ page, context, browser }) => {
+  const card = (page: Page) => page.getByRole("region", { name: "Today's attendance" });
+  // Phones open the Mark sheet; wider screens show both choices on the card (the desktop board).
+  async function chooseRemote(page: Page) {
+    if (isMobile(page)) {
+      await card(page).getByRole("button", { name: "Mark attendance" }).click();
+      await page.getByRole("dialog", { name: "Where are you working today?" }).getByRole("button", { name: /^Working remotely/ }).click();
+    } else {
+      await card(page).getByRole("button", { name: "Remote", exact: true }).click();
+    }
+  }
+  async function chooseOffice(page: Page) {
+    if (isMobile(page)) {
+      await card(page).getByRole("button", { name: "Mark attendance" }).click();
+      await page.getByRole("dialog", { name: "Where are you working today?" }).getByRole("button", { name: "In the office" }).click();
+    } else {
+      await card(page).getByRole("button", { name: "In the office", exact: true }).click();
+    }
+  }
+  const undo = (page: Page) => page.getByRole("button", { name: "Undo" }).click();
+
+  test("near the office: auto checks in by location on load", async ({ page, context, browser }) => {
     // Someone else is in, so "Who's around" has a person to show (it never lists you).
     const other = await browser.newContext();
     await signInOffice(await other.newPage(), uniqueEmail("home-colleague"));
@@ -59,63 +80,133 @@ test.describe("Home", () => {
     await signInEmployee(page, uniqueEmail("home-in"), "/");
     await plannedToday(page);
 
-    await expect(page.getByRole("button", { name: "Change today's status" })).toBeVisible();
-    await expect(page.getByText("In office", { exact: true })).toBeVisible();
-    await expect(page.getByText(/^In office · \d/)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Check in remotely" })).toHaveCount(0);
+    await expect(card(page)).toContainText("In the office today");
+    await expect(card(page).getByRole("button", { name: "Change to remote today" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Check in/ })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Who's around today" })).toBeVisible();
     // Your day: one midnight-to-midnight bar. Attendance has no time, so no check-in dot.
     const day = page.getByRole("region", { name: "Your day" });
     await expect(day.getByRole("listitem", { name: /^In \d/ })).toHaveCount(0);
     await expect(day).toContainText("12 am");
     await page.screenshot({ path: `output/playwright/m3-home-${test.info().project.name}.png`, fullPage: true });
-
     await expect(page.getByRole("button", { name: "Check out", exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: "Change today's status" }).click();
-    await expect(page.getByRole("button", { name: "Check in remotely" }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Check in at office" }).first()).toBeVisible();
   });
 
-  test("away from the office: shows distance and manual remote check-in immediately", async ({ page, context }) => {
+  test("away from the office: shows distance and offers remote", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 12.99, longitude: 77.7 });
     await signInEmployee(page, uniqueEmail("home-far"), "/");
     await plannedToday(page);
     await expect(page.getByText(/about \d+(\.\d)? km from the office/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Try office check-in" })).toBeVisible();
-    await page.getByRole("button", { name: "Check in remotely" }).click();
-    await expect(page.getByText("Remote", { exact: true })).toBeVisible();
-    await expect(page.getByText(/^Remote · /)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "At the office" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Change today's status" })).toBeVisible();
+    await page.getByRole("alert").getByRole("button", { name: "Working remotely" }).click();
+    await expect(card(page)).toContainText("Remote today");
+    await expect(page.getByText(/about \d+(\.\d)? km from the office/)).toHaveCount(0);
+    await expect(card(page).getByRole("button", { name: "Change to in the office today" })).toBeVisible();
   });
 
-  test("remote to office: moving into the office upgrades today's check-in", async ({ page, context }) => {
-    await context.grantPermissions(["geolocation"]);
-    await context.setGeolocation({ latitude: 12.99, longitude: 77.7 });
-    await signInEmployee(page, uniqueEmail("home-hybrid"), "/");
-    await plannedToday(page);
-    await page.getByRole("button", { name: "Check in remotely" }).click();
-    await expect(page.getByText("Remote", { exact: true })).toBeVisible();
-
-    await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241 });
-    await page.getByRole("button", { name: "At the office" }).click();
-    await expect(page.getByText("In office", { exact: true })).toBeVisible();
-    await expect(page.getByText(/\(remote|started remote/)).toHaveCount(0);
-  });
-
-  test("location blocked: says so and shows manual remote check-in immediately", async ({ page }) => {
+  test("location blocked: says so and offers remote", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("home-blocked"), "/");
     await plannedToday(page);
     await expect(page.getByText("Location is off for inhouse")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Check in remotely" })).toBeVisible();
+    await expect(page.getByRole("alert").getByRole("button", { name: "Working remotely" })).toBeVisible();
   });
 
   test("on a day you're not planned in, near the office still auto checks in", async ({ page, context }) => {
     await context.grantPermissions(["geolocation"]);
     await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241 });
     await signInEmployee(page, uniqueEmail("home-quiet"), "/");
-    await expect(page.getByText("In office", { exact: true })).toBeVisible();
+    await expect(card(page)).toContainText("In the office today");
+  });
+
+  test("mark attendance: remote with Undo", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("home-mark"), "/");
+    await expect(card(page)).toContainText(isMobile(page) ? "Not marked yet" : "Mark attendance");
+    await expect(card(page).getByRole("button", { name: "Wrong day? Request a fix" })).toBeVisible();
+    await chooseRemote(page);
+    await expect(card(page)).toContainText("Remote today");
+    await expect(page.getByText("Marked: remote today")).toBeVisible();
+    await undo(page);
+    await expect(card(page)).not.toContainText("Remote today");
+    await expect(card(page)).toContainText(isMobile(page) ? "Not marked yet" : "Mark attendance");
+    expect((await (await page.request.get("/api/days")).json()).me).toBeNull();
+  });
+
+  test("change switches office and remote, Undo restores", async ({ page, context }) => {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 12.99, longitude: 77.7 });
+    await signInEmployee(page, uniqueEmail("home-change"), "/");
+    expect((await page.request.post("/api/days", { data: { mode: "remote" } })).ok()).toBe(true);
+    await page.reload();
+    await expect(card(page)).toContainText("Remote today");
+
+    await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241 });
+    await card(page).getByRole("button", { name: "Change to in the office today" }).click();
+    await expect(card(page)).toContainText("In the office today");
+    await expect(page.getByText("Changed to in the office today")).toBeVisible();
+    await undo(page);
+    await expect(card(page)).toContainText("Remote today");
+    await page.reload();
+    await expect(card(page)).toContainText("Remote today");
+
+    // And back: office to remote is instant, Undo returns to the office.
+    expect((await page.request.post("/api/days", { data: { mode: "office", lat: 12.9352, lng: 77.6241, accuracyM: 20 } })).ok()).toBe(true);
+    await page.reload();
+    await card(page).getByRole("button", { name: "Change to remote today" }).click();
+    await expect(card(page)).toContainText("Remote today");
+    await expect(page.getByText("Changed to remote today")).toBeVisible();
+    await undo(page);
+    await expect(card(page)).toContainText("In the office today");
+    expect((await (await page.request.get("/api/days")).json()).me.mode).toBe("office");
+  });
+
+  test("location blocked in the Mark sheet shows the problem card and offers remote", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("home-sheet-blocked"), "/");
+    await chooseOffice(page);
+    await expect(page.getByRole("dialog", { name: "Where are you working today?" })).toHaveCount(0);
+    const problem = page.getByRole("alert").filter({ hasText: /Location is off for inhouse|Couldn't confirm your location/ });
+    await expect(problem).toBeVisible();
+    await problem.getByRole("button", { name: "Working remotely" }).click();
+    await expect(card(page)).toContainText("Remote today");
+    await expect(problem).toHaveCount(0);
+  });
+
+  test("request a fix: send is disabled until it differs and has a reason; after the held send the pending line shows", async ({ page, browser }) => {
+    const email = uniqueEmail("home-fix");
+    await signInEmployee(page, email, "/");
+    const day = ((await (await page.request.get("/api/days/fix")).json()).days as { date: string }[])[0];
+    // An admin recorded that day as remote.
+    const admin = await browser.newContext();
+    const adminPage = await admin.newPage();
+    await signInEmployee(adminPage, ADMIN_EMAIL, "/admin");
+    expect((await adminPage.request.post("/api/admin/days", { data: { email, date: day.date, mode: "remote" } })).ok()).toBe(true);
+    await admin.close();
+    await page.reload();
+
+    await card(page).getByRole("button", { name: "Wrong day? Request a fix" }).click();
+    const sheet = page.getByRole("dialog", { name: "Request a fix" });
+    await expect(sheet.getByRole("heading", { name: "Request a fix" })).toBeVisible();
+    await expect(sheet).toContainText("For a past day. An admin checks it; the day changes once they approve.");
+    const label = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" }).format(new Date(`${day.date}T00:00:00Z`)) + " " + Number(day.date.slice(8));
+    await expect(sheet.getByRole("button", { name: label, pressed: true })).toBeVisible();
+    await expect(sheet).toContainText("Recorded: Remote");
+    // It preselects the mode that differs from the record.
+    await expect(sheet.getByRole("button", { name: "🏢 In the office", pressed: true })).toBeVisible();
+    const sendBtn = sheet.getByRole("button", { name: "Send to admin" });
+    await expect(sendBtn).toBeDisabled();
+    await sheet.getByRole("button", { name: "Forgot to mark" }).click();
+    await sheet.getByRole("button", { name: "🏠 Remote" }).click();
+    await expect(sendBtn).toBeDisabled();
+    await sheet.getByRole("button", { name: "🏢 In the office" }).click();
+    await expect(sendBtn).toBeEnabled();
+    await sendBtn.click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.getByText("Sending to admin…")).toBeVisible();
+    await expect(page.getByText("Sending to admin…")).toHaveCount(0, { timeout: 10_000 });
+    await expect(card(page)).toContainText("Fix requested · waiting for an admin");
+    await page.reload();
+    await expect(card(page)).toContainText("Fix requested · waiting for an admin");
+    const pending = (await (await page.request.get("/api/days")).json()).pendingFixes;
+    expect(pending).toEqual([expect.objectContaining({ date: day.date, to: "office" })]);
   });
 
   test("large title greets by time of day; Your day shows only when something is due today", async ({ page }) => {

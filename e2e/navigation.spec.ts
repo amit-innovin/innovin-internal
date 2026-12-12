@@ -69,8 +69,8 @@ test.describe("Navigation", () => {
   test("Home reflects a day already marked", async ({ page }) => {
     await signInOffice(page);
     await page.goto("/");
-    await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Check in", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Today's attendance" })).toContainText("In the office today");
+    await expect(page.getByRole("button", { name: "Mark attendance" })).toHaveCount(0);
   });
 
   test("unknown pages show the branded 404 with a way home", async ({ page }) => {

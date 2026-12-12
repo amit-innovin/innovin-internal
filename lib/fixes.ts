@@ -5,11 +5,11 @@ import { isWorkingDay } from "./leave";
 import { addDays } from "./office-days";
 import { id, store } from "./store";
 import { todayIST } from "./time";
-import type { DayMode, FixReason } from "./types";
+import type { DayMode } from "./types";
 import { approvedZohoLeaveOn, pendingZohoLeaveOn, zohoLeave } from "./zoho-people";
 import { zohoYearHolidays } from "./zoho-sync";
 
-export const FIX_REASONS: Record<FixReason, string> = { forgot: "Forgot to mark", "wrong-place": "Marked the wrong place", "phone-off": "Phone was off", other: "Other" };
+export { FIX_REASONS } from "./fix-reasons";
 export const FIX_WINDOW_DAYS = 31;
 
 // null when fine, else the message shown to the person.

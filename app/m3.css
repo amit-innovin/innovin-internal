@@ -375,6 +375,45 @@
 @media (min-width: 768px) { .m3 .td-sech h2 { font-size: 22px; line-height: 28px; } }
 .m3 .td-card { background: var(--m3-surface); border-radius: 24px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 @media (min-width: 768px) { .m3 .td-card { padding: 18px 20px; } }
+/* Today's attendance (board: TodayPhone / TodayDesktop header card, the mark and fix sheets). */
+.m3 .td-desk-flex { display: none !important; }
+@media (min-width: 768px) {
+  .m3 .td-desk-flex { display: inline-flex !important; align-items: center; }
+  .m3 .td-phone-flex { display: none !important; }
+}
+.m3 .td-att-col { display: flex; flex-direction: column; gap: 10px; }
+.m3 .td-att { gap: 10px; }
+.m3 .td-att-row { display: flex; align-items: center; gap: 10px; }
+.m3 .td-att-none { flex-direction: row; align-items: center; gap: 12px; background: var(--m3-primary); color: #FFFFFF; }
+.m3 .td-att-sub { font-size: 13px; color: var(--m3-primary-container); }
+.m3 .td-att-title { font-size: 15px; }
+.m3 .td-att-dot { width: 10px; height: 10px; border-radius: 5px; flex: none; background: currentColor; animation: td-att-pulse 1.6s ease-out infinite; }
+.m3 .td-att-icon { font-size: 26px; line-height: 1; flex: none; }
+.m3 .td-att-on { background: #FFFFFF; color: var(--m3-primary); min-height: 44px; }
+.m3 .td-att-off { background: transparent; color: #FFFFFF; border: 1px solid #9CCBEA; min-height: 44px; }
+.m3 .td-att-change { min-height: 40px; }
+.m3 .td-att-pending { align-self: flex-start; font-size: 12px; font-weight: 700; color: #8A4A00; background: var(--m3-warn-container); border-radius: 8px; padding: 6px 10px; }
+.m3 .td-att-fix { align-self: flex-start; border: 0; background: none; padding: 0; font-family: inherit; font-size: 13px; line-height: 20px; font-weight: 600; color: var(--m3-primary); cursor: pointer; }
+@media (min-width: 768px) {
+  .m3 .td-att { padding: 14px 20px; }
+  .m3 .td-att-row, .m3 .td-att-none { gap: 14px; }
+  .m3 .td-att-title { font-size: 17px; }
+  .m3 .td-att-row > .td-att-fix { align-self: center; }
+}
+@keyframes td-att-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 50%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+@media (prefers-reduced-motion: reduce) { .m3 .td-att-dot { animation: none; } }
+.m3-sheet .td-sheet-h { margin: 0; font-size: 22px; line-height: 28px; font-weight: 700; }
+.m3-sheet .td-att-option { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 16px; border-radius: 20px; border: 1px solid var(--m3-outline-variant); background: var(--m3-surface); color: var(--m3-on-surface); font: inherit; cursor: pointer; }
+.m3-sheet .td-att-option .m3-icon { width: 44px; height: 44px; border-radius: 22px; font-size: 20px; }
+.m3-sheet .td-fix-lbl { font-size: 13px; font-weight: 700; color: var(--m3-on-surface-variant); }
+.m3-sheet .td-fix-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: -6px; }
+.m3-sheet .td-fix-day, .m3-sheet .td-fix-why { min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--m3-outline-variant); background: var(--m3-surface); color: var(--m3-on-surface); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.m3-sheet .td-fix-day { color: var(--m3-on-surface-variant); }
+.m3-sheet .td-fix-day[aria-pressed="true"] { background: var(--m3-secondary-container); border-color: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }
+.m3-sheet .td-fix-why[aria-pressed="true"] { background: var(--m3-primary); border-color: var(--m3-primary); color: #FFFFFF; }
+.m3-sheet .td-fix-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: -6px; }
+.m3-sheet .td-fix-mode { min-height: 52px; border-radius: 16px; border: 1px solid var(--m3-outline-variant); background: var(--m3-surface); color: var(--m3-on-surface); font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; transition: transform .3s cubic-bezier(.3,1.4,.5,1); }
+.m3-sheet .td-fix-mode[aria-pressed="true"] { border: 2px solid var(--m3-primary); background: var(--m3-primary-container); color: var(--m3-on-primary-container); transform: scale(1.03); }
 .m3 .td-list { padding-top: 2px; padding-bottom: 2px; gap: 0; }
 .m3 .td-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; min-height: 56px; }
 .m3 .td-row + .td-row { border-top: 1px solid #E6E9EE; }

@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
 import { InhouseMark } from "@/components/m3/icons";
 import { readError, send } from "@/lib/fetcher";
-import { ACCOUNT_MENU, activeNav, navFor, type NavIcon } from "@/lib/nav";
+import { ACCOUNT_MENU, activeNav, navFor, tabDirection, type NavIcon } from "@/lib/nav";
 
 const NAV_ICON: Record<NavIcon, LucideIcon> = { today: Sun, feed: Newspaper, days: CalendarDays, snacks: Coffee, browse: LayoutGrid };
 const MENU_ICON = { settings: Settings, help: CircleHelp };
@@ -79,6 +79,7 @@ export function AppShell({ name, isAdmin, children }: { name: string; isAdmin: b
   const fresh = feed.data?.newIds.length ?? 0;
   const active = activeNav(pathname);
   const badge = (id: NavIcon) => (id === "feed" ? fresh : 0);
+  const types = (id: NavIcon) => { const dir = tabDirection(active, id); return dir ? [dir] : undefined; };
   const label = (id: NavIcon, text: string) => (badge(id) ? `${text}, ${badge(id)} new` : text);
 
   return (
@@ -89,7 +90,7 @@ export function AppShell({ name, isAdmin, children }: { name: string; isAdmin: b
           {navFor("top").map((item) => {
             const Icon = NAV_ICON[item.icon];
             return (
-              <Link key={item.id} href={item.href} className="m3-toptab" aria-label={label(item.id, item.label)} aria-current={active === item.id ? "page" : undefined}>
+              <Link key={item.id} href={item.href} transitionTypes={types(item.id)} className="m3-toptab" aria-label={label(item.id, item.label)} aria-current={active === item.id ? "page" : undefined}>
                 <Icon size={20} strokeWidth={1.9} aria-hidden="true" />{item.label}
                 {badge(item.id) > 0 && <span className="m3-subbadge" aria-hidden="true">{badge(item.id)}</span>}
               </Link>
@@ -116,7 +117,7 @@ export function AppShell({ name, isAdmin, children }: { name: string; isAdmin: b
         {navFor("bar").map((item) => {
           const Icon = NAV_ICON[item.icon];
           return (
-            <Link key={item.id} href={item.href} className="m3-tab" aria-label={badge(item.id) ? label(item.id, item.label) : undefined} aria-current={active === item.id ? "page" : undefined}>
+            <Link key={item.id} href={item.href} transitionTypes={types(item.id)} className="m3-tab" aria-label={badge(item.id) ? label(item.id, item.label) : undefined} aria-current={active === item.id ? "page" : undefined}>
               <span className="m3-ind" style={{ position: "relative" }}><Icon size={24} strokeWidth={1.9} aria-hidden="true" />{badge(item.id) > 0 && <span className="m3-dot-badge" aria-hidden="true" style={{ top: -2, right: 8 }}>{badge(item.id)}</span>}</span>
               {item.label}
             </Link>

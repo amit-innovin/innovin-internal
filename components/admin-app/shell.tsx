@@ -12,7 +12,7 @@ import { InhouseMark } from "@/components/m3/icons";
 import { Sheet } from "@/components/m3/sheet";
 import { readError, send } from "@/lib/fetcher";
 import { useAllAway, useAllGrievances, useReported } from "@/lib/queries";
-import { MeContext, SnackProvider } from "./ui";
+import { MeContext } from "./ui";
 
 type Page = { id: string; label: string; tabLabel?: string; href: string; icon: LucideIcon; sub?: string };
 export const ADMIN_PAGES: Page[] = [
@@ -92,7 +92,6 @@ export function AdminShell({ name, email, children }: { name: string; email: str
     <MeContext.Provider value={email}>
       <ShellActorContext.Provider value={{ name, email }}>
         <div className="m3 m3-app m3a">
-          <SnackProvider>
             <header className="m3-top">
               <Link href="/admin" className="m3-wordmark" aria-label="inhouse admin, Today">
                 <InhouseMark size={28} />
@@ -168,7 +167,6 @@ export function AdminShell({ name, email, children }: { name: string; email: str
                 </button>
               </div>
             </Sheet>
-          </SnackProvider>
         </div>
       </ShellActorContext.Provider>
     </MeContext.Provider>

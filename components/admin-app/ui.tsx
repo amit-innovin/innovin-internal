@@ -1,7 +1,8 @@
 "use client";
 // Shared pieces of the admin app (prototype: docs/design/m3/M3AdminApp.dc.html).
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Check } from "lucide-react";
+import { toast } from "sonner";
 import { AdminAccountMenu, useAdminActor } from "./shell";
 
 const IST = "Asia/Kolkata";
@@ -33,25 +34,8 @@ export const hhmmIST = (iso: string) => {
 };
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-// The snackbar at the bottom of the admin app: one message at a time.
-const SnackContext = createContext<(text: string) => void>(() => {});
-export const useSnack = () => useContext(SnackContext);
-export function SnackProvider({ children }: { children: ReactNode }) {
-  const [text, setText] = useState("");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const show = useCallback((next: string) => {
-    setText(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setText(""), 4000);
-  }, []);
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
-  return (
-    <SnackContext.Provider value={show}>
-      {children}
-      <div role="status" aria-live="polite">{text && <div className="m3a-snack">{text}</div>}</div>
-    </SnackContext.Provider>
-  );
-}
+// Admin messages use the app's one toast (sonner).
+export const useSnack = () => (text: string) => { toast(text); };
 
 // Mirrors Member Today's header: eyebrow + bold H1 on left; action on web, avatar menu on phones
 // (the switch to the member app is in that menu and in More, not on top of every page).

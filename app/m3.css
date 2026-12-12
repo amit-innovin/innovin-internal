@@ -86,11 +86,19 @@
 .m3-sheet-wrap :focus-visible { outline: 3px solid var(--m3-primary); outline-offset: 2px; }
 .m3-sheet { background: var(--m3-surface, #FFFFFF); border-radius: 28px 28px 0 0; padding: 12px 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px;
   max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain; outline: none; animation: m3-sheet-up .3s var(--m3-ease, ease-out); }
-.m3-sheet::before { content: ""; align-self: center; width: 32px; height: 4px; border-radius: 2px; background: #C1C7CE; }
+/* A transform makes the panel the containing block for position:fixed children, so it applies only while dragging or settling. */
+.m3-sheet[data-dragging], .m3-sheet[data-settling] { transform: translateY(var(--sheet-dy, 0px)); }
+.m3-sheet[data-settling] { transition: transform var(--m3-dur-fast) var(--m3-spring); }
+.m3-sheet[data-state="closing"] { animation: m3-sheet-down var(--m3-dur-fast) var(--m3-fade) forwards; }
+.m3-sheet-wrap[data-state="closing"] { animation: m3-fade-out var(--m3-dur-fast) var(--m3-fade) forwards; pointer-events: none; }
+/* The handle is a Close button you can also drag; its bar is drawn inside a full-width 28px strip that stays at the top while the sheet scrolls. */
+.m3-sheet-handle { position: sticky; top: -12px; z-index: 1; flex: none; align-self: stretch; height: 28px; margin: -12px -20px -14px; padding: 0; border: 0; background: var(--m3-surface, #FFFFFF); cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.m3-sheet-handle::before { content: ""; position: absolute; left: calc(50% - 16px); top: 12px; width: 32px; height: 4px; border-radius: 2px; background: #C1C7CE; }
+.m3-sheet-handle:active { cursor: grabbing; transform: none !important; }
 @media (min-width: 1100px) {
   .m3-sheet-wrap { align-items: center; justify-content: center; padding: 16px; }
   .m3-sheet { width: 100%; max-width: 480px; border-radius: 28px; padding: 22px 24px 24px; }
-  .m3-sheet::before { display: none; }
+  .m3-sheet-handle { display: none; }
 }
 
 /* Microinteractions */
@@ -101,13 +109,58 @@
 @keyframes m3-pop { 0% { transform: scale(.92); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @keyframes m3-spin { to { transform: rotate(360deg); } }
 @keyframes m3-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes m3-sheet-down { from { transform: translateY(var(--sheet-dy, 0px)); } to { transform: translateY(100%); } }
+@keyframes m3-fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes m3-draw { to { stroke-dashoffset: 0; } }
 @keyframes m3-chip-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 /* Loading placeholders. */
 .m3 .m3-skeleton { background: var(--m3-surface-container); animation: m3-pulse 1.4s ease-in-out infinite; }
 @keyframes m3-pulse { 50% { opacity: .55; } }
+/* Motion tokens. Springs move position and size only; opacity and colour use --m3-fade and never bounce. */
+:root {
+  --m3-spring: linear(0,.009,.035 2.1%,.141 4.4%,.723 12.9%,.938 16.7%,1.017 19.4%,1.067,1.099 24.3%,1.108 26%,1.1 27.8%,1.078 30.1%,1.003 37.5%,.988 41.4%,.983 45.1%,.993 56%,1);
+  --m3-dur-fast: 300ms;
+  --m3-dur: 500ms;
+  --m3-dur-slow: 800ms;
+  --m3-fade: cubic-bezier(.2,0,0,1);
+}
+.m3-enter { transition: transform var(--m3-dur) var(--m3-spring), opacity 200ms var(--m3-fade); }
+@starting-style { .m3-enter { opacity: 0; transform: translateY(8px) scale(.98); } }
+.m3 .m3-roll { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+@keyframes m3-drain { from { width: 100%; } to { width: 0; } }
+@keyframes m3-fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* The bar along the foot of a held send's Undo toast (components/m3/undo-toast.tsx); it empties as the send's hold runs out. */
+.m3-undo-drain { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; border-radius: 0 0 0 var(--border-radius, 8px); background: var(--m3-primary, #006493); animation: m3-drain linear forwards; pointer-events: none; }
+@keyframes m3-drain-fade { from { opacity: 1; } to { opacity: 0; } }
+/* Reduced motion: everything still works, but only opacity fades. No transforms, springs or spinning. */
 @media (prefers-reduced-motion: reduce) {
-  .m3 *, .m3-sheet { animation-duration: 0s !important; animation-delay: 0s !important; transition: none !important; }
+  .m3 *, .m3-sheet { transition-property: opacity !important; transition-duration: 150ms !important; transition-delay: 0s !important; animation-duration: 150ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  .m3 [aria-pressed="true"], .m3-sheet, .m3 .m3-chip-enter { animation-name: m3-fade-in !important; }
+  .m3-sheet[data-state="closing"], .m3-sheet-wrap[data-state="closing"] { animation-name: m3-fade-out !important; }
+  .m3-sheet[data-settling] { transition: none; }
+  .m3-undo-drain { width: 100%; animation-name: m3-drain-fade !important; }
+  .m3 .m3-spin { animation-name: m3-pulse !important; animation-iteration-count: infinite !important; animation-duration: 1.4s !important; }
+  .m3 button:active:not(:disabled), .m3 a.m3-row:active, .m3 .m3-btn:active, .m3-enter { transform: none !important; }
+  @starting-style { .m3-enter { transform: none; } }
+}
+
+/* Tab changes slide the page the way the tabs run; in-place tab swaps (Crossfade) fade. These pseudo-elements sit outside .m3. */
+@keyframes m3-slide-from-right { from { transform: translateX(32px); } to { transform: none; } }
+@keyframes m3-slide-from-left { from { transform: translateX(-32px); } to { transform: none; } }
+@keyframes m3-slide-to-left { from { transform: none; } to { transform: translateX(-32px); } }
+@keyframes m3-slide-to-right { from { transform: none; } to { transform: translateX(32px); } }
+::view-transition { pointer-events: none; }
+::view-transition-new(.m3-from-right) { animation: m3-slide-from-right var(--m3-dur-fast) var(--m3-spring) both, m3-fade-in 200ms var(--m3-fade) both; }
+::view-transition-new(.m3-from-left) { animation: m3-slide-from-left var(--m3-dur-fast) var(--m3-spring) both, m3-fade-in 200ms var(--m3-fade) both; }
+::view-transition-old(.m3-to-left) { animation: m3-slide-to-left var(--m3-dur-fast) var(--m3-spring) both, m3-fade-out 200ms var(--m3-fade) both; }
+::view-transition-old(.m3-to-right) { animation: m3-slide-to-right var(--m3-dur-fast) var(--m3-spring) both, m3-fade-out 200ms var(--m3-fade) both; }
+::view-transition-new(.m3-fade-in) { animation: m3-fade-in 200ms var(--m3-fade) both; }
+::view-transition-old(.m3-fade-out) { animation: m3-fade-out 200ms var(--m3-fade) both; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(.m3-from-right), ::view-transition-new(.m3-from-left) { animation: m3-fade-in 150ms linear both; }
+  ::view-transition-old(.m3-to-left), ::view-transition-old(.m3-to-right) { animation: m3-fade-out 150ms linear both; }
+  ::view-transition-new(.m3-fade-in) { animation-duration: 150ms; }
+  ::view-transition-old(.m3-fade-out) { animation-duration: 150ms; }
 }
 
 /* App shell (design "Today"): no sidebar. A top bar with floating tabs from 768px; the bottom bar on phones. */
@@ -198,8 +251,6 @@
 .m3a-role-pill { height: 22px; padding: 0 9px; border-radius: 11px; background: var(--m3-primary-container); color: var(--m3-on-primary-container); font-size: 11px; font-weight: 700; letter-spacing: .02em; display: inline-flex; align-items: center; }
 .m3a-mobile-member { display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 10px; border-radius: 17px; background: var(--m3-surface); border: 1px solid #DDE2E9; font-size: 12px; font-weight: 600; color: var(--m3-primary); text-decoration: none; white-space: nowrap; }
 .m3a-mobile-member:hover { background: #EEF5FB; }
-.m3a-snack { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 70; width: calc(100% - 32px); max-width: 560px; box-sizing: border-box; background: #2D3135; color: #EFF1F5;
-  border-radius: 8px; padding: 14px 16px; font-size: 14px; line-height: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.2); pointer-events: none; animation: m3-chip-in .2s ease-out; }
 .m3 .m3a-h1 { margin: 0; font-size: 30px; line-height: 36px; font-weight: 700; letter-spacing: -0.02em; }
 @media (min-width: 768px) { .m3 .m3a-h1 { font-size: 40px; line-height: 46px; letter-spacing: -0.025em; } }
 .m3 .m3a-card { background: var(--m3-surface); border-radius: 24px; padding: 18px 20px; box-sizing: border-box; border: 1px solid #E4E9F0; }
@@ -291,7 +342,6 @@
   .m3 .m3a-pphint { display: none; }
 }
 @media (max-width: 767px) {
-  .m3a-snack { bottom: calc(96px + env(safe-area-inset-bottom)); }
   .m3 .m3a-wrow { grid-template-columns: 1fr auto; gap: 2px 12px; padding: 12px 16px; }
   .m3 .m3a-whead { display: none; }
   .m3 .m3a-wnote { grid-column: 1 / -1; }

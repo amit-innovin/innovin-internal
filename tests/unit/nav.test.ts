@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_MENU, activeNav, navFor } from "@/lib/nav";
+import { ACCOUNT_MENU, activeNav, navFor, tabDirection } from "@/lib/nav";
 
 describe("shell navigation (no sidebar)", () => {
   it("has the same five destinations on every screen size", () => {
@@ -26,5 +26,12 @@ describe("shell navigation (no sidebar)", () => {
 
   it("keeps the account menu the same for everyone", () => {
     expect(ACCOUNT_MENU().map((m) => m.label)).toEqual(["Settings", "Help"]);
+  });
+
+  it("tabDirection", () => {
+    expect(tabDirection("today", "days")).toBe("nav-forward");
+    expect(tabDirection("snacks", "feed")).toBe("nav-back");
+    expect(tabDirection("feed", "feed")).toBeNull();
+    expect(tabDirection(null, "feed")).toBeNull();
   });
 });

@@ -34,6 +34,8 @@ const serverEnv = (name: string) => ({
   // The suite signs in far more than 30 times per run (desktop + mobile share one server),
   // so the per-IP auth ceiling needs headroom it wouldn't need in production.
   AUTH_IP_LIMIT: "500",
+  // Turns on the interaction lab (/lab and /api/lab) that e2e/lab.spec.ts drives. Never set in production.
+  INHOUSE_LAB: "1",
   // DATABASE_URL must be blanked in JSON mode too — the built server loads .env at runtime,
   // which carries the real production DATABASE_URL and would write test data to prod.
   ...(db ? { DATABASE_URL: db } : { DATA_FILE: `.test-data/${name}.json`, DATABASE_URL: "" }),

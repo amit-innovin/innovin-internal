@@ -185,6 +185,25 @@ test.describe("Admin app", () => {
     await page.getByRole("region", { name: "Upcoming closed days" }).getByRole("button", { name: /^Remove / }).last().click();
   });
 
+  test("admin messages use the shared toast", async ({ page }) => {
+    await admin(page, "/admin/office");
+    await page.getByRole("tab", { name: "Closed days" }).click();
+    const date = new Date(Date.now() + 5.5 * 3600_000 + 41 * 86_400_000).toISOString().slice(0, 10);
+    await page.getByLabel("Date").fill(date);
+    await page.getByLabel("Reason").fill("Toast check");
+    await page.getByRole("button", { name: "Mark closed" }).click();
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "marked closed" })).toBeVisible();
+    await expect(page.locator(".m3a-snack")).toHaveCount(0);
+    // Between 601px and 767px the bottom bar shows but sonner's own mobile layout does not: the toast must still clear the bar.
+    await page.setViewportSize({ width: 700, height: 900 });
+    const toast = page.locator("[data-sonner-toast]").filter({ hasText: "marked closed" });
+    const bar = page.locator(".m3-bottom");
+    await expect(bar).toBeVisible();
+    const barTop = (await bar.boundingBox())!.y;
+    await expect.poll(async () => { const t = await toast.boundingBox(); return t ? t.y + t.height : Infinity; }).toBeLessThanOrEqual(barTop);
+    await page.getByRole("region", { name: "Upcoming closed days" }).getByRole("button", { name: /^Remove / }).last().click();
+  });
+
   test("no explainer copy or vanity totals", async ({ page }) => {
     await admin(page, "/admin/office");
     await page.getByRole("tab", { name: "Snack shelf" }).click();

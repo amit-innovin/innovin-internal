@@ -28,7 +28,7 @@ test.describe("Home", () => {
     // The card: a live row of first-name faces; it opens the Who's around sheet.
     const card = page.getByRole("region", { name: "In the office" });
     await expect(card).toContainText("Live");
-    await expect(card.getByRole("button", { name: "See who's in the office" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "See who's in the office" }).first()).toBeVisible();
     if (!isMobile(page)) {
       await expect(card.getByText(inName, { exact: true })).toBeVisible();
       await expect(card).toContainText("Hover a face to wave · click for Say hi");

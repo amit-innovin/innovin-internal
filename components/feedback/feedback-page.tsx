@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { QueryState, initials } from "@/components/m3";
 import { WorkspaceLink as Link, useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { useHeldSend } from "@/lib/actions";
+import { todayIST } from "@/lib/time";
 import { FEEDBACK_CATEGORIES, FEEDBACK_MAX, FEEDBACK_STATUSES, sortItems, statusCounts, type FeedbackItem, type FeedbackSort } from "@/lib/feedback";
 import { relativeDay, relativeTime } from "@/lib/format";
 import { useAccount, useFeedback, useFeedbackMeToo, type FeedbackBoard } from "@/lib/queries";
@@ -66,7 +67,8 @@ export function FeedbackPage() {
     message: (d) => (d.anonymous ? "Posting anonymously…" : "Posting to everyone…"),
     queryKey: ["feedback"],
     // Shows at the top with "Sending…" until the Undo window closes.
-    apply: (data, d) => data && { ...data, items: [{ id: `${SENDING}${Date.now()}`, category: d.category, status: "open", text: d.text.trim(), reply: null, who: d.anonymous ? null : name, at: new Date().toISOString(), dayOnly: false, votes: 0, voted: false, mine: true }, ...data.items] },
+    apply: (data, d) => data && { ...data, items: [{ id: `${SENDING}${Date.now()}`, category: d.category, status: "open", text: d.text.trim(), reply: null, who: d.anonymous ? null : name, // Anonymous: the day only, as the server stores it, so not even the author sees a time.
+      at: d.anonymous ? new Date(`${todayIST()}T00:00:00+05:30`).toISOString() : new Date().toISOString(), dayOnly: d.anonymous, votes: 0, voted: false, mine: true }, ...data.items] },
     // Undo puts the draft back in the composer.
     onUndo: (d) => { setDraft(d); setPicked(true); setComposing(true); },
     // A failed send keeps what they wrote, too.

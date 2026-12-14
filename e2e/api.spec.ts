@@ -3,6 +3,7 @@ import { MOCK_URL } from "./mock-url";
 import { MAIN_URL } from "../playwright.config";
 import { futureWorkday, futureWorkdayBeforeWorkday } from "./dates";
 import { LEGACY_WFH, LEGACY_WFH_CANCEL } from "./legacy-wfh";
+import { HI_PER_DAY } from "../lib/hi";
 
 // HTTP-level verification of validation, auth, privacy, idempotency and abuse limits.
 const FUTURE = futureWorkday();
@@ -1203,7 +1204,7 @@ test.describe("Say hi (Stage 7)", () => {
   };
   const hi = (from: APIRequestContext, to: string, kind: string, time?: string) => from.post("/api/hi", { data: { to, kind, time } });
 
-  test("waves need both people opted in and in the office, and stop at 3 a day", async () => {
+  test("waves need both people opted in and in the office, and stop at the daily limit", async () => {
     const a = await person(), b = await person(), c = await person(), d = await person();
     const off = await person({ on: false }), remote = await person({ office: false });
     expect((await hi(a.ctx, off.email, "wave")).status()).toBe(403);
@@ -1212,9 +1213,12 @@ test.describe("Say hi (Stage 7)", () => {
     expect((await hi(a.ctx, b.email, "dance")).status()).toBe(400);
     expect((await hi(a.ctx, b.email, "chai")).status()).toBe(400); // an invite needs a time
     expect((await hi(a.ctx, b.email, "lunch", "23:00")).status()).toBe(400); // 9:00–19:00 only
-    for (const to of [b, c, d]) expect((await hi(a.ctx, to.email, "wave")).status()).toBe(200);
-    const fourth = await hi(a.ctx, b.email, "five");
-    expect(fourth.status()).toBe(409);
+    // Up to HI_PER_DAY a day in all, more than one to the same person.
+    const kinds = ["wave", "five", "thanks"];
+    for (let i = 0; i < HI_PER_DAY; i++) expect((await hi(a.ctx, [b, c, d][i % 3].email, kinds[i % 3])).status()).toBe(200);
+    const over = await hi(a.ctx, b.email, "wave");
+    expect(over.status()).toBe(409);
+    expect(await over.json()).toMatchObject({ code: "limit" });
     const view = await (await a.ctx.get("/api/days")).json();
     expect(view.sayHi).toBe(true);
     expect(Object.keys(view.sent).sort()).toEqual([b.email, c.email, d.email].sort());
@@ -1235,12 +1239,10 @@ test.describe("Say hi (Stage 7)", () => {
     expect((await c.ctx.post("/api/hi/reply", { data: { id: wave.id, reply: "yes" } })).status()).toBe(409);
   });
 
-  test("one hi per person a day, invites only for later today, and replies count as unread", async () => {
+  test("another hi to the same person goes through, invites only for later today, and replies count as unread", async () => {
     const a = await person(), b = await person();
     expect((await hi(a.ctx, b.email, "wave")).status()).toBe(200);
-    const again = await hi(a.ctx, b.email, "thanks");
-    expect(again.status()).toBe(409);
-    expect(await again.json()).toMatchObject({ code: "already" });
+    expect((await hi(a.ctx, b.email, "thanks")).status()).toBe(200);
     const c = await person();
     const istNow = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(11, 16);
     if (istNow > "09:00") expect((await hi(a.ctx, c.email, "lunch", "09:00")).status()).toBe(400); // already past today
@@ -1256,10 +1258,14 @@ test.describe("Say hi (Stage 7)", () => {
     const a = await person();
     const lurker = await person({ on: false });
     const remote = await person({ office: false });
+    // First names in inToday.names go to every member. The e2e mock signs people in with their
+    // email as their name, so check the email-bearing people list, not the whole payload.
+    const waver = await (await (await person()).ctx.get("/api/days")).json();
+    expect(waver.around.inToday.people.map((p: { email: string }) => p.email)).toContain(a.email);
     for (const viewer of [lurker, remote]) {
       const view = await (await viewer.ctx.get("/api/days")).json();
       expect(view.around.inToday.people).toEqual([]);
-      expect(JSON.stringify(view.around)).not.toContain(a.email);
+      expect(JSON.stringify(view.around)).not.toContain('"email"');
     }
   });
 

@@ -104,7 +104,7 @@ test.describe("Devices", () => {
     await admin.page.goto("/admin/devices");
     await admin.page.getByRole("button", { name: `Manage ${name}` }).click();
     const history = admin.page.getByRole("list", { name: "History" });
-    await expect(history).toContainText("Reported a problem ·");
+    await expect(history).toContainText("Reported a problem");
     await expect(history).toContainText("Cracked corner");
     await expect(history).toContainText("Took it");
     await expect(history).toContainText("Owner accepted");

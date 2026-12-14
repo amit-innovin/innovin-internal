@@ -4,6 +4,9 @@ export const DEVICE_COOKIE = "innovin_device";
 // link exists. The server stores a constant "anon" ref, so the DB can't be joined
 // against away to de-anonymize anyone.
 export const GRIEVANCE_IDS_COOKIE = "innovin_grv";
+// IDs of anonymous Feedback items posted from this browser: the only thing that marks one as
+// "yours" (the item itself stores no author). Same rules as the Speak up cookie.
+export const FEEDBACK_IDS_COOKIE = "innovin_fbk";
 // When this browser last opened the notification feed — drives the unread count. A cookie, so
 // it works without signing in and needs no schema.
 export const NOTIFICATIONS_SEEN_COOKIE = "innovin_seen";

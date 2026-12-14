@@ -111,8 +111,9 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   if (!NOTICE_REACTIONS.includes(body.emoji as typeof NOTICE_REACTIONS[number])) return badRequest("Choose a supported reaction");
-  // Private wishes aren't on the Feed, so they can't be reacted to.
-  if ((await store.listNotices(500, { occasion: "only" })).some((n) => n.id === str(body.id))) return NextResponse.json({ error: "Note no longer exists" }, { status: 404 });
+  // Private wishes and Feedback items aren't on the Feed, so they can't be reacted to here
+  // (Feedback's "Me too" goes through /api/feedback, which checks it isn't your own item).
+  if ((await store.listNotices(500, { kinds: ["kudos", "suggestion"] })).some((n) => n.id === str(body.id) && (n.kind === "suggestion" || n.occasion))) return NextResponse.json({ error: "Note no longer exists" }, { status: 404 });
   const found = await store.toggleNoticeReaction(str(body.id), user.email, str(body.emoji));
   return found ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Note no longer exists" }, { status: 404 });
 }

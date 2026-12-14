@@ -5,6 +5,7 @@ import type { SnackOrder } from "./types";
 import { STEP_GOAL } from "./steps";
 import type {
   NoticeFilter,
+  NoticePatch,
   NoticeRow,
   NoticeReaction,
   AnnouncementRow,
@@ -650,6 +651,13 @@ class PgStore implements Store {
     if (filter?.occasion === "exclude") where.push(`data->>'occasion' IS NULL`);
     const res = await this.q(`SELECT data FROM notices${where.length ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY created_at DESC LIMIT $1`, args);
     return res.rows.map(r => r.data);
+  }
+  async updateNotice(id: string, patch: NoticePatch): Promise<boolean> {
+    // Only these keys, merged atomically into the JSON blob; no column is added.
+    const safe: NoticePatch = {};
+    for (const k of ["status", "reply", "decidedAt"] as const) if (patch[k] !== undefined) (safe as Record<string, unknown>)[k] = patch[k];
+    const res = await this.q(`UPDATE notices SET data = data || $2::jsonb WHERE id = $1`, [id, JSON.stringify(safe)]);
+    return !!res.rowCount;
   }
   async deleteNotice(id: string) {
     await this.init();

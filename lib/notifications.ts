@@ -9,6 +9,7 @@ import { currentRound } from "./snacks-rules";
 import { store } from "./store";
 import { todayIST } from "./time";
 import { groupWishes } from "./wishes";
+import { feedbackUpdates } from "./feedback";
 
 // "11:00", "3:30", "4 PM", as the app says times elsewhere.
 const clock = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); const h12 = h % 12 || 12; return m === 0 && h >= 12 ? `${h12} PM` : `${h12}:${String(m).padStart(2, "0")}`; };
@@ -24,7 +25,7 @@ import type { GrievanceRow } from "./types";
 
 export type Notification = {
   id: string;
-  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device" | "claim" | "fix" | "wish";
+  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device" | "claim" | "fix" | "wish" | "feedback";
   // Say hi invites you received: answer inline. yes/no once answered.
   hi?: { id: string; invite: boolean; reply: "yes" | "no" | null; from: string };
   // Birthday or anniversary wishes for you, grouped: read them right here (they're never on the Feed).
@@ -38,7 +39,7 @@ export type Notification = {
 const LOOKBACK_DAYS = 30;
 
 // Grievances arrive already stripped of their submitter ref — the type says so.
-export async function feedFor(opts: { email: string | null; grievances: Omit<GrievanceRow, "submitterRef">[]; now: number }) {
+export async function feedFor(opts: { email: string | null; grievances: Omit<GrievanceRow, "submitterRef">[]; feedbackIds?: string[]; now: number }) {
   const since = new Date(opts.now - LOOKBACK_DAYS * 86_400_000).toISOString();
 
   // The bell is for things meant for you. New announcements and events are for everyone and
@@ -153,6 +154,15 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
         const checkIn = todayAttendance?.checkInAt ?? roundStart;
         items.push({ id: `tea-${today}-${round.id}`, kind: "tea", title: `Tea round closes at ${clock(round.closesAt)}`, body: `Answer by ${clock(round.closesAt)} for the ${clock(round.at)} round`, at: checkIn > roundStart ? checkIn : roundStart, href: "/snacks" });
       }
+    }
+  }
+
+  // Your Feedback board items an admin marked Planned or Done: named ones by your email,
+  // anonymous ones only by the ids this browser carries.
+  const feedbackIds = opts.feedbackIds ?? [];
+  if (opts.email || feedbackIds.length) {
+    for (const u of feedbackUpdates(await store.listNotices(500, { kinds: ["suggestion"] }), opts.email, feedbackIds, since)) {
+      items.push({ id: u.id, kind: "feedback", title: u.title, body: u.body, at: u.at, href: u.href });
     }
   }
 

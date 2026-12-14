@@ -5,7 +5,7 @@ import { Sheet } from "@/components/m3/sheet";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { readError, send } from "@/lib/fetcher";
-import { ArrowLeft, BellRing, Cake, CalendarCheck, ChevronRight, CalendarDays, Coffee, Hand, Heart, Megaphone, MessageSquare, Receipt, Smartphone, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BellRing, Cake, CalendarCheck, ChevronRight, CalendarDays, Coffee, Hand, Heart, Lightbulb, Megaphone, MessageSquare, Receipt, Smartphone, type LucideIcon } from "lucide-react";
 import { QueryState } from "@/components/m3";
 import { relativeTime } from "@/lib/format";
 import type { Notification } from "@/lib/notifications";
@@ -24,6 +24,7 @@ const KIND: Record<Notification["kind"], { icon: LucideIcon; bg: string; color: 
   claim: { icon: Receipt, bg: "#CDEBD6", color: "#0B3D1F" },
   fix: { icon: CalendarCheck, bg: "#CDEBD6", color: "#0B3D1F" },
   wish: { icon: Cake, bg: "#FFE08A", color: "#3D2E00" },
+  feedback: { icon: Lightbulb, bg: "#CAE6FF", color: "#001E30" },
 };
 
 // Birthday or anniversary wishes for you, one row a day: tap to read every message.

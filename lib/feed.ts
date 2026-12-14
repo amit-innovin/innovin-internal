@@ -56,7 +56,8 @@ export async function feedFor(viewer: string) {
       pinned: a.important ? !!a.pinnedUntil && a.pinnedUntil >= today : now - Date.parse(a.createdAt) < PIN_DAYS * 86_400_000,
     })),
     ...events.map((e) => ({ type: "event" as const, id: e.id, title: e.title, body: e.body, category: e.category, startsAt: e.startsAt, location: e.location, going: counts[e.id] ?? 0, mine: myEvents.has(e.id), cancelled: !!e.cancelledAt, at: e.createdAt })),
-    ...notices.map((n): FeedPost => {
+    // noticeBoard already leaves Feedback board items out; this keeps the type honest too.
+    ...notices.filter((n): n is typeof n & { kind: Exclude<typeof n.kind, "suggestion"> } => n.kind !== "suggestion").map((n): FeedPost => {
       const team = n.team;
       if (n.kind === "poll") {
         const closed = !!n.closesAt && Date.parse(n.closesAt) < now;

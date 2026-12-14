@@ -105,6 +105,12 @@ export function useHeldSend<V, D = unknown>(o: {
   queryKey?: QueryKey;
   apply?: (data: D | undefined, v: V) => D | undefined;
   onSent?: (v: V) => void;
+  // Called after Undo dropped the send (e.g. to put a draft back in its composer).
+  onUndo?: (v: V) => void;
+  // Called when the send went out and failed (the optimistic state is already rolled back).
+  onFailed?: (v: V) => void;
+  // Record no usage event. For sends whose timing alone could identify an anonymous author.
+  silent?: boolean;
   invalidate?: QueryKey;
 }): (v: V) => void {
   const qc = useQueryClient();
@@ -142,7 +148,8 @@ export function useHeldSend<V, D = unknown>(o: {
         // flushes early) it is too late: either way the toast just closes.
         if (!current() || !held.undo(key)) return;
         settle(true);
-        track("held_send", { feature: o.feature, outcome: "undone" });
+        if (!o.silent) track("held_send", { feature: o.feature, outcome: "undone" });
+        o.onUndo?.(v);
       },
     });
     holding.set(key, { toastId, snapshot });
@@ -151,11 +158,12 @@ export function useHeldSend<V, D = unknown>(o: {
       toast.dismiss(toastId);
       if (ok) {
         settle(false);
-        track("held_send", { feature: o.feature, outcome: "sent" });
+        if (!o.silent) track("held_send", { feature: o.feature, outcome: "sent" });
         o.onSent?.(v);
       } else {
         settle(true);
         toast.error(failures.get(req) ?? "That didn't send. Please try again.");
+        o.onFailed?.(v);
       }
     });
   };

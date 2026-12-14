@@ -8,6 +8,7 @@ import { hiReplyTitle, hiTitle, INVITES } from "./hi";
 import { currentRound } from "./snacks-rules";
 import { store } from "./store";
 import { todayIST } from "./time";
+import { groupWishes } from "./wishes";
 
 // "11:00", "3:30", "4 PM", as the app says times elsewhere.
 const clock = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); const h12 = h % 12 || 12; return m === 0 && h >= 12 ? `${h12} PM` : `${h12}:${String(m).padStart(2, "0")}`; };
@@ -23,9 +24,11 @@ import type { GrievanceRow } from "./types";
 
 export type Notification = {
   id: string;
-  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device" | "claim" | "fix";
+  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device" | "claim" | "fix" | "wish";
   // Say hi invites you received: answer inline. yes/no once answered.
   hi?: { id: string; invite: boolean; reply: "yes" | "no" | null; from: string };
+  // Birthday or anniversary wishes for you, grouped: read them right here (they're never on the Feed).
+  wishes?: { from: string; text: string }[];
   title: string;
   body: string;
   at: string;
@@ -106,10 +109,14 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   // tea round while it's open, you're checked in today, and you haven't answered.
   if (opts.email) {
     const email = opts.email;
-    const notices = await store.listNotices(100);
+    const notices = await store.listNotices(200, { kinds: ["kudos"] });
     for (const n of notices) {
-      if (n.kind !== "kudos" || n.toEmail !== email || n.createdAt < since) continue;
+      // Wishes are grouped below, one row per occasion and day, so a birthday doesn't flood the bell.
+      if (n.kind !== "kudos" || n.occasion || n.toEmail !== email || n.createdAt < since) continue;
       items.push({ id: `kudos-${n.id}`, kind: "kudos", title: `${(n.authorName || "Someone").split(/\s+/)[0]} gave you kudos`, body: n.body.slice(0, 80), at: n.createdAt, href: "/feed" });
+    }
+    for (const g of groupWishes(notices, email, since)) {
+      items.push({ id: g.id, kind: "wish", title: g.title, body: g.body, at: g.at, href: "/notifications", wishes: g.wishes });
     }
     const today = todayIST();
     const first = (e: string) => ((employees.find((p) => p.email === e)?.name || e).split(/[\s@]/)[0]);

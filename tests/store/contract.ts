@@ -677,6 +677,21 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect(rows[2]).toMatchObject({ toEmail: "b@innovinlabs.com", toName: "Bala", project: "Inhouse Mobile" });
       });
 
+      it("filters notices by kind and by occasion, keeping the occasion on a wish", async () => {
+        await store.addNotice(notice({ kind: "kudos", toEmail: "b@innovinlabs.com", body: "Great demo" }));
+        await store.addNotice(notice({ kind: "kudos", toEmail: "b@innovinlabs.com", body: "Happy birthday!", occasion: "birthday", createdAt: iso(1000) }));
+        await store.addNotice(notice({ kind: "poll", options: ["A", "B"], createdAt: iso(2000) }));
+        await store.addNotice(notice({ createdAt: iso(3000) }));
+        expect((await store.listNotices(10)).map((r) => r.kind)).toEqual(["quote", "poll", "kudos", "kudos"]);
+        expect((await store.listNotices(10, { kinds: ["poll"] })).map((r) => r.kind)).toEqual(["poll"]);
+        const wishes = await store.listNotices(10, { kinds: ["kudos"], occasion: "only" });
+        expect(wishes).toHaveLength(1);
+        expect(wishes[0]).toMatchObject({ body: "Happy birthday!", occasion: "birthday" });
+        expect((await store.listNotices(10, { occasion: "exclude" })).map((r) => r.body)).not.toContain("Happy birthday!");
+        expect(await store.listNotices(10, { occasion: "exclude" })).toHaveLength(3);
+        expect(await store.listNotices(1, { kinds: ["kudos"], occasion: "exclude" })).toMatchObject([{ body: "Great demo" }]);
+      });
+
       it("one poll vote per person: a new vote replaces the old one, null takes it back", async () => {
         const poll = await store.addNotice(notice({ kind: "poll", options: ["A", "B", "C"] }));
         expect(await store.votePoll(poll.id, "a@innovinlabs.com", 0)).toBe(true);

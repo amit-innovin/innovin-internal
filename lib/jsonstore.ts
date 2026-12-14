@@ -143,7 +143,10 @@ export const jsonStore: Store = {
     db.notices.push(safe);
     return { result: safe, changed: true };
   }),
-  listNotices: (limit) => query((db) => db.notices.sort(newestFirst).slice(0, limit)),
+  listNotices: (limit, filter) => query((db) => db.notices
+    .filter((n) => (!filter?.kinds || filter.kinds.includes(n.kind))
+      && (filter?.occasion === "only" ? !!n.occasion : filter?.occasion === "exclude" ? !n.occasion : true))
+    .sort(newestFirst).slice(0, limit)),
   deleteNotice: (id) => mutate((db) => {
     const exists = db.notices.some(n => n.id === id);
     db.notices = db.notices.filter(n => n.id !== id);

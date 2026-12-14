@@ -1,10 +1,11 @@
 "use client";
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Sheet } from "@/components/m3/sheet";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { readError, send } from "@/lib/fetcher";
-import { ArrowLeft, BellRing, CalendarCheck, CalendarDays, Coffee, Hand, Heart, Megaphone, MessageSquare, Receipt, Smartphone, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BellRing, Cake, CalendarCheck, ChevronRight, CalendarDays, Coffee, Hand, Heart, Megaphone, MessageSquare, Receipt, Smartphone, type LucideIcon } from "lucide-react";
 import { QueryState } from "@/components/m3";
 import { relativeTime } from "@/lib/format";
 import type { Notification } from "@/lib/notifications";
@@ -22,7 +23,39 @@ const KIND: Record<Notification["kind"], { icon: LucideIcon; bg: string; color: 
   device: { icon: Smartphone, bg: "#CAE6FF", color: "#001E30" },
   claim: { icon: Receipt, bg: "#CDEBD6", color: "#0B3D1F" },
   fix: { icon: CalendarCheck, bg: "#CDEBD6", color: "#0B3D1F" },
+  wish: { icon: Cake, bg: "#FFE08A", color: "#3D2E00" },
 };
+
+// Birthday or anniversary wishes for you, one row a day: tap to read every message.
+// They're private to you, so they're read here, not on the Feed.
+function WishRow({ n }: { n: Notification }) {
+  const [open, setOpen] = useState(false);
+  const k = KIND.wish;
+  const Icon = k.icon;
+  return (
+    <>
+      <button type="button" className="m3-row" onClick={() => setOpen(true)} style={{ width: "100%", textAlign: "left", background: "none", border: 0, font: "inherit", color: "inherit", cursor: "pointer" }}>
+        <span aria-hidden="true" style={{ flex: "none", width: 40, height: 40, borderRadius: 20, background: k.bg, color: k.color, display: "grid", placeItems: "center" }}><Icon size={20} /></span>
+        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+          <span style={{ overflowWrap: "anywhere" }}>{n.title}</span>
+          <span className="m3-small">{[n.body, relativeTime(n.at)].filter(Boolean).join(" · ")}</span>
+        </span>
+        <ChevronRight size={20} aria-hidden="true" style={{ flex: "none" }} />
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} label="Your wishes">
+        <h2 className="m3-h2" style={{ margin: "0 0 12px" }}>{n.title}</h2>
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+          {(n.wishes ?? []).map((w, i) => (
+            <li key={i} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <span style={{ fontWeight: 500 }}>{w.from}</span>
+              <span className="m3-body" style={{ overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{w.text}</span>
+            </li>
+          ))}
+        </ul>
+      </Sheet>
+    </>
+  );
+}
 
 // A Say hi invite you received, answered right here: "I'm in" or "Not today", once.
 function InviteRow({ n }: { n: Notification }) {
@@ -80,6 +113,7 @@ export function NotificationsPage() {
             const Icon = k.icon;
             return (
               n.hi?.invite ? <InviteRow key={n.id} n={n} /> :
+              n.kind === "wish" ? <WishRow key={n.id} n={n} /> :
               <Link key={n.id} href={n.href} className="m3-row">
                 <span aria-hidden="true" style={{ flex: "none", width: 40, height: 40, borderRadius: 20, background: k.bg, color: k.color, display: "grid", placeItems: "center" }}><Icon size={20} /></span>
                 <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>

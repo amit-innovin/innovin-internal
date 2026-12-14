@@ -253,7 +253,6 @@ test.describe("Birthdays", () => {
   test("a birthday today is pinned at the top all day, and a wish turns into Wish sent", async ({ page, browser }) => {
     const b = birthdayPerson();
     const them = await person(browser, b.email);
-    await them.close();
     const admin = await person(browser, ADMIN_EMAIL);
     expect((await admin.page.request.patch("/api/people", { data: { email: b.email, birthday: todayMMDD() } })).status()).toBe(200);
     await admin.close();
@@ -267,11 +266,34 @@ test.describe("Birthdays", () => {
     await page.reload();
     await expect(card).toBeVisible();
     await card.getByRole("button", { name: `Send ${b.name} a wish` }).or(card.getByRole("button", { name: "Send a wish" })).click();
-    const composer = page.getByRole("dialog");
-    await composer.getByLabel("What did they do?").fill("Happy birthday!");
+    const composer = page.getByRole("dialog", { name: "Send a wish" });
+    const text = `Happy birthday ${b.name}!`;
+    await composer.getByLabel("What did they do?").fill(text);
     await composer.getByRole("button", { name: "Post" }).click();
     await expect(card.getByRole("button", { name: `Send ${b.name} a wish` }).or(card.getByRole("button", { name: "Send a wish" }))).toHaveCount(0);
     await expect(card.getByText("Wish sent").first()).toBeVisible();
+    // A wish is private: it isn't a post on anyone's Feed.
+    await page.reload();
+    await expect(page.getByText(text)).toHaveCount(0);
+
+    // A second wish from the same person the same day is refused; it's already sent.
+    const again = await page.request.post("/api/notices", { data: { kind: "kudos", toEmail: b.email, body: "Again", occasion: "birthday" } });
+    expect(again.status()).toBe(409);
+    // A wish for an occasion they don't have today is refused.
+    expect((await page.request.post("/api/notices", { data: { kind: "kudos", toEmail: b.email, body: "Hi", occasion: "anniversary" } })).status()).toBe(400);
+
+    // Another colleague wishes them too: the birthday person gets one grouped notification.
+    const other = await person(browser, uniqueEmail("wisher2"));
+    expect((await other.page.request.post("/api/notices", { data: { kind: "kudos", toEmail: b.email, body: "Cake later?", occasion: "birthday" } })).status()).toBe(201);
+    await other.close();
+    await them.page.goto("/notifications");
+    const row = them.page.getByRole("button", { name: /and .* wished you a happy birthday/ });
+    await expect(row).toHaveCount(1);
+    await row.click();
+    const sheet = them.page.getByRole("dialog", { name: "Your wishes" });
+    await expect(sheet.getByText(text)).toBeVisible();
+    await expect(sheet.getByText("Cake later?")).toBeVisible();
+    await them.close();
   });
 
   test("someone who hid their birthday gets no card", async ({ page, browser }) => {

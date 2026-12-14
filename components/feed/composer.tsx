@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/m3";
 import { Sheet } from "@/components/m3/sheet";
 import type { Feed } from "@/lib/feed";
-import { usePostNotice } from "@/lib/queries";
+import { usePostNotice, usePostWish } from "@/lib/queries";
+import type { Occasion } from "@/lib/types";
 
 export type Kind = "kudos" | "poll" | "quote" | "feedback";
 const KINDS: [Kind, string, string][] = [
@@ -36,10 +37,14 @@ function Field({ label, value, onChange, multiline, max }: { label: string; valu
 // anonymous posts belong in Speak up, so neither is offered here.
 export function Composer({ people, start, onClose }: {
   people: Feed["people"];
-  start?: { kind?: Kind; to?: string };
+  start?: { kind?: Kind; to?: string; occasion?: Occasion };
   onClose: () => void;
 }) {
-  const post = usePostNotice();
+  // A wish from today's celebration card is private: it goes to the person's Notifications, not the Feed.
+  const occasion = start?.kind === "kudos" && start.to ? start.occasion : undefined;
+  const plain = usePostNotice();
+  const wish = usePostWish();
+  const post = occasion ? wish : plain;
   const [kind, setKind] = useState<Kind | null>(start?.kind ?? null);
   const [to, setTo] = useState(start?.to ?? "");
   const [search, setSearch] = useState("");
@@ -54,15 +59,15 @@ export function Composer({ people, start, onClose }: {
 
   const submit = () => {
     if (!kind || !valid) return;
-    const body = kind === "kudos" ? { kind, toEmail: to, body: text.trim() }
+    const body = kind === "kudos" ? { kind, toEmail: to, body: text.trim(), ...(occasion && to === start?.to ? { occasion } : {}) }
       : kind === "poll" ? { kind, title: text.trim(), options: options.map((o) => o.trim()), closesOn: inDays(3) }
       : { kind, body: text.trim(), attribution: kind === "quote" ? by.trim() : "", title: "", color: "purple", anonymous: false };
-    post.mutate(body, { onSuccess: () => { toast.success("Posted"); onClose(); }, onError: (e) => toast.error(e.message) });
+    post.mutate(body, { onSuccess: () => { toast.success(occasion ? "Wish sent" : "Posted"); onClose(); }, onError: (e) => toast.error(e.message) });
   };
 
   return (
-    <Sheet open onClose={onClose} label="New post">
-      <h2 className="m3-title" style={{ fontSize: 22, lineHeight: "28px" }}>New post</h2>
+    <Sheet open onClose={onClose} label={occasion ? "Send a wish" : "New post"}>
+      <h2 className="m3-title" style={{ fontSize: 22, lineHeight: "28px" }}>{occasion ? "Send a wish" : "New post"}</h2>
       {!kind ? (
         <>
           <div className="m3-card" style={{ padding: 0, overflow: "hidden", background: "var(--m3-surface-container)" }}>
@@ -77,7 +82,7 @@ export function Composer({ people, start, onClose }: {
         </>
       ) : (
         <div className="m3-stack" style={{ gap: 12 }}>
-          <span className="m3-small">{KINDS.find(([k]) => k === kind)![2]}</span>
+          <span className="m3-small">{occasion ? "Only they will see it, in their notifications." : KINDS.find(([k]) => k === kind)![2]}</span>
           {kind === "kudos" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <span className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>To</span>

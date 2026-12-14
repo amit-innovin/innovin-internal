@@ -6,7 +6,10 @@ import { NOTICE_REACTIONS, noticeBoard } from "@/lib/notices";
 import { sendPush } from "@/lib/push";
 import { id, store } from "@/lib/store";
 import { todayIST, validDate } from "@/lib/time";
-import type { NoticeRow } from "@/lib/types";
+import { celebrationsFor } from "@/lib/member-features";
+import type { NoticeRow, Occasion } from "@/lib/types";
+import { alreadyWished, isOccasion } from "@/lib/wishes";
+import { zohoPeople } from "@/lib/zoho-people";
 
 const denied = () => NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
 const COLORS = ["yellow", "peach", "blue", "green", "purple"];
@@ -50,8 +53,26 @@ export async function POST(req: NextRequest) {
     if (to === user.email) return badRequest("Kudos are for someone else");
     const recipient = to ? await store.getEmployee(to) : null;
     if (!recipient) return badRequest("Choose who the kudos is for");
-    await store.addNotice({ ...base, toEmail: recipient.email, toName: recipient.name || recipient.email });
-    await sendPush({ title: `Kudos from ${user.name.split(" ")[0]}`, body: text.slice(0, 90), href: "/feed?filter=kudos", tag: `kudos-${base.id}` }, recipient.email).catch(() => {});
+    // A wish from today's celebration card stays private. It's only accepted when that person
+    // really has that celebration today, so "occasion" can't be used to hide an ordinary kudos.
+    let occasion: Occasion | null = null;
+    if (body.occasion !== undefined && body.occasion !== null) {
+      const wanted = body.occasion;
+      if (!isOccasion(wanted)) return badRequest("Unknown occasion");
+      const today = todayIST();
+      const [employees, zoho] = await Promise.all([store.listEmployees(), zohoPeople()]);
+      const celebrating = celebrationsFor(employees, today, zoho).some((c) => c.today && c.type === wanted && c.email.toLowerCase() === recipient.email.toLowerCase());
+      if (!celebrating) return badRequest(wanted === "birthday" ? "It isn't their birthday today" : "It isn't their work anniversary today");
+      const sent = await store.listNotices(500, { kinds: ["kudos"], occasion: "only" });
+      if (alreadyWished(sent, user.email, recipient.email, wanted, today)) return NextResponse.json({ error: "You've already sent them a wish today", code: "already" }, { status: 409 });
+      occasion = wanted;
+    }
+    await store.addNotice({ ...base, toEmail: recipient.email, toName: recipient.name || recipient.email, ...(occasion ? { occasion } : {}) });
+    // A push to one person is always sent as a generic "open the app" (lib/push.ts), so a wish's
+    // text never sits on a lock screen.
+    await sendPush(occasion
+      ? { title: "A wish for you", body: text.slice(0, 90), href: "/notifications", tag: `wishes-${occasion}` }
+      : { title: `Kudos from ${user.name.split(" ")[0]}`, body: text.slice(0, 90), href: "/feed?filter=kudos", tag: `kudos-${base.id}` }, recipient.email).catch(() => {});
     return NextResponse.json({ ok: true }, { status: 201 });
   }
 
@@ -81,7 +102,7 @@ export async function PATCH(req: NextRequest) {
   const body = await readJSON(req);
   if (!body || !str(body.id)) return badRequest();
   if ("vote" in body) {
-    const poll = (await store.listNotices(500)).find((n) => n.id === str(body.id) && n.kind === "poll");
+    const poll = (await store.listNotices(500, { kinds: ["poll"] })).find((n) => n.id === str(body.id));
     if (!poll) return NextResponse.json({ error: "Poll no longer exists" }, { status: 404 });
     if (poll.closesAt && Date.parse(poll.closesAt) < Date.now()) return NextResponse.json({ error: "This poll has closed" }, { status: 409 });
     const vote = body.vote;
@@ -90,6 +111,8 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   if (!NOTICE_REACTIONS.includes(body.emoji as typeof NOTICE_REACTIONS[number])) return badRequest("Choose a supported reaction");
+  // Private wishes aren't on the Feed, so they can't be reacted to.
+  if ((await store.listNotices(500, { occasion: "only" })).some((n) => n.id === str(body.id))) return NextResponse.json({ error: "Note no longer exists" }, { status: 404 });
   const found = await store.toggleNoticeReaction(str(body.id), user.email, str(body.emoji));
   return found ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Note no longer exists" }, { status: 404 });
 }

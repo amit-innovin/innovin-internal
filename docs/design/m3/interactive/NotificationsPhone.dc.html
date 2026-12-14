@@ -55,6 +55,20 @@ body{margin:0}
 </div>
 </main>
 
+<sc-if value="{{ sheet }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; justify-content: flex-end">
+<button type="button" aria-label="Close" onClick="{{ closeSheet }}" style="position: absolute; inset: 0; border: 0; background: rgba(0,0,0,.32); cursor: pointer"></button>
+<div role="dialog" aria-label="{{ sheetTitle }}" style="position: relative; background: #fff; border-radius: 28px 28px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 14px; max-height: 70%; animation: rise .35s cubic-bezier(.3,1.4,.5,1)">
+<span aria-hidden="true" style="align-self: center; width: 32px; height: 4px; border-radius: 2px; background: #C1C7CE"></span>
+<div style="display: flex; flex-direction: column; gap: 2px"><b style="font-size: 20px; line-height: 26px">{{ sheetTitle }}</b><span class="xs">{{ sheetSub }}</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px; overflow-y: auto">
+<sc-for list="{{ wishes }}" as="w" hint-placeholder-count="3"><div style="display: flex; gap: 12px; align-items: flex-start"><span style="width: 36px; height: 36px; border-radius: 18px; background: {{ w.bg }}; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none">{{ w.ini }}</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><b style="font-size: 14px">{{ w.from }}</b><span style="font-size: 14px; line-height: 20px; color: #41474D">{{ w.text }}</span></span></div></sc-for>
+</div>
+<span class="xs">Only you can see these. They aren't on the Feed.</span>
+<button type="button" class="btn" onClick="{{ closeSheet }}" style="min-height: 44px; background: #006493; color: #fff">Done</button>
+</div>
+</div>
+</sc-if>
 <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; left: 12px; right: 12px; bottom: 92px; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #2D3135; color: #EEF1F5; border-radius: 12px; padding: 4px 6px 4px 14px; font-size: 14px; animation: rise .35s cubic-bezier(.3,1.4,.5,1); z-index: 8">
 <span>{{ toastText }}</span>
@@ -69,7 +83,7 @@ body{margin:0}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { seen: false, filter: 'all', done: {}, toast: null }; this.t = {}; }
+  constructor(p) { super(p); this.state = { seen: false, filter: 'all', done: {}, toast: null, sheet: false }; this.t = {}; }
   componentDidMount() { this.t.seen = setTimeout(() => this.setState({ seen: true }), 2500); }
   componentWillUnmount() { clearTimeout(this.t.seen); clearTimeout(this.t.toast); }
   act(id, done, text, held) {
@@ -80,15 +94,17 @@ class Component extends DCLogic {
   renderVals() {
     const s = this.state;
     // kind → icon, tint, filter group. Unread ones are the first five.
-    const K = { hi: ['👋', '#FFE08A', 'you'], kudos: ['♥', '#FFD9E2', 'you'], tea: ['☕', '#EBDCFF', 'act'], attend: ['📍', '#FFF3CC', 'act'], device: ['💻', '#CAE6FF', 'act'], event: ['📅', '#D3E5F5', 'updates'], claim: ['🧾', '#CDEBD6', 'updates'], announcement: ['📣', '#CAE6FF', 'updates'], wifi: ['📶', '#CDEBD6', 'updates'], away: ['🌴', '#CDEBD6', 'updates'], grievance: ['💬', '#DFE3E8', 'updates'] };
+    const K = { hi: ['👋', '#FFE08A', 'you'], kudos: ['♥', '#FFD9E2', 'you'], tea: ['☕', '#EBDCFF', 'act'], attend: ['📍', '#FFF3CC', 'act'], device: ['💻', '#CAE6FF', 'act'], event: ['📅', '#D3E5F5', 'updates'], claim: ['🧾', '#CDEBD6', 'updates'], announcement: ['📣', '#CAE6FF', 'updates'], wifi: ['📶', '#CDEBD6', 'updates'], away: ['🌴', '#CDEBD6', 'updates'], grievance: ['💬', '#DFE3E8', 'updates'], wish: ['🎂', '#FFD9E2', 'you'], feedback: ['💡', '#EBDCFF', 'updates'] };
     const N = [
       { id: 'inv', day: 'Today', kind: 'hi', title: 'Rahul invited you to lunch at 1:00', sub: '2 min ago', unread: true, acts: [['I’m in', 'yes', 'You said yes. Rahul can see it.', true], ['Not today', 'no', 'You said not today.', true]] },
       { id: 'tea', day: 'Today', kind: 'tea', title: 'Tea round closes at 3:30', sub: 'For the 4:00 round', unread: true, acts: [['Yes, tea', 'yes', 'You’re on the 4:00 list.'], ['Skip', 'skip', 'Skipping this round.']] },
       { id: 'dev', day: 'Today', kind: 'device', title: 'You’re the owner of MacBook Pro 14', sub: 'Accept it with 4 condition photos', unread: true, link: true },
+      { id: 'wish', day: 'Today', kind: 'wish', title: 'Chitra and 2 others wished you a happy birthday', sub: '“Have the best day, cake is on us!” · 20 min ago', unread: true, acts: [['Read all 3', 'open']] },
       { id: 'kudos', day: 'Today', kind: 'kudos', title: 'Meera gave you kudos', sub: '“Stayed late to get the release out…” · 1h', unread: true, acts: [['Say thanks', 'ok', 'Thanks sent to Meera.', true]] },
       { id: 'wave', day: 'Today', kind: 'hi', title: 'Priya waved at you', sub: '3h', unread: true, acts: [['Wave back', 'ok', 'You waved back.', true]] },
       { id: 'evt', day: 'Yesterday', kind: 'event', title: 'Updated: Year-end lunch', sub: 'Now Fri 11 Dec, 1:00 pm · Terrace', link: true },
       { id: 'wifi', day: 'Yesterday', kind: 'wifi', title: 'Your Wi-Fi report was marked fixed', sub: 'Meeting room · “Moved the access point above the whiteboard.”', link: true },
+      { id: 'fbk', day: 'Yesterday', kind: 'feedback', title: 'Your feedback is planned', sub: 'Feedback · “A quiet room you can book for calls, next month.”', link: true },
       { id: 'clm', day: 'Yesterday', kind: 'claim', title: 'Your ₹1,240 claim was approved', sub: 'Paid with the next payout', link: true },
       { id: 'away', day: 'Earlier this week', kind: 'away', title: 'Casual leave on Thu 24 Dec approved', sub: 'From Zoho People', link: true },
       { id: 'ann', day: 'Earlier this week', kind: 'announcement', title: 'Snack shelf: three new items', sub: 'Mon', link: true },
@@ -103,7 +119,7 @@ class Component extends DCLogic {
       const doneText = done ? (A.find(a => a[1] === done) || [])[2] : '';
       return { icon: K[n.kind][0], icBg: K[n.kind][1], title: n.title, sub: n.sub, link: !!n.link, bt: k ? '1px solid #EEF0F3' : '0',
         unread: n.unread && !s.seen, fw: n.unread && !s.seen ? 800 : 500, bg: n.unread && !s.seen ? '#EEF6FC' : '#fff', anim: 'none',
-        hasActs: !done && A.length > 0, acts: A.map(([label, key, text, held], j) => ({ label, bg: j ? 'transparent' : '#006493', fg: j ? '#006493' : '#fff', bd: j ? '1px solid #71787E' : '0', go: () => this.act(n.id, key, (held ? text.replace(/\.$/, '') + '…' : text), held) })),
+        hasActs: !done && A.length > 0, acts: A.map(([label, key, text, held], j) => ({ label, bg: j ? 'transparent' : '#006493', fg: j ? '#006493' : '#fff', bd: j ? '1px solid #71787E' : '0', go: key === 'open' ? () => this.setState({ sheet: true }) : () => this.act(n.id, key, (held ? text.replace(/\.$/, '') + '…' : text), held) })),
         hasDone: !!done, done: doneText || '' }; };
     return {
       unreadText: unreadN ? unreadN + ' new' : 'All read', unreadColor: unreadN ? '#006493' : '#41474D',
@@ -112,6 +128,10 @@ class Component extends DCLogic {
       empty: shown.length === 0, emptyLine: s.filter === 'unread' ? 'Everything here has been seen.' : 'Nothing in this filter.',
       toast: !!s.toast, toastText: s.toast ? s.toast.text : '', held: !!(s.toast && s.toast.held),
       undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); },
+      // Wishes are private: grouped into one row per occasion and day, read here, never on the Feed.
+      sheet: s.sheet, sheetTitle: 'Birthday wishes', sheetSub: 'Today · 3 people',
+      wishes: [['Chitra', 'Have the best day, cake is on us!', '#FFD9E2'], ['Rahul', 'Happy birthday! Lunch is my treat this week.', '#CAE6FF'], ['Meera', 'Many happy returns 🎉', '#CDEBD6']].map(([from, text, bg]) => ({ from, text, bg, ini: from[0] })),
+      closeSheet: () => this.setState({ sheet: false }),
       nav: ['Today', 'Feed', 'Days', 'Snacks', 'Browse'].map((label, i) => ({ label, bg: 'transparent', fg: '#41474D' }))
     };
   }

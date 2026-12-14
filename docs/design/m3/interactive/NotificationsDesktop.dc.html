@@ -80,6 +80,12 @@ h2{margin:0;font-size:20px}
 <span style="flex: 1; min-width: 0"><span class="xs" style="font-weight: 700">{{ sKind }}</span><b style="display: block; font-size: 18px; line-height: 23px">{{ sTitle }}</b></span>
 </div>
 <span style="font-size: 14px; line-height: 21px; color: #2B3036">{{ sBody }}</span>
+<sc-if value="{{ sHasWishes }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{ sWishes }}" as="w" hint-placeholder-count="3"><div style="display: flex; gap: 12px; align-items: flex-start"><span style="width: 36px; height: 36px; border-radius: 18px; background: {{ w.bg }}; display: grid; place-items: center; font-size: 13px; font-weight: 700; flex: none">{{ w.ini }}</span><span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><b style="font-size: 14px">{{ w.from }}</b><span style="font-size: 14px; line-height: 20px; color: #41474D">{{ w.text }}</span></span></div></sc-for>
+</div>
+<span class="xs">Only you can see these. They aren't on the Feed.</span>
+</sc-if>
 <sc-if value="{{ sHasFacts }}" hint-placeholder-val="{{ true }}">
 <div style="background: #F1F4FA; border-radius: 16px; padding: 4px 14px">
 <sc-for list="{{ sFacts }}" as="f" hint-placeholder-count="3"><span style="display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: {{ f.bt }}; font-size: 13px"><span style="color: #41474D">{{ f.k }}</span><b style="text-align: right">{{ f.v }}</b></span></sc-for>
@@ -123,7 +129,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     const s = this.state;
-    const K = { hi: ['👋', '#FFE08A', 'you', 'Say hi'], kudos: ['♥', '#FFD9E2', 'you', 'Kudos'], tea: ['☕', '#EBDCFF', 'act', 'Tea round'], attend: ['📍', '#FFF3CC', 'act', 'Mark attendance'], device: ['💻', '#CAE6FF', 'act', 'Devices'], event: ['📅', '#D3E5F5', 'updates', 'Event'], claim: ['🧾', '#CDEBD6', 'updates', 'Reimbursement'], announcement: ['📣', '#CAE6FF', 'updates', 'Announcement'], wifi: ['📶', '#CDEBD6', 'updates', 'Office Wi-Fi'], away: ['🌴', '#CDEBD6', 'updates', 'Leave'], grievance: ['💬', '#DFE3E8', 'updates', 'Speak up'] };
+    const K = { hi: ['👋', '#FFE08A', 'you', 'Say hi'], kudos: ['♥', '#FFD9E2', 'you', 'Kudos'], tea: ['☕', '#EBDCFF', 'act', 'Tea round'], attend: ['📍', '#FFF3CC', 'act', 'Mark attendance'], device: ['💻', '#CAE6FF', 'act', 'Devices'], event: ['📅', '#D3E5F5', 'updates', 'Event'], claim: ['🧾', '#CDEBD6', 'updates', 'Reimbursement'], announcement: ['📣', '#CAE6FF', 'updates', 'Announcement'], wifi: ['📶', '#CDEBD6', 'updates', 'Office Wi-Fi'], away: ['🌴', '#CDEBD6', 'updates', 'Leave'], grievance: ['💬', '#DFE3E8', 'updates', 'Speak up'], wish: ['🎂', '#FFD9E2', 'you', 'Birthday wishes'], feedback: ['💡', '#EBDCFF', 'updates', 'Feedback'] };
     const N = [
       { id: 'inv', day: 'Today', kind: 'hi', title: 'Rahul invited you to lunch at 1:00', sub: '2 min ago', unread: true, acts: [['I’m in', 'yes', 'You said yes. Rahul can see it.', true], ['Not today', 'no', 'You said not today.', true]],
         body: 'Rahul is in the office today and asked if you’d like lunch together.', facts: [['From', 'Rahul K. · Engineering'], ['When', 'Today, 1:00 pm'], ['Rahul today', 'In office']] },
@@ -131,6 +137,9 @@ class Component extends DCLogic {
         body: 'Answer by 3:30 so the 4:00 round is made for the right number of people.', facts: [['Round', '4:00 pm'], ['Answers by', '3:30 pm'], ['On the list', 'Priya, Meera, Vinod and 6 more']], go: ['SnacksPhone.dc.html', 'Open Tea & snacks'] },
       { id: 'dev', day: 'Today', kind: 'device', title: 'You’re the owner of MacBook Pro 14', sub: 'Accept it with 4 condition photos', unread: true, link: true,
         body: 'An admin made you the owner. It counts as yours once you accept it with four condition photos: Front, Back, Screen / sides, Extra.', facts: [['Device', 'MacBook Pro 14 · INV-L-012'], ['Assigned by', 'Lina M.'], ['Photos', '0 of 4']], go: ['DevicesPhone.dc.html', 'Open device', true] },
+      { id: 'wish', day: 'Today', kind: 'wish', title: 'Chitra and 2 others wished you a happy birthday', sub: '“Have the best day, cake is on us!” · 20 min ago', unread: true, link: true,
+        body: 'Three people wished you a happy birthday. Each new wish joins this one row.',
+        wishes: [['Chitra', 'Have the best day, cake is on us!', '#FFD9E2'], ['Rahul', 'Happy birthday! Lunch is my treat this week.', '#CAE6FF'], ['Meera', 'Many happy returns 🎉', '#CDEBD6']] },
       { id: 'kudos', day: 'Today', kind: 'kudos', title: 'Meera gave you kudos', sub: '“Stayed late to get the release out…” · 1h', unread: true, acts: [['Say thanks', 'ok', 'Thanks sent to Meera.', true]],
         body: '“Stayed late to get the release out and still found time to review my PR. Thank you!”', facts: [['From', 'Meera K. · Design'], ['On the Feed', '6 appreciations']], go: ['FeedPhone.dc.html', 'See it on the Feed'] },
       { id: 'wave', day: 'Today', kind: 'hi', title: 'Priya waved at you', sub: '3h', unread: true, acts: [['Wave back', 'ok', 'You waved back.', true]],
@@ -139,6 +148,8 @@ class Component extends DCLogic {
         body: 'The time changed. You said you’re going; your answer still stands.', facts: [['When', 'Fri 11 Dec, 1:00 pm (was 12:30)'], ['Where', 'Terrace'], ['Your answer', 'Going']], go: ['EventPhone.dc.html', 'Open event', true] },
       { id: 'wifi', day: 'Yesterday', kind: 'wifi', title: 'Your Wi-Fi report was marked fixed', sub: 'Meeting room · “Moved the access point above the whiteboard.”', link: true,
         body: 'Priya marked your report fixed: “Moved the access point above the whiteboard. Calls should hold now.” Run a check to see if it’s better.', facts: [['Report', 'Calls break up · Meeting room'], ['Status', 'New → Acknowledged → Fixed'], ['Fixed by', 'Priya (admin) · 10 Dec, 11:20 am']], go: ['WifiDesktop.dc.html', 'Open Office Wi-Fi', true] },
+      { id: 'fbk', day: 'Yesterday', kind: 'feedback', title: 'Your feedback is planned', sub: 'Feedback · “A quiet room you can book for calls, next month.”', link: true,
+        body: 'An admin moved your Feedback item to Planned and replied: “A quiet room you can book for calls, next month.”', facts: [['Your item', 'A quiet corner for calls'], ['Status', 'Open → Planned'], ['Me too', '9 people']], go: ['FeedbackDesktop.dc.html', 'Open Feedback', true] },
       { id: 'clm', day: 'Yesterday', kind: 'claim', title: 'Your ₹1,240 claim was approved', sub: 'Paid with the next payout', link: true,
         body: 'Approved by an admin. It will be paid with the next payout.', facts: [['Claim', 'Client lunch · ₹1,240'], ['Status', 'Approved'], ['Next', 'Paid with the next payout']], go: ['ClaimsPhone.dc.html', 'Open claim', true] },
       { id: 'away', day: 'Earlier this week', kind: 'away', title: 'Casual leave on Thu 24 Dec approved', sub: 'From Zoho People', link: true,
@@ -174,6 +185,7 @@ class Component extends DCLogic {
       sHasFacts: !!o && !!o.facts, sFacts: o && o.facts ? o.facts.map(([k, v], i) => ({ k, v, bt: i ? '1px solid #E3E7EE' : '0' })) : [],
       sHasActs: !!o && !odone && !!o.acts, sActs: o ? acts(o) : [], sHasDone: !!odone, sDone: o ? doneText(o) : '',
       sHasGo: !!o && !!o.go, sGoHref: o && o.go ? o.go[0] : '#', sGoLabel: o && o.go ? o.go[1] : '', sGoBg: o && o.go && o.go[2] ? '#006493' : '#D3E5F5', sGoFg: o && o.go && o.go[2] ? '#fff' : '#0C1D29', sPrivate: !!o && !!o.priv,
+      sHasWishes: !!o && !!o.wishes, sWishes: o && o.wishes ? o.wishes.map(([from, text, bg]) => ({ from, text, bg, ini: from[0] })) : [],
       replay: () => { clearTimeout(this.t.seen); this.setState({ seen: false, done: {} }); this.t.seen = setTimeout(() => this.setState({ seen: true }), 2500); },
       toast: !!s.toast, toastText: s.toast ? s.toast.text : '', held: !!(s.toast && s.toast.held),
       undo: () => { if (!s.toast) return; clearTimeout(this.t.toast); this.setState(Object.assign({}, s.toast.before, { toast: null })); }

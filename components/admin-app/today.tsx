@@ -9,17 +9,20 @@ import { timeOfDayIST } from "@/lib/pace";
 import { useAdminActor } from "./shell";
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useHeldSend } from "@/lib/actions";
 import {
   BellRing, Building2, CalendarOff, CalendarX, CheckCircle2, ChevronRight, Clock, Coffee,
-  Cookie, Flag, Laptop, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Wifi, type LucideIcon,
+  CalendarClock, Cookie, Flag, Laptop, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Wifi, type LucideIcon,
 } from "lucide-react";
 import { Avatar } from "@/components/m3";
 import {
   useAdminClaims, useAdminDevices, useAdminOverview, useNudgeCheckin, useSnacks, useSnackWrite, useTea, type AdminData, type PersonRow,
 } from "@/lib/queries";
-import { Chips, Loading, PageHead, dayLabel, fmtTime, hm, timeAMPM, todayIST, useSnack } from "./ui";
+import { Chips, Loading, PageHead, dayLabel, fmtTime, hm, todayIST, useSnack } from "./ui";
 
-type Need = { id: string; title: string; href: string; urgent: boolean; icon: LucideIcon; tone: [string, string] };
+type Need = { id: string; title: string; sub?: string; href: string; urgent: boolean; icon: LucideIcon; tone: [string, string]; fix?: { requestId: string; first: string } };
+type FixVars = { requestId: string; first: string; action: "approve" | "decline"; note?: string };
 const KIND: Record<AdminData["needsYou"][number]["kind"], [LucideIcon, [string, string]]> = {
   speak: [ShieldCheck, ["#D3E5F5", "#0C1D29"]],
   leave: [Palmtree, ["#EBDCFF", "#20142F"]],
@@ -27,25 +30,15 @@ const KIND: Record<AdminData["needsYou"][number]["kind"], [LucideIcon, [string, 
   announcement: [Megaphone, ["#FFDDB0", "#4A2800"]],
   wifi: [Wifi, ["#E5E8EE", "#41474D"]],
   invite: [CalendarX, ["#FFDAD6", "#410002"]],
+  fix: [CalendarClock, ["#FFDDB0", "#4A2800"]],
 };
 
 type RosterFilter = "all" | "office" | "remote" | "leave" | "out";
 
-const SOURCE_LABEL: Record<string, string> = {
-  location: "GPS",
-  wifi: "Office Wi-Fi",
-  self: "Remote",
-  late: "Added later",
-  admin: "Set by admin",
-};
-
 function statusCopy(p: PersonRow) {
   if (p.today === "office" || p.today === "remote") {
     const mode = p.today === "office" ? "In office" : "Remote";
-    const inTime = p.markedAt ? timeAMPM(p.markedAt) : "";
-    const status = p.checkedOut ? " · Checked out" : " · Active";
-    const src = p.source ? SOURCE_LABEL[p.source] ?? p.source : "";
-    return { badge: mode, detail: `${inTime}${status}${src ? ` · ${src}` : ""}` };
+    return { badge: mode, detail: p.today === "office" ? "Office · marked" : "Remote" };
   }
   if (p.today === "leave") {
     const what = p.leaveType ? p.leaveType.toUpperCase() : "Leave";
@@ -113,6 +106,19 @@ export function TodayPage() {
   const snack = useSnack();
   const [names, setNames] = useState(false);
   const [filter, setFilter] = useState<RosterFilter>("all");
+  const [declining, setDeclining] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const qc = useQueryClient();
+  // Held 5 s with Undo; the item leaves the list straight away and comes back if the send fails or is undone.
+  const decideFix = useHeldSend<FixVars, AdminData>({
+    feature: "admin_today",
+    key: (v) => `fix-${v.requestId}`,
+    request: (v) => ({ url: "/api/admin/fixes", method: "POST", json: { id: v.requestId, action: v.action, ...(v.action === "decline" && { note: v.note }) } }),
+    message: (v) => v.action === "approve" ? `Approving ${v.first}'s fix…` : `Declining ${v.first}'s fix with your note…`,
+    queryKey: ["admin", "overview"],
+    apply: (d, v) => d && { ...d, needsYou: d.needsYou.filter((n) => n.fix?.requestId !== v.requestId) },
+    onSent: () => { void qc.invalidateQueries({ queryKey: ["admin"] }); },
+  });
 
   const actor = useAdminActor();
   const today = todayIST();
@@ -124,6 +130,8 @@ export function TodayPage() {
   const needs: Need[] = data.needsYou.map((n) => ({
     id: n.id,
     title: n.title,
+    sub: n.sub || undefined,
+    fix: n.fix,
     href: n.href,
     urgent: n.urgent,
     icon: KIND[n.kind][0],
@@ -154,7 +162,6 @@ export function TodayPage() {
     remote: remote.length,
     leave: onLeave.length,
     notMarked: notMarked.length,
-    checkedOut: active.filter((p) => p.checkedOut).length,
     pendingLeaves: 0,
   };
 
@@ -166,8 +173,8 @@ export function TodayPage() {
   ];
 
   const pins: { key: Exclude<RosterFilter, "all">; label: string; color: string; count: number; sub: string; icon: LucideIcon }[] = [
-    { key: "office", label: "In office", color: "var(--m3-primary)", count: counts.office, sub: `${inOffice.filter((p) => p.checkedOut).length} checked out`, icon: Building2 },
-    { key: "remote", label: "Remote", color: "#0C1D29", count: counts.remote, sub: `${remote.filter((p) => p.checkedOut).length} checked out`, icon: Laptop },
+    { key: "office", label: "In office", color: "var(--m3-primary)", count: counts.office, sub: "At the office", icon: Building2 },
+    { key: "remote", label: "Remote", color: "#0C1D29", count: counts.remote, sub: "Working remotely", icon: Laptop },
     { key: "leave", label: "On leave", color: "var(--m3-tertiary)", count: counts.leave, sub: counts.pendingLeaves ? `${counts.pendingLeaves} pending approval` : "Approved & pending", icon: Palmtree },
     { key: "out", label: "Not checked in", color: "var(--m3-on-surface-variant)", count: counts.notMarked, sub: `of ${counts.active} active`, icon: Clock },
   ];
@@ -212,7 +219,34 @@ export function TodayPage() {
         </div>
         {needs.length ? (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
-            {needs.map((n) => (
+            {needs.map((n) => n.fix ? (
+              <div key={n.id} data-fix className="td-card" style={{ gap: 10, border: "1px solid #E4E9F0" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <span aria-hidden="true" className="m3-icon" style={{ background: n.tone[0], color: n.tone[1] }}><n.icon size={20} strokeWidth={1.9} /></span>
+                  <span className="td-grow"><b>{n.title}</b>{n.sub && <span className="m3-small">{n.sub}</span>}</span>
+                </div>
+                {declining === n.fix.requestId ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <label className="m3-small" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                      Note to {n.fix.first}
+                      <textarea className="m3a-field" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} style={{ height: "auto", minHeight: 64, padding: "10px 14px", lineHeight: "20px" }} />
+                    </label>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button type="button" className="m3-btn m3-btn-filled" style={{ height: 36, padding: "0 14px", background: "var(--m3-error)" }} disabled={!note.trim()}
+                        onClick={() => { decideFix({ requestId: n.fix!.requestId, first: n.fix!.first, action: "decline", note: note.trim() }); setDeclining(null); setNote(""); }}>Decline and send</button>
+                      <button type="button" className="m3-btn m3-btn-text" style={{ height: 36, padding: "0 14px" }} onClick={() => { setDeclining(null); setNote(""); }}>Cancel</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <button type="button" className="m3-btn m3-btn-filled" style={{ height: 36, padding: "0 14px" }}
+                      onClick={() => decideFix({ requestId: n.fix!.requestId, first: n.fix!.first, action: "approve" })}>Approve fix</button>
+                    <button type="button" className="m3-btn m3-btn-outlined" style={{ height: 36, padding: "0 14px", color: "var(--m3-error)" }}
+                      onClick={() => { setDeclining(n.fix!.requestId); setNote(""); }}>Decline…</button>
+                  </div>
+                )}
+              </div>
+            ) : (
               <Link key={n.id} href={n.href} className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 12, border: n.urgent ? "1.5px solid #F3B3AE" : "1px solid #E4E9F0" }}>
                 <span aria-hidden="true" className="m3-icon" style={{ background: n.tone[0], color: n.tone[1] }}><n.icon size={20} strokeWidth={1.9} /></span>
                 <span className="td-grow">

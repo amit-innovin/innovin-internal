@@ -16,7 +16,7 @@ import type { Role } from "@/lib/types";
 // The office directory: everyone who's signed in, plus who's physically/virtually
 // in today. Presence shows names and broad tags, with work emails only for directory
 // employees. Raw coordinates are never returned.
-// Admins only: who's in, since when and where. Members see colleagues in the office on Home,
+// Admins only: who's in and where. Members see colleagues in the office on Home,
 // as first names (from /api/days).
 export async function GET(req: NextRequest) {
   if (!verifyUserSession(req.cookies.get(USER_COOKIE)?.value) || !(await isAdmin())) {
@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
   const [employees, dayRows] = await Promise.all([store.listEmployees(), store.listAttendance(todayIST())]);
   const byEmail = new Map(employees.map((e) => [e.email, e]));
 
-  const present = new Map<string, { name: string; email?: string; since: string; where: string }>();
+  const present = new Map<string, { name: string; email?: string; where: string }>();
   for (const s of dayRows) {
     if (isCheckedOut(s) || present.has(s.email)) continue;
     present.set(s.email, {
@@ -33,14 +33,13 @@ export async function GET(req: NextRequest) {
       // The email is attached only when it's already public via the directory — a check-in
       // from someone who never signed in must not expose it through presence.
       email: byEmail.has(s.email) ? s.email : undefined,
-      since: s.checkInAt,
       where: attendanceLocation(s),
     });
   }
 
   return NextResponse.json({
     people: employees.map((e) => ({ name: e.name, email: e.email, picture: e.picture, role: e.role, since: e.createdAt })),
-    inToday: [...present.values()].sort((a, b) => a.since.localeCompare(b.since)),
+    inToday: [...present.values()].sort((a, b) => a.name.localeCompare(b.name)),
   });
 }
 

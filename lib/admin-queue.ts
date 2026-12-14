@@ -2,19 +2,21 @@
 // Leave approvals are deliberately absent — Zoho People decides leave. People behind on their
 // office days and the snack order are added by the page from data it already has.
 import { mayExist } from "./calendar";
+import { FIX_REASONS } from "./fixes";
 import { needsApproval } from "./leave";
 import { store } from "./store";
 import { todayIST } from "./time";
 
-export type NeedsYou = { id: string; kind: "speak" | "reported" | "leave" | "announcement" | "wifi" | "invite"; title: string; sub: string; href: string; urgent: boolean };
+export type NeedsYou = { id: string; kind: "speak" | "reported" | "leave" | "announcement" | "wifi" | "invite" | "fix"; title: string; sub: string; href: string; urgent: boolean; fix?: { requestId: string; first: string } };
 
 const istDay = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3600_000).toISOString().slice(0, 10);
+const dayLabel = (date: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(`${date}T00:00:00Z`)).replace(",", "");
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export async function needsYou(): Promise<NeedsYou[]> {
   const today = todayIST();
-  const [grievances, wifi, reports, notices, everyone, announcements, invites, tokens, pendingAway] = await Promise.all([
-    store.listGrievances(), store.listWifi(100), store.countNoticeReports(), store.listNotices(500), store.listEmployees(), store.listAnnouncements(50), store.listEventInvites(), store.listCalendarTokens(), store.listPendingAway(),
+  const [grievances, wifi, reports, notices, everyone, announcements, invites, tokens, pendingAway, fixes] = await Promise.all([
+    store.listGrievances(), store.listWifi(100), store.countNoticeReports(), store.listNotices(500), store.listEmployees(), store.listAnnouncements(50), store.listEventInvites(), store.listCalendarTokens(), store.listPendingAway(), store.listFixRequests({ status: "pending" }),
   ]);
   const employees = everyone.filter((e) => !e.leftOn);
   const items: NeedsYou[] = [];
@@ -22,6 +24,17 @@ export async function needsYou(): Promise<NeedsYou[]> {
   if (open.length) items.push({ id: "speak", kind: "speak", urgent: open.some((g) => g.urgent), href: "/admin/speak-up", title: plural(open.length, "new Speak up message", "new Speak up messages"), sub: "" });
   const leaves = pendingAway.filter(needsApproval);
   if (leaves.length) items.push({ id: "leaves", kind: "leave", urgent: false, href: "/admin/people?tab=leaves", title: plural(leaves.length, "leave request waiting approval", "leave requests waiting approval"), sub: "" });
+  // People asking an admin to fix a past day; acted on in place (Approve fix / Decline).
+  const modeLabel = { office: "Office", remote: "Remote" } as const;
+  for (const f of fixes) {
+    const name = everyone.find((e) => e.email === f.email)?.name || f.email.split("@")[0];
+    items.push({
+      id: `fix-${f.id}`, kind: "fix", urgent: false, href: "/admin/people",
+      title: `${name} asked to fix ${dayLabel(f.date)}`,
+      sub: `${f.from ? modeLabel[f.from] : "Not marked"} → ${modeLabel[f.to]} · “${FIX_REASONS[f.reason]}”`,
+      fix: { requestId: f.id, first: name.split(/\s+/)[0] },
+    });
+  }
   // Reported Feed posts waiting for a look.
   const activeNoticeIds = new Set(notices.map((n) => n.id));
   const reported = Object.keys(reports).filter((id) => activeNoticeIds.has(id)).length;

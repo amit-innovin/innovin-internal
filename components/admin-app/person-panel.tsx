@@ -12,7 +12,7 @@ import {
   useAdminPerson, useDecideAway, useFixDay, useSetLeaveBalance, useSetPerson,
   type PersonMonth, type PersonRow,
 } from "@/lib/queries";
-import { Switch, dayLabel, hhmmIST, timeAMPM, todayIST, useMe, useSnack } from "./ui";
+import { Switch, dayLabel, todayIST, useMe, useSnack } from "./ui";
 
 type Kind = "in" | "remote" | "leave" | "closed" | "out" | "none" | "wk";
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -48,7 +48,7 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
   const snack = useSnack();
   const me = useMe();
   const today = todayIST();
-  const [fix, setFix] = useState<{ date: string; where: "in" | "remote" | "out" | ""; inTime?: string } | null>(null);
+  const [fix, setFix] = useState<{ date: string; where: "in" | "remote" | "out" | "" } | null>(null);
   const [editSnap, setEditSnap] = useState(false);
 
   const days = detail.data?.days ?? [];
@@ -109,7 +109,7 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
     .reverse();
 
   const liveLine = person.today === "office" || person.today === "remote"
-    ? `${person.today === "office" ? "In office" : "Remote"} · ${person.markedAt ? `In ${timeAMPM(person.markedAt)}` : "Checked in"}${person.checkedOut ? " · Checked out" : " · Active now"}${person.source ? ` (${SOURCE_LABEL[person.source] ?? person.source})` : ""}`
+    ? `${person.today === "office" ? "In office" : "Remote"}${person.source ? ` (${SOURCE_LABEL[person.source] ?? person.source})` : ""}`
     : person.today === "leave"
       ? `On leave · ${person.leaveType ? person.leaveType.toUpperCase() : "Leave"}`
       : "Not checked in today";
@@ -173,14 +173,12 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
             const k = kindOf(d, today);
             const n = Number(d.date.slice(8));
             const fixable = d.date <= today && (k === "in" || k === "remote" || k === "out");
-            const timeHint = d.checkInAt ? ` · ${timeAMPM(d.checkInAt)}${d.checkedOut ? " · Checked out" : ""}` : "";
-            const aria = `${n} ${monthName}, ${KIND_LABEL[k]}${d.date === today ? ", today" : ""}${timeHint}`;
+            const aria = `${n} ${monthName}, ${KIND_LABEL[k]}${d.date === today ? ", today" : ""}`;
             return fixable
               ? <button key={d.date} type="button" className="m3a-cell" data-k={k} data-today={d.date === today ? "" : undefined} title={aria} aria-label={`${aria}. Fix this day`}
                 onClick={() => setFix({
                   date: d.date,
                   where: k === "in" ? "in" : k === "remote" ? "remote" : "out",
-                  inTime: d.checkInAt ? hhmmIST(d.checkInAt) : "",
                 })}>{n}</button>
               : <span key={d.date} className="m3a-cell" data-k={k} data-today={d.date === today ? "" : undefined} title={aria} style={d.planned && k === "none" ? { border: "2px solid var(--m3-primary)", color: "var(--m3-primary)" } : undefined}><span aria-hidden="true">{n}</span><span className="vh">{aria}</span></span>;
           })}
@@ -214,9 +212,6 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
                   <div style={{ fontSize: 13, fontWeight: 600 }}>{dayLabel(d.date)} · {d.mode === "office" ? "Office" : "Remote"}</div>
                   <div className="m3-small">{d.source ? (SOURCE_LABEL[d.source] ?? d.source) : ""}</div>
                 </div>
-                <span className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)", whiteSpace: "nowrap" }}>
-                  {d.checkInAt ? timeAMPM(d.checkInAt) : "–"}{d.checkedOut ? " · Checked out" : d.date === today ? " · Active" : ""}
-                </span>
               </li>
             ))}
           </ul>
@@ -237,7 +232,7 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
             <ul style={{ margin: 0, padding: "0 0 0 18px" }}>
               {[...zohoAttendance].reverse().slice(0, 5).map((z) => (
                 <li key={z.date} className="m3-small">
-                  {dayLabel(z.date)} · {z.status ?? "Logged"}{z.checkIn ? ` · In ${z.checkIn}` : ""}
+                  {dayLabel(z.date)} · {z.status ?? "Logged"}
                 </li>
               ))}
             </ul>
@@ -458,11 +453,10 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
   );
 }
 
-function FixDay({ person, days, start, onClose }: { person: PersonRow; days: PersonMonth["days"]; start: { date: string; where: "in" | "remote" | "out" | ""; inTime?: string }; onClose: () => void }) {
+function FixDay({ person, days, start, onClose }: { person: PersonRow; days: PersonMonth["days"]; start: { date: string; where: "in" | "remote" | "out" | "" }; onClose: () => void }) {
   const today = todayIST();
   const [date, setDate] = useState(start.date || lastWeekday(today));
   const [where, setWhere] = useState(start.where);
-  const [inTime, setInTime] = useState(start.inTime ?? "");
   const fixDay = useFixDay();
   const snack = useSnack();
   const validIso = /^\d{4}-\d{2}-\d{2}$/.test(date);
@@ -474,15 +468,13 @@ function FixDay({ person, days, start, onClose }: { person: PersonRow; days: Per
   const working = validIso && (known ? known.working : isWorkingDay(date));
   const waitingMonth = validIso && date <= today && working && !known && target.isPending;
   const bad = !date ? "" : date > today ? "You can't mark a future day." : !working ? `${offReason ?? "Not a working day"}.` : target.isError && !known ? target.error.message : kind === "closed" ? "The office was closed that day." : kind === "leave" ? "That day is leave from Zoho People. It can only change there." : "";
-  const timeChanged = !!inTime;
-  const cant = !validIso || !!bad || waitingMonth || (target.isError && !known) || !where || (kind === where && !timeChanged) || fixDay.isPending;
+  const cant = !validIso || !!bad || waitingMonth || (target.isError && !known) || !where || kind === where || fixDay.isPending;
   const label = where === "in" ? "In office" : where === "remote" ? "Remote" : "Not in office";
   const save = () => fixDay.mutate(
     {
       email: person.email,
       date,
       mode: where === "in" ? "office" : where === "remote" ? "remote" : "none",
-      ...(where !== "out" && inTime ? { checkInTime: inTime } : {}),
     },
     { onSuccess: () => { snack(`${dayLabel(date)} changed to ${label}`); onClose(); }, onError: (e) => snack(e.message) },
   );
@@ -497,9 +489,6 @@ function FixDay({ person, days, start, onClose }: { person: PersonRow; days: Per
         <button type="button" role="radio" className="m3a-radio" aria-checked={where === "remote"} onClick={() => setWhere("remote")}>Remote</button>
         <button type="button" role="radio" className="m3a-radio" aria-checked={where === "out"} onClick={() => setWhere("out")}>Not in office</button>
       </div>
-      {where !== "out" && (
-        <div className="m3a-fcol"><label htmlFor="fx-in" className="m3a-lbl">Check-in (optional IST)</label><input id="fx-in" type="time" className="m3a-field" value={inTime} onChange={(e) => setInTime(e.target.value)} /></div>
-      )}
       {bad && <p role="alert" className="m3a-alert">{bad}</p>}
       <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
         <button type="button" className="m3-btn m3-btn-text" onClick={onClose}>Cancel</button>

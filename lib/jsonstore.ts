@@ -20,7 +20,7 @@ import type {
   UsageEventRow,
   WifiRow,
   WorkspaceProfile,
- AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
+ AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, FixRequestRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
 
 // Local/dev persistence: a flat JSON file. Used only when DATABASE_URL is unset — never on
 // serverless (see store.ts). DATA_FILE lets tests point at an isolated file.
@@ -51,6 +51,7 @@ type DB = {
   readings: ReadingRow[];
   planOverrides: PlanOverrideRow[];
   closedDays: ClosedDayRow[];
+  fixRequests: FixRequestRow[];
   claims: ClaimRow[];
   claimFiles: (ClaimFileRow & { data: string | null })[];
   devices: DeviceRow[];
@@ -72,7 +73,7 @@ type DB = {
 type LegacyEmployee = EmployeeRow & { showBirthday?: boolean };
 const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], claims: [], claimFiles: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], fixRequests: [], claims: [], claimFiles: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -360,6 +361,21 @@ export const jsonStore: Store = {
       if (!row || !from.includes(row.status)) return { result: null, changed: false };
       Object.assign(row, patch, { updatedAt });
       return { result: { ...row }, changed: true };
+    }),
+  addFixRequest: (row) =>
+    mutate((db) => {
+      if (db.fixRequests.some((f) => f.status === "pending" && f.date === row.date && f.email.toLowerCase() === row.email.toLowerCase())) return { result: null, changed: false };
+      db.fixRequests.push({ ...row });
+      return { result: { ...row }, changed: true };
+    }),
+  listFixRequests: ({ email, status }) => query((db) => db.fixRequests.filter((f) => (!email || f.email.toLowerCase() === email.toLowerCase()) && (!status || f.status === status)).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).map((f) => ({ ...f }))),
+  getFixRequest: (id) => query((db) => { const f = db.fixRequests.find((x) => x.id === id); return f ? { ...f } : null; }),
+  decideFixRequest: (id, from, patch) =>
+    mutate((db) => {
+      const row = db.fixRequests.find((f) => f.id === id);
+      if (!row || row.status !== from) return { result: false, changed: false };
+      Object.assign(row, patch);
+      return { result: true, changed: true };
     }),
   addClaimFile: (row, data) => mutate((db) => { db.claimFiles.push({ ...row, data }); return { result: undefined, changed: true }; }),
   listClaimFiles: (ids) => query((db) => db.claimFiles.filter((f) => ids.includes(f.claimId)).map(({ data: _data, ...row }) => row).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))),

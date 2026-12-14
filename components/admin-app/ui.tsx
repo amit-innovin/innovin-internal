@@ -25,13 +25,6 @@ export const clockIST = (iso: string) => {
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
   return `${Number(get("hour"))}:${get("minute")}`;
 };
-export const timeAMPM = (iso: string) =>
-  new Intl.DateTimeFormat("en-IN", { timeZone: IST, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
-export const hhmmIST = (iso: string) => {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: IST, hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(iso));
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "00";
-  return `${get("hour")}:${get("minute")}`;
-};
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 // Admin messages use the app's one toast (sonner).

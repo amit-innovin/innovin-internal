@@ -211,3 +211,23 @@ describe("member feed isolation", () => {
     expect(ev.going).toBeUndefined();
   });
 });
+
+describe("fix request outcomes reach the member", () => {
+  it("rings once a fix is decided: the note when declined, nothing extra when approved", async () => {
+    const { store } = await import("@/lib/store");
+    const { feedFor } = await import("@/lib/notifications");
+    const now = new Date().toISOString();
+    const email = "fixer@innovinlabs.com";
+    const row = (id: string, date: string) => ({ id, email, date, from: null, to: "office" as const, reason: "forgot" as const, status: "pending" as const, note: "", decidedBy: null, decidedAt: null, createdAt: now });
+    await store.addFixRequest(row("fx-a", "2026-12-08"));
+    await store.addFixRequest(row("fx-b", "2026-12-09"));
+    await store.addFixRequest(row("fx-c", "2026-12-10"));
+    await store.decideFixRequest("fx-a", "pending", { status: "declined", note: "Not in the log", decidedBy: ADMIN.email, decidedAt: now });
+    await store.decideFixRequest("fx-b", "pending", { status: "approved", note: "", decidedBy: ADMIN.email, decidedAt: now });
+    const items = await feedFor({ email, grievances: [], now: Date.now() });
+    const fixes = items.filter((n) => n.kind === "fix");
+    expect(fixes).toHaveLength(2);
+    expect(fixes.find((n) => n.id === "fix-fx-a-declined")).toMatchObject({ title: "Your fix for Tue 8 Dec wasn't approved", body: "Not in the log", href: "/days" });
+    expect(fixes.find((n) => n.id === "fix-fx-b-approved")).toMatchObject({ title: "Your fix for Wed 9 Dec was approved", body: "" });
+  });
+});

@@ -5,7 +5,6 @@ import { holidaysFor, isWorkingDay, NO_CLOSED } from "./leave";
 import { summarize } from "./leave-data";
 import { countOfficeDays, monthBounds, officeDayTarget, scheduleLabel } from "./office-days";
 import { isPlanned } from "./plan";
-import { isCheckedOut } from "./presence";
 import { snackTimes } from "./snack-times";
 import { currentRound } from "./snacks-rules";
 import { STEP_GOAL, stepStreak } from "./steps";
@@ -20,7 +19,7 @@ export type TodayState = "office" | "remote" | "leave" | null;
 export type PersonRow = {
   email: string; name: string; role: "admin" | "member"; schedule: string; officeDays: number[]; exempt: boolean;
   joinedOn: string | null; lastSeenAt: string;
-  today: TodayState; markedAt: string | null; checkedOut: boolean; checkinNudged: boolean; source: AttendanceSource | null;
+  today: TodayState; checkinNudged: boolean; source: AttendanceSource | null;
   leaveType: string | null; leaveStatus: "approved" | "pending" | null;
   monthOfficeDays: number; monthRemoteDays: number; monthTarget: number | null; pendingLeaveCount: number;
   stepsOffset: number; stepsTotalDays: number; stepsStreak: number; stepsToday: number | null; stepsHit: boolean;
@@ -59,8 +58,6 @@ function personRow(
     joinedOn: e.joinedOn ?? null,
     lastSeenAt: e.lastSeenAt || e.createdAt,
     today: mode ?? (approved || leave ? "leave" : null),
-    markedAt: mode ? todayRow?.checkInAt ?? null : null,
-    checkedOut: mode ? isCheckedOut(todayRow) : false,
     checkinNudged: !mode && !approved && !leave && checkinNudged,
     source: mode ? todayRow?.source ?? null : null,
     leaveType: approved?.type ?? leave?.leaveType ?? null,
@@ -113,7 +110,6 @@ export async function adminOverview() {
     remote: active.filter((p) => p.today === "remote").length,
     leave: active.filter((p) => p.today === "leave").length,
     notMarked: active.filter((p) => p.today === null).length,
-    checkedOut: active.filter((p) => p.checkedOut).length,
     pendingLeaves: active.reduce((sum, p) => sum + p.pendingLeaveCount, 0),
   };
   const names = new Map(employees.map((e) => [e.email, (e.name || e.email).split(" ")[0]]));
@@ -127,7 +123,7 @@ export type AdminOverview = Awaited<ReturnType<typeof adminOverview>>;
 
 const stripAway = ({ submitterRef: _r, ...rest }: AwayRow) => rest;
 
-// One person's full view for the admin detail panel: attendance timestamps & calendar, changes,
+// One person's full view for the admin detail panel: attendance calendar, changes,
 // leave ledger + Zoho snapshot + requests, steps, schedule, and access settings.
 export async function personMonth(email: string, month: string) {
   const today = todayIST();
@@ -169,8 +165,6 @@ export async function personMonth(email: string, month: string) {
       holiday: holidays[date] ?? null,
       mode,
       planned,
-      checkInAt: att?.checkInAt ?? null,
-      checkedOut: isCheckedOut(att),
       source: att?.source ?? null,
       zohoPunch: zohoAttByDate.get(date) ?? null,
       leaveType: zApproved?.type ?? zPending?.type ?? aRow?.leaveType ?? null,
@@ -229,7 +223,7 @@ export async function personMonth(email: string, month: string) {
 }
 export type PersonMonth = Awaited<ReturnType<typeof personMonth>>;
 
-// The People grid: everyone's month across office, remote, leave and closed days, plus check-in times, statuses and totals.
+// The People grid: everyone's month across office, remote, leave and closed days, plus statuses and totals.
 export async function teamMonth(month: string, today = todayIST()) {
   const { first, last } = monthBounds(month);
   const year = Number(month.slice(0, 4));
@@ -255,7 +249,6 @@ export async function teamMonth(month: string, today = todayIST()) {
   }
   const people = employees.map((e, i) => {
     const marks: Record<string, "office" | "remote" | "leave"> = {};
-    const times: Record<string, { checkInAt: string; checkedOut: boolean; source: AttendanceSource | null }> = {};
     const empAway = awayByEmail.get(e.email) ?? [];
     let office = 0, remote = 0, leave = 0;
     for (const { date, closed: shut, future } of days) {
@@ -264,7 +257,6 @@ export async function teamMonth(month: string, today = todayIST()) {
       const mode = dayMode(att);
       if (mode) {
         marks[date] = mode;
-        if (att) times[date] = { checkInAt: att.checkInAt, checkedOut: isCheckedOut(att), source: att.source ?? null };
         if (mode === "office") office++;
         else remote++;
       } else if (approvedZohoLeaveOn(zoho.get(e.email), date) || onLeave(empAway, e.email, date)) {
@@ -273,7 +265,7 @@ export async function teamMonth(month: string, today = todayIST()) {
       }
     }
     const target = officeDayTarget({ joinedOn: e.joinedOn ?? null, officeExempt: e.officeExempt ?? false }, month, zohoHolidays);
-    return { email: e.email, name: e.name || e.email.split("@")[0], role: e.role, exempt: e.officeExempt ?? false, left: !!e.leftOn, marks, times, office, remote, leave, target };
+    return { email: e.email, name: e.name || e.email.split("@")[0], role: e.role, exempt: e.officeExempt ?? false, left: !!e.leftOn, marks, office, remote, leave, target };
   });
   return { month, today, days, people };
 }

@@ -62,6 +62,8 @@ export function useInstantAction<V, D>(o: {
   apply: (data: D | undefined, v: V) => D | undefined;
   reverse: (v: V) => V | null;
   message: (v: V) => string;
+  // What to refetch once the write settles, when wider than queryKey (e.g. every month of a view).
+  invalidate?: QueryKey;
 }): (v: V) => void {
   const qc = useQueryClient();
 
@@ -88,7 +90,7 @@ export function useInstantAction<V, D>(o: {
       toast.error(await readError(res));
       track("mutation_error", { feature: o.feature });
     }
-    void qc.invalidateQueries({ queryKey: o.queryKey });
+    void qc.invalidateQueries({ queryKey: o.invalidate ?? o.queryKey });
   }
 
   // Every call stands alone: no shared pending flag, so one row never disables another.
@@ -103,6 +105,7 @@ export function useHeldSend<V, D = unknown>(o: {
   queryKey?: QueryKey;
   apply?: (data: D | undefined, v: V) => D | undefined;
   onSent?: (v: V) => void;
+  invalidate?: QueryKey;
 }): (v: V) => void {
   const qc = useQueryClient();
 
@@ -127,7 +130,7 @@ export function useHeldSend<V, D = unknown>(o: {
       if (current()) holding.delete(key);
       if (!queryKey) return;
       if (restore && apply) qc.setQueryData<D>(queryKey, snapshot as D | undefined);
-      void qc.invalidateQueries({ queryKey });
+      void qc.invalidateQueries({ queryKey: o.invalidate ?? queryKey });
     };
     const current = () => holding.get(key)?.toastId === toastId;
 

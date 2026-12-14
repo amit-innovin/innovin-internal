@@ -25,20 +25,19 @@ export function teaCopy(tea: Tea) {
   return { round: r, at, title, line, another, canAnswer: r.open && tea.mine === null, canChange: r.open && tea.mine !== null, lappy: tea.mine === true };
 }
 
-export function TeaActions({ tea, compact }: { tea: Tea; compact?: boolean }) {
+export function TeaActions({ tea }: { tea: Tea }) {
   const answer = useAnswerTea();
   const copy = teaCopy(tea);
   if (!copy) return null;
   // A round that closed (or moved on) while the page was open isn't an error: the refetch shows it.
   const send = (going: boolean | null) => answer.mutate({ round: copy.round.id, going }, { onError: (e) => { if (!(e instanceof TeaError && (e.code === "closed" || e.code === "wrong-round"))) toast.error(e.message); } });
-  const h = compact ? 36 : 44;
   if (copy.canAnswer) return (
     <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-      <Button style={{ height: h, padding: "0 18px", background: compact ? undefined : "#65587B" }} disabled={answer.isPending} onClick={() => send(true)}>Yes, I&apos;ll have tea</Button>
-      <Button variant="text" style={{ height: h, color: compact ? undefined : "#65587B" }} disabled={answer.isPending} onClick={() => send(false)}>Skip</Button>
+      <Button style={{ height: 44, padding: "0 18px", background: "#65587B" }} disabled={answer.isPending} onClick={() => send(true)}>Yes, I&apos;ll have tea</Button>
+      <Button variant="text" style={{ height: 44, color: "#65587B" }} disabled={answer.isPending} onClick={() => send(false)}>Skip</Button>
     </span>
   );
-  if (copy.canChange) return <Button variant="text" style={{ alignSelf: "flex-start", height: 32, padding: 0, color: compact ? undefined : "#65587B" }} disabled={answer.isPending} onClick={() => send(null)}>Change answer</Button>;
+  if (copy.canChange) return <Button variant="text" style={{ alignSelf: "flex-start", height: 32, padding: 0, color: "#65587B" }} disabled={answer.isPending} onClick={() => send(null)}>Change answer</Button>;
   return null;
 }
 

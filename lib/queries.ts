@@ -1,6 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJSON, readError, send } from "@/lib/fetcher";
+import type { live } from "@/lib/live";
 import type { PeopleDirectory, WhoIsAround } from "@/lib/around-data";
 import type { DaysView } from "@/lib/days";
 import type { Notification } from "@/lib/notifications";
@@ -47,11 +48,14 @@ export function useAround(enabled = true) {
   return useQuery({ queryKey: queryKeys.around, queryFn: () => fetchJSON<WhoIsAround>("/api/around"), enabled, staleTime: 60_000 });
 }
 
-export function useDirectory() {
-  return useQuery({ queryKey: ["directory"], queryFn: () => fetchJSON<PeopleDirectory>("/api/directory"), staleTime: 60_000 });
+export function useDirectory(opts?: ReturnType<typeof live>) {
+  return useQuery({ queryKey: ["directory"], queryFn: () => fetchJSON<PeopleDirectory>("/api/directory"), staleTime: 60_000, ...opts });
 }
 
 // ---- office days ----
+export function useFixableDays() {
+  return useQuery({ queryKey: ["days", "fixable"], queryFn: () => fetchJSON<{ days: { date: string; recorded: "office" | "remote" | null }[] }>("/api/days/fix") });
+}
 export function useDays(month?: string) {
   return useQuery({ queryKey: queryKeys.days(month ?? "current"), queryFn: () => fetchJSON<DaysView>(month ? `/api/days?month=${month}` : "/api/days") });
 }
@@ -61,7 +65,7 @@ export function useDays(month?: string) {
 export class MarkDayError extends Error {
   constructor(message: string, public code?: string, public distanceM?: number) { super(message); }
 }
-export type MarkDayInput = { mode: "office" | "remote" | "out" | "none"; date?: string; lat?: number; lng?: number; accuracyM?: number };
+export type MarkDayInput = { mode: "office" | "remote" | "none"; date?: string; lat?: number; lng?: number; accuracyM?: number };
 
 export function useMarkDay() {
   const client = useQueryClient();
@@ -360,7 +364,7 @@ export const useNudgeCheckin = () => useAdminWrite<Record<string, never>, NudgeC
 export const useSetGrievance = () => useAdminWrite<{ id: string; status?: Grievance["status"]; reply?: string | null }>("/api/grievances", "PATCH", [["admin", "grievances"]]);
 // One person: exempt from the 8 days, admin or member, birthday, left, joining date, steps offset or office days.
 export const useSetPerson = () => useAdminWrite<{ email: string; left?: boolean; officeExempt?: boolean; role?: "admin" | "member"; birthday?: string | null; hideBirthday?: boolean; joinedOn?: string | null; stepsOffset?: number; officeDays?: number[] }>("/api/people", "PATCH", [["admin"], queryKeys.days()]);
-export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none"; checkInTime?: string }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
+export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none" }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
 export const useDecideAway = () => useAdminWrite<{ id: string; status: "approved" | "rejected" | "cancelled" }>("/api/away", "PATCH", [["admin"], ["leave"], ["away"], queryKeys.days()]);
 export const useSetLeaveBalance = () => useAdminWrite<{ email: string; available: Partial<Record<"cl" | "sl" | "el" | "fl", number>>; reconciledRequestIds?: string[] }>("/api/leave", "PATCH", [["admin"], ["leave"], queryKeys.days()]);
 

@@ -8,7 +8,7 @@ const dir = mkdtempSync(path.join(tmpdir(), "markday-"));
 vi.stubEnv("DATA_FILE", path.join(dir, "store.json"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-describe("markDay remote & check-out", () => {
+describe("markDay remote", () => {
   it("refuses an office fix for a past day the office was closed", async () => {
     const { markDay } = await import("@/lib/days");
     const { store } = await import("@/lib/store");
@@ -33,30 +33,25 @@ describe("markDay remote & check-out", () => {
     expect(await checkedInToday("remote@innovinlabs.com", today)).toBe(true);
     expect(await inOfficeToday("remote@innovinlabs.com", today)).toBe(false);
     const view = await daysView("remote@innovinlabs.com", today.slice(0, 7));
-    expect(view.me).toMatchObject({ mode: "remote", source: "self", checkedOut: false });
+    expect(view.me).toEqual({ mode: "remote", source: "self" });
     expect(view.days.find((d) => d.date === today)?.mode).toBe("remote");
     expect(view.summary.done).toBe(0);
     expect(view.around.inToday.names).toEqual([]);
   });
 
-  it("lets a member check in remotely and check out once without logging a check-out time", async () => {
+  it("shows no time and no check-out anywhere in the day view or the legacy status", async () => {
     const { daysView, markDay } = await import("@/lib/days");
-    const { store } = await import("@/lib/store");
     const { todayIST } = await import("@/lib/time");
     const today = todayIST();
-    expect(await markDay({ email: "r@innovinlabs.com", date: today, mode: "out", lat: null, lng: null, accuracyM: null })).toMatchObject({ ok: false, status: 409, code: "not-checked-in" });
     expect(await markDay({ email: "r@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null })).toEqual({ ok: true });
-    expect(await markDay({ email: "r@innovinlabs.com", date: today, mode: "out", lat: null, lng: null, accuracyM: null })).toEqual({ ok: true });
-    expect(await markDay({ email: "r@innovinlabs.com", date: today, mode: "out", lat: null, lng: null, accuracyM: null })).toMatchObject({ ok: false, status: 409, code: "already-checked-out" });
     const view = await daysView("r@innovinlabs.com", today.slice(0, 7));
-    expect(view.me).toMatchObject({ mode: "remote", checkedOut: true });
-    expect(view.me).not.toHaveProperty("checkOutAt");
-    expect(view.days.find((d) => d.date === today)?.checkedOut).toBe(true);
-    expect(await store.getAttendance("r@innovinlabs.com", today)).toMatchObject({ checkedOut: true, checkOutAt: null });
+    expect(view.me).toEqual({ mode: "remote", source: "self" });
+    const cell = view.days.find((d) => d.date === today)!;
+    expect(cell).not.toHaveProperty("checkInAt");
+    expect(cell).not.toHaveProperty("checkedOut");
 
     const { attendanceStatus } = await import("@/lib/today");
     const status = await attendanceStatus("r@innovinlabs.com", null);
-    expect(status.me).toMatchObject({ checkedIn: false, checkedOut: true, location: "remote" });
-    expect(status.me).not.toHaveProperty("checkOutAt");
-  });
+    expect(status.me).toEqual({ checkedIn: true, location: "remote" });
+});
 });

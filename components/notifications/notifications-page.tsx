@@ -21,6 +21,7 @@ const KIND: Record<Notification["kind"], { icon: LucideIcon; bg: string; color: 
   grievance: { icon: MessageSquare, bg: "#DFE3E8", color: "#181C20" },
   device: { icon: Smartphone, bg: "#CAE6FF", color: "#001E30" },
   claim: { icon: Receipt, bg: "#CDEBD6", color: "#0B3D1F" },
+  fix: { icon: CalendarCheck, bg: "#CDEBD6", color: "#0B3D1F" },
 };
 
 // A Say hi invite you received, answered right here: "I'm in" or "Not today", once.

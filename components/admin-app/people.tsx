@@ -9,7 +9,7 @@ import { Avatar } from "@/components/m3";
 import { useAdminOverview, useTeamMonth, type PersonRow, type TeamMonth } from "@/lib/queries";
 import { LeavesTab } from "./leaves-tab";
 import { PersonPanel } from "./person-panel";
-import { Chips, Loading, PageHead, Tabs, dayLabel, timeAMPM, todayIST } from "./ui";
+import { Chips, Loading, PageHead, Tabs, dayLabel, todayIST } from "./ui";
 
 type Tab = "attendance" | "leaves";
 type Filter = "all" | "office" | "remote" | "leave" | "exempt" | "admin" | "left";
@@ -76,8 +76,7 @@ function OfficeDays({
                     {team.days.map((d) => {
                       const kind = d.closed ? "closed" : d.future ? null : p.marks[d.date] ?? "out";
                       const [fill, border, label] = kind ? MARK[kind] : ["transparent", "0", ""];
-                      const tm = p.times?.[d.date];
-                      const tip = tm ? `${dayLabel(d.date)}: ${label} (${timeAMPM(tm.checkInAt)}${tm.checkedOut ? " · Checked out" : ""})` : label ? `${dayLabel(d.date)}: ${label}` : undefined;
+                      const tip = label ? `${dayLabel(d.date)}: ${label}` : undefined;
                       return (
                         <td key={d.date} style={{ textAlign: "center", padding: 0 }} title={tip}>
                           <span aria-hidden="true" style={{ display: "inline-block", width: 14, height: 14, borderRadius: 7, boxSizing: "border-box", background: fill, border }} />
@@ -139,7 +138,7 @@ export function PeoplePage() {
   }, [team.data, q, filter, todayMap]);
 
   const data = overview.data;
-  const head = <PageHead title="People" eyebrow="Admin · Directory & Leave" sub="Attendance logs, check-in/out times, leave balances, and team settings." />;
+  const head = <PageHead title="People" eyebrow="Admin · Directory & Leave" sub="Attendance logs, leave balances, and team settings." />;
   if (!data) return <>{head}<Loading what="people" error={overview.error ?? team.error} onRetry={() => { overview.refetch(); team.refetch(); }} /></>;
 
   const selected: PersonRow | null = data.people.find((p) => p.email === selectedEmail) ?? null;
@@ -191,7 +190,7 @@ export function PeoplePage() {
           <aside className="m3a-pphint" aria-label="Select someone">
             <span aria-hidden="true" className="m3-icon m3-tone-secondary" style={{ width: 44, height: 44, borderRadius: 22 }}><Users size={20} strokeWidth={1.9} /></span>
             <span className="m3-title">Pick an employee</span>
-            <span className="m3-small">View their check-in/out times, remote &amp; office calendar, leave balances, joining date, steps, and access settings.</span>
+            <span className="m3-small">View their remote &amp; office calendar, leave balances, joining date, steps, and access settings.</span>
           </aside>
         )}
       </div>

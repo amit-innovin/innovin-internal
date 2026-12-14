@@ -44,7 +44,7 @@ async function commit(req: HeldRequest, keepalive: boolean): Promise<boolean> {
 const held = createHeldSends({ commit, delayMs: HELD_MS });
 
 // The toast and pre-hold query data of each pending send, so a re-hold can take them over.
-const holding = new Map<string, { toastId: string | number; snapshot: unknown }>();
+const holding = new Map<string, { toastId: string | number; snapshot: unknown; unsubscribe: () => void }>();
 
 let wired = false;
 function wire() {
@@ -117,7 +117,7 @@ export function useHeldSend<V, D = unknown>(o: {
     // Holding a key that is still pending replaces that send (last intent wins): its toast goes,
     // and Undo goes back to the state from before the first hold, not the first hold's own guess.
     const prior = held.pending().includes(key) ? holding.get(key) : undefined;
-    if (prior) toast.dismiss(prior.toastId);
+    if (prior) { toast.dismiss(prior.toastId); prior.unsubscribe(); }
     let snapshot: unknown = prior?.snapshot;
     if (queryKey && apply) {
       // Stop a refetch already in flight from overwriting the optimistic state.
@@ -125,7 +125,19 @@ export function useHeldSend<V, D = unknown>(o: {
       if (!prior) snapshot = qc.getQueryData<D>(queryKey);
       qc.setQueryData<D>(queryKey, (d) => apply(d, v));
     }
+    // Live queries poll, and the server hasn't heard of a held send yet: while it is held, data
+    // fetched for its query gets the held change laid over it again, so the change doesn't flicker
+    // back. Manual writes (this send's own, Undo's restore) pass through untouched.
+    const hash = queryKey && JSON.stringify(queryKey);
+    const unsubscribe = queryKey && apply
+      ? qc.getQueryCache().subscribe((e) => {
+          if (e.type !== "updated" || e.action.type !== "success" || e.action.manual) return;
+          if (JSON.stringify(e.query.queryKey) !== hash || !held.pending().includes(key)) return;
+          qc.setQueryData<D>(queryKey, (d) => apply(d, v));
+        })
+      : () => {};
     const settle = (restore: boolean) => {
+      unsubscribe();
       // A newer hold of the same key may already own the entry once this send has gone out.
       if (current()) holding.delete(key);
       if (!queryKey) return;
@@ -145,7 +157,7 @@ export function useHeldSend<V, D = unknown>(o: {
         track("held_send", { feature: o.feature, outcome: "undone" });
       },
     });
-    holding.set(key, { toastId, snapshot });
+    holding.set(key, { toastId, snapshot, unsubscribe });
 
     held.hold(key, req, (ok) => {
       toast.dismiss(toastId);

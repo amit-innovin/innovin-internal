@@ -1,7 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJSON, readError, send } from "@/lib/fetcher";
-import type { live } from "@/lib/live";
+import { LIVE_MS, live } from "@/lib/live";
 import type { PeopleDirectory, WhoIsAround } from "@/lib/around-data";
 import type { DaysView } from "@/lib/days";
 import type { Notification } from "@/lib/notifications";
@@ -224,7 +224,7 @@ export type Tea = {
   names?: { am: string[]; pm: string[] };
 };
 // Refreshed every minute, so a round's cut-off shows on screen without a tap.
-export const useTea = () => useQuery({ queryKey: ["tea"], queryFn: () => fetchJSON<Tea>("/api/tea"), refetchInterval: 60_000 });
+export const useTea = () => useQuery({ queryKey: ["tea"], queryFn: () => fetchJSON<Tea>("/api/tea"), ...live(LIVE_MS.tea) });
 export class TeaError extends Error {
   constructor(message: string, public code?: string) { super(message); }
 }
@@ -335,7 +335,7 @@ export const useEvent = (id: string) => useQuery({ queryKey: ["event", id], quer
 // ---- admin ----
 export type { AdminOverview, PersonMonth, PersonRow, TeamMonth } from "@/lib/admin-view";
 export type AdminData = import("@/lib/admin-view").AdminOverview & { needsYou: import("@/lib/admin-queue").NeedsYou[] };
-export const useAdminOverview = () => useQuery({ queryKey: ["admin", "overview"], queryFn: () => fetchJSON<AdminData>("/api/admin/overview") });
+export const useAdminOverview = (opts?: ReturnType<typeof live>) => useQuery({ queryKey: ["admin", "overview"], queryFn: () => fetchJSON<AdminData>("/api/admin/overview"), ...opts });
 export const useTeamMonth = (month: string) => useQuery({ queryKey: ["admin", "team", month], queryFn: () => fetchJSON<import("@/lib/admin-view").TeamMonth>(`/api/admin/team?month=${month}`) });
 export const useAdminPerson = (email: string | null, month: string) =>
   useQuery({ queryKey: ["admin", "person", email, month], enabled: !!email, queryFn: () => fetchJSON<import("@/lib/admin-view").PersonMonth>(`/api/admin/person?email=${encodeURIComponent(email ?? "")}&month=${month}`) });

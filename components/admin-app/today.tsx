@@ -11,6 +11,7 @@ import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useHeldSend } from "@/lib/actions";
+import { LIVE_MS, live } from "@/lib/live";
 import {
   BellRing, Building2, CalendarOff, CalendarX, CheckCircle2, ChevronRight, Clock, Coffee,
   CalendarClock, Cookie, Flag, Laptop, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Wifi, type LucideIcon,
@@ -96,7 +97,8 @@ function RosterList({ people }: { people: PersonRow[] }) {
 }
 
 export function TodayPage() {
-  const overview = useAdminOverview();
+  // Needs you and Team today stay current while the page is open (paused when hidden).
+  const overview = useAdminOverview(live(LIVE_MS.adminQueue));
   const snacks = useSnacks();
   const devices = useAdminDevices();
   const claims = useAdminClaims();

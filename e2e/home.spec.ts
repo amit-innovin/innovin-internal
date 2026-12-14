@@ -379,6 +379,16 @@ test.describe("Home", () => {
     await expect(pinned.getByText("Leave", { exact: true })).toHaveCount(0);
   });
 
+  test("Pinned: Office days across, then Wi-Fi and 10K steps side by side", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("home-pins"), "/");
+    const pins = page.getByRole("region", { name: "Pinned" }).locator(".td-pin");
+    await expect(pins).toHaveCount(3);
+    const [office, wifi, steps] = await Promise.all([0, 1, 2].map(async (i) => (await pins.nth(i).boundingBox())!));
+    expect(wifi.y).toBeGreaterThan(office.y + office.height - 1);
+    expect(Math.abs(wifi.y - steps.y)).toBeLessThan(2);
+    expect(steps.x).toBeGreaterThan(wifi.x + wifi.width - 1);
+  });
+
   test("the bell, Wi-Fi and Speak up open their own pages", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("home-nav"), "/");
     await page.getByRole("link", { name: /^Notifications/ }).filter({ visible: true }).first().click();

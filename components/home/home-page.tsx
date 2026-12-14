@@ -145,7 +145,7 @@ function StepsPin() {
     add.mutate(n, { onSuccess: () => setValue(""), onError: (err) => toast.error(err.message) });
   };
   return (
-    <div className="td-pin td-wide">
+    <div className="td-pin">
       <PinHead href="/steps" color="var(--m3-success)" icon={<Footprints size={16} strokeWidth={2.2} aria-hidden="true" />} label="10K steps" when="Today" />
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>

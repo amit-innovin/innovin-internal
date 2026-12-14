@@ -79,4 +79,20 @@ describe("useHeldSend", () => {
     expect(h.tracked).toEqual([{ name: "held_send", props: { feature: "people", outcome: "sent" } }]);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: KEY });
   });
+
+  it("a live refresh while a send is held keeps the held change; after Undo, refreshes show the server again", async () => {
+    const { wave, data } = setup();
+    const refresh = () => h.qc.fetchQuery({ queryKey: KEY, queryFn: async () => "idle" as Wave, staleTime: 0 });
+    wave({ who: "priya", n: 1 });
+    await vi.advanceTimersByTimeAsync(2000);
+    await refresh(); // the server hasn't heard of the wave yet
+    expect(data()).toBe("holding");
+
+    h.toasts[0].onUndo();
+    expect(data()).toBe("idle");
+    h.qc.setQueryData<Wave>(KEY, "sent");
+    await refresh();
+    expect(data()).toBe("idle");
+    expect(h.sent).toEqual([]);
+  });
 });

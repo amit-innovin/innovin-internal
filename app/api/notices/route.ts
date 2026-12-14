@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdmin, requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
-import { NOTICE_REACTIONS, noticeBoard } from "@/lib/notices";
+import { NOTICE_REACTIONS, feedNotices, noticeBoard } from "@/lib/notices";
 import { sendPush } from "@/lib/push";
 import { id, store } from "@/lib/store";
 import { todayIST, validDate } from "@/lib/time";
@@ -111,9 +111,9 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   if (!NOTICE_REACTIONS.includes(body.emoji as typeof NOTICE_REACTIONS[number])) return badRequest("Choose a supported reaction");
-  // Private wishes and Feedback items aren't on the Feed, so they can't be reacted to here
-  // (Feedback's "Me too" goes through /api/feedback, which checks it isn't your own item).
-  if ((await store.listNotices(500, { kinds: ["kudos", "suggestion"] })).some((n) => n.id === str(body.id) && (n.kind === "suggestion" || n.occasion))) return NextResponse.json({ error: "Note no longer exists" }, { status: 404 });
+  // Only Feed posts take reactions. Private wishes and Feedback items, however old, aren't on the
+  // Feed (Feedback's "Me too" goes through /api/feedback, which checks it isn't your own item).
+  if (!(await feedNotices(500)).some((n) => n.id === str(body.id))) return NextResponse.json({ error: "Note no longer exists" }, { status: 404 });
   const found = await store.toggleNoticeReaction(str(body.id), user.email, str(body.emoji));
   return found ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Note no longer exists" }, { status: 404 });
 }

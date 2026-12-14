@@ -79,6 +79,9 @@ test.describe("Feedback board", () => {
     await compose(page, { category: "Other", text, anonymous: true });
     await expect(page.getByText("Posting anonymously…")).toBeVisible();
     const mine = card(page, text);
+    // Even while it's held, the author's own copy shows the day, never a time.
+    await expect(mine).toContainText("Today");
+    await expect(mine).not.toContainText(/Just now|min ago|hours? ago/);
     await expect(mine.getByText("Sending…")).toHaveCount(0, { timeout: 10_000 });
     await expect(mine.getByText("Anonymous", { exact: true })).toBeVisible();
     await expect(mine.getByText("yours", { exact: false })).toBeVisible();

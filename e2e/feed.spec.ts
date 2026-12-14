@@ -1,7 +1,7 @@
 import type { Browser, Page } from "@playwright/test";
 import { ADMIN_EMAIL, expect, test, uniqueEmail, uniqueText, signInEmployee } from "./fixtures";
 
-// The Material 3 catch-up Feed (prototype: docs/design/m3/Prototype.dc.html, "Feed").
+// The Feed (design artifact: FeedPhone / FeedDesktop).
 // Every test starts by marking everything seen, then seeds its own posts, so other tests' posts
 // never land in the stack under test.
 
@@ -30,66 +30,81 @@ async function seed(browser: Browser) {
 }
 
 test.describe("Feed", () => {
-  test("new posts come one at a time on phones, all at once on a laptop, then you're caught up", async ({ page, browser }) => {
+  test("new posts come one at a time, oldest first, then you're caught up", async ({ page, browser }) => {
     await signInEmployee(page, uniqueEmail("feedreader"), "/");
     await seenNow(page);
     const { question, event } = await seed(browser);
     await page.goto("/feed");
     await expect(page.getByRole("heading", { level: 1, name: "Feed" })).toBeVisible();
-    const wide = (page.viewportSize()?.width ?? 0) >= 1100;
-
-    if (wide) {
-      await expect(page.getByText("3 new since yesterday")).toBeVisible();
-      // The new posts are on screen, so there's no "caught up" card repeating them.
-      await expect(page.getByRole("heading", { name: "You're all caught up" })).toHaveCount(0);
-      await expect(page.getByText("Results show after you vote", { exact: false })).toBeVisible();
-    } else {
-      await expect(page.getByText("1 / 3")).toBeVisible();
-      await expect(page.getByText("1 of 3 new since yesterday")).toBeVisible();
-      await page.getByRole("button", { name: "Next post" }).click();
-      await expect(page.getByText("2 / 3")).toBeVisible();
-      await page.getByRole("button", { name: "Previous post" }).click();
-      await expect(page.getByText("1 / 3")).toBeVisible();
-      await page.getByRole("button", { name: "Next post" }).click();
-      // The poll: results stay hidden until you vote.
-      const stack = page.getByRole("region", { name: "New posts" });
-      await expect(stack).toContainText(question);
-      await expect(stack).toContainText("Results show after you vote");
-      await stack.getByRole("button", { name: "Biryani" }).click();
-      await expect(stack).toContainText("100%");
-      await expect(page.getByText("2 / 3")).toBeVisible();
-      await page.getByRole("button", { name: "Next post" }).click();
-      // The event: answering it doesn't move the stack.
-      await expect(stack).toContainText(event);
-      await stack.getByRole("button", { name: "I'm in" }).click();
-      await expect(stack.getByRole("button", { name: "Going" })).toBeVisible();
-      await expect(page.getByText("3 / 3")).toBeVisible();
-      await page.screenshot({ path: `output/playwright/m3-feed-${test.info().project.name}.png`, fullPage: true });
-      await page.getByRole("button", { name: "Next post" }).click();
-      await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
-    }
+    const next = page.getByRole("button", { name: /^Next/ });
+    await expect(page.getByText("1 of 3 new since yesterday")).toBeVisible();
+    await expect(page.getByText("3 left")).toBeVisible();
+    await next.click();
+    await expect(page.getByText("2 of 3 new since yesterday")).toBeVisible();
+    await page.getByRole("button", { name: /Back$/ }).click();
+    await expect(page.getByText("1 of 3 new since yesterday")).toBeVisible();
+    await next.click();
+    // The poll: results stay hidden until you vote, and the vote can be undone.
+    const stack = page.getByRole("region", { name: "New posts" });
+    await expect(stack).toContainText(question);
+    await expect(stack).toContainText("Results show after you vote");
+    await stack.getByRole("button", { name: "Biryani" }).click();
+    await expect(stack).toContainText("100%");
+    await expect(page.getByText("Voted Biryani")).toBeVisible();
+    await expect(page.getByText("2 of 3 new since yesterday")).toBeVisible();
+    await next.click();
+    // The event: answering it doesn't move the stack, and no headcount is shown.
+    await expect(stack).toContainText(event);
+    await stack.getByRole("button", { name: "I'm in" }).click();
+    await expect(stack.getByRole("button", { name: "Going" })).toBeVisible();
+    await expect(stack).not.toContainText("going");
+    await expect(page.getByText("3 of 3 new since yesterday")).toBeVisible();
+    await page.screenshot({ path: `output/playwright/m3-feed-${test.info().project.name}.png`, fullPage: true });
+    await next.click();
+    await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
     await expect.poll(async () => (await (await page.request.get("/api/feed")).json()).newIds.length).toBe(0);
     await page.reload();
     await expect(page.getByText("Nothing new since yesterday")).toBeVisible();
     await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
   });
 
+  test("on a laptop the stack takes the arrow keys, and a post picked from All posts opens beside the list", async ({ page, browser }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 1100, "laptop layout");
+    await signInEmployee(page, uniqueEmail("feedwide"), "/");
+    await seenNow(page);
+    const { event } = await seed(browser);
+    await page.goto("/feed?filter=event");
+    await expect(page.getByText("1 of 3 new since yesterday")).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.getByText("2 of 3 new since yesterday")).toBeVisible();
+    await page.getByRole("button", { name: "Post 1 of 3" }).click();
+    await expect(page.getByText("1 of 3 new since yesterday")).toBeVisible();
+    const all = page.getByRole("region", { name: /^All posts/ });
+    await all.getByRole("button", { name: new RegExp(event) }).click();
+    const pane = page.getByRole("complementary", { name: "Post" });
+    await expect(pane.locator("article")).toContainText(event);
+    await pane.getByRole("button", { name: "Back to new posts" }).click();
+    await expect(page.getByRole("region", { name: "New posts" })).toBeVisible();
+  });
+
   test("kind filters live in the URL, and the links that use them land filtered", async ({ page, browser }) => {
     await signInEmployee(page, uniqueEmail("feedfilter"), "/");
-    const { kudos, event } = await seed(browser);
+    const { event } = await seed(browser);
     await page.goto("/events");
     await expect(page).toHaveURL(/\/feed\?filter=event$/);
     const chips = page.getByRole("group", { name: "Filter by kind" });
     await expect(chips.getByRole("button", { name: "Events" })).toHaveAttribute("aria-pressed", "true");
-    const events = page.getByRole("region", { name: "Events" });
-    await expect(events.locator("article").filter({ hasText: event })).toBeVisible();
-    await expect(events.locator("article").filter({ hasText: kudos })).toHaveCount(0);
+    const all = page.getByRole("region", { name: /^All posts/ });
+    await expect(all.getByRole("button", { name: new RegExp(event) })).toBeVisible();
+    await expect(all.getByRole("button", { name: /Kudos ·/ })).toHaveCount(0);
     await chips.getByRole("button", { name: "Kudos" }).click();
     await expect(page).toHaveURL(/\/feed\?filter=kudos$/);
-    await expect(page.getByRole("region", { name: "Kudos" }).locator("article").filter({ hasText: kudos })).toBeVisible();
+    await expect(all.getByRole("button", { name: new RegExp(event) })).toHaveCount(0);
+    await expect(all.getByRole("button", { name: /Kudos ·/ }).first()).toBeVisible();
     await chips.getByRole("button", { name: "All" }).click();
     await expect(page).toHaveURL(/\/feed$/);
-    await expect(page.getByRole("region", { name: "Kudos" })).toHaveCount(0);
+    // The filter only narrows the list: the rest of the Feed stays.
+    await expect(page.getByRole("region", { name: /^Waiting on you/ })).toBeVisible();
   });
 
   test("a poll can have up to six options, and two the same can't be posted", async ({ page }) => {
@@ -116,19 +131,22 @@ test.describe("Feed", () => {
     expect(posts.find((p) => p.type === "poll" && p.question === question)?.options?.map((o) => o.label)).toEqual(names.slice(0, 5));
   });
 
-  test("Still open lists an event you haven't answered until you answer it", async ({ page, browser }) => {
+  test("Waiting on you lists an event you haven't answered, and it stays put once answered", async ({ page, browser }) => {
     await signInEmployee(page, uniqueEmail("feedopen"), "/");
     const { event } = await seed(browser);
     await seenNow(page);
     await page.goto("/feed");
-    const open = page.getByRole("region", { name: "Still open" });
-    const row = open.locator(".m3-row").filter({ hasText: event });
+    const open = page.getByRole("region", { name: /^Waiting on you/ });
+    const row = open.locator(".fd-wait-row").filter({ hasText: event });
     await expect(row).toBeVisible();
+    await expect(open).toContainText(/\d+ to answer/);
     await row.getByRole("button", { name: "I'm in" }).click();
-    await expect(row).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Going" })).toBeVisible();
+    await expect(page.getByText("You're going")).toBeVisible();
+    await expect(open.getByRole("link", { name: "All events ›" })).toHaveAttribute("href", "/feed?filter=event");
   });
 
-  test("the composer posts kudos, says where anonymous goes, and lists it under Earlier", async ({ page, browser }) => {
+  test("the composer posts kudos, hands Feedback to its board, and lists the kudos under All posts", async ({ page, browser }) => {
     const friendPrefix = `kf${Date.now().toString(36)}`;
     const friend = await person(browser, uniqueEmail(friendPrefix));
     await friend.close();
@@ -138,8 +156,10 @@ test.describe("Feed", () => {
     await page.getByRole("button", { name: "Post" }).first().click();
     const sheet = page.getByRole("dialog", { name: "New post" });
     await expect(sheet).toContainText("Events and announcements are posted by admins.");
-    await expect(sheet).toContainText("Public, with your name. For anonymous, use Speak up.");
-    await expect(sheet.getByText(/anonymous/i)).toHaveCount(1);
+    await sheet.getByRole("button", { name: /^Feedback/ }).click();
+    await expect(sheet.getByRole("heading", { name: "Feedback has its own board" })).toBeVisible();
+    await expect(sheet.getByRole("link", { name: "Open Feedback" })).toHaveAttribute("href", "/feedback");
+    await sheet.getByRole("button", { name: "Back" }).click();
     await sheet.getByRole("button", { name: /^Kudos/ }).click();
     const name = friendPrefix.replace(/^./, (c) => c.toUpperCase());
     await sheet.getByRole("textbox", { name: "Search people" }).fill(name);
@@ -148,7 +168,8 @@ test.describe("Feed", () => {
     await sheet.getByRole("textbox", { name: "What did they do?" }).fill("Fixed the printer");
     await sheet.getByRole("button", { name: "Post" }).click();
     await expect(sheet).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Earlier" })).toContainText(`You gave kudos to ${name}`);
+    await page.getByRole("group", { name: "Filter by kind" }).getByRole("button", { name: "Kudos" }).click();
+    await expect(page.getByRole("region", { name: /^All posts/ })).toContainText(`You gave kudos to ${name}`);
   });
 });
 
@@ -201,7 +222,7 @@ test.describe("Feed freshness", () => {
     const { kudos } = await seed(browser);
     await feedLink(page).click();
     await expect(page).toHaveURL(/\/feed$/);
-    // Oldest first: the kudos is the first card on a phone, and on screen with the rest on a laptop.
+    // Oldest first: the kudos is the first card.
     await expect(page.getByRole("region", { name: "New posts" })).toContainText(kudos);
   });
 
@@ -210,11 +231,8 @@ test.describe("Feed freshness", () => {
     await seenNow(page);
     await seed(browser);
     await page.goto("/feed");
-    const wide = (page.viewportSize()?.width ?? 0) >= 1100;
-    if (!wide) {
-      for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "Next post" }).click();
-      await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
-    } else await expect(page.getByRole("region", { name: "New posts" })).toBeVisible();
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: /^Next/ }).click();
+    await expect(page.getByRole("heading", { name: "You're all caught up" })).toBeVisible();
     await page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link", { name: /^Days/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Days" })).toBeVisible();
     await expect(feedLink(page)).not.toHaveAccessibleName(/new/);
@@ -232,10 +250,10 @@ test.describe("Reporting a post", () => {
     expect((await author.request.post("/api/notices", { data: { kind: "quote", body, title: "", attribution: "", color: "purple", anonymous: false } })).status()).toBe(201);
     await authorContext.close();
     await signInEmployee(page, uniqueEmail("feed-reporter"), "/");
-    // Seen up to now, so the post is under Earlier on every screen size.
+    // Seen up to now, so the post is only in All posts (Posts narrows the list to quotes).
     await seenNow(page);
-    await page.goto("/feed");
-    await page.getByRole("region", { name: "Earlier" }).getByRole("button", { name: new RegExp(body.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).click();
+    await page.goto("/feed?filter=post");
+    await page.getByRole("region", { name: /^All posts/ }).getByRole("button", { name: new RegExp(body.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")) }).click();
     const target = page.locator("article").filter({ hasText: body }).filter({ visible: true }).first();
     await target.getByRole("button", { name: "More options for this post" }).click();
     await target.getByRole("menuitem", { name: "Report" }).click();
@@ -260,18 +278,24 @@ test.describe("Birthdays", () => {
     await signInEmployee(page, uniqueEmail("wisher"), "/");
     await seenNow(page);
     await page.goto("/feed");
-    const card = page.getByRole("region", { name: /birthday/i }).filter({ hasText: b.name });
+    const card = page.getByRole("article", { name: `Happy birthday, ${b.name}` });
     await expect(card).toBeVisible();
     // Still there once you've caught up: it isn't part of the catch-up stack.
     await page.reload();
     await expect(card).toBeVisible();
-    await card.getByRole("button", { name: `Send ${b.name} a wish` }).or(card.getByRole("button", { name: "Send a wish" })).click();
+    await expect(card).toContainText("Today");
+    await page.screenshot({ path: `output/playwright/m3-feed-celebrations-${test.info().project.name}.png` });
+    await card.getByRole("button", { name: `Send a wish: ${b.name}` }).click();
     const composer = page.getByRole("dialog", { name: "Send a wish" });
     const text = `Happy birthday ${b.name}!`;
-    await composer.getByLabel("What did they do?").fill(text);
-    await composer.getByRole("button", { name: "Post" }).click();
-    await expect(card.getByRole("button", { name: `Send ${b.name} a wish` }).or(card.getByRole("button", { name: "Send a wish" }))).toHaveCount(0);
-    await expect(card.getByText("Wish sent").first()).toBeVisible();
+    await composer.getByLabel("Your message").fill(text);
+    await composer.getByRole("button", { name: "Send" }).click();
+    // Held: the card flips at once and the wish goes when the Undo toast runs out.
+    await expect(card.getByRole("button")).toHaveCount(0);
+    await expect(card.getByText("Wish sent")).toBeVisible();
+    await expect(page.getByText(`Wish to ${b.name} sends when this closes`)).toBeVisible();
+    await expect.poll(async () => ((await (await page.request.get("/api/feed")).json()).celebrations as { email: string; wished: boolean }[])
+      .find((c) => c.email === b.email)?.wished, { timeout: 15_000 }).toBe(true);
     // A wish is private: it isn't a post on anyone's Feed.
     await page.reload();
     await expect(page.getByText(text)).toHaveCount(0);

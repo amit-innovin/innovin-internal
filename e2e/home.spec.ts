@@ -342,7 +342,7 @@ test.describe("Home", () => {
     expect(u.width).toBeGreaterThan(p.width);
 
     // The columns are Home's own: other pages that share .m3-today still stack in one column.
-    for (const path of ["/feed", "/days"]) {
+    for (const path of ["/days"]) {
       await page.goto(path);
       const kids = page.locator(".m3-page.m3-today > *").filter({ visible: true });
       // Retried: the page swaps its loading state for the content while we measure.

@@ -60,9 +60,9 @@ test.describe("Navigation", () => {
     await page.goto("/help");
     await expect(page.getByRole("link", { name: "Back to account" }).filter({ visible: true })).toHaveCount(isMobile ? 1 : 0);
     // Opened from the bell / the Home tile, these show a back arrow where there's no sidebar.
-    for (const path of ["/notifications", "/steps"]) {
+    for (const [path, back] of [["/notifications", "Back to home"], ["/steps", "Back"]]) {
       await page.goto(path);
-      await expect(page.getByRole("link", { name: "Back to home" }).filter({ visible: true })).toHaveCount(isMobile ? 1 : 0);
+      await expect(page.getByRole("link", { name: back }).filter({ visible: true })).toHaveCount(isMobile ? 1 : 0);
     }
   });
 

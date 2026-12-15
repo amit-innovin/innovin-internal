@@ -93,8 +93,10 @@ export function Composer({ people, start, onClose }: {
         <div className="m3-stack" style={{ gap: 10 }}>
           <h2 className="m3-title" style={{ fontSize: 20 }}>Feedback has its own board</h2>
           <p style={{ margin: 0, fontSize: 15, lineHeight: "22px", color: "#2B3036" }}>Post with your name or anonymously. Everyone can add Me too, and admins mark it Planned or Done.</p>
-          <Link href="/feedback" className="fd-btn fd-btn-filled" style={{ textDecoration: "none" }} onClick={onClose}>Open Feedback</Link>
-          <Button variant="text" style={{ alignSelf: "flex-start" }} onClick={() => setKind(null)}>Back</Button>
+          <div className="fd-handoff-actions">
+            <Button variant="text" className="fd-handoff-back" onClick={() => setKind(null)}>Back</Button>
+            <Link href="/feedback" className="fd-btn fd-btn-filled" style={{ textDecoration: "none" }} onClick={onClose}>Open Feedback</Link>
+          </div>
         </div>
       ) : !kind ? (
         <div className="m3-stack" style={{ gap: 6 }}>

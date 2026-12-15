@@ -60,7 +60,9 @@ smoke-test production, and delete any test rows created by the smoke test.
   `className="m3 m3-page"` (font, colours, grey ground, column width).
 - Tappable means a filled, tonal or outlined button, or a row with a chevron; flat means information. Lappy appears only where
   the canvas draws it (Home header, Sign in, celebrations, empty states), never on attendance, leave or reminders.
-- No vanity numbers or explainer copy: show a number only when it drives an action; headcounts are admin-only.
+- No vanity numbers or explainer copy: show a number only when it drives an action; headcounts are admin-only. Exceptions
+  (owner decisions): event going counts and the Going / Not going / No answer names are public, and "In the office" shows
+  faces with +N.
 
 ## Conventions
 - `components/ui` keeps only the toast and tooltip primitives; `app/globals.css` holds Tailwind and their tokens.

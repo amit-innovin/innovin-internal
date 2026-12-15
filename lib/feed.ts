@@ -14,7 +14,7 @@ const PIN_DAYS = 14;
 type Reactions = PublicNotice["reactions"];
 export type FeedPost =
   | { type: "announcement"; id: string; title: string; body: string; tag: string; at: string; pinned: boolean; important: boolean; authorName: string | null; pinnedUntil: string | null; acked: boolean }
-  | { type: "event"; id: string; title: string; body: string; category: string; startsAt: string; location: string; going: number; mine: boolean; cancelled: boolean; at: string }
+  | { type: "event"; id: string; title: string; body: string; category: string; startsAt: string; endsAt: string | null; location: string; going: number; mine: boolean; cancelled: boolean; at: string }
   | { type: "quote" | "feedback"; id: string; title: string; body: string; attribution: string; color: string; authorName: string | null; anonymous: boolean; image: string | null; team: string | null; at: string; reactions: Reactions; mine: boolean }
   | { type: "kudos"; id: string; body: string; fromName: string | null; toName: string | null; team: string | null; at: string; reactions: Reactions; mine: boolean }
   // total, votes and pct are null until the viewer has voted or the poll has closed.
@@ -55,7 +55,7 @@ export async function feedFor(viewer: string) {
       important: !!a.important, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null, acked: ackedIds.has(a.id),
       pinned: a.important ? !!a.pinnedUntil && a.pinnedUntil >= today : now - Date.parse(a.createdAt) < PIN_DAYS * 86_400_000,
     })),
-    ...events.map((e) => ({ type: "event" as const, id: e.id, title: e.title, body: e.body, category: e.category, startsAt: e.startsAt, location: e.location, going: counts[e.id] ?? 0, mine: myEvents.has(e.id), cancelled: !!e.cancelledAt, at: e.createdAt })),
+    ...events.map((e) => ({ type: "event" as const, id: e.id, title: e.title, body: e.body, category: e.category, startsAt: e.startsAt, endsAt: e.endsAt ?? null, location: e.location, going: counts[e.id] ?? 0, mine: myEvents.has(e.id), cancelled: !!e.cancelledAt, at: e.createdAt })),
     // noticeBoard already leaves Feedback board items out; this keeps the type honest too.
     ...notices.filter((n): n is typeof n & { kind: Exclude<typeof n.kind, "suggestion"> } => n.kind !== "suggestion").map((n): FeedPost => {
       const team = n.team;

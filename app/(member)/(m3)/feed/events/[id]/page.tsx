@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EventPage } from "@/components/feed/event-page";
+import { EventPage } from "@/components/events/event-page";
 
 export const metadata: Metadata = { title: "Event · Inhouse" };
 

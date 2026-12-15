@@ -57,7 +57,7 @@ const nextConfig: NextConfig = {
       // The Feed replaced the notice board and the events list; Account replaced Settings.
       { source: "/board", destination: "/feed", permanent: false },
       { source: "/events", has: [{ type: "query", key: "event", value: "(?<event>[^&]+)" }], destination: "/feed/events/:event", permanent: false },
-      { source: "/events", destination: "/feed?filter=event", permanent: false },
+      { source: "/events", destination: "/feed/events", permanent: false },
       { source: "/settings", destination: "/account", permanent: false },
       { source: "/leave", destination: "/days", permanent: false },
       { source: "/away", destination: "/days", permanent: false },

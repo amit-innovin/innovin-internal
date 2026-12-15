@@ -1,11 +1,12 @@
 "use client";
 // Votes and RSVPs on the Feed only affect you, so they save at once and offer Undo
-// (lib/actions.ts, instant). Headcounts stay hidden: the cache only flips your own answer.
+// (lib/actions.ts, instant). An event's going count moves with your answer.
 import { useInstantAction } from "@/lib/actions";
 import type { Feed } from "@/lib/feed";
 
 type VoteVars = { id: string; vote: number | null; prev: number | null; label: string; prevLabel: string };
-type RsvpVars = { eventId: string; going: boolean };
+// going: true, or null to take a "going" back (the Feed only offers I'm in / Going).
+type RsvpVars = { eventId: string; going: true | null };
 
 export function useFeedVote() {
   return useInstantAction<VoteVars, Feed>({
@@ -23,8 +24,8 @@ export function useFeedRsvp() {
     feature: "feed",
     queryKey: ["feed"],
     request: (v) => ({ url: "/api/events", method: "PATCH", json: { eventId: v.eventId, going: v.going } }),
-    apply: (d, v) => d && { ...d, posts: d.posts.map((p) => (p.type === "event" && p.id === v.eventId ? { ...p, mine: v.going } : p)) },
-    reverse: (v) => ({ eventId: v.eventId, going: !v.going }),
+    apply: (d, v) => d && { ...d, posts: d.posts.map((p) => (p.type === "event" && p.id === v.eventId && p.mine !== !!v.going ? { ...p, mine: !!v.going, going: Math.max(0, p.going + (v.going ? 1 : -1)) } : p)) },
+    reverse: (v) => ({ eventId: v.eventId, going: v.going ? null : true }),
     message: (v) => (v.going ? "You're going" : "Not going"),
   });
 }

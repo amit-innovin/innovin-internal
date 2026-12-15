@@ -12,57 +12,7 @@ async function signedIn(browser: Browser, email: string, next = "/") {
   return { page, close: () => context.close() };
 }
 
-async function postEvent(admin: Page, title: string, body = "Bring one dish from home.") {
-  const res = await admin.request.post("/api/events", { data: { title, category: "social", startsAt: `${inDays(2)}T16:30`, body, location: "Big room" } });
-  expect(res.status()).toBe(201);
-  return (await res.json()).event.id as string;
-}
-
-test.describe("Event details", () => {
-  test("shows when and where, takes an answer, and never shows members a headcount", async ({ page, browser }) => {
-    const admin = await signedIn(browser, ADMIN_EMAIL, "/admin");
-    const title = uniqueText("Diwali potluck");
-    const id = await postEvent(admin.page, title);
-    await admin.close();
-
-    await signInEmployee(page, uniqueEmail("event-reader"), `/feed/events/${id}`);
-    await expect(page.locator(".m3")).not.toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
-    const where = page.getByRole("region", { name: "When and where" });
-    await expect(where).toContainText("Big room");
-    await expect(where).toContainText("Bring one dish from home.");
-    await expect(page.getByText(/\d+ going/)).toHaveCount(0);
-    const api = (await (await page.request.get(`/api/events?event=${id}`)).json())[0];
-    expect(api.going).toBeUndefined();
-
-    const answer = page.getByRole("region", { name: "Are you going?" });
-    await answer.getByRole("button", { name: "I'm going" }).click();
-    await expect(answer.getByRole("button", { name: "You're going" })).toHaveAttribute("aria-pressed", "true");
-    await answer.getByRole("button", { name: "Not this time" }).click();
-    await expect(answer.getByRole("button", { name: "Not this time" })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("link", { name: "Back to feed" }).click();
-    await expect(page).toHaveURL(/\/feed/);
-    // Home's Up next row doesn't count heads either (it used to read "undefined going").
-    await page.goto("/");
-    await expect(page.getByRole("region", { name: "Up next" })).toBeVisible();
-    await expect(page.getByText(/(undefined|\d+) going/)).toHaveCount(0);
-  });
-
-  test("a cancelled event says so and takes no answers; a removed one points back to the Feed", async ({ page, browser }) => {
-    const admin = await signedIn(browser, ADMIN_EMAIL, "/admin");
-    const id = await postEvent(admin.page, uniqueText("Quiz night"));
-    const row = (await (await admin.page.request.get(`/api/events?event=${id}`)).json())[0];
-    expect((await admin.page.request.delete("/api/events", { data: { id, expectedUpdatedAt: row.updatedAt ?? row.createdAt } })).ok()).toBe(true);
-    await signInEmployee(page, uniqueEmail("event-cancel"), `/feed/events/${id}`);
-    await expect(page.getByRole("status").filter({ hasText: "This event was cancelled" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Are you going?" })).toHaveCount(0);
-
-    await page.goto("/feed/events/not-a-real-event");
-    await expect(page.getByRole("heading", { name: "This event isn't here any more" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Back to Feed", exact: true })).toHaveAttribute("href", "/feed");
-    await admin.close();
-  });
-});
+// Event details moved to events.spec.ts (canvas EventPhone / EventDesktop).
 
 test.describe("Help", () => {
   test("questions open one at a time, with today's answers", async ({ page }) => {
@@ -103,12 +53,15 @@ test.describe("Sign in", () => {
 });
 
 test.describe("Publish › Events", () => {
-  test("an event takes details, and Edit changes it", async ({ page }) => {
+  test("an event takes details and an end time, and Edit changes them", async ({ page }) => {
     await signInEmployee(page, ADMIN_EMAIL, "/admin/publish?tab=events");
     const title = uniqueText("Book club");
     await page.getByLabel("Title").fill(title);
     await page.getByLabel("Date").fill(inDays(3));
-    await page.getByLabel("Time (IST)").fill("17:30");
+    await page.getByLabel("Starts (IST)").fill("17:30");
+    await page.getByLabel("Ends (optional)").fill("17:00");
+    await expect(page.getByRole("alert").filter({ hasText: "End it after it starts" })).toBeVisible();
+    await page.getByLabel("Ends (optional)").fill("19:00");
     await page.getByLabel("Place").fill("Library corner");
     await page.getByLabel("Details (optional)").fill("Chapter 1 to 3.");
     await page.getByRole("button", { name: "Post event" }).click();
@@ -118,12 +71,16 @@ test.describe("Publish › Events", () => {
     await page.getByRole("button", { name: `Edit ${title}` }).click();
     const dialog = page.getByRole("dialog", { name: "Edit event" });
     await expect(dialog.getByLabel("Details (optional)")).toHaveValue("Chapter 1 to 3.");
+    await expect(dialog.getByLabel("Ends (optional)")).toHaveValue("19:00");
+    await dialog.getByLabel("Ends (optional)").fill("18:45");
     await dialog.getByLabel("Place").fill("Big room");
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText("Saved. People going were told.")).toBeVisible();
     const event = (await (await page.request.get("/api/events")).json()).find((e: { title: string }) => e.title === title);
     expect(event).toMatchObject({ location: "Big room", body: "Chapter 1 to 3.", startsAt: before.startsAt }); // the IST time survives the round trip
+    expect(before.endsAt).toBe(`${inDays(3)}T13:30:00.000Z`); // 19:00 IST
+    expect(event.endsAt).toBe(`${inDays(3)}T13:15:00.000Z`); // 18:45 IST
   });
 });
 

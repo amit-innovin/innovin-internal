@@ -53,11 +53,11 @@ test.describe("Feed", () => {
     await expect(page.getByText("Voted Biryani")).toBeVisible();
     await expect(page.getByText("2 of 3 new since yesterday")).toBeVisible();
     await next.click();
-    // The event: answering it doesn't move the stack, and no headcount is shown.
+    // The event: answering it doesn't move the stack, and its going count counts you (public: owner decision, 10 Dec).
     await expect(stack).toContainText(event);
     await stack.getByRole("button", { name: "I'm in" }).click();
     await expect(stack.getByRole("button", { name: "Going" })).toBeVisible();
-    await expect(stack).not.toContainText("going");
+    await expect(stack).toContainText(/\d+ going/);
     await expect(page.getByText("3 of 3 new since yesterday")).toBeVisible();
     await page.screenshot({ path: `output/playwright/m3-feed-${test.info().project.name}.png`, fullPage: true });
     await next.click();
@@ -90,8 +90,7 @@ test.describe("Feed", () => {
   test("kind filters live in the URL, and the links that use them land filtered", async ({ page, browser }) => {
     await signInEmployee(page, uniqueEmail("feedfilter"), "/");
     const { event } = await seed(browser);
-    await page.goto("/events");
-    await expect(page).toHaveURL(/\/feed\?filter=event$/);
+    await page.goto("/feed?filter=event");
     const chips = page.getByRole("group", { name: "Filter by kind" });
     await expect(chips.getByRole("button", { name: "Events" })).toHaveAttribute("aria-pressed", "true");
     const all = page.getByRole("region", { name: /^All posts/ });
@@ -143,7 +142,7 @@ test.describe("Feed", () => {
     await row.getByRole("button", { name: "I'm in" }).click();
     await expect(row.getByRole("button", { name: "Going" })).toBeVisible();
     await expect(page.getByText("You're going")).toBeVisible();
-    await expect(open.getByRole("link", { name: "All events ›" })).toHaveAttribute("href", "/feed?filter=event");
+    await expect(open.getByRole("link", { name: "All events ›" })).toHaveAttribute("href", "/feed/events");
   });
 
   test("the composer posts kudos, hands Feedback to its board, and lists the kudos under All posts", async ({ page, browser }) => {

@@ -34,7 +34,7 @@ export async function signInEmployee(page: Page, email?: string, next = "/") {
   try {
     await page.goto(`/api/auth/google?next=${encodeURIComponent(next)}`);
     // Signed in once we land on a page that isn't sign-in. Not always `next` itself: retired
-    // routes redirect (/settings → /account, /events → /feed?filter=event; see next.config.ts).
+    // routes redirect (/settings → /account, /events → /feed/events; see next.config.ts).
     await page.waitForURL((url) => !url.pathname.startsWith("/api/auth") && url.pathname !== "/sign-in");
   } finally { if (email) await page.request.get(`${MOCK_URL}/as?reset=1`); }
 }

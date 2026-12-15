@@ -620,6 +620,38 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect((await store.rsvpCounts([e.id]))[e.id] ?? 0).toBe(0);
       });
 
+      it("keeps going and not going as answers, one per person, and takes an answer back", async () => {
+        const e = await store.addEvent(event());
+        const other = await store.addEvent(event());
+        await store.setRsvp(e.id, "ref-a", "a@innovinlabs.com", true);
+        await store.setRsvp(e.id, "ref-b", "b@innovinlabs.com", false);
+        await store.setRsvp(other.id, "ref-a", "a@innovinlabs.com", false);
+        expect((await store.listRsvps(e.id)).map((r) => [r.email, r.going])).toEqual([["a@innovinlabs.com", true], ["b@innovinlabs.com", false]]);
+        expect(await store.rsvpCounts([e.id, other.id])).toEqual({ [e.id]: 1 });
+        expect(await store.myRsvpEventIds("ref-b", "b@innovinlabs.com")).not.toContain(e.id);
+        expect(await store.myRsvpEventIds("ref-a", "a@innovinlabs.com")).toEqual([e.id]);
+        // Changing your mind from another device replaces the answer.
+        await store.setRsvp(e.id, "ref-b2", "b@innovinlabs.com", true);
+        expect((await store.listRsvps(e.id)).filter((r) => r.email === "b@innovinlabs.com").map((r) => r.going)).toEqual([true]);
+        expect((await store.listRsvpsFor([e.id, other.id])).map((r) => `${r.eventId === e.id ? "e" : "o"}:${r.email}:${r.going}`).sort())
+          .toEqual(["e:a@innovinlabs.com:true", "e:b@innovinlabs.com:true", "o:a@innovinlabs.com:false"]);
+        await store.setRsvp(e.id, "ref-a", "a@innovinlabs.com", null);
+        expect((await store.listRsvps(e.id)).map((r) => r.email)).toEqual(["b@innovinlabs.com"]);
+        expect(await store.listRsvpsFor([])).toEqual([]);
+      });
+
+      it("stores an event's end time and lets an edit change or clear it", async () => {
+        const startsAt = iso(86_400_000), endsAt = iso(86_400_000 + 5_400_000);
+        const e = await store.addEvent(event({ startsAt, endsAt }));
+        expect((await store.getEvent(e.id))?.endsAt).toBe(endsAt);
+        const later = iso(86_400_000 + 7_200_000);
+        const changed = await store.updateEvent(e.id, e.createdAt, { title: e.title, body: e.body, category: e.category, startsAt, endsAt: later, location: e.location }, iso(1000));
+        expect(changed?.endsAt).toBe(later);
+        const cleared = await store.updateEvent(e.id, iso(1000), { title: e.title, body: e.body, category: e.category, startsAt, endsAt: null, location: e.location }, iso(2000));
+        expect(cleared?.endsAt ?? null).toBeNull();
+        expect((await store.getEvent((await store.addEvent(event())).id))?.endsAt ?? null).toBeNull();
+      });
+
       it("updates status and reports unknown ids", async () => {
         const g = await store.addGrievance(grievance());
         expect(await store.setGrievanceStatus(g.id, "resolved")).toBe(true);

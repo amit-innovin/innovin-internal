@@ -32,7 +32,7 @@ test.describe("Navigation", () => {
 
   test("retired routes redirect to their new homes", async ({ page }) => {
     await signInEmployee(page, undefined, "/");
-    for (const [from, to] of [["/settings", /\/account$/], ["/events", /\/feed\?filter=event$/], ["/board", /\/feed$/], ["/attendance", /\/days$/], ["/leave", /\/days$/], ["/reading", /\/$/]] as const) {
+    for (const [from, to] of [["/settings", /\/account$/], ["/events", /\/feed\/events$/], ["/board", /\/feed$/], ["/attendance", /\/days$/], ["/leave", /\/days$/], ["/reading", /\/$/]] as const) {
       await page.goto(from);
       await expect(page).toHaveURL(to);
     }

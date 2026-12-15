@@ -187,6 +187,8 @@ export type EventRow = {
   body: string;
   category: EventCategory;
   startsAt: string; // ISO
+  // When it ends (ISO). Older events have none: they're shown as an hour long.
+  endsAt?: string | null;
   location: string;
   createdBy: string; // admin email or "admin"
   createdAt: string;
@@ -196,6 +198,8 @@ export type RsvpRow = {
   eventId: string;
   submitterRef: string;
   email: string | null; // verified Google email when signed in
+  // true: going; false: said "Not this time". No row: hasn't answered.
+  going: boolean;
   createdAt: string;
 };
 
@@ -471,14 +475,19 @@ export interface Store {
   listAwayByEmail(email: string, limit: number): Promise<AwayRow[]>;
   addEvent(row: EventRow): Promise<EventRow>;
   getEvent(id: string): Promise<EventRow | null>;
-  updateEvent(id: string, expected: string, patch: Pick<EventRow,"title"|"body"|"category"|"startsAt"|"location"> & {cancelledAt?:string}, updatedAt: string): Promise<EventRow | null>;
+  updateEvent(id: string, expected: string, patch: Pick<EventRow,"title"|"body"|"category"|"startsAt"|"endsAt"|"location"> & {cancelledAt?:string}, updatedAt: string): Promise<EventRow | null>;
   deleteEvent(id: string, expected?: string): Promise<boolean>;
   // Upcoming events (startsAt >= fromIso), soonest first.
   listEvents(fromIso: string, limit: number): Promise<EventRow[]>;
   // Signed-in RSVPs follow email ownership; guest RSVPs follow their browser capability.
-  setRsvp(eventId: string, ref: string, email: string | null, going: boolean): Promise<boolean>;
+  // going: true (going), false (not going) or null (take the answer back). One answer per person.
+  setRsvp(eventId: string, ref: string, email: string | null, going: boolean | null): Promise<boolean>;
+  // Every answer, going or not, oldest first.
   listRsvps(eventId: string): Promise<RsvpRow[]>;
+  listRsvpsFor(eventIds: string[]): Promise<RsvpRow[]>;
+  // Going only, one per person.
   rsvpCounts(eventIds: string[]): Promise<Record<string, number>>;
+  // Events this person said they're going to.
   myRsvpEventIds(ref: string, email?: string): Promise<string[]>;
   // Creates the employee on first sign-in; refreshes name/picture/lastSeenAt afterwards.
   upsertEmployee(row: EmployeeRow): Promise<EmployeeRow>;

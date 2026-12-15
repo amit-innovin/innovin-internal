@@ -195,15 +195,16 @@ function Events() {
   const today = todayIST();
   const connected = !!calendar.data?.connected;
   const [invite, setInvite] = useState(true);
-  const [f, setF] = useState({ title: "", date: "", time: "", place: "", cat: "social", body: "" });
+  const [f, setF] = useState({ title: "", date: "", time: "", end: "", place: "", cat: "social", body: "" });
   const [editingId, setEditingId] = useState<string | null>(null);
   const editing = editingId ? (list.data ?? []).find((e) => e.id === editingId) ?? null : null;
   const [confirm, setConfirm] = useState("");
   const dateBad = !!f.date && f.date < today;
-  const cant = !f.title.trim() || !f.date || dateBad || !f.time || !f.place.trim() || post.isPending;
-  const submit = () => post.mutate({ title: f.title.trim(), category: f.cat, startsAt: `${f.date}T${f.time}`, body: f.body.trim(), location: f.place.trim(), invite: connected && invite }, {
+  const endBad = endBefore(f.time, f.end);
+  const cant = !f.title.trim() || !f.date || dateBad || !f.time || endBad || !f.place.trim() || post.isPending;
+  const submit = () => post.mutate({ title: f.title.trim(), category: f.cat, startsAt: `${f.date}T${f.time}`, ...(f.end ? { endsAt: `${f.date}T${f.end}` } : {}), body: f.body.trim(), location: f.place.trim(), invite: connected && invite }, {
     onSuccess: (r) => {
-      setF({ title: "", date: "", time: "", place: "", cat: "social", body: "" });
+      setF({ title: "", date: "", time: "", end: "", place: "", cat: "social", body: "" });
       const sent = (r as { invite?: string | null } | null)?.invite;
       snack(sent === "sent" ? "Posted. Invites sent" : sent ? "Posted. Google invite didn't go out" : "Posted");
       calendar.refetch();
@@ -220,9 +221,11 @@ function Events() {
         <div className="m3a-fcol"><label htmlFor="ev-t" className="m3a-lbl">Title</label><input id="ev-t" className="m3a-field" maxLength={120} placeholder="Diwali potluck" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
           <div className="m3a-fcol" style={{ flex: "1 1 160px" }}><label htmlFor="ev-d" className="m3a-lbl">Date</label><input id="ev-d" type="date" className="m3a-field" min={today} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
-          <div className="m3a-fcol" style={{ flex: "1 1 120px" }}><label htmlFor="ev-tm" className="m3a-lbl">Time (IST)</label><input id="ev-tm" type="time" className="m3a-field" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></div>
+          <div className="m3a-fcol" style={{ flex: "1 1 120px" }}><label htmlFor="ev-tm" className="m3a-lbl">Starts (IST)</label><input id="ev-tm" type="time" className="m3a-field" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></div>
+          <div className="m3a-fcol" style={{ flex: "1 1 120px" }}><label htmlFor="ev-en" className="m3a-lbl">Ends (optional)</label><input id="ev-en" type="time" className="m3a-field" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></div>
         </div>
         {dateBad && <p role="alert" className="m3a-alert">Pick today or a later date.</p>}
+        {endBad && <p role="alert" className="m3a-alert">End it after it starts, on the same day.</p>}
         <div className="m3a-fcol"><label htmlFor="ev-p" className="m3a-lbl">Place</label><input id="ev-p" className="m3a-field" maxLength={80} placeholder="Big room" value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></div>
         <CategoryPicker value={f.cat} onPick={(cat) => setF({ ...f, cat })} labelId="ev-cat-q" />
         <div className="m3a-fcol">
@@ -254,7 +257,7 @@ function Events() {
                   </span>
                   <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}><span style={{ fontWeight: 600 }}>{e.title}</span><span className="m3a-tag" style={{ background: bg, color: fg }}>{catLabel}</span></div>
-                    <span className="m3-small">{dayLabel(date)} · {fmtTime(time)}{e.location ? ` · ${e.location}` : ""}</span>
+                    <span className="m3-small">{dayLabel(date)} · {fmtTime(time)}{e.endsAt ? `–${fmtTime(IST_TIME.format(new Date(e.endsAt)))}` : ""}{e.location ? ` · ${e.location}` : ""}</span>
                     <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", paddingTop: 2 }}>
                       <span className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>{e.cancelledAt ? "Cancelled" : `${e.going} going`}</span>
                       {!e.cancelledAt && e.invite === "sent" && <span className="m3a-tag" style={{ background: "#D3E5F5", color: "#0C1D29" }}>In Google Calendar</span>}
@@ -285,6 +288,9 @@ function Events() {
   );
 }
 
+// "HH:MM" strings: an end that isn't after the start (same day).
+const endBefore = (start: string, end: string) => !!start && !!end && end <= start;
+
 const IST_TIME = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 // Edit an event (canvas: Publish › Edit event). People going, and the Google invite, get the update.
@@ -293,10 +299,11 @@ function EditEvent({ event, onClose }: { event: AdminEvent; onClose: () => void 
   const save = useEditEvent();
   const snack = useSnack();
   const today = todayIST();
-  const [f, setF] = useState({ title: event.title, date: istDay(event.startsAt), time: IST_TIME.format(new Date(event.startsAt)), place: event.location, cat: event.category, body: event.body });
+  const [f, setF] = useState({ title: event.title, date: istDay(event.startsAt), time: IST_TIME.format(new Date(event.startsAt)), end: event.endsAt ? IST_TIME.format(new Date(event.endsAt)) : "", place: event.location, cat: event.category as string, body: event.body });
   const bad = !!f.date && f.date < today;
-  const cant = !f.title.trim() || !f.date || bad || !f.time || !f.place.trim() || save.isPending;
-  const submit = () => save.mutate({ action: "update", id: event.id, expectedUpdatedAt: event.updatedAt ?? event.createdAt, title: f.title.trim(), category: f.cat, startsAt: `${f.date}T${f.time}`, body: f.body.trim(), location: f.place.trim() }, {
+  const endBad = endBefore(f.time, f.end);
+  const cant = !f.title.trim() || !f.date || bad || !f.time || endBad || !f.place.trim() || save.isPending;
+  const submit = () => save.mutate({ action: "update", id: event.id, expectedUpdatedAt: event.updatedAt ?? event.createdAt, title: f.title.trim(), category: f.cat, startsAt: `${f.date}T${f.time}`, ...(f.end ? { endsAt: `${f.date}T${f.end}` } : {}), body: f.body.trim(), location: f.place.trim() }, {
     onSuccess: (r) => { snack((r as { invite?: string | null } | null)?.invite === "stale" ? "Saved. The Google invite didn't update; use Send again." : "Saved. People going were told."); onClose(); },
     onError: (e) => { snack(e.message); qc.invalidateQueries({ queryKey: ["events"] }); },
   });
@@ -306,8 +313,10 @@ function EditEvent({ event, onClose }: { event: AdminEvent; onClose: () => void 
       <div className="m3a-fcol"><label htmlFor="ed-t" className="m3a-lbl">Title</label><input id="ed-t" className="m3a-field" maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
         <div className="m3a-fcol" style={{ flex: "1 1 160px" }}><label htmlFor="ed-d" className="m3a-lbl">Date</label><input id="ed-d" type="date" className="m3a-field" min={today} value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
-        <div className="m3a-fcol" style={{ flex: "1 1 120px" }}><label htmlFor="ed-tm" className="m3a-lbl">Time (IST)</label><input id="ed-tm" type="time" className="m3a-field" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></div>
+        <div className="m3a-fcol" style={{ flex: "1 1 120px" }}><label htmlFor="ed-tm" className="m3a-lbl">Starts (IST)</label><input id="ed-tm" type="time" className="m3a-field" value={f.time} onChange={(e) => setF({ ...f, time: e.target.value })} /></div>
+        <div className="m3a-fcol" style={{ flex: "1 1 120px" }}><label htmlFor="ed-en" className="m3a-lbl">Ends (optional)</label><input id="ed-en" type="time" className="m3a-field" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} /></div>
       </div>
+      {endBad && <p role="alert" className="m3a-alert">End it after it starts, on the same day.</p>}
       <div className="m3a-fcol"><label htmlFor="ed-p" className="m3a-lbl">Place</label><input id="ed-p" className="m3a-field" maxLength={80} value={f.place} onChange={(e) => setF({ ...f, place: e.target.value })} /></div>
       <CategoryPicker value={f.cat} onPick={(cat) => setF({ ...f, cat })} labelId="ed-cat-q" />
       <div className="m3a-fcol"><label htmlFor="ed-b" className="m3a-lbl">Details (optional)</label><textarea id="ed-b" className="m3a-field" maxLength={500} style={{ height: 96, padding: "12px 14px", lineHeight: "22px", resize: "vertical" }} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>

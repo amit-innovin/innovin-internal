@@ -36,7 +36,7 @@ async function connect(page: Page) {
 async function postEvent(page: Page, title: string) {
   await page.getByLabel("Title").fill(title);
   await page.getByLabel("Date").fill(tomorrow());
-  await page.getByLabel("Time (IST)").fill("16:00");
+  await page.getByLabel("Starts (IST)").fill("16:00");
   await page.getByLabel("Place").fill("Big room");
   await page.getByRole("button", { name: "Post event" }).click();
 }

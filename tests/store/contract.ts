@@ -792,6 +792,17 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect((await store.listSnacks()).map((s) => s.name)).toEqual(["Makhana"]);
       });
 
+      it("snacks: menu fields are stored, edited in place and cleared; rows without them still read", async () => {
+        const plain = await store.addSnack({ id: uid(), name: "Murukku", note: "", status: "shelf", orderedAt: null, createdAt: iso() });
+        expect(await store.getSnack(plain.id)).toMatchObject({ section: null, priceRupees: null, veg: null, offOn: null });
+        const item = await store.addSnack({ id: uid(), name: "Samosa", note: "Two pieces", status: "shelf", orderedAt: null, createdAt: iso(), section: "savoury", priceRupees: 20, veg: true, offOn: null });
+        expect(await store.getSnack(item.id)).toMatchObject({ section: "savoury", priceRupees: 20, veg: true, offOn: null });
+        expect(await store.updateSnack(item.id, { priceRupees: 25, offOn: "2026-12-17", note: "With chutney" })).toMatchObject({ name: "Samosa", section: "savoury", priceRupees: 25, veg: true, offOn: "2026-12-17", note: "With chutney" });
+        expect(await store.updateSnack(item.id, { section: null, priceRupees: null, veg: false, offOn: null })).toMatchObject({ section: null, priceRupees: null, veg: false, offOn: null });
+        expect(await store.updateSnack(item.id, { name: "Samosa (2)" })).toMatchObject({ name: "Samosa (2)", veg: false });
+        expect(await store.updateSnack("missing", { priceRupees: 10 })).toBeNull();
+      });
+
       it("reading: one row per person per book, updated in place and removable", async () => {
         const book = await store.addBook({ id: uid(), title: "Deep Work", author: "Cal Newport", createdAt: iso() });
         expect((await store.listBooks()).map((b) => b.title)).toEqual(["Deep Work"]);

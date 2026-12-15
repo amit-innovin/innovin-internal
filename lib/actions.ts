@@ -64,6 +64,9 @@ export function useInstantAction<V, D>(o: {
   message: (v: V) => string;
   // Other caches showing the same thing, refetched once the write settles (e.g. the Feed).
   also?: QueryKey[];
+  // Failures that aren't errors to the person (e.g. 409: the tea round closed while the page was
+  // open): rolled back and refetched, with no toast.
+  quiet?: (status: number) => boolean;
 }): (v: V) => void {
   const qc = useQueryClient();
 
@@ -87,8 +90,10 @@ export function useInstantAction<V, D>(o: {
       }
     } else {
       qc.setQueryData<D>(o.queryKey, snapshot);
-      toast.error(await readError(res));
-      track("mutation_error", { feature: o.feature });
+      if (!o.quiet?.(res.status)) {
+        toast.error(await readError(res));
+        track("mutation_error", { feature: o.feature });
+      }
     }
     for (const queryKey of [o.queryKey, ...(o.also ?? [])]) void qc.invalidateQueries({ queryKey });
   }

@@ -7,6 +7,7 @@ import type { PeopleDirectory, WhoIsAround } from "@/lib/around-data";
 import type { DaysView } from "@/lib/days";
 import type { Notification } from "@/lib/notifications";
 import type { WorkspaceData } from "@/lib/workspace";
+import type { SnackSection } from "@/lib/types";
 
 export const queryKeys = {
   notifications: ["notifications"] as const,
@@ -286,13 +287,17 @@ export function useAnswerTea() {
   });
 }
 
-export type SnackRow = { id: string; name: string; note: string; orderedAt: string | null; votes: number; mine: boolean };
+export type SnackRow = {
+  id: string; name: string; note: string; orderedAt: string | null; votes: number; mine: boolean;
+  section: SnackSection | null; priceRupees: number | null; veg: boolean | null; offToday: boolean; popular: boolean;
+};
 export type Snacks = {
   shelf: SnackRow[];
   suggestions: SnackRow[];
   canManage: boolean;
+  coverRupees: number;
   // picks (counts per item) only come to admins.
-  today: { open: boolean; orderAt: string; ordered: boolean; orderedAt?: string | null; canUndo?: boolean; picks?: { itemId: string; count: number }[]; mine: string | null };
+  today: { open: boolean; orderAt: string; extendedMin: number; ordered: boolean; orderedAt?: string | null; canUndo?: boolean; picks?: { itemId: string; count: number }[]; mine: string | null };
 };
 export function useSnackWrite<T>(method: "POST" | "PATCH") {
   const client = useQueryClient();
@@ -306,6 +311,7 @@ export function useSnackWrite<T>(method: "POST" | "PATCH") {
     onError: () => client.invalidateQueries({ queryKey: ["snacks"] }),
   });
 }
+export type { SnackSection };
 export type SnackTimes = { amAt: string; amClose: string; pmAt: string; pmClose: string; orderAt: string };
 export const useSnackTimes = () => useQuery({ queryKey: ["snack-times"], queryFn: () => fetchJSON<SnackTimes>("/api/admin/snack-times") });
 export function useSetSnackTimes() {

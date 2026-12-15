@@ -9,6 +9,7 @@ import {
   type Snacks, type SnackTimes,
 } from "@/lib/queries";
 import { SnackImagesSheet, SnackThumb } from "@/components/snacks/snack-images";
+import { SnackEditor, menuLine } from "./snack-editor";
 import { Loading, PageHead, Tabs, clockIST, dayLabel, fmtTime, hm, todayIST, useSnack } from "./ui";
 
 type Tab = "closed" | "tea" | "shelf";
@@ -169,6 +170,7 @@ function Shelf() {
   const [name, setName] = useState("");
   const [browseName, setBrowseName] = useState<string | null>(null);
   const [pickedImages, setPickedImages] = useState<Record<string, { query: string; index: number }>>({});
+  const [editing, setEditing] = useState<string | null>(null);
   if (!snacks.data) return <Loading what="the snack shelf" error={snacks.error} onRetry={() => snacks.refetch()} />;
   const data: Snacks = snacks.data;
   const picks = data.shelf.map((s) => ({ name: s.name, n: data.today.picks?.find((p) => p.itemId === s.id)?.count ?? 0 })).filter((p) => p.n > 0).sort((a, b) => b.n - a.n);
@@ -246,9 +248,12 @@ function Shelf() {
                 return (
                   <li key={x.id} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 56, padding: "6px 12px 6px 20px", boxSizing: "border-box" }}>
                     <SnackThumb name={preview?.query ?? x.name} index={preview?.index ?? 0} size={36} radius={12} />
-                    <span style={{ flex: 1 }}>{x.name}</span>
+                    <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+                      <span style={{ overflowWrap: "anywhere" }}>{x.name}</span>
+                      <span className="m3-small" style={{ color: x.offToday ? "#8A4A00" : undefined }}>{menuLine(x)}</span>
+                    </span>
+                    <button type="button" className="m3-btn m3-btn-tonal" style={{ height: 36, padding: "0 14px" }} aria-label={`Edit ${x.name}`} onClick={() => setEditing(x.id)}>Edit</button>
                     <button type="button" className="m3-btn m3-btn-text" aria-label={`Fetch possible images for ${x.name}`} onClick={() => setBrowseName(x.name)}>Images</button>
-                    <button type="button" className="m3-btn m3-btn-text" aria-label={`Remove ${x.name}`} disabled={act.isPending} onClick={() => run({ id: x.id, action: "remove" }, `${x.name} taken off the shelf`)}>Remove</button>
                   </li>
                 );
               })}
@@ -264,6 +269,11 @@ function Shelf() {
           </div>
         )}
       </section>
+      {editing && data.shelf.some((x) => x.id === editing) && (() => {
+        const item = data.shelf.find((x) => x.id === editing)!;
+        return <SnackEditor key={item.id} item={item} cover={data.coverRupees} onClose={() => setEditing(null)} onSaved={snack}
+          onRemove={() => run({ id: item.id, action: "remove" }, `${item.name} taken off the shelf`)} />;
+      })()}
       {browseName && (
         <SnackImagesSheet
           itemName={browseName}

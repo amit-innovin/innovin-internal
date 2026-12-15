@@ -320,7 +320,13 @@ export type TeaRound = "am" | "pm";
 // One person's answer for one tea round. Rows from before rounds existed read as an afternoon yes.
 export type TeaAnswer = { date: string; round: TeaRound; email: string; going: boolean; createdAt: string };
 // "suggested" by anyone (anonymously) → "shelf" when an admin adds it → "dismissed".
-export type SnackItem = { id: string; name: string; note: string; status: "suggested" | "shelf" | "dismissed"; orderedAt: string | null; createdAt: string };
+// The menu's sections (design SnacksPhone / SnackDesktop). Null: not sorted yet, listed under "More".
+export type SnackSection = "savoury" | "sweet" | "bakery" | "healthy" | "drinks";
+// Menu fields are optional so rows written before the menu existed still read: price in whole
+// rupees, veg or not (null: not said), and offOn, a date the item is off today's menu.
+export type SnackItem = { id: string; name: string; note: string; status: "suggested" | "shelf" | "dismissed"; orderedAt: string | null; createdAt: string;
+  section?: SnackSection | null; priceRupees?: number | null; veg?: boolean | null; offOn?: string | null };
+export type SnackPatch = Partial<Pick<SnackItem, "name" | "note" | "section" | "priceRupees" | "veg" | "offOn">>;
 // voterRef is a keyed hash of the voter, so one vote per person without storing who.
 export type SnackOrder = { date: string; at: string; previous?: Record<string, string | null> };
 export type SnackVote = { itemId: string; voterRef: string };
@@ -359,6 +365,8 @@ export interface Store {
   getSnack(id: string): Promise<SnackItem | null>;
   listSnacks(): Promise<SnackItem[]>;
   setSnackStatus(id: string, status: SnackItem["status"], orderedAt: string | null): Promise<boolean>;
+  // Edits an item's menu fields; null if there's no such item.
+  updateSnack(id: string, patch: SnackPatch): Promise<SnackItem | null>;
   // The voter's new state (true = voted), or null when the item doesn't exist.
   toggleSnackVote(itemId: string, voterRef: string): Promise<boolean | null>;
   listSnackVotes(): Promise<SnackVote[]>;

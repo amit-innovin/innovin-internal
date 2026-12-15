@@ -3,6 +3,14 @@ import { DEFAULT_SNACK_TIMES, HHMM, SNACK_ORDER_EXTEND_KEY, type SnackTimes, val
 import { store } from "./store";
 import { todayIST } from "./time";
 
+// Today's times plus the order cutoff before any admin extension, so the menu can say "Extended +30 min".
+export async function snackTimesWithBase(): Promise<SnackTimes & { baseOrderAt: string }> {
+  const saved = await store.getSetting<Partial<SnackTimes>>("snackTea");
+  const merged = { ...DEFAULT_SNACK_TIMES, ...(saved ?? {}) };
+  const base = validTimes(merged) ? merged : DEFAULT_SNACK_TIMES;
+  return { ...(await snackTimes()), baseOrderAt: base.orderAt };
+}
+
 export async function snackTimes(): Promise<SnackTimes> {
   const [saved, extend] = await Promise.all([
     store.getSetting<Partial<SnackTimes>>("snackTea"),

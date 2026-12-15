@@ -2,7 +2,21 @@ export const SNACK_ORDER_KEY = "snackOrder";
 export const SNACK_ORDER_EXTEND_KEY = "snackOrderExtend";
 
 // Tea rounds and the daily snack pick (prototype: docs/design/m3/, Snacks). Pure, IST clock times.
-import type { TeaRound } from "./types";
+import type { SnackSection, TeaRound } from "./types";
+
+// The menu (design SnacksPhone / SnacksDesktop): sections in menu order, and what the company covers.
+export const SNACK_SECTIONS: [SnackSection, string][] = [["savoury", "Savoury"], ["sweet", "Sweet"], ["bakery", "Bakery"], ["healthy", "Healthy"], ["drinks", "Drinks"]];
+export const isSnackSection = (v: unknown): v is SnackSection => SNACK_SECTIONS.some(([k]) => k === v);
+export const SNACK_COVER_RUPEES = 50;
+export const POPULAR_DAYS = 7;
+
+// Popular: the three most picked items over the last week, each picked by at least two people.
+// Only a flag reaches members, never a count.
+export function popularIds(picks: { itemId: string }[], shelfIds: string[]): string[] {
+  const n = new Map<string, number>();
+  for (const p of picks) if (shelfIds.includes(p.itemId)) n.set(p.itemId, (n.get(p.itemId) ?? 0) + 1);
+  return [...n].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([id]) => id);
+}
 
 export type SnackTimes = { amAt: string; amClose: string; pmAt: string; pmClose: string; orderAt: string };
 // Owner ruling: two tea rounds, 11:00 (answers by 10:45) and 4 PM (answers by 3:30); the snack

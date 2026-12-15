@@ -22,7 +22,6 @@ const KIND: Record<Notification["kind"], { icon: LucideIcon; bg: string; color: 
   grievance: { icon: MessageSquare, bg: "#DFE3E8", color: "#181C20" },
   device: { icon: Smartphone, bg: "#CAE6FF", color: "#001E30" },
   claim: { icon: Receipt, bg: "#CDEBD6", color: "#0B3D1F" },
-  fix: { icon: CalendarCheck, bg: "#CDEBD6", color: "#0B3D1F" },
   wish: { icon: Cake, bg: "#FFE08A", color: "#3D2E00" },
   feedback: { icon: Lightbulb, bg: "#CAE6FF", color: "#001E30" },
 };

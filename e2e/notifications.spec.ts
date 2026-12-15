@@ -1,4 +1,23 @@
-import { ADMIN_EMAIL, expect, test, uniqueEmail, uniqueText, signInEmployee, signInOffice } from "./fixtures";
+import type { Browser, Page } from "@playwright/test";
+import { ADMIN_EMAIL, expect, isMobile, test, uniqueEmail, uniqueText, signInEmployee, signInOffice } from "./fixtures";
+
+// Canvas: NotificationsPhone / NotificationsDesktop. On a phone a row that only points somewhere is a
+// link; from 1100px a row is picked and its details open in the pane, whose button goes there.
+async function openRow(page: Page, text: string | RegExp, go: string | RegExp) {
+  if (isMobile(page)) return page.getByRole("link").filter({ hasText: text }).click();
+  await page.getByRole("button", { name: text }).first().click();
+  await page.getByRole("complementary", { name: "Notification" }).getByRole("link", { name: go }).click();
+}
+const row = (page: Page, text: string | RegExp) => page.locator(".nt-row").filter({ hasText: text });
+
+async function inOffice(browser: Browser, name: string) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const email = uniqueEmail(name);
+  await signInOffice(page, email);
+  expect((await page.request.post("/api/hi/setting", { data: { on: true } })).status()).toBe(200);
+  return { page, email, close: () => context.close() };
+}
 
 test.describe("Notifications", () => {
   test("a kudos to you shows up, links to the Feed, and opening the page marks it read", async ({ page, browser }) => {
@@ -12,10 +31,12 @@ test.describe("Notifications", () => {
     expect((await (await page.request.get("/api/notifications")).json()).unread).toBeGreaterThan(0);
     await page.goto("/notifications");
     await expect(page.getByRole("heading", { level: 1, name: "Notifications" })).toBeVisible();
-    const kudos = page.getByRole("link", { name: /Notif-giver gave you kudos/ });
-    await expect(kudos).toBeVisible();
+    await expect(row(page, "Notif-giver gave you kudos")).toBeVisible();
+    // What was new is marked when you arrive, then fades to read.
+    await expect(page.getByText(/^\d+ new$/)).toBeVisible();
+    await expect(page.getByText("All read")).toBeVisible({ timeout: 6000 });
     await expect.poll(async () => (await (await page.request.get("/api/notifications")).json()).unread).toBe(0);
-    await kudos.click();
+    await openRow(page, "Notif-giver gave you kudos", "See it on the Feed");
     await expect(page).toHaveURL(/\/feed$/);
   });
 
@@ -28,12 +49,18 @@ test.describe("Notifications", () => {
       expect((await times({ amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58" })).status()).toBe(200);
       await signInOffice(page, uniqueEmail("notif-tea"));
       await page.goto("/notifications");
-      const tea = page.getByRole("link", { name: /^Tea round closes at/ });
-      await expect(tea).toHaveAttribute("href", "/snacks");
-      expect((await page.request.post("/api/tea", { data: { round: "am", going: true } })).status()).toBe(200);
+      const tea = row(page, /^Tea round closes at/);
+      await tea.getByRole("button", { name: "Yes, tea" }).click();
+      await expect(tea).toContainText(/You're on the .+ list\./);
+      await expect(tea.getByRole("button", { name: "Skip" })).toHaveCount(0);
+      await expect.poll(async () => (await (await page.request.get("/api/tea")).json()).mine).toBe(true);
+      // Undo takes the answer back, and the choice is offered again.
+      await page.locator("[data-sonner-toast]").filter({ hasText: /on the .+ list/ }).getByRole("button", { name: "Undo" }).click();
+      await expect(tea.getByRole("button", { name: "Yes, tea" })).toBeVisible();
+      await tea.getByRole("button", { name: "Skip" }).click();
+      await expect(tea).toContainText("Skipping this round.");
       await page.reload();
-      await expect(page.getByRole("heading", { level: 1, name: "Notifications" })).toBeVisible();
-      await expect(tea).toHaveCount(0);
+      await expect(row(page, /^Tea round closes at/)).toContainText("Skipping this round.");
     } finally {
       await times({});
       await adminContext.close();
@@ -68,7 +95,7 @@ test.describe("Notifications", () => {
         await page.request.post("/api/announcements/ack", { data: { id: next.id } });
       }
       await page.reload();
-      await page.getByRole("link").filter({ hasText: `Updated: ${title}` }).click();
+      await openRow(page, `Updated: ${title}`, "Open event");
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
     } finally {
       await a.request.post("/api/events", { data: { action: "delete", id: event.id } });
@@ -76,6 +103,85 @@ test.describe("Notifications", () => {
       if (mine) await a.request.post("/api/announcements", { form: { _action: "delete", id: mine.id }, maxRedirects: 0 });
       await admin.close();
     }
+  });
+
+  test("filters live in the address: kudos is For you, not an Update", async ({ page, browser }) => {
+    const me = uniqueEmail("notif-filter");
+    await signInEmployee(page, me, "/");
+    const giver = await browser.newContext();
+    const g = await giver.newPage();
+    await signInEmployee(g, uniqueEmail("filter-giver"), "/");
+    expect((await g.request.post("/api/notices", { data: { kind: "kudos", toEmail: me, body: "Great demo" } })).status()).toBe(201);
+    await giver.close();
+    await page.goto("/notifications");
+    const show = page.getByRole("group", { name: "Show" });
+    await show.getByRole("button", { name: "Updates" }).click();
+    await expect(page).toHaveURL(/filter=updates/);
+    await expect(row(page, "gave you kudos")).toHaveCount(0);
+    await show.getByRole("button", { name: "For you" }).click();
+    await expect(page).toHaveURL(/filter=you/);
+    await expect(row(page, "gave you kudos")).toBeVisible();
+    await page.reload();
+    await expect(show.getByRole("button", { name: "For you" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("wave back from the bell: held with Undo, then sent once", async ({ page, browser }) => {
+    const friend = await inOffice(browser, "waver");
+    await signInOffice(page, uniqueEmail("wave-back"));
+    expect((await page.request.post("/api/hi/setting", { data: { on: true } })).status()).toBe(200);
+    const me = (await (await page.request.get("/api/account")).json()).email as string;
+    expect((await friend.page.request.post("/api/hi", { data: { to: me, kind: "wave" } })).status()).toBe(200);
+
+    await page.goto("/notifications");
+    const wave = row(page, /waved/);
+    await wave.getByRole("button", { name: "Wave back" }).click();
+    await expect(wave).toContainText("You waved back.");
+    // Undo inside the hold sends nothing and offers it again.
+    await page.locator("[data-sonner-toast]").filter({ hasText: "You waved back" }).getByRole("button", { name: "Undo" }).click();
+    await expect(wave.getByRole("button", { name: "Wave back" })).toBeVisible();
+    const theirs = async () => ((await (await friend.page.request.get("/api/notifications")).json()).items as { kind: string; title: string }[]).filter((i) => i.kind === "hi" && /waved/.test(i.title));
+    expect(await theirs()).toHaveLength(0);
+
+    await wave.getByRole("button", { name: "Wave back" }).click();
+    await expect.poll(async () => (await theirs()).length, { timeout: 10_000 }).toBe(1);
+    await page.reload();
+    await expect(row(page, /waved/)).toContainText("You waved back.");
+    await friend.close();
+  });
+
+  test("an invite is answered in place; the answer is held, then sent", async ({ page, browser }) => {
+    const friend = await inOffice(browser, "inviter");
+    await signInOffice(page, uniqueEmail("invitee"));
+    expect((await page.request.post("/api/hi/setting", { data: { on: true } })).status()).toBe(200);
+    const me = (await (await page.request.get("/api/account")).json()).email as string;
+    const sent = await friend.page.request.post("/api/hi", { data: { to: me, kind: "chai", time: "now" } });
+    expect(sent.status()).toBe(200);
+    const id = (await sent.json()).id as string;
+
+    await page.goto("/notifications");
+    const invite = row(page, /chai break now\?/);
+    await invite.getByRole("button", { name: "I'm in" }).click();
+    await expect(invite).toContainText(/You said yes\. .+ can see it\./);
+    await expect.poll(async () => ((await (await friend.page.request.get("/api/notifications")).json()).items as { id: string }[]).some((i) => i.id === `hi-reply-${id}`), { timeout: 10_000 }).toBe(true);
+    await friend.close();
+  });
+
+  test("from 1100px the picked notification opens beside the list, with its facts", async ({ page, browser }) => {
+    test.skip(isMobile(page), "the pane is the wide layout");
+    const me = uniqueEmail("notif-pane");
+    await signInEmployee(page, me, "/");
+    const giver = await browser.newContext();
+    const g = await giver.newPage();
+    await signInEmployee(g, uniqueEmail("pane-giver"), "/");
+    expect((await g.request.post("/api/notices", { data: { kind: "kudos", toEmail: me, body: "You unblocked the release" } })).status()).toBe(201);
+    await giver.close();
+    await page.goto("/notifications");
+    await page.getByRole("button", { name: /gave you kudos/ }).click();
+    const pane = page.getByRole("complementary", { name: "Notification" });
+    await expect(pane).toContainText("Kudos · Today");
+    await expect(pane).toContainText("\u201cYou unblocked the release\u201d");
+    await expect(pane.getByRole("definition")).toContainText("Pane-giver");
+    await expect(page.getByText("j / k to move · Enter to open")).toBeVisible();
   });
 
   test("a leave decision notifies the person who asked", async ({ page, browser }) => {
@@ -90,7 +196,7 @@ test.describe("Notifications", () => {
     expect((await a.request.patch("/api/away", { data: { id: req.id, status: "approved" } })).status()).toBe(200);
     await admin.close();
     await page.goto("/notifications");
-    await expect(page.getByRole("link").filter({ hasText: /leave approved/i })).toBeVisible();
+    await expect(row(page, /leave approved/i)).toBeVisible();
   });
 
   test("Speak up updates reach only the device that sent the message", async ({ page, browser }) => {

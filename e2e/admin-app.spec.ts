@@ -107,7 +107,7 @@ test.describe("Admin app", () => {
     await nudgeBtn.click();
     await expect(todayCard.getByRole("button", { name: "Nudged all" })).toBeDisabled();
     await latePage.goto("/notifications");
-    await expect(latePage.getByRole("link", { name: /Reminder to check in/ })).toHaveAttribute("href", "/");
+    await expect(latePage.locator(".nt-row").filter({ hasText: "Reminder to check in" })).toBeVisible();
     await lateCtx.close();
   });
 

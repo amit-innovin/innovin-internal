@@ -68,7 +68,7 @@ export const statusCounts = (items: Pick<FeedbackItem, "status">[]) =>
   Object.fromEntries(FEEDBACK_STATUSES.map((s) => [s, items.filter((i) => i.status === s).length])) as Record<FeedbackStatus, number>;
 
 // Notifications for the author when an admin marks their item Planned or Done.
-export type FeedbackUpdate = { id: string; title: string; body: string; at: string; href: string };
+export type FeedbackUpdate = { id: string; title: string; body: string; at: string; href: string; item: string; status: "planned" | "done"; reply: string | null };
 export function feedbackUpdates(rows: NoticeRow[], viewer: string | null, deviceIds: readonly string[], since: string): FeedbackUpdate[] {
   return rows
     .filter((n) => n.kind === "suggestion" && (n.status === "planned" || n.status === "done") && n.decidedAt && n.decidedAt >= since
@@ -80,5 +80,8 @@ export function feedbackUpdates(rows: NoticeRow[], viewer: string | null, device
       at: n.decidedAt!,
       // Straight to the tab the item is now on.
       href: `/feedback?show=${n.status}`,
+      item: n.body,
+      status: n.status as "planned" | "done",
+      reply: n.reply || null,
     }));
 }

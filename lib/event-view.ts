@@ -23,7 +23,8 @@ export type EventView = Omit<EventRow, "createdBy"> & {
 
 // "Priya Raman" → "Priya R."; a name-less account falls back to its email's first part.
 export function shortName(name: string | undefined, email: string) {
-  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  // A name that is really an email (accounts created before a name was known) is no name.
+  const parts = (name ?? "").includes("@") ? [] : (name ?? "").trim().split(/\s+/).filter(Boolean);
   if (!parts.length) {
     const local = email.split("@")[0].split(/[._-]/).filter(Boolean)[0] ?? email;
     return local[0].toUpperCase() + local.slice(1);

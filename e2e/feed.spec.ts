@@ -53,11 +53,11 @@ test.describe("Feed", () => {
     await expect(page.getByText("Voted Biryani")).toBeVisible();
     await expect(page.getByText("2 of 3 new since yesterday")).toBeVisible();
     await next.click();
-    // The event: answering it doesn't move the stack, and no headcount is shown.
+    // The event: answering it doesn't move the stack, and its going count counts you (public: owner decision, 10 Dec).
     await expect(stack).toContainText(event);
     await stack.getByRole("button", { name: "I'm in" }).click();
     await expect(stack.getByRole("button", { name: "Going" })).toBeVisible();
-    await expect(stack).not.toContainText("going");
+    await expect(stack).toContainText(/\d+ going/);
     await expect(page.getByText("3 of 3 new since yesterday")).toBeVisible();
     await page.screenshot({ path: `output/playwright/m3-feed-${test.info().project.name}.png`, fullPage: true });
     await next.click();

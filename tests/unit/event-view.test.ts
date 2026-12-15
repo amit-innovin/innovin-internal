@@ -13,6 +13,7 @@ describe("event view", () => {
     expect(shortName("Priya Raman", "p@x")).toBe("Priya R.");
     expect(shortName("Dev", "d@x")).toBe("Dev");
     expect(shortName("", "anil.t@x")).toBe("Anil");
+    expect(shortName("anil.t@innovinlabs.com", "anil.t@innovinlabs.com")).toBe("Anil");
   });
 
   it("lists going, not going and no answer by name, you first, never emails", () => {

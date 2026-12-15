@@ -200,7 +200,7 @@ export function FeedPage() {
   const replace = useWorkspaceReplace();
   const wide = useWide();
   const [index, setIndex] = useState(0);
-  const [compose, setCompose] = useState<{ kind?: Kind; to?: string } | null>(null);
+  const [compose, setCompose] = useState<{ kind?: Kind; to?: string; occasion?: "birthday" | "anniversary" } | null>(null);
   const data = feed.data;
 
   // Which cards are in the stack, and their order, is fixed when the page first loads, so answering
@@ -259,7 +259,7 @@ export function FeedPage() {
   const inStack = !filter && !wide && index < stack.length;
   const newOnScreen = !filter && wide && stack.length > 0;
   const waiting = open.length;
-  const wish = (email: string) => setCompose({ kind: "kudos", to: email });
+  const wish = (email: string) => setCompose({ kind: "kudos", to: email, occasion: "birthday" });
 
   return (
     <div className="m3 m3-page m3-today m3-stack">

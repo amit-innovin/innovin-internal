@@ -4,6 +4,7 @@ import { SNACK_ORDER_KEY } from "./snacks-rules";
 import type { SnackOrder } from "./types";
 import { STEP_GOAL } from "./steps";
 import type {
+  NoticeFilter,
   NoticeRow,
   NoticeReaction,
   AnnouncementRow,
@@ -640,8 +641,14 @@ class PgStore implements Store {
     await this.q(`INSERT INTO notices (id, data, created_at) VALUES ($1,$2::jsonb,$3)`, [safe.id, JSON.stringify(safe), safe.createdAt]);
     return safe;
   }
-  async listNotices(limit: number): Promise<NoticeRow[]> {
-    const res = await this.q(`SELECT data FROM notices ORDER BY created_at DESC LIMIT $1`, [limit]);
+  async listNotices(limit: number, filter?: NoticeFilter): Promise<NoticeRow[]> {
+    // Filters read keys inside the JSON blob; no column or index is added.
+    const where: string[] = [];
+    const args: unknown[] = [limit];
+    if (filter?.kinds) { args.push(filter.kinds); where.push(`data->>'kind' = ANY($${args.length}::text[])`); }
+    if (filter?.occasion === "only") where.push(`data->>'occasion' IS NOT NULL`);
+    if (filter?.occasion === "exclude") where.push(`data->>'occasion' IS NULL`);
+    const res = await this.q(`SELECT data FROM notices${where.length ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY created_at DESC LIMIT $1`, args);
     return res.rows.map(r => r.data);
   }
   async deleteNotice(id: string) {

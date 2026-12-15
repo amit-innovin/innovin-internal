@@ -6,10 +6,8 @@ import { noticeBoard, type PublicNotice } from "./notices";
 import { store } from "./store";
 import { accountRef } from "./submitter";
 import { todayIST } from "./time";
+import { isWished } from "./wishes";
 import { zohoPeople } from "./zoho-people";
-
-// The IST calendar day of a timestamp.
-const istDay = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3600_000).toISOString().slice(0, 10);
 
 const PIN_DAYS = 14;
 
@@ -27,13 +25,19 @@ export async function feedFor(viewer: string) {
   const today = todayIST();
   const zoho = await zohoPeople();
   const teamOf = (email: string) => zoho.get(email.toLowerCase())?.team ?? null;
-  const [notices, announcements, events, employees, acked] = await Promise.all([
+  const [notices, announcements, events, employees, acked, wishes] = await Promise.all([
     noticeBoard(viewer, teamOf),
     store.listAnnouncements(20),
     store.listEvents(new Date(now - 12 * 3600_000).toISOString(), 30),
     store.listEmployees(),
     store.listAckedAnnouncementIds(viewer),
+    // Private wishes never reach the Feed; they're read here only for the sender's own "Wish sent".
+    store.listNotices(200, { kinds: ["kudos"], occasion: "only" }),
   ]);
+  const mySent = [
+    ...wishes.filter((w) => w.authorEmail?.toLowerCase() === viewer.toLowerCase()),
+    ...notices.filter((n) => n.kind === "kudos" && n.mine).map((n) => ({ kind: n.kind, toEmail: n.toEmail, createdAt: n.createdAt, authorEmail: viewer })),
+  ];
   const polls = notices.filter((n) => n.kind === "poll");
   const [votes, counts, mine] = await Promise.all([
     store.listPollVotes(polls.map((p) => p.id)),
@@ -75,10 +79,10 @@ export async function feedFor(viewer: string) {
     // The catch-up stack, oldest first. Important announcements come through their own sheet.
     newIds: newPostIds(posts.map((p) => ({ id: p.id, at: p.at, type: p.type, important: p.type === "announcement" && p.important, mine: "reactions" in p && p.mine })), seenAt, now),
     open: openItems(posts, now),
-    // Never your own birthday: the card asks you to send a wish. A kudos you sent them today is the wish.
+    // Never your own birthday: the card asks you to send a wish. A wish (or any kudos) you sent them today counts.
     celebrations: celebrationsFor(employees, today, zoho).filter((c) => c.email !== viewer).map((c) => ({
       ...c,
-      wished: notices.some((n) => n.kind === "kudos" && n.mine && n.toEmail === c.email && istDay(n.createdAt) === today),
+      wished: isWished(mySent, viewer, c.email, today),
     })),
     people,
     teams,

@@ -298,7 +298,14 @@ export type NoticeRow = {
   // Poll: the choices and when voting stops.
   options?: string[];
   closesAt?: string | null;
+  // A kudos sent from today's celebration card: a private wish. Only the recipient (grouped in
+  // Notifications) and the sender ever see it; it never shows on the Feed.
+  occasion?: Occasion | null;
 };
+export type Occasion = "birthday" | "anniversary";
+// Narrows listNotices so wishes (and later board items) never crowd a caller's window.
+// occasion: "exclude" leaves wishes out, "only" returns just wishes.
+export type NoticeFilter = { kinds?: NoticeRow["kind"][]; occasion?: "exclude" | "only" };
 export type NoticeReaction = { noticeId: string; email: string; emoji: string };
 export type PollVote = { noticeId: string; email: string; option: number };
 export type TeaRow = { date: string; email: string; createdAt: string; round?: TeaRound; going?: boolean };
@@ -316,7 +323,7 @@ export type ReadingRow = { email: string; bookId: string; status: "want" | "read
 
 export interface Store {
   addNotice(row: NoticeRow): Promise<NoticeRow>;
-  listNotices(limit: number): Promise<NoticeRow[]>;
+  listNotices(limit: number, filter?: NoticeFilter): Promise<NoticeRow[]>;
   deleteNotice(id: string): Promise<boolean>;
   toggleNoticeReaction(id: string, email: string, emoji: string): Promise<boolean>;
   listNoticeReactions(ids: string[]): Promise<NoticeReaction[]>;

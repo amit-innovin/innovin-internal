@@ -165,17 +165,19 @@ export type { Feed, FeedPost } from "@/lib/feed";
 export const useFeed = (options: { refetchOnMount?: boolean | "always" } = {}) => useQuery({ queryKey: ["feed"], queryFn: () => fetchJSON<import("@/lib/feed").Feed>("/api/feed"), ...options });
 
 type FeedData = import("@/lib/feed").Feed;
-function useFeedWrite<T>(url: string, method: "POST" | "PATCH" | "DELETE", also: (readonly unknown[])[] = []) {
+function useFeedWrite<T>(url: string, method: "POST" | "PATCH" | "DELETE", also: (readonly unknown[])[] = [], okStatus?: number) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (input: T) => {
       const res = await send(url, { method, json: input });
-      if (!res.ok) throw new Error(await readError(res));
+      if (!res.ok && res.status !== okStatus) throw new Error(await readError(res));
     },
     onSuccess: () => Promise.all([["feed"], ...also].map((queryKey) => client.invalidateQueries({ queryKey }))),
   });
 }
 export const usePostNotice = () => useFeedWrite<Record<string, unknown>>("/api/notices", "POST");
+// A birthday or anniversary wish. 409 means you already wished them today: that's still "Wish sent".
+export const usePostWish = () => useFeedWrite<Record<string, unknown>>("/api/notices", "POST", [], 409);
 export const useReact = () => useFeedWrite<{ id: string; emoji: string }>("/api/notices", "PATCH");
 export const useVote = () => useFeedWrite<{ id: string; vote: number | null }>("/api/notices", "PATCH");
 export const useRsvp = () => useFeedWrite<{ eventId: string; going: boolean }>("/api/events", "PATCH", [["event"], ["events"]]);

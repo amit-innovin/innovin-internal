@@ -5,7 +5,8 @@ export const NOTICE_REACTIONS = ["❤️", "💡", "😂", "👍"] as const;
 // teamOf maps an author to their team (Zoho department). The team is worked out here, before the
 // author's email is dropped, and an anonymous note never gets one.
 export async function noticeBoard(email: string, teamOf: (authorEmail: string) => string | null = () => null) {
-  const rows = await store.listNotices(100);
+  // Private wishes are left out at the store, so they never reach the Feed or crowd real posts out of this window.
+  const rows = await store.listNotices(100, { occasion: "exclude" });
   const reactions = await store.listNoticeReactions(rows.map(n => n.id));
   return rows.map(({ authorEmail, project: _project, ...row }) => ({
     ...row,

@@ -1,19 +1,22 @@
 "use client";
 import { useState } from "react";
-import { ChevronRight, Plus, X } from "lucide-react";
+import Link from "next/link";
+import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/m3";
 import { Sheet } from "@/components/m3/sheet";
+import { useHeldSend } from "@/lib/actions";
 import type { Feed } from "@/lib/feed";
-import { usePostNotice, usePostWish } from "@/lib/queries";
+import { usePostNotice } from "@/lib/queries";
 import type { Occasion } from "@/lib/types";
 
 export type Kind = "kudos" | "poll" | "quote" | "feedback";
-const KINDS: [Kind, string, string][] = [
-  ["kudos", "Kudos", "Thank someone in public. No points."],
-  ["poll", "Poll", "Ask a quick question with options."],
-  ["quote", "Quote", "Share a line that stuck with you."],
-  ["feedback", "Feedback", "Public, with your name. For anonymous, use Speak up."],
+// [kind, label, line, initial, tile colour, ink]. Feedback opens its own board (/feedback).
+const KINDS: [Kind, string, string, string, string, string][] = [
+  ["kudos", "Kudos", "Thank someone in public", "K", "#FFD9E2", "#5C1130"],
+  ["poll", "Poll", "Ask the team a quick question", "P", "#FFDDB0", "#4A2800"],
+  ["quote", "Quote", "Something worth remembering", "Q", "#EBDCFF", "#20142F"],
+  ["feedback", "Feedback", "Opens the Feedback board · named or anonymous", "F", "#CDEBD6", "#0B3D1F"],
 ];
 
 // The API takes 2 to 6 different options (app/api/notices/route.ts).
@@ -33,63 +36,90 @@ function Field({ label, value, onChange, multiline, max }: { label: string; valu
   );
 }
 
-// "New post": kudos, poll, quote or feedback. Events and announcements come from admins, and
-// anonymous posts belong in Speak up, so neither is offered here.
+type Wish = { to: string; name: string; occasion: Occasion; body: string };
+
+// A wish reaches someone else, so it's held: the card flips to "Wish sent" at once, the request
+// goes when the Undo toast runs out (or the tab is hidden), and Undo cancels it.
+function useSendWish() {
+  return useHeldSend<Wish, Feed>({
+    feature: "feed",
+    key: (w) => `wish:${w.to}:${w.occasion}`,
+    request: (w) => ({ url: "/api/notices", method: "POST", json: { kind: "kudos", toEmail: w.to, body: w.body, occasion: w.occasion } }),
+    message: (w) => `Wish to ${w.name} sends when this closes`,
+    queryKey: ["feed"],
+    apply: (d, w) => d && { ...d, celebrations: d.celebrations.map((c) => (c.email === w.to && c.type === w.occasion && c.today ? { ...c, wished: true } : c)) },
+  });
+}
+
+// "New post": kudos, poll or quote; Feedback hands off to its own board. Events and announcements
+// come from admins. Opened from a Celebrations card it is a private wish instead.
 export function Composer({ people, start, onClose }: {
   people: Feed["people"];
-  start?: { kind?: Kind; to?: string; occasion?: Occasion };
+  start?: { kind?: Kind; to?: string; occasion?: Occasion; years?: number };
   onClose: () => void;
 }) {
-  // A wish from today's celebration card is private: it goes to the person's Notifications, not the Feed.
   const occasion = start?.kind === "kudos" && start.to ? start.occasion : undefined;
-  const plain = usePostNotice();
-  const wish = usePostWish();
-  const post = occasion ? wish : plain;
+  const post = usePostNotice();
+  const sendWish = useSendWish();
   const [kind, setKind] = useState<Kind | null>(start?.kind ?? null);
   const [to, setTo] = useState(start?.to ?? "");
   const [search, setSearch] = useState("");
-  const [text, setText] = useState("");
+  const [text, setText] = useState(occasion === "birthday" ? "Happy birthday! Have a great one." : occasion === "anniversary" ? `Congratulations on ${start?.years ?? 1} year${(start?.years ?? 1) === 1 ? "" : "s"} at Innovin!` : "");
   const [options, setOptions] = useState(["", ""]);
   const [by, setBy] = useState("");
   const valid = (kind === "kudos" ? !!to && !!text.trim()
     : kind === "poll" ? !!text.trim() && options.every((o) => o.trim()) && !sameOptions(options)
     : !!text.trim());
-  const toName = people.find((p) => p.email === to)?.name;
+  const toName = people.find((p) => p.email === to)?.name ?? "";
   const shown = people.filter((p) => p.name.toLowerCase().includes(search.trim().toLowerCase())).slice(0, 8);
+  const title = occasion === "anniversary" ? "Congratulate" : occasion ? "Send a wish" : kind ? KINDS.find(([k]) => k === kind)![1] : "New post";
 
   const submit = () => {
     if (!kind || !valid) return;
-    const body = kind === "kudos" ? { kind, toEmail: to, body: text.trim(), ...(occasion && to === start?.to ? { occasion } : {}) }
+    if (occasion && to === start?.to) {
+      sendWish({ to, name: toName || "them", occasion, body: text.trim() });
+      onClose();
+      return;
+    }
+    const body = kind === "kudos" ? { kind, toEmail: to, body: text.trim() }
       : kind === "poll" ? { kind, title: text.trim(), options: options.map((o) => o.trim()), closesOn: inDays(3) }
-      : { kind, body: text.trim(), attribution: kind === "quote" ? by.trim() : "", title: "", color: "purple", anonymous: false };
-    post.mutate(body, { onSuccess: () => { toast.success(occasion ? "Wish sent" : "Posted"); onClose(); }, onError: (e) => toast.error(e.message) });
+      : { kind, body: text.trim(), attribution: by.trim(), title: "", color: "purple", anonymous: false };
+    post.mutate(body, { onSuccess: () => { toast.success("Posted"); onClose(); }, onError: (e) => toast.error(e.message) });
   };
 
   return (
-    <Sheet open onClose={onClose} label={occasion ? "Send a wish" : "New post"}>
-      <h2 className="m3-title" style={{ fontSize: 22, lineHeight: "28px" }}>{occasion ? "Send a wish" : "New post"}</h2>
-      {!kind ? (
-        <>
-          <div className="m3-card" style={{ padding: 0, overflow: "hidden", background: "var(--m3-surface-container)" }}>
-            {KINDS.map(([k, label, line]) => (
-              <button key={k} type="button" className="m3-row" onClick={() => setKind(k)}>
-                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", textAlign: "left" }}><span style={{ fontWeight: 600 }}>{label}</span><span className="m3-small">{line}</span></span>
-                <ChevronRight size={20} aria-hidden="true" />
+    <Sheet open onClose={onClose} label={occasion ? title : "New post"}>
+      {kind === "feedback" ? (
+        <div className="m3-stack" style={{ gap: 10 }}>
+          <h2 className="m3-title" style={{ fontSize: 20 }}>Feedback has its own board</h2>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: "22px", color: "#2B3036" }}>Post with your name or anonymously. Everyone can add Me too, and admins mark it Planned or Done.</p>
+          <Link href="/feedback" className="fd-btn fd-btn-filled" style={{ textDecoration: "none" }} onClick={onClose}>Open Feedback</Link>
+          <Button variant="text" style={{ alignSelf: "flex-start" }} onClick={() => setKind(null)}>Back</Button>
+        </div>
+      ) : !kind ? (
+        <div className="m3-stack" style={{ gap: 6 }}>
+          <h2 className="m3-title" style={{ fontSize: 20, marginBottom: 4 }}>New post</h2>
+          <div className="fd-kinds">
+            {KINDS.map(([k, label, line, ini, bg, fg]) => (
+              <button key={k} type="button" className="fd-lrow fd-kind" onClick={() => setKind(k)}>
+                <span aria-hidden="true" className="fd-ini" style={{ background: bg, color: fg }}>{ini}</span>
+                <span style={{ flex: 1, minWidth: 0, fontSize: 15, fontWeight: 600 }}>{label}<span className="fd-xs" style={{ display: "block", fontWeight: 500 }}>{line}</span></span>
               </button>
             ))}
           </div>
-          <span className="m3-small">Events and announcements are posted by admins.</span>
-        </>
+          <span className="fd-xs" style={{ marginTop: 6 }}>Events and announcements are posted by admins.</span>
+        </div>
       ) : (
         <div className="m3-stack" style={{ gap: 12 }}>
-          <span className="m3-small">{occasion ? "Only they will see it, in their notifications." : KINDS.find(([k]) => k === kind)![2]}</span>
+          <h2 className="m3-title" style={{ fontSize: 20 }}>{title}</h2>
+          {occasion && <span className="m3-small">Only they will see it, in their notifications.</span>}
           {kind === "kudos" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <span className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>To</span>
               {to ? (
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                   <span className="m3-chip m3-chip-neutral">{toName}</span>
-                  <Button variant="text" onClick={() => setTo("")}>Change</Button>
+                  {!occasion && <Button variant="text" onClick={() => setTo("")}>Change</Button>}
                 </div>
               ) : (
                 <>
@@ -102,7 +132,7 @@ export function Composer({ people, start, onClose }: {
               )}
             </div>
           )}
-          <Field label={kind === "kudos" ? "What did they do?" : kind === "poll" ? "Your question" : kind === "quote" ? "The quote" : "Your feedback"} value={text} onChange={setText} multiline={kind !== "poll"} max={kind === "poll" ? 140 : kind === "kudos" ? 500 : 2000} />
+          <Field label={kind === "kudos" ? (occasion ? "Your message" : "What did they do?") : kind === "poll" ? "Your question" : "The quote"} value={text} onChange={setText} multiline={kind !== "poll"} max={kind === "poll" ? 140 : kind === "kudos" ? 500 : 2000} />
           {kind === "poll" && (
             <div role="group" aria-label="Options" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               {options.map((o, i) => (
@@ -127,11 +157,11 @@ export function Composer({ people, start, onClose }: {
             </div>
           )}
           {kind === "quote" && <Field label="Who said it? (optional)" value={by} onChange={setBy} max={120} />}
-          {kind === "poll" && <span className="m3-small">The poll closes in 3 days. Results show to each person after they vote.</span>}
+          {kind === "poll" && <span className="m3-small">Closes in 3 days. Results show to each person after they vote.</span>}
           <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
             {!start?.kind && <Button variant="text" onClick={() => setKind(null)}>Back</Button>}
             {start?.kind && <Button variant="text" onClick={onClose}>Cancel</Button>}
-            <Button disabled={!valid || post.isPending} onClick={submit}>Post</Button>
+            <Button disabled={!valid || post.isPending} onClick={submit}>{occasion ? "Send" : "Post"}</Button>
           </div>
         </div>
       )}

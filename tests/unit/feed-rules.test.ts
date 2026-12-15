@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectTeams, defaultSeenAt, hideUnvoted, inEarlier, matchesFilter, matchesTeam, parseFeedFilter, myPostLine, newPostIds, openItems, teamHighlights, upNextAnnouncements } from "@/lib/feed-rules";
+import { celebrationWhen, collectTeams, defaultSeenAt, hideUnvoted, inEarlier, matchesFilter, matchesTeam, parseFeedFilter, myPostLine, newPostIds, openItems, upNextAnnouncements } from "@/lib/feed-rules";
 
 const NOW = Date.parse("2026-11-18T06:00:00Z");
 const at = (h: number) => new Date(NOW - h * 3600_000).toISOString();
@@ -96,19 +96,6 @@ describe("teams", () => {
     expect(matchesTeam({ team: "Design" }, "Engineering")).toBe(false);
     expect(matchesTeam({ team: null }, null)).toBe(true);
   });
-  it("groups posts by team, newest team first, and leaves out posts with no team", () => {
-    const posts = [
-      { id: "1", at: "2026-12-01T10:00:00Z", team: "Design" },
-      { id: "2", at: "2026-12-02T10:00:00Z", team: "Engineering" },
-      { id: "3", at: "2026-12-03T10:00:00Z", team: null },
-      { id: "4", at: "2026-12-01T09:00:00Z", team: "engineering" },
-    ];
-    const h = teamHighlights(posts);
-    expect(h.map((g) => [g.team, g.latest.id, g.updates.map((u) => u.id)])).toEqual([
-      ["Engineering", "2", ["2", "4"]],
-      ["Design", "1", ["1"]],
-    ]);
-  });
 });
 
 describe("kind filters", () => {
@@ -125,5 +112,22 @@ describe("kind filters", () => {
     expect(matchesFilter({ type: "kudos" }, "post")).toBe(false);
     expect(matchesFilter({ type: "event" }, "event")).toBe(true);
     expect(matchesFilter({ type: "poll" }, null)).toBe(true);
+  });
+});
+
+describe("celebrationWhen", () => {
+  // Wednesday 16 December 2026.
+  const today = "2026-12-16";
+  it("names today, tomorrow, the rest of this week, then next week", () => {
+    expect(celebrationWhen("2026-12-16", today)).toBe("Today");
+    expect(celebrationWhen("2026-12-17", today)).toBe("Tomorrow");
+    expect(celebrationWhen("2026-12-19", today)).toBe("Saturday");
+    expect(celebrationWhen("2026-12-20", today)).toBe("Sunday");
+    expect(celebrationWhen("2026-12-21", today)).toBe("Next Mon");
+    expect(celebrationWhen("2026-12-22", today)).toBe("Next Tue");
+  });
+  it("works across a month and a year", () => {
+    expect(celebrationWhen("2027-01-01", "2026-12-31")).toBe("Tomorrow");
+    expect(celebrationWhen("2027-01-04", "2026-12-31")).toBe("Next Mon");
   });
 });

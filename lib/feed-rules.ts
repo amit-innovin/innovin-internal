@@ -81,21 +81,6 @@ export function matchesTeam(post: { team?: string | null }, selected?: string | 
   return normalizeTeam(post.team)?.toLowerCase() === needle.toLowerCase();
 }
 
-// Each team's posts (a post's team is its author's), newest-updated team first. Posts with no
-// team (anonymous, or Zoho not connected) are left out.
-export function teamHighlights<T extends { at: string; team?: string | null }>(posts: T[]): { team: string; latest: T; updates: T[] }[] {
-  const grouped = new Map<string, { team: string; updates: T[] }>();
-  for (const post of [...posts].sort((a, b) => b.at.localeCompare(a.at))) {
-    const team = normalizeTeam(post.team);
-    if (!team) continue;
-    const key = team.toLowerCase();
-    const bucket = grouped.get(key);
-    if (bucket) bucket.updates.push(post);
-    else grouped.set(key, { team, updates: [post] });
-  }
-  return [...grouped.values()].map((g) => ({ team: g.team, latest: g.updates[0], updates: g.updates }));
-}
-
 // Active admin announcements for Home's "Up next": only announcements (never kudos,
 // congratulations, birthdays, quotes, or feedback), newest first.
 export function upNextAnnouncements<T extends { id: string; type: string; at: string; pinned?: boolean; pinnedUntil?: string | null }>(
@@ -113,6 +98,19 @@ export function upNextAnnouncements<T extends { id: string; type: string; at: st
     })
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, limit);
+}
+
+// The label on a Celebrations card (dates are "YYYY-MM-DD", office time): Today, Tomorrow, the
+// weekday while it's still this week (Mon to Sun), else "Next Mon". Cards only cover the next 7 days.
+const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export function celebrationWhen(date: string, today: string): string {
+  const at = (d: string) => Date.parse(`${d}T00:00:00Z`);
+  const days = Math.round((at(date) - at(today)) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  const day = new Date(at(date)).getUTCDay();
+  const fromMonday = (new Date(at(today)).getUTCDay() + 6) % 7;
+  return days <= 6 - fromMonday ? WEEKDAY[day] : `Next ${WEEKDAY[day].slice(0, 3)}`;
 }
 
 // Kind filters for the Feed (?filter=event etc.). Links already use them: the kudos push opens

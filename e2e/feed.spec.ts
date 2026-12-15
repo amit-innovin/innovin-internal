@@ -159,7 +159,15 @@ test.describe("Feed", () => {
     await sheet.getByRole("button", { name: /^Feedback/ }).click();
     await expect(sheet.getByRole("heading", { name: "Feedback has its own board" })).toBeVisible();
     await expect(sheet.getByRole("link", { name: "Open Feedback" })).toHaveAttribute("href", "/feedback");
-    await sheet.getByRole("button", { name: "Back" }).click();
+    await page.screenshot({ path: `output/playwright/m3-feed-feedback-handoff-${test.info().project.name}.png` });
+    if (test.info().project.name === "desktop") {
+      await sheet.getByRole("button", { name: "Back" }).click();
+    } else {
+      // The phone hand-off has no Back (as drawn): close the sheet and open the picker again.
+      await expect(sheet.getByRole("button", { name: "Back" })).toBeHidden();
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Post" }).first().click();
+    }
     await sheet.getByRole("button", { name: /^Kudos/ }).click();
     const name = friendPrefix.replace(/^./, (c) => c.toUpperCase());
     await sheet.getByRole("textbox", { name: "Search people" }).fill(name);

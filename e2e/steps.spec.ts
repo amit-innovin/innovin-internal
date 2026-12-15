@@ -14,23 +14,33 @@ async function walker(browser: Browser, prefix: string) {
 test.describe("10K steps", () => {
   test("steps added through the day add up", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("steps-add"), "/steps");
-    const today = page.getByRole("region", { name: /\/ 10,000/ });
-    for (const total of ["2,500", "5,000"]) {
-      await page.getByRole("textbox", { name: "Add steps from your phone's step counter" }).fill("2500");
-      await page.getByRole("button", { name: "Add", exact: true }).click();
-      await expect(today).toContainText(total);
-    }
+    const steps = page.getByRole("textbox", { name: "Steps to add" });
+    await expect(page.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
+    await steps.fill("2500");
+    await steps.press("Enter");
+    await expect(page.getByRole("region", { name: "Today: 2,500 steps" })).toBeVisible();
+    await page.getByRole("button", { name: "+2,500" }).click();
+    await expect(page.getByRole("region", { name: "Today: 5,000 steps" })).toBeVisible();
     await page.reload();
-    await expect(today).toContainText("5,000");
-    await expect(page.getByRole("region", { name: "Last 7 days" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Today: 5,000 steps" })).toBeVisible();
 
-    // Backfill an earlier day in the last 7 days.
-    const dayGroup = page.getByRole("group", { name: "Day" });
-    await dayGroup.getByRole("button").first().click();
-    await page.getByRole("textbox", { name: "Add steps from your phone's step counter" }).fill("3200");
+    // Undo puts the day's total back.
+    await page.getByRole("button", { name: "+1,000" }).click();
+    await expect(page.getByRole("region", { name: "Today: 6,000 steps" })).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("region", { name: "Today: 5,000 steps" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Today: 5,000 steps" })).toBeVisible();
+
+    // Backfill an earlier day by picking its bar in the chart.
+    const chart = page.getByRole("group", { name: "Last 7 days" });
+    await chart.getByRole("button").first().click();
+    await expect(page.getByRole("heading", { name: /^Add steps for (?!today)/ })).toBeVisible();
+    await steps.fill("3200");
     await page.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(today).toContainText("3,200");
-    await expect(page.getByRole("region", { name: "Last 7 days" })).toContainText("3.2k");
+    await expect(page.getByRole("region", { name: /^[A-Z][a-z]{2}(, yesterday)?: 3,200 steps$/ })).toBeVisible();
+    await expect(chart.getByRole("button").first()).toHaveAccessibleName(/3,200 steps/);
+    await expect(chart.getByRole("button").last()).toHaveAccessibleName("Today, 5,000 steps");
   });
 
   test("join the league, nudge someone once, and leave", async ({ page, browser }) => {
@@ -47,10 +57,17 @@ test.describe("10K steps", () => {
     const league = page.getByRole("region", { name: "Step league" });
     await expect(league).toContainText("(you)");
     await expect(league).toContainText(/steps to pass|You're leading/);
-    // Your row lists each day of this week (Monday to today), and the chart prints the count.
-    await expect(league.getByRole("list", { name: "Your steps each day this week" }).getByRole("listitem").last()).toHaveText("Today 3,000");
-    await expect(page.getByRole("region", { name: "Last 7 days" })).toContainText("3k");
+    await expect(page.getByRole("group", { name: "Last 7 days" }).getByRole("button").last()).toHaveAccessibleName("Today, 3,000 steps");
+    // A nudge is held for 5 seconds with Undo, then sent once.
     await league.getByRole("button", { name: `Nudge ${other.name}` }).click();
+    await expect(page.getByText(`Nudging ${other.name}…`)).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(league.getByRole("button", { name: `Nudge ${other.name}` })).toBeEnabled();
+    const sent = page.waitForResponse((r) => r.url().endsWith("/api/steps/nudge") && r.request().method() === "POST", { timeout: 10_000 });
+    await league.getByRole("button", { name: `Nudge ${other.name}` }).click();
+    await expect(league.getByRole("button", { name: `Nudged ${other.name}` })).toBeDisabled();
+    expect((await sent).ok()).toBe(true);
+    await page.reload();
     await expect(league.getByRole("button", { name: `Nudged ${other.name}` })).toBeDisabled();
     await league.getByRole("button", { name: "Leave the league" }).click();
     await expect(page.getByRole("button", { name: "Join the league" })).toBeVisible();

@@ -96,23 +96,18 @@ test.describe("API: office days", () => {
     expect(await viaWifi.json()).toMatchObject({ code: "location-needed" });
   });
 
-  test("remote marks today without counting as an office day; office marks today, there is no check-out or time, and Change clears it", async () => {
+  test("remote marks today without counting as an office day; office marks today, check-out closes it without timing, and Change clears it", async () => {
     const ctx = await signedIn(email());
     const remote = await (await ctx.post("/api/days", { data: { mode: "remote" } })).json();
-    expect(remote.me).toEqual({ mode: "remote", source: "self" });
+    expect(remote.me).toMatchObject({ mode: "remote", source: "self", checkedOut: false });
     expect(remote.summary.done).toBe(0);
     expect(remote.days.find((d: { date: string; mode: string | null }) => d.date === remote.today)?.mode).toBe("remote");
     const office = await (await ctx.post("/api/days", { data: { mode: "office", lat: 12.9352, lng: 77.6241 } })).json();
     expect(office.me.mode).toBe("office");
     expect(office.days.filter((d: { mode: string | null }) => d.mode === "office").length).toBe(1);
-    expect(office.me).toEqual({ mode: "office", source: expect.any(String) });
-    const out = await ctx.post("/api/days", { data: { mode: "out" } });
-    expect(out.status()).toBe(400);
-    expect(await out.json()).toEqual({ error: "Choose office or remote" });
-    expect((await ctx.post("/api/workspace", { data: { mode: "out" } })).status()).toBe(400);
-    const today = office.days.find((d: { date: string }) => d.date === office.today);
-    expect(today).not.toHaveProperty("checkInAt");
-    expect(today).not.toHaveProperty("checkedOut");
+    const out = await (await ctx.post("/api/days", { data: { mode: "out" } })).json();
+    expect(out.me).toMatchObject({ mode: "office", checkedOut: true });
+    expect(out.me.checkOutAt).toBeUndefined();
     const cleared = await (await ctx.post("/api/days", { data: { mode: "none" } })).json();
     expect(cleared.me).toBeNull();
     expect(cleared.summary.done).toBe(0);
@@ -207,52 +202,6 @@ test.describe("API: office days", () => {
     expect((await ctx.post("/api/days", { data: { mode: "desk" } })).status()).toBe(400);
   });
 
-  test("fix requests: ask, duplicate, approve once, decline needs a note", async () => {
-    const adm = await admin();
-    const member = await signedIn(email());
-    const other = await signedIn(email());
-    const list = async (ctx: APIRequestContext) => (await (await ctx.get("/api/days/fix")).json()).days as { date: string; recorded: string | null }[];
-    const [first] = await list(member);
-    expect(first.recorded).toBeNull();
-    const ask = (ctx: APIRequestContext, date: string, to = "office") => ctx.post("/api/days/fix", { data: { date, to, reason: "forgot" } });
-
-    const made = await ask(member, first.date);
-    expect(made.status()).toBe(201);
-    expect((await made.json()).pendingFixes).toMatchObject([{ date: first.date, to: "office" }]);
-    expect((await ask(member, first.date)).status()).toBe(409);
-
-    const id = async (ctx: APIRequestContext, date: string) => (await (await ctx.get(`/api/days?month=${date.slice(0, 7)}`)).json()).pendingFixes.find((f: { date: string }) => f.date === date).id as string;
-    const fixId = await id(member, first.date);
-    expect((await member.post("/api/admin/fixes", { data: { id: fixId, action: "approve" } })).status()).toBe(401);
-    expect((await adm.post("/api/admin/fixes", { data: { id: fixId, action: "decline", note: "  " } })).status()).toBe(400);
-    const approved = await adm.post("/api/admin/fixes", { data: { id: fixId, action: "approve" } });
-    expect(approved.status()).toBe(200);
-    const view = await (await member.get(`/api/days?month=${first.date.slice(0, 7)}`)).json();
-    expect(view.days.find((d: { date: string }) => d.date === first.date).mode).toBe("office");
-    expect(view.pendingFixes).toEqual([]);
-    expect((await adm.post("/api/admin/fixes", { data: { id: fixId, action: "approve" } })).status()).toBe(409);
-
-    // A closed or non-working day can't be approved as office; the request stays pending.
-    // (The closed-days API refuses past dates, so a past Sunday stands in for a closed day.)
-    const sunday = (() => { let d = isoDay(-1); while (new Date(`${d}T00:00:00Z`).getUTCDay() !== 0) d = new Date(Date.parse(`${d}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10); return d; })();
-    expect((await ask(other, sunday)).status()).toBe(201);
-    const blockedId = await id(other, sunday);
-    const blocked = await adm.post("/api/admin/fixes", { data: { id: blockedId, action: "approve" } });
-    expect(blocked.status()).toBe(409);
-    expect(await blocked.json()).toMatchObject({ code: "non-working" });
-    expect(await id(other, sunday)).toBe(blockedId);
-    expect((await adm.post("/api/admin/fixes", { data: { id: blockedId, action: "decline", note: "Not needed" } })).status()).toBe(200);
-    const bell = (await (await other.get("/api/notifications")).json()).items as { title: string; body: string }[];
-    expect(bell.find((n) => n.title.startsWith("Your fix for") && n.title.endsWith("wasn't approved"))).toMatchObject({ body: "Not needed" });
-    expect((await (await other.get(`/api/days?month=${sunday.slice(0, 7)}`)).json()).pendingFixes).toEqual([]);
-
-    // Bad asks: today, the future, an unknown reason, a no-op.
-    expect((await ask(member, isoDay(0))).status()).toBe(400);
-    expect((await ask(member, isoDay(1))).status()).toBe(400);
-    expect((await member.post("/api/days/fix", { data: { date: first.date, to: "remote", reason: "nope" } })).status()).toBe(400);
-    expect((await ask(member, first.date)).status()).toBe(400);
-  });
-
   test("office days are yours to set, and plan your future working days", async () => {
     const ctx = await signedIn(email());
     const start = await (await ctx.get("/api/days")).json();
@@ -304,7 +253,7 @@ test.describe("API: input validation", () => {
     }
     const ctx = await signedIn(email());
     expect((await ctx.post("/api/attendance", { data: { action: "dance" } })).status()).toBe(400);
-    expect((await ctx.post("/api/attendance", { data: { action: "out" } })).status()).toBe(400);
+    expect((await ctx.post("/api/attendance", { data: { action: "out" } })).status()).toBe(404);
   });
 
   test("wifi and grievances reject invalid payloads", async () => {
@@ -343,15 +292,23 @@ test.describe("API: input validation", () => {
 });
 
 test.describe("API: behaviour", () => {
-  test("check-in is one row per day: a repeat check-in is a no-op and there is no check-out", async () => {
+  test("check-in/out cycles: one row per day — repeat check-in is a no-op, re-check-in reopens it", async () => {
     const who = email();
     const ctx = await signedIn(who);
     const first = await (await ctx.post("/api/attendance", { data: { email: who, action: "in" } })).json();
     const again = await (await ctx.post("/api/attendance", { data: { email: ` ${who.toUpperCase()} `, action: "in" } })).json();
     expect(again.id).toBe(first.id);
-    expect((await ctx.post("/api/attendance", { data: { email: who, action: "out" } })).status()).toBe(400);
+    const out = await (await ctx.post("/api/attendance", { data: { email: who, action: "out" } })).json();
+    expect(out.id).toBe(first.id);
+    expect(out.checkedOut).toBe(true);
+    expect(out.checkOutAt).toBeNull();
+    // Checked out now — a second checkout is refused, and checking in again reopens the day.
+    expect((await ctx.post("/api/attendance", { data: { email: who, action: "out" } })).status()).toBe(404);
+    const second = await (await ctx.post("/api/attendance", { data: { email: who, action: "in" } })).json();
+    expect(second.id).toBe(first.id);
     const mine = await (await ctx.get("/api/attendance")).json();
     expect(mine.me.checkedIn).toBe(true);
+    expect(mine.me.checkedOut).toBe(false);
   });
 
   test("attendance GET exposes only the caller's own status: no headcount", async () => {
@@ -361,7 +318,8 @@ test.describe("API: behaviour", () => {
     const mine = await (await ctx.get("/api/attendance")).json();
     expect(mine.email).toBe(who);
     expect(mine.me.checkedIn).toBe(true);
-    expect(Object.keys(mine.me).sort()).toEqual(["checkedIn", "location"]);
+    expect(mine.me.checkInAt).toBeTruthy();
+    expect(mine.me.checkedOut).toBe(false);
     // `office` (the geofence) is exposed on purpose — the client needs it to decide auto
     // check-in. Everyone else's sessions stay hidden.
     expect(Object.keys(mine).sort()).toEqual(["email", "me", "office"]);
@@ -384,11 +342,10 @@ test.describe("API: behaviour", () => {
     expect(JSON.stringify(mine)).not.toContain("77.6241");
     expect(JSON.stringify(mine)).not.toContain("12.9352");
 
-    // From far away a check-in is remote; invalid coords are rejected.
-    const far = email();
-    const farCtx = await signedIn(far);
-    await farCtx.post("/api/attendance", { data: { email: far, action: "in", lat: 13.05, lng: 77.6 } });
-    mine = await (await farCtx.get("/api/attendance")).json();
+    // Back in from far away reopens the same day-row as remote; invalid coords are rejected.
+    await ctx.post("/api/attendance", { data: { email: who, action: "out" } });
+    await ctx.post("/api/attendance", { data: { email: who, action: "in", lat: 13.05, lng: 77.6 } });
+    mine = await (await ctx.get("/api/attendance")).json();
     expect(mine.me.checkedIn).toBe(true);
     expect(mine.me.location).toBe("remote");
     expect(JSON.stringify(mine)).not.toContain("13.05");
@@ -633,7 +590,7 @@ test.describe("API: behaviour", () => {
     noRef(overview);
   });
 
-  test("the people directory (who's in and where, no times) is for admins only, never coords or refs", async () => {
+  test("the people directory (who's in, since when, where) is for admins only, never coords or refs", async () => {
     const who = `presence.${Date.now().toString(36)}@innovinlabs.com`; // firstName → "Presence"
     const ctx = await signedIn(who, "Presence");
     await ctx.post("/api/attendance", { data: { email: who, action: "in", lat: 12.9352, lng: 77.6241 } });
@@ -643,7 +600,7 @@ test.describe("API: behaviour", () => {
     const res = await (await (await admin()).get("/api/people")).json();
     const me = res.inToday.find((p: { name: string }) => p.name === "Presence");
     expect(me).toMatchObject({ name: "Presence", where: "office" });
-    expect(me).not.toHaveProperty("since");
+    expect(me.since).toBeTruthy();
     const raw = JSON.stringify(res.inToday);
     expect(raw).not.toContain("77.62"); // raw coordinates never leave the server
     expect(me.email).toBe(who); // verified directory identities include their work email

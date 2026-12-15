@@ -5,7 +5,7 @@
 // when an event overlaps another you're going to. Tab and filter live in the URL.
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { QueryState } from "@/components/m3";
 import { WorkspaceLink as Link, useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { byDay, clashWith, daysFrom, eventEnd, istDay, lengthLabel, overlaps, weekStart } from "@/lib/event-rules";
@@ -48,8 +48,7 @@ export function EventsPage() {
   return (
     <div className="m3 m3-page ev-page">
       <header className="ev-head">
-        <Link href="/feed" className="m3-btn m3-btn-text ev-back" aria-label="Back to Feed"><ArrowLeft size={22} aria-hidden="true" /></Link>
-        <span className="ev-titles"><span className="ev-kicker">Team updates</span><h1 className="ev-h1">Events</h1></span>
+        <span className="ev-titles"><Link href="/feed" className="ev-kicker">Team updates</Link><h1 className="ev-h1">Events</h1></span>
         <div role="tablist" aria-label="Upcoming or past" className="ev-seg">
           {([["upcoming", "Upcoming"], ["past", "Past"]] as const).map(([k, l]) => (
             <button key={k} type="button" role="tab" aria-selected={when === k} className={when === k ? "on" : ""} onClick={() => setParams({ when: k, show: "all" })}>{l}</button>
@@ -62,6 +61,7 @@ export function EventsPage() {
       <div role="group" aria-label="Show" className="ev-chips">
         {FILTERS.filter((k) => when === "upcoming" || k !== "mine").map((k) => (
           <button key={k} type="button" aria-pressed={filter === k} className={`ev-chip${filter === k ? " on" : ""}`} onClick={() => setParams({ show: k })}>
+            {k !== "all" && k !== "mine" && <span className="ev-cdot" style={{ background: catOf(k).color }} aria-hidden="true" />}
             {k === "all" ? "All" : k === "mine" ? "I'm going" : catOf(k).label}
           </button>
         ))}
@@ -79,7 +79,7 @@ export function EventsPage() {
                 </section>
               );
             })}
-            {groups.length === 0 && <div className="ev-card ev-empty">{filter === "mine" ? "You haven't said yes to anything yet." : when === "past" ? "No events in the last 90 days." : "Nothing coming up."}</div>}
+            {groups.length === 0 && <div className="ev-card ev-empty">{filter === "mine" ? "You haven't said yes to anything yet." : "Nothing here."}</div>}
           </div>
           {when === "upcoming" && <WeekCalendar events={all} today={today} onPick={jump} />}
         </div>
@@ -158,7 +158,8 @@ function WeekCalendar({ events, today, onPick }: { events: EventView[]; today: s
   const mins = (iso: string) => { const d = new Date(Date.parse(iso) + 5.5 * 3_600_000); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
   const y = (m: number) => Math.max(0, Math.min((H1 - H0) * PX, ((m - H0 * 60) / 60) * PX));
   const going = events.filter((e) => e.answer === "yes" && !e.cancelledAt);
-  const label = offset === 0 ? "This week" : offset === 1 ? "Next week" : `Week of ${new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${days[0]}T00:00:00Z`))}`;
+  const short = (day: string) => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${day}T00:00:00Z`));
+  const label = `${["This week", "Next week", "In 2 weeks", "In 3 weeks"][offset] ?? `In ${offset} weeks`} · ${short(days[0]!)} – ${short(days[6]!)}`;
   return (
     <aside className="ev-card ev-cal ev-wide-only" aria-label="Week calendar">
       <div className="ev-calhead">

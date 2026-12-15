@@ -732,19 +732,21 @@
 /* Events (/feed/events; design EventsPhone / EventsDesktop) and an Event (/feed/events/[id];
    EventPhone / EventDesktop). One column on phones; from 1100px the agenda (7fr) beside a week
    calendar (5fr), and an event's details beside its answer. */
-.m3-page.ev-page { max-width: 1180px; gap: 12px; }
+.m3-page.ev-page { max-width: 1180px; display: flex; flex-direction: column; gap: 12px; }
 .m3 .ev-xs { font-size: 12px; line-height: 16px; color: var(--m3-on-surface-variant); }
 .m3 .ev-card { background: #fff; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .m3 .ev-head { display: flex; align-items: center; gap: 4px; padding-top: 4px; }
 .m3 .ev-back { width: 44px; height: 44px; padding: 0; border-radius: 22px; color: var(--m3-on-surface); flex: none; }
 .m3 .ev-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.m3 .ev-kicker { font-size: 13px; font-weight: 700; color: #006493; }
+.m3 .ev-head .ev-kicker::after { content: " ›"; }
+.m3 .ev-kicker { align-self: flex-start; font-size: 13px; font-weight: 700; color: #006493; text-decoration: none; }
 .m3 .ev-h1 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; letter-spacing: -0.01em; }
 .m3 .ev-seg { display: flex; background: #E3E7EE; border-radius: 18px; padding: 3px; flex: none; }
 .m3 .ev-seg button { min-height: 32px; padding: 0 12px; border: 0; border-radius: 15px; background: transparent; font: 600 13px var(--m3-font); color: #181C20; cursor: pointer; }
 .m3 .ev-seg button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .m3 .ev-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.m3 .ev-chip { flex: none; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #C1C7CE; background: transparent; color: #41474D; font: 600 13px var(--m3-font); cursor: pointer; }
+.m3 .ev-cdot { display: none; width: 8px; height: 8px; border-radius: 4px; flex: none; }
+.m3 .ev-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #C1C7CE; background: transparent; color: #41474D; font: 600 13px var(--m3-font); cursor: pointer; }
 .m3 .ev-chip.on { background: #D3E5F5; border-color: #D3E5F5; color: #0C1D29; }
 .m3 .ev-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; background: #fff; border-radius: 20px; padding: 8px 6px; }
 .m3 .ev-sday { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; border: 0; border-radius: 14px; background: transparent; color: #181C20; font: inherit; cursor: pointer; transition: background .2s; }
@@ -849,12 +851,20 @@
   .m3 .ev-phone-only { display: none; }
   .m3 .ev-wide-only { display: flex; }
   .m3 .ev-h1 { font-size: 30px; line-height: 36px; }
-  .m3 .ev-grid.ev-with-cal { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: start; }
+  .m3 .ev-grid.ev-with-cal { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
   .m3 .ev-cols { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; align-items: start; }
   .m3 .ev-hero { padding: 12px 24px 28px; }
   .m3 .ev-date { width: 80px; }
   .m3 .ev-date b { font-size: 34px; line-height: 38px; }
   .m3 .ev-detail .ev-h1 { font-size: 36px; line-height: 42px; }
+  /* EventsDesktop: uppercase eyebrow, a bigger title and segmented control. */
+  .m3-page.ev-page { gap: 14px; }
+  .m3 .ev-head { align-items: flex-end; gap: 16px; padding-top: 0; }
+  .m3 .ev-head .ev-kicker { font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+  .m3 .ev-head .ev-h1 { margin-top: 2px; font-size: 36px; line-height: 42px; letter-spacing: -0.02em; }
+  .m3 .ev-head .ev-seg { border-radius: 20px; }
+  .m3 .ev-head .ev-seg button { min-height: 36px; padding: 0 16px; border-radius: 17px; font-size: 14px; }
+  .m3 .ev-cdot { display: inline-block; }
 }
 
 /* ---- 10K steps (st-) ---- */

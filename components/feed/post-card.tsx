@@ -138,7 +138,7 @@ export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSP
           <RsvpButton post={item} />
           {!item.cancelled && item.going > 0 && <span className="fd-xs" style={{ fontWeight: 600 }}>{item.going} going</span>}
           <span style={{ flex: 1 }} />
-          <Link href={`/feed/events/${encodeURIComponent(item.id)}`} className="fd-link fd-wide-only">Open event ›</Link>
+          <Link href={`/feed/events/${encodeURIComponent(item.id)}`} className="fd-link">Open event ›</Link>
         </div>
       );
       break;

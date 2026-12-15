@@ -30,13 +30,16 @@ test.describe("Say hi", () => {
 
     await them.page.goto("/notifications");
     const me = mePrefix.replace(/^./, (c) => c.toUpperCase());
-    await expect(them.page.getByText(`${me}: chai break now?`)).toBeVisible();
-    await them.page.getByRole("button", { name: "I'm in" }).click();
-    await expect(them.page.getByText(`You said yes. ${me} can see it.`)).toBeVisible();
+    await expect(them.page.locator(".nt-row").getByText(`${me}: chai break now?`)).toBeVisible();
+    // The answer reaches someone else, so it's held for a few seconds with Undo before it goes.
+    const replied = them.page.waitForResponse((r) => r.url().endsWith("/api/hi/reply") && r.request().method() === "POST", { timeout: 10_000 });
+    await them.page.locator(".nt-row").getByRole("button", { name: "I'm in", exact: true }).click();
+    await expect(them.page.locator(".nt-row").getByText(`You said yes. ${me} can see it.`)).toBeVisible();
+    expect((await replied).ok()).toBe(true);
     await them.close();
 
     await page.goto("/notifications");
-    await expect(page.getByText(`${them.name} is in for chai`)).toBeVisible();
+    await expect(page.locator(".nt-row").getByText(`${them.name} is in for chai`)).toBeVisible();
   });
 
   test("with Say hi off there are no Wave buttons, just a quiet way to turn it on", async ({ page, browser }) => {

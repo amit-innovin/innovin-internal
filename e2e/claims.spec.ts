@@ -65,7 +65,7 @@ test.describe("Reimbursements", () => {
     await expect(mine).toContainText("Paid");
     await expect(mine).toContainText("Ref UTR42");
     await page.goto("/notifications");
-    await expect(page.getByRole("link").filter({ hasText: /claim was paid/ })).toBeVisible();
+    await expect(page.locator(".nt-row").filter({ hasText: /claim was paid/ })).toBeVisible();
   });
 
   test("checks amounts, dates, files and duplicates; admins never decide their own claim; CSV export", async ({ page, browser }) => {

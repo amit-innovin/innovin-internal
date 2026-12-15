@@ -1,5 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
-import { ADMIN_EMAIL, expect, test, uniqueEmail, uniqueText, signInEmployee } from "./fixtures";
+import { ADMIN_EMAIL, expect, test, uniqueEmail, uniqueText, signInEmployee, isMobile } from "./fixtures";
 
 // The Feed (design artifact: FeedPhone / FeedDesktop).
 // Every test starts by marking everything seen, then seeds its own posts, so other tests' posts
@@ -318,10 +318,13 @@ test.describe("Birthdays", () => {
     expect((await other.page.request.post("/api/notices", { data: { kind: "kudos", toEmail: b.email, body: "Cake later?", occasion: "birthday" } })).status()).toBe(201);
     await other.close();
     await them.page.goto("/notifications");
-    const row = them.page.getByRole("button", { name: /and .* wished you a happy birthday/ });
+    const row = them.page.locator(".nt-row").filter({ hasText: /and .* wished you a happy birthday/ });
     await expect(row).toHaveCount(1);
-    await row.click();
-    const sheet = them.page.getByRole("dialog", { name: "Your wishes" });
+    await row.getByRole("button", { name: "Read all 2" }).click();
+    // Phones read them in a sheet; from 1100px they open in the pane beside the list.
+    const sheet = isMobile(them.page)
+      ? them.page.getByRole("dialog", { name: /wished you a happy birthday/ })
+      : them.page.getByRole("complementary", { name: "Notification" });
     await expect(sheet.getByText(text)).toBeVisible();
     await expect(sheet.getByText("Cake later?")).toBeVisible();
     await them.close();

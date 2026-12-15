@@ -53,7 +53,7 @@ test.describe("Devices", () => {
 
     // The owner is told, opens Accept sheet, uploads 4 photos, and accepts.
     await owner.page.goto("/notifications");
-    await expect(owner.page.getByRole("link").filter({ hasText: `You're the owner of ${name}` })).toBeVisible();
+    await expect(owner.page.locator(".nt-row").filter({ hasText: `You're the owner of ${name}` })).toBeVisible();
     await owner.page.goto("/devices");
     await owner.page.getByRole("region", { name: `Accept ${name}` }).getByRole("button", { name: "Accept" }).click();
     const acceptDialog = owner.page.getByRole("dialog", { name: `Accept ${name}` });

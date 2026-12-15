@@ -3,7 +3,7 @@ import { accountRef } from "./submitter";
 import { dayMode } from "./days";
 import { fmtShortDate } from "./format";
 import { LEAVE_LABELS } from "./leave";
-import { checkedInToday, snackTimes } from "./snack-times";
+import { checkedInToday, inOfficeToday, snackTimes } from "./snack-times";
 import { hiReplyTitle, hiTitle, INVITES } from "./hi";
 import { currentRound } from "./snacks-rules";
 import { store } from "./store";
@@ -34,7 +34,26 @@ export type Notification = {
   body: string;
   at: string;
   href: string;
+  // For the desktop pane (NotificationsDesktop): a longer line, a few facts, and what "Open" says.
+  detail?: string;
+  facts?: { k: string; v: string }[];
+  go?: string;
+  // The tea round, answered right here.
+  // going: your answer so far (null: not yet), so an answered row stays and says so.
+  tea?: { round: "am" | "pm"; at: string; going: boolean | null };
+  // Wave back (to a wave or high five) or Say thanks (to kudos), sent as a Say hi. Only offered when
+  // Say hi can reach them now: both turned it on and both are in the office today. sent: done today.
+  reply?: { to: string; name: string; kind: "wave" | "thanks"; sent: boolean };
 };
+
+// "Fri 11 Dec, 1:00 pm" in office time.
+const istWhen = (iso: string) => {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })
+    .formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute} ${String(p.dayPeriod).toLowerCase()}`;
+};
+const quoted = (s: string) => `“${s}”`;
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const LOOKBACK_DAYS = 30;
 
@@ -60,13 +79,23 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   for (const c of claims) {
     if (c.updatedAt < since || (c.status !== "approved" && c.status !== "rejected" && c.status !== "paid")) continue;
     const amount = `₹${(c.amountPaise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-    items.push({ id: `claim-${c.id}-${c.status}`, kind: "claim", title: `Your ${amount} claim was ${c.status === "paid" ? "paid" : c.status}`, body: c.status === "rejected" ? c.reason : c.purpose, at: c.updatedAt, href: "/claims" });
+    items.push({
+      id: `claim-${c.id}-${c.status}`, kind: "claim", title: `Your ${amount} claim was ${c.status === "paid" ? "paid" : c.status}`, body: c.status === "rejected" ? c.reason : c.purpose, at: c.updatedAt, href: "/claims",
+      detail: c.status === "approved" ? "Approved by an admin. It will be paid with the next payout." : c.status === "paid" ? "Paid. Nothing more to do." : `An admin turned it down: ${quoted(c.reason)}`,
+      facts: [{ k: "Claim", v: `${c.purpose} · ${amount}` }, { k: "Status", v: cap(c.status) }, ...(c.status === "approved" ? [{ k: "Next", v: "Paid with the next payout" }] : [])],
+      go: "Open claim",
+    });
   }
 
   // A company device you've been made the owner of, until you accept it.
   for (const d of devices) {
     if (d.kind !== "company" || d.ownerAccepted || d.ownerEmail?.toLowerCase() !== opts.email?.toLowerCase()) continue;
-    items.push({ id: `dev-${d.id}-${d.updatedAt}`, kind: "device", title: `You're the owner of ${d.name}`, body: "Accept it to take responsibility for it", at: d.updatedAt, href: "/devices" });
+    items.push({
+      id: `dev-${d.id}-${d.updatedAt}`, kind: "device", title: `You're the owner of ${d.name}`, body: "Accept it with 4 condition photos", at: d.updatedAt, href: "/devices",
+      detail: "An admin made you the owner. It counts as yours once you accept it with four condition photos: front, back, screen and sides, and one extra.",
+      facts: [{ k: "Device", v: [d.name, d.model].filter(Boolean).join(" · ") }, ...(d.serial ? [{ k: "Serial", v: d.serial }] : [])],
+      go: "Open device",
+    });
   }
 
   const mine = new Set(going);
@@ -79,6 +108,9 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
       body: `${fmtShortDate(e.startsAt)}${e.location ? ` · ${e.location}` : ""}`,
       at: e.updatedAt??e.createdAt,
       href: eventHref(e.id),
+      detail: e.cancelledAt ? "It's cancelled. Your answer no longer counts." : "Something about it changed. You said you're going; your answer still stands.",
+      facts: [{ k: "When", v: istWhen(e.startsAt) }, ...(e.location ? [{ k: "Where", v: e.location }] : []), { k: "Your answer", v: "Going" }],
+      go: "Open event",
     });
   }
 
@@ -95,6 +127,9 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
       body: `${fmtShortDate(`${r.startDate}T00:00:00`)}${r.decidedBy ? ` · by ${r.decidedBy}` : ""}`,
       at: r.decidedAt,
       href: leaveHref(),
+      detail: r.status === "approved" ? "It shows on your Days calendar." : "It was turned down. Your Days calendar is unchanged.",
+      facts: [{ k: r.type === "wfh" ? "Work from home" : "Leave", v: fmtShortDate(`${r.startDate}T00:00:00`) }, { k: "Status", v: cap(r.status) }, ...(r.decidedBy ? [{ k: "Decided by", v: r.decidedBy }] : [])],
+      go: "Open Days",
     });
   }
 
@@ -102,23 +137,55 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   // tea round while it's open, you're checked in today, and you haven't answered.
   if (opts.email) {
     const email = opts.email;
+    const today = todayIST();
+    const person = (e: string) => employees.find((p) => p.email.toLowerCase() === e.toLowerCase());
+    const first = (e: string) => ((person(e)?.name || e).split(/[\s@]/)[0]);
+    const full = (e: string) => { const n = person(e)?.name; return n && !n.includes("@") ? n : cap(first(e)); };
+    // Say hi needs both people opted in and in the office today; asked at most once per person.
+    const reachable = new Map<string, Promise<boolean>>();
+    const canHi = (e: string) => {
+      const key = e.toLowerCase();
+      if (!reachable.has(key)) reachable.set(key, (async () => !!person(e)?.sayHi && (await inOfficeToday(e, today)))());
+      return reachable.get(key)!;
+    };
+    const sentToday = await store.listHiFrom(today, email);
+    // Say hi allows one a day per person: once you've sent them anything else, there's nothing to offer.
+    const replyTo = async (to: string, kind: "wave" | "thanks") => {
+      const already = sentToday.find((h) => h.to.toLowerCase() === to.toLowerCase());
+      if (already) return already.kind === kind ? { to, name: first(to), kind, sent: true } : undefined;
+      return to.toLowerCase() !== email.toLowerCase() && (await canHi(email)) && (await canHi(to)) ? { to, name: first(to), kind, sent: false } : undefined;
+    };
+
     const notices = await store.listNotices(200, { kinds: ["kudos"] });
     for (const n of notices) {
       // Wishes are grouped below, one row per occasion and day, so a birthday doesn't flood the bell.
       if (n.kind !== "kudos" || n.occasion || n.toEmail !== email || n.createdAt < since) continue;
-      items.push({ id: `kudos-${n.id}`, kind: "kudos", title: `${(n.authorName || "Someone").split(/\s+/)[0]} gave you kudos`, body: n.body.slice(0, 80), at: n.createdAt, href: "/feed" });
+      const from = n.authorEmail;
+      items.push({
+        id: `kudos-${n.id}`, kind: "kudos", title: `${(n.authorName || "Someone").split(/\s+/)[0]} gave you kudos`, body: n.body.slice(0, 80), at: n.createdAt, href: "/feed",
+        detail: quoted(n.body), facts: [{ k: "From", v: n.authorName || (from ? full(from) : "Someone") }], go: "See it on the Feed",
+        reply: from ? await replyTo(from, "thanks") : undefined,
+      });
     }
     for (const g of groupWishes(notices, email, since)) {
-      items.push({ id: g.id, kind: "wish", title: g.title, body: g.body, at: g.at, href: "/notifications", wishes: g.wishes });
+      const n = g.wishes.length;
+      items.push({ id: g.id, kind: "wish", title: g.title, body: g.body, at: g.at, href: "/notifications", wishes: g.wishes, detail: `${n === 1 ? "One person" : `${n} people`} wished you. Each new wish joins this one row.` });
     }
-    const today = todayIST();
-    const first = (e: string) => ((employees.find((p) => p.email === e)?.name || e).split(/[\s@]/)[0]);
     for (const h of await store.listHiTo(today, email)) {
-      items.push({ id: `hi-${h.id}`, kind: "hi", title: hiTitle(h, first(h.from)), body: "", at: h.createdAt, href: "/notifications", hi: { id: h.id, invite: INVITES.includes(h.kind), reply: h.reply, from: first(h.from) } });
+      const invite = INVITES.includes(h.kind);
+      const name = full(h.from);
+      items.push({
+        id: `hi-${h.id}`, kind: "hi", title: hiTitle(h, first(h.from)), body: "", at: h.createdAt, href: invite ? "/notifications" : "/people",
+        hi: { id: h.id, invite, reply: h.reply, from: first(h.from) },
+        detail: invite ? `${first(h.from)} is in the office today and asked if you'd like to join.` : `${first(h.from)} is in the office today.`,
+        facts: [{ k: "From", v: name }, { k: `${first(h.from)} today`, v: "In office" }],
+        go: invite ? undefined : "Open People",
+        reply: !invite && (h.kind === "wave" || h.kind === "five") ? await replyTo(h.from, "wave") : undefined,
+      });
     }
-    for (const h of await store.listHiFrom(today, email)) {
+    for (const h of sentToday) {
       // Dated when they answered, so the answer counts as unread for you.
-      if (h.reply) items.push({ id: `hi-reply-${h.id}`, kind: "hi", title: hiReplyTitle(h, first(h.to)), body: "", at: h.repliedAt ?? h.createdAt, href: "/" });
+      if (h.reply) items.push({ id: `hi-reply-${h.id}`, kind: "hi", title: hiReplyTitle(h, first(h.to)), body: "", at: h.repliedAt ?? h.createdAt, href: "/people", go: "Open People" });
     }
     const [times, checkinNudges, todayAttendance] = await Promise.all([
       snackTimes(),
@@ -134,17 +201,27 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
         body: `${first(myNudge.by)} nudged everyone who hasn’t checked in today`,
         at: myNudge.at,
         href: "/",
+        detail: "Mark today on Home so the office knows who's in.",
+        go: "Open Today",
       });
     }
     const round = currentRound(new Date(opts.now), times);
     if (round?.open && (await checkedInToday(email, today))) {
-      const answered = (await store.listTeaAnswers(today)).some((a) => a.round === round.id && a.email === email);
-      if (!answered) {
+      // Answered rows stay while the round is open (saying what you chose, with Undo); they no
+      // longer count as new, because their date doesn't change.
+      const myTea = (await store.listTeaAnswers(today)).find((a) => a.round === round.id && a.email === email);
+      {
         // Dated from when it became relevant to you: the later of the round starting and your
         // check-in. That makes it unread once (not on every check), even if you looked earlier.
         const roundStart = new Date(`${today}T${round.id === "am" ? "00:00" : times.amAt}:00+05:30`).toISOString();
         const checkIn = todayAttendance?.checkInAt ?? roundStart;
-        items.push({ id: `tea-${today}-${round.id}`, kind: "tea", title: `Tea round closes at ${clock(round.closesAt)}`, body: `Answer by ${clock(round.closesAt)} for the ${clock(round.at)} round`, at: checkIn > roundStart ? checkIn : roundStart, href: "/snacks" });
+        items.push({
+          id: `tea-${today}-${round.id}`, kind: "tea", title: `Tea round closes at ${clock(round.closesAt)}`, body: `For the ${clock(round.at)} round`, at: checkIn > roundStart ? checkIn : roundStart, href: "/snacks",
+          detail: `Answer by ${clock(round.closesAt)} so the ${clock(round.at)} round is made for the right number of people.`,
+          facts: [{ k: "Round", v: clock(round.at) }, { k: "Answers by", v: clock(round.closesAt) }],
+          go: "Open Tea & snacks",
+          tea: { round: round.id, at: clock(round.at), going: myTea ? myTea.going : null },
+        });
       }
     }
   }
@@ -154,7 +231,12 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   const feedbackIds = opts.feedbackIds ?? [];
   if (opts.email || feedbackIds.length) {
     for (const u of feedbackUpdates(await store.listNotices(500, { kinds: ["suggestion"] }), opts.email, feedbackIds, since)) {
-      items.push({ id: u.id, kind: "feedback", title: u.title, body: u.body, at: u.at, href: u.href });
+      const status = u.status === "planned" ? "Planned" : "Done";
+      items.push({
+        id: u.id, kind: "feedback", title: u.title, body: u.body, at: u.at, href: u.href,
+        detail: `An admin moved your Feedback item to ${status}${u.reply ? ` and replied: ${quoted(u.reply)}` : "."}`,
+        facts: [{ k: "Your item", v: u.item.slice(0, 80) }, { k: "Status", v: status }], go: "Open Feedback",
+      });
     }
   }
 
@@ -168,6 +250,9 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
       body: g.body.slice(0, 80),
       at: g.updatedAt ?? g.createdAt,
       href: "/grievances",
+      detail: `An admin moved your Speak up message to ${g.status === "in_progress" ? "In progress" : "Resolved"}. Only this device knows it was yours.`,
+      facts: [{ k: "Status", v: g.status === "in_progress" ? "In progress" : "Resolved" }],
+      go: "Open Speak up",
     });
   }
 

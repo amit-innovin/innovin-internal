@@ -57,7 +57,7 @@ describe("feedback board", () => {
     const old = item({ authorEmail: ME, status: "done", decidedAt: "2026-11-01T00:00:00.000Z" });
     const open = item({ authorEmail: ME, status: "open", decidedAt: null });
     const rows = [named, anon, others, old, open];
-    expect(feedbackUpdates(rows, ME, [], since)).toEqual([{ id: `feedback-${named.id}-planned`, title: "Your feedback is planned", body: "Next month", at: named.decidedAt, href: "/feedback?show=planned" }]);
+    expect(feedbackUpdates(rows, ME, [], since)).toEqual([{ id: `feedback-${named.id}-planned`, title: "Your feedback is planned", body: "Next month", at: named.decidedAt, href: "/feedback?show=planned", item: named.body, status: "planned", reply: "Next month" }]);
     expect(feedbackUpdates(rows, null, [anon.id], since).map((u) => u.title)).toEqual(["Your feedback is done"]);
   });
 });

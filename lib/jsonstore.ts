@@ -766,7 +766,7 @@ export const jsonStore: Store = {
   updateEvent: (rid, expected, patch, updatedAt) => mutate(db => {
     const row=db.events.find(e=>e.id===rid);
     if(!row || (row.updatedAt??row.createdAt)!==expected) return {result:null,changed:false};
-    Object.assign(row,{title:patch.title,body:patch.body,category:patch.category,startsAt:patch.startsAt,location:patch.location,...(patch.cancelledAt?{cancelledAt:patch.cancelledAt}:{}),updatedAt}); return {result:row,changed:true};
+    Object.assign(row,{title:patch.title,body:patch.body,category:patch.category,startsAt:patch.startsAt,endsAt:patch.endsAt??null,location:patch.location,...(patch.cancelledAt?{cancelledAt:patch.cancelledAt}:{}),updatedAt}); return {result:row,changed:true};
   }),
   deleteEvent: (rid, expected) =>
     mutate((db) => {
@@ -789,34 +789,35 @@ export const jsonStore: Store = {
     mutate((db) => {
       const event=db.events.find(e=>e.id===eventId);
       if(!event||event.cancelledAt)return {result:false,changed:false};
-      if (email) db.rsvps = db.rsvps.filter(r => r.eventId !== eventId || r.email !== email || (going && r.submitterRef === ref));
-      if (going) {
-        const existing = db.rsvps.find((r) => r.eventId === eventId && r.submitterRef === ref);
-        if (existing) {
-          existing.email = email;
-        } else {
-          db.rsvps.push({ eventId, submitterRef: ref, email, createdAt: new Date().toISOString() });
-        }
-      } else {
+      // One answer per person: drop this person's answers from other devices.
+      if (email) db.rsvps = db.rsvps.filter(r => r.eventId !== eventId || r.email !== email || r.submitterRef === ref);
+      if (going === null) {
         db.rsvps = db.rsvps.filter((r) => !(r.eventId === eventId && r.submitterRef === ref));
+      } else {
+        const existing = db.rsvps.find((r) => r.eventId === eventId && r.submitterRef === ref);
+        if (existing) Object.assign(existing, { email, going });
+        else db.rsvps.push({ eventId, submitterRef: ref, email, going, createdAt: new Date().toISOString() });
       }
       return { result: true, changed: true };
     }),
-  listRsvps: (eventId) =>
+  listRsvps: (eventId) => jsonStore.listRsvpsFor([eventId]),
+  listRsvpsFor: (eventIds) =>
     query((db) =>
       db.rsvps
-        .filter((r) => r.eventId === eventId)
-        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+        .filter((r) => eventIds.includes(r.eventId))
+        .map((r) => ({ ...r, going: r.going !== false }))
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.submitterRef.localeCompare(b.submitterRef)),
     ),
   rsvpCounts: (eventIds) =>
     query((db) => {
       const counts: Record<string, number> = {};
       const seen = new Set<string>();
       for (const r of db.rsvps) {
+        if (r.going === false) continue;
         const identity = `${r.eventId}:${r.email ?? r.submitterRef}`;
         if (eventIds.includes(r.eventId) && !seen.has(identity)) { counts[r.eventId] = (counts[r.eventId] ?? 0) + 1; seen.add(identity); }
       }
       return counts;
     }),
-  myRsvpEventIds: (ref, email) => query((db) => [...new Set(db.rsvps.filter((r) => r.submitterRef === ref || (!!email && r.email === email)).map((r) => r.eventId))]),
+  myRsvpEventIds: (ref, email) => query((db) => [...new Set(db.rsvps.filter((r) => r.going !== false && (r.submitterRef === ref || (!!email && r.email === email))).map((r) => r.eventId))]),
 };

@@ -1,6 +1,8 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchJSON, readError, send } from "@/lib/fetcher";
+import type { EventView } from "@/lib/event-view";
+import { live } from "@/lib/live";
 import type { PeopleDirectory, WhoIsAround } from "@/lib/around-data";
 import type { DaysView } from "@/lib/days";
 import type { Notification } from "@/lib/notifications";
@@ -366,8 +368,13 @@ export const useSteps = () => useQuery({ queryKey: ["steps"], queryFn: () => fet
 export type WifiReport = { id: string; quality: "good" | "poor"; note: string; downMbps: number | null; upMbps?: number | null; createdAt: string; area?: string | null };
 export const useWifiReports = () => useQuery({ queryKey: ["wifi"], queryFn: () => fetchJSON<WifiReport[]>("/api/wifi") });
 
-export type FeedEvent = { id: string; title: string; body: string; category: string; startsAt: string; location: string; cancelledAt?: string; going?: number; mine: boolean; canManage: boolean; inCalendar?: boolean };
-export const useEvent = (id: string) => useQuery({ queryKey: ["event", id], queryFn: () => fetchJSON<FeedEvent[]>(`/api/events?event=${encodeURIComponent(id)}`) });
+export type { EventAnswer, EventPerson, EventView } from "@/lib/event-view";
+export type FeedEvent = EventView;
+export const useEvent = (id: string) => useQuery({ queryKey: ["event", id], queryFn: () => fetchJSON<EventView[]>(`/api/events?event=${encodeURIComponent(id)}`) });
+// The Events screen: upcoming (in-progress included) or the last 90 days.
+export const eventListKey = (when: "upcoming" | "past") => ["events", "list", when] as const;
+export const useEventList = (when: "upcoming" | "past") =>
+  useQuery({ queryKey: eventListKey(when), queryFn: () => fetchJSON<EventView[]>(when === "past" ? "/api/events?when=past" : "/api/events"), ...live(60_000) });
 
 // ---- admin ----
 export type { AdminOverview, PersonMonth, PersonRow, TeamMonth } from "@/lib/admin-view";
@@ -417,7 +424,7 @@ export const useDeleteAnnouncement = () => useAdminWrite<{ action: "delete"; id:
 
 export type AdminEvent = FeedEvent & { updatedAt?: string; createdAt: string; invite?: "sent" | "failed" | "stale" | "orphaned" | null };
 export const useEvents = () => useQuery({ queryKey: ["events"], queryFn: () => fetchJSON<AdminEvent[]>("/api/events") });
-export const usePostEvent = () => useAdminWrite<{ title: string; category: string; startsAt: string; body: string; location: string; invite?: boolean }>("/api/events", "POST", [["events"], ["feed"]]);
+export const usePostEvent = () => useAdminWrite<{ title: string; category: string; startsAt: string; endsAt?: string; body: string; location: string; invite?: boolean }>("/api/events", "POST", [["events"], ["feed"]]);
 // The signed-in admin's Google Calendar connection, and what disconnecting would do to their invites.
 export type CalendarStatus = { configured: boolean; me: string; connected: { email: string; since: string } | null; upcoming?: number; successor?: string | null; successorName?: string | null };
 export const useCalendar = () => useQuery({ queryKey: ["admin", "calendar"], queryFn: () => fetchJSON<CalendarStatus>("/api/admin/calendar") });
@@ -434,7 +441,7 @@ export function useResendInvite() {
   });
 }
 // Edit an event's details (admins). Guests who said they're going, and the Google invite, follow.
-export const useEditEvent = () => useAdminWrite<{ action: "update"; id: string; expectedUpdatedAt: string; title: string; category: string; startsAt: string; body: string; location: string }>("/api/events", "PATCH", [["events"], ["feed"], ["admin", "calendar"]]);
+export const useEditEvent = () => useAdminWrite<{ action: "update"; id: string; expectedUpdatedAt: string; title: string; category: string; startsAt: string; endsAt?: string; body: string; location: string }>("/api/events", "PATCH", [["events"], ["feed"], ["admin", "calendar"]]);
 export const useCancelEvent = () => useAdminWrite<{ id: string; expectedUpdatedAt: string }>("/api/events", "DELETE", [["events"], ["feed"], ["admin", "calendar"]]);
 export const useDeleteEvent = () => useAdminWrite<{ action: "delete"; id: string }>("/api/events", "POST", [["events"], ["feed"]]);
 

@@ -11,6 +11,8 @@ import { id, store } from "@/lib/store";
 import { accountRef } from "@/lib/submitter";
 import { validDate } from "@/lib/time";
 import type { EventCategory, EventRow } from "@/lib/types";
+import { eventEnd, HOUR, MAX_EVENT_MS, validEnd } from "@/lib/event-rules";
+import { eventViews } from "@/lib/event-view";
 
 const CATEGORIES: EventCategory[] = ["sports", "arts", "culture", "learning", "social", "company"];
 
@@ -22,37 +24,48 @@ const istToIso = (local: string) => {
   return Number.isNaN(ms) ? null : new Date(ms).toISOString();
 };
 
+// An optional end time on the same form. undefined: none given; null: invalid.
+const endFrom = (raw: unknown, startsAt: string): string | null | undefined => {
+  const local = str(raw);
+  if (!local) return undefined;
+  const iso = istToIso(local);
+  return iso && validEnd(startsAt, iso) ? iso : null;
+};
+
 const flash = (done: string) =>
   new NextResponse(null, { status: 303, headers: { Location: `/admin?tab=publish&done=${done}#events` } });
 
-// Verified employees only: upcoming events with this person's RSVP state (headcounts admin-only).
+// Verified employees only. Upcoming events (default; in-progress ones too) or ?when=past (last 90
+// days), or one ?event=id with who's coming. Everyone sees going counts and names (owner decision,
+// 10 Dec); admins also see whether each event's Google invite went out.
 export async function GET(req: NextRequest) {
   const actor = await requestActor(req);
   if (!actor) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
-  const from = new Date(Date.now() - 12 * 60 * 60 * 1000).toISOString(); // include today's in-progress events
-  const focused=req.nextUrl.searchParams.get("event");
-  if(focused&&focused.length>180)return badRequest("Invalid event");
-  const target=focused?await store.getEvent(focused):null;
-  // Every upcoming event (an office has a handful): a later one must not drop off Publish.
-  const rows = focused ? (target?[target]:[]) : await store.listEvents(from, 200);
-  const ref = accountRef(`rsvp:${actor.email}`);
-  const [counts, mine] = await Promise.all([store.rsvpCounts(rows.map((r) => r.id)), store.myRsvpEventIds(ref, actor.email)]);
-  const myIds = new Set(mine);
+  const now = Date.now();
+  const focused = req.nextUrl.searchParams.get("event");
+  if (focused && focused.length > 180) return badRequest("Invalid event");
+  const past = req.nextUrl.searchParams.get("when") === "past";
+  let rows: EventRow[];
+  if (focused) {
+    const target = await store.getEvent(focused);
+    rows = target ? [target] : [];
+  } else if (past) {
+    rows = (await store.listEvents(new Date(now - 90 * 24 * HOUR).toISOString(), 500)).filter((e) => Date.parse(eventEnd(e)) <= now).reverse();
+  } else {
+    // Every upcoming event (an office has a handful): a later one must not drop off Publish.
+    rows = (await store.listEvents(new Date(now - MAX_EVENT_MS).toISOString(), 200)).filter((e) => Date.parse(eventEnd(e)) > now);
+  }
+  const [rsvps, employees, invites] = await Promise.all([store.listRsvpsFor(rows.map((r) => r.id)), store.listEmployees(), store.listEventInvites()]);
   const admin = actor.role === "admin";
-  // Admins also see whether each event's Google invite went out.
-  const inviteRows = new Map((await store.listEventInvites()).map((i) => [i.eventId, i]));
-  // Headcounts are for admins only (as in the Feed). Everyone learns whether the event went out as a
-  // Google Calendar invite; admins also see its state ("stale": an edit or cancel didn't reach Google).
-  return NextResponse.json(
-    rows.map(({ createdBy: _c, ...e }) => {
-      const invite = inviteRows.get(e.id);
-      return {
-        ...e, canManage: !e.cancelledAt && Date.parse(e.startsAt)>Date.now() && admin, mine: myIds.has(e.id),
-        inCalendar: invite?.state === "sent",
-        ...(admin ? { going: counts[e.id] ?? 0, invite: invite ? (invite.state === "failed" && mayExist(invite) ? "stale" : invite.state) : null } : {}),
-      };
-    }),
-  );
+  const inviteRows = new Map(invites.map((i) => [i.eventId, i]));
+  const views = eventViews({
+    events: rows, rsvps, employees, viewer: actor.email, viewerRef: accountRef(`rsvp:${actor.email}`), admin, now,
+    inCalendar: new Set(invites.filter((i) => i.state === "sent").map((i) => i.eventId)), detail: !!focused,
+  });
+  return NextResponse.json(views.map((v) => {
+    const invite = inviteRows.get(v.id);
+    return admin ? { ...v, invite: invite ? (invite.state === "failed" && mayExist(invite) ? "stale" : invite.state) : null } : v;
+  }));
 }
 
 // Admin-only. Plain form post: `_action=delete` removes, otherwise creates.
@@ -81,7 +94,9 @@ export async function POST(req: Request) {
     const category = str(body.category) as EventCategory;
     if (!title || title.length > 120 || !startsAt || !CATEGORIES.includes(category)) return badRequest("Enter a title, valid time and category");
     if (Date.parse(startsAt) < Date.now() - 60000) return badRequest("Choose a future event time");
-    const event = await store.addEvent({ id: id(), title, startsAt, category, body: str(body.body).trim().slice(0, 500), location: str(body.location).trim().slice(0, 80), createdBy: session.email, createdAt: new Date().toISOString() });
+    const endsAt = endFrom(body.endsAt, startsAt);
+    if (endsAt === null) return badRequest("End it after it starts, within 16 hours");
+    const event = await store.addEvent({ id: id(), title, startsAt, endsAt: endsAt ?? null, category, body: str(body.body).trim().slice(0, 500), location: str(body.location).trim().slice(0, 80), createdBy: session.email, createdAt: new Date().toISOString() });
     await sendPush({title:"New team event",body:"Open the app for details.",href:eventHref(event.id),tag:`event-${event.id}`}).catch(()=>{});
     // Google Calendar invites from this admin's calendar. Best-effort: the event is published either way.
     const invite = body.invite === true && calendarConfigured() ? (await sendInvite(event, session.email).catch(() => null))?.state ?? "failed" : null;
@@ -140,16 +155,17 @@ export async function PATCH(req: NextRequest) {
   if (!body) return badRequest();
   if(body.action==="update")return manageEvent(req,body,false);
   const eventId = str(body.eventId).trim();
-  const going = body.going === true;
-  if (!eventId) return badRequest();
+  // true: going; false: not this time; null: take the answer back (Undo of a first answer).
+  const going = body.going === null ? null : body.going === true ? true : body.going === false ? false : undefined;
+  if (!eventId || going === undefined) return badRequest();
   const event = await store.getEvent(eventId);
   if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
   if(event.cancelledAt)return NextResponse.json({error:"This event has been cancelled"},{status:409});
+  if(Date.parse(eventEnd(event))<=Date.now())return NextResponse.json({error:"This event has ended"},{status:409});
 
   const savedRsvp=await store.setRsvp(eventId, accountRef(`rsvp:${actor.email}`), actor.email, going);
   if(!savedRsvp)return NextResponse.json({error:"The event was cancelled or removed. Refresh the event list."},{status:409});
-  // The headcount goes to admins only.
-  return NextResponse.json(actor.role === "admin" ? { going, count: (await store.rsvpCounts([eventId]))[eventId] ?? 0 } : { going });
+  return NextResponse.json({ going, count: (await store.rsvpCounts([eventId]))[eventId] ?? 0 });
 }
 
 // Admin edits and cancellation preserve the shared event and its existing RSVPs.
@@ -165,14 +181,16 @@ async function manageEvent(req: NextRequest, body: Record<string,unknown>, cance
   const title=cancel?row.title:str(body.title).trim(), category=cancel?row.category:str(body.category) as EventCategory;
   const startsAt=cancel?row.startsAt:istToIso(str(body.startsAt));
   if(!title || title.length>120 || !startsAt || !CATEGORIES.includes(category) || (!cancel && Date.parse(startsAt)<=Date.now()))return badRequest("Enter a title, future IST time and category");
+  const endsAt=cancel?row.endsAt??null:endFrom(body.endsAt,startsAt);
+  if(endsAt===null&&!cancel&&str(body.endsAt))return badRequest("End it after it starts, within 16 hours");
   const updatedAt=new Date(Math.max(Date.now(),Date.parse(expected)+1)).toISOString();
-  const patch={title,category,startsAt,body:cancel?row.body:str(body.body).trim().slice(0,500),location:cancel?row.location:str(body.location).trim().slice(0,80),...(cancel?{cancelledAt:updatedAt}:{})};
+  const patch={title,category,startsAt,endsAt:endsAt??null,body:cancel?row.body:str(body.body).trim().slice(0,500),location:cancel?row.location:str(body.location).trim().slice(0,80),...(cancel?{cancelledAt:updatedAt}:{})};
   const changed=await store.updateEvent(row.id,expected,patch,updatedAt);
   if(!changed)return NextResponse.json({error:"This event changed in another tab. Reload before editing."},{status:409});
   // The Google invite follows; say so when it couldn't (Send again on Publish finishes it).
   const invited = await store.getEventInvite(row.id);
   const followed = !invited ? null : cancel ? await removeInvite(row.id, true).catch(() => false) : (await updateInvite(changed).catch(() => null))?.state === "sent";
-  const attendees=await store.listRsvps(row.id);
+  const attendees=(await store.listRsvps(row.id)).filter(r=>r.going);
   await Promise.all([...new Set(attendees.flatMap(r=>r.email?[r.email]:[]))].map(email=>sendPush({title:cancel?"An event was cancelled":"An event was updated",body:"Open the app for the latest details.",href:eventHref(row.id),tag:`event-${row.id}`},email).catch(()=>{})));
   return NextResponse.json({ok:true,event:changed,invite:followed===null?null:followed?"sent":"stale"});
 }

@@ -1,3 +1,4 @@
+import { eventEnd } from "./event-rules";
 import { createHash } from "node:crypto";
 import type { EmployeeRow, EventRow } from "./types";
 
@@ -28,9 +29,9 @@ export function mergeGuests(existing: Guest[], wanted: string[]): Guest[] {
   });
 }
 
-// App events have no end time; the invite blocks an hour.
+// The invite ends when the event does (an hour, for events without an end time).
 export function googleEventBody(event: EventRow, id: string, attendees: Guest[]) {
-  const end = new Date(Date.parse(event.startsAt) + 3600_000).toISOString();
+  const end = eventEnd(event);
   return {
     id,
     summary: event.title,

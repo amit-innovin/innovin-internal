@@ -9,7 +9,8 @@ import { useReact } from "@/lib/queries";
 import { useFeedRsvp, useFeedVote } from "./actions";
 
 // One Feed card (design: FeedPhone / FeedDesktop): kind pill, who and when, title, body, one action.
-// Counts only where they drive an action (poll results after you vote); never who, never headcounts.
+// Counts only where they drive an action: poll results after you vote, and how many are going to an
+// event (owner decision, 10 Dec: who's going is public).
 
 export const KIND: Record<FeedPost["type"], { label: string; bg: string; color: string; card: string }> = {
   announcement: { label: "Announcement", bg: "#CAE6FF", color: "#001E30", card: "#F2F8FD" },
@@ -47,7 +48,7 @@ export function RsvpButton({ post, outlined }: { post: Extract<FeedPost, { type:
   const rsvp = useFeedRsvp();
   if (post.cancelled) return <span className="fd-xs">Cancelled</span>;
   return <button type="button" aria-pressed={post.mine} className={`fd-btn ${post.mine ? "fd-btn-on" : outlined ? "fd-btn-outlined" : "fd-btn-filled"}`} style={outlined ? { minHeight: 38, fontSize: 13 } : undefined}
-    onClick={() => rsvp({ eventId: post.id, going: !post.mine })}>{post.mine ? "Going" : "I'm in"}</button>;
+    onClick={() => rsvp({ eventId: post.id, going: post.mine ? null : true })}>{post.mine ? "Going" : "I'm in"}</button>;
 }
 
 export function PollOptions({ post, compact }: { post: Extract<FeedPost, { type: "poll" }>; compact?: boolean }) {
@@ -135,6 +136,7 @@ export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSP
       action = (
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <RsvpButton post={item} />
+          {!item.cancelled && item.going > 0 && <span className="fd-xs" style={{ fontWeight: 600 }}>{item.going} going</span>}
           <span style={{ flex: 1 }} />
           <Link href={`/feed/events/${encodeURIComponent(item.id)}`} className="fd-link fd-wide-only">Open event ›</Link>
         </div>

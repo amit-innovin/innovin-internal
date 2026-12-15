@@ -114,7 +114,7 @@ export function celebrationWhen(date: string, today: string): string {
 }
 
 // Kind filters for the Feed (?filter=event etc.). Links already use them: the kudos push opens
-// /feed?filter=kudos and the retired /events page redirects to /feed?filter=event.
+// /feed?filter=kudos.
 export const FEED_FILTERS = { announcement: "Announcements", event: "Events", poll: "Polls", kudos: "Kudos", post: "Posts" } as const;
 export type FeedFilter = keyof typeof FEED_FILTERS;
 export function parseFeedFilter(value: string | null | undefined): FeedFilter | null {

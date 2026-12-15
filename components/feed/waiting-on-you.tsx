@@ -13,7 +13,7 @@ export function WaitingOnYou({ posts }: { posts: Open[] }) {
   return (
     <section aria-labelledby="fd-wait" className="fd-sec">
       <div className="fd-h2">
-        <h2 id="fd-wait">Waiting on you <Link href="/feed?filter=event" className="fd-link" style={{ marginLeft: 6 }}>All events ›</Link></h2>
+        <h2 id="fd-wait">Waiting on you <Link href="/feed/events" className="fd-link" style={{ marginLeft: 6 }}>All events ›</Link></h2>
         <span style={{ fontSize: 13, fontWeight: 700, color: left ? "var(--m3-on-surface-variant)" : "#2E7D4F" }}>{left ? `${left} to answer` : "All answered"}</span>
       </div>
       <div className="fd-panel">

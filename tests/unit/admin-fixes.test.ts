@@ -189,7 +189,7 @@ describe("admin check-in nudge", () => {
 });
 
 describe("member feed isolation", () => {
-  it("keeps admin moderation flags and event going counts out of /api/feed", async () => {
+  it("keeps admin moderation flags out of /api/feed; event going counts are public", async () => {
     const { store } = await import("@/lib/store");
     const { GET } = await import("@/app/api/feed/route");
     await store.addEvent({
@@ -208,6 +208,6 @@ describe("member feed isolation", () => {
     expect(data.canModerate).toBeUndefined();
     const ev = data.posts.find((p: { id: string }) => p.id === "ev-admin-isolated");
     expect(ev).toBeDefined();
-    expect(ev.going).toBeUndefined();
+    expect(ev.going).toBe(0); // owner decision, 10 Dec: who's going is public
   });
 });

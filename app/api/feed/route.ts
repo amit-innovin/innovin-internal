@@ -9,7 +9,6 @@ export async function GET(req: NextRequest) {
   const actor = await requestActor(req);
   if (!actor) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
   const feed = await feedFor(actor.email);
-  // Headcounts belong in the Admin app; never include them in the member Feed.
-  const posts = feed.posts.map((p) => (p.type === "event" ? (({ going: _g, ...rest }) => rest)(p) : p));
-  return NextResponse.json({ ...feed, posts });
+  // Events carry their going count for everyone (owner decision, 10 Dec: who's going is public).
+  return NextResponse.json(feed);
 }

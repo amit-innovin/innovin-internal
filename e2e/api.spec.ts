@@ -629,8 +629,8 @@ test.describe("API: behaviour", () => {
 
     const list = await (await ctx.get("/api/events")).json();
     const ev = list.find((e: { title: string }) => e.title === title);
-    expect(ev).toMatchObject({ title, category: "sports", location: "Common area", mine: false });
-    expect(ev.going).toBeUndefined(); // headcounts are for admins only
+    expect(ev).toMatchObject({ title, category: "sports", location: "Common area", mine: false, answer: null, going: 0, endsAt: null });
+    expect(ev.people).toBeUndefined(); // names come with a single event
     expect(ev.startsAt).toBe("2026-12-25T11:30:00.000Z"); // 17:00 IST
     noRef(ev);
     expect(JSON.stringify(ev)).not.toContain("createdBy");
@@ -640,20 +640,33 @@ test.describe("API: behaviour", () => {
     expect((await ctx.patch("/api/events", { data: {} })).status()).toBe(400);
     expect((await ctx.patch("/api/events", { data: { eventId: "missing", going: true } })).status()).toBe(404);
 
+    expect((await ctx.patch("/api/events", { data: { eventId: ev.id, going: "yes" } })).status()).toBe(400);
     const on = await (await ctx.patch("/api/events", { data: { eventId: ev.id, going: true } })).json();
-    expect(on).toEqual({ going: true });
+    expect(on).toEqual({ going: true, count: 1 });
     const other = await signedIn(email());
     const otherOn = await (await other.patch("/api/events", { data: { eventId: ev.id, going: true } })).json();
-    expect(otherOn).toEqual({ going: true });
+    expect(otherOn).toEqual({ going: true, count: 2 });
     expect((await (await adm.get("/api/events")).json()).find((e: { id: string }) => e.id === ev.id).going).toBe(2);
+    // Who's coming is public by name (owner decision, 10 Dec), and never carries an email.
+    const one = (await (await other.get(`/api/events?event=${ev.id}`)).json())[0];
+    expect(one.going).toBe(2);
+    expect(one.people.going).toHaveLength(2);
+    expect(one.people.going.filter((p: { me?: boolean }) => p.me)).toHaveLength(1);
+    expect(JSON.stringify(one)).not.toMatch(/@innovinlabs\.com/);
 
     const mine = (await (await ctx.get("/api/events")).json()).find((e: { id: string }) => e.id === ev.id);
     expect(mine).toMatchObject({ mine: true });
     const theirs = await (await (await signedIn(email())).get("/api/events")).json();
     expect(theirs.find((e: { id: string }) => e.id === ev.id).mine).toBe(false);
 
+    // "Not this time" is an answer of its own; null takes the answer back.
     const off = await (await ctx.patch("/api/events", { data: { eventId: ev.id, going: false } })).json();
-    expect(off).toEqual({ going: false });
+    expect(off).toEqual({ going: false, count: 1 });
+    const no = (await (await ctx.get(`/api/events?event=${ev.id}`)).json())[0];
+    expect(no.answer).toBe("no");
+    expect(no.people.notGoing.filter((p: { me?: boolean }) => p.me)).toHaveLength(1);
+    expect((await ctx.patch("/api/events", { data: { eventId: ev.id, going: null } })).status()).toBe(200);
+    expect((await (await ctx.get(`/api/events?event=${ev.id}`)).json())[0].answer).toBeNull();
 
     const del = await adm.post("/api/events", { form: { _action: "delete", id: ev.id }, maxRedirects: 0 });
     expect(del.headers().location).toBe("/admin?tab=publish&done=event-deleted#events");
@@ -1300,10 +1313,10 @@ test.describe("Admin app (Stage 8a)", () => {
     await adm.post("/api/announcements", { form: { _action: "delete", id: next.id }, maxRedirects: 0 });
   });
 
-  test("members don't get vanity numbers: no going counts on events, no pick counts on snacks", async () => {
+  test("members don't get vanity numbers: no pick counts on snacks (event going counts are public)", async () => {
     const member = await signedIn(email());
     const feed = await (await member.get("/api/feed")).json();
-    for (const p of feed.posts.filter((p: { type: string }) => p.type === "event")) expect(p.going).toBeUndefined();
+    for (const p of feed.posts.filter((p: { type: string }) => p.type === "event")) expect(typeof p.going).toBe("number");
     const snacks = await (await member.get("/api/snacks")).json();
     expect(snacks.today.picks).toBeUndefined();
     expect(snacks.shelf.every((s: { votes?: number }) => s.votes === undefined)).toBe(true);

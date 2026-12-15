@@ -90,8 +90,7 @@ test.describe("Feed", () => {
   test("kind filters live in the URL, and the links that use them land filtered", async ({ page, browser }) => {
     await signInEmployee(page, uniqueEmail("feedfilter"), "/");
     const { event } = await seed(browser);
-    await page.goto("/events");
-    await expect(page).toHaveURL(/\/feed\?filter=event$/);
+    await page.goto("/feed?filter=event");
     const chips = page.getByRole("group", { name: "Filter by kind" });
     await expect(chips.getByRole("button", { name: "Events" })).toHaveAttribute("aria-pressed", "true");
     const all = page.getByRole("region", { name: /^All posts/ });
@@ -143,7 +142,7 @@ test.describe("Feed", () => {
     await row.getByRole("button", { name: "I'm in" }).click();
     await expect(row.getByRole("button", { name: "Going" })).toBeVisible();
     await expect(page.getByText("You're going")).toBeVisible();
-    await expect(open.getByRole("link", { name: "All events ›" })).toHaveAttribute("href", "/feed?filter=event");
+    await expect(open.getByRole("link", { name: "All events ›" })).toHaveAttribute("href", "/feed/events");
   });
 
   test("the composer posts kudos, hands Feedback to its board, and lists the kudos under All posts", async ({ page, browser }) => {

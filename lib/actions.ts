@@ -62,6 +62,8 @@ export function useInstantAction<V, D>(o: {
   apply: (data: D | undefined, v: V) => D | undefined;
   reverse: (v: V) => V | null;
   message: (v: V) => string;
+  // Other caches showing the same thing, refetched once the write settles (e.g. the Feed).
+  also?: QueryKey[];
 }): (v: V) => void {
   const qc = useQueryClient();
 
@@ -88,7 +90,7 @@ export function useInstantAction<V, D>(o: {
       toast.error(await readError(res));
       track("mutation_error", { feature: o.feature });
     }
-    void qc.invalidateQueries({ queryKey: o.queryKey });
+    for (const queryKey of [o.queryKey, ...(o.also ?? [])]) void qc.invalidateQueries({ queryKey });
   }
 
   // Every call stands alone: no shared pending flag, so one row never disables another.

@@ -433,6 +433,8 @@ ALTER TABLE employees ADD COLUMN IF NOT EXISTS show_birthday boolean NOT NULL DE
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS hide_birthday boolean NOT NULL DEFAULT false;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS updated_at timestamptz;
 ALTER TABLE events ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS ends_at timestamptz;
+ALTER TABLE event_rsvps ADD COLUMN IF NOT EXISTS going boolean NOT NULL DEFAULT true;
 ALTER TABLE attendance ADD COLUMN IF NOT EXISTS checked_out boolean NOT NULL DEFAULT false;
 ALTER TABLE attendance ADD COLUMN IF NOT EXISTS office_at timestamptz;
 CREATE TABLE IF NOT EXISTS checkin_nudges (
@@ -613,6 +615,7 @@ const event = (r: any): EventRow => ({
   body: r.body,
   category: r.category,
   startsAt: r.starts_at?.toISOString?.() ?? r.starts_at,
+  endsAt: r.ends_at?.toISOString?.() ?? r.ends_at ?? null,
   location: r.location,
   createdBy: r.created_by,
   createdAt: r.created_at?.toISOString?.() ?? r.created_at,
@@ -1432,9 +1435,9 @@ class PgStore implements Store {
   }
   async addEvent(row: EventRow) {
     const res = await this.q(
-      `INSERT INTO events (id, title, body, category, starts_at, location, created_by, created_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [row.id, row.title, row.body, row.category, row.startsAt, row.location, row.createdBy, row.createdAt],
+      `INSERT INTO events (id, title, body, category, starts_at, ends_at, location, created_by, created_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [row.id, row.title, row.body, row.category, row.startsAt, row.endsAt ?? null, row.location, row.createdBy, row.createdAt],
     );
     return event(res.rows[0]);
   }
@@ -1442,8 +1445,8 @@ class PgStore implements Store {
     const res = await this.q(`SELECT * FROM events WHERE id = $1`, [rid]);
     return res.rows[0] ? event(res.rows[0]) : null;
   }
-  async updateEvent(rid: string, expected: string, patch: Pick<EventRow,"title"|"body"|"category"|"startsAt"|"location"> & {cancelledAt?:string}, updatedAt:string) {
-    const res=await this.q(`UPDATE events SET title=$3,body=$4,category=$5,starts_at=$6,location=$7,updated_at=$8,cancelled_at=COALESCE($9::timestamptz,cancelled_at) WHERE id=$1 AND COALESCE(updated_at,created_at)=$2::timestamptz RETURNING *`,[rid,expected,patch.title,patch.body,patch.category,patch.startsAt,patch.location,updatedAt,patch.cancelledAt??null]);
+  async updateEvent(rid: string, expected: string, patch: Pick<EventRow,"title"|"body"|"category"|"startsAt"|"endsAt"|"location"> & {cancelledAt?:string}, updatedAt:string) {
+    const res=await this.q(`UPDATE events SET title=$3,body=$4,category=$5,starts_at=$6,location=$7,updated_at=$8,cancelled_at=COALESCE($9::timestamptz,cancelled_at),ends_at=$10 WHERE id=$1 AND COALESCE(updated_at,created_at)=$2::timestamptz RETURNING *`,[rid,expected,patch.title,patch.body,patch.category,patch.startsAt,patch.location,updatedAt,patch.cancelledAt??null,patch.endsAt??null]);
     return res.rows[0]?event(res.rows[0]):null;
   }
   async deleteEvent(rid: string, expected?:string) {
@@ -1454,7 +1457,7 @@ class PgStore implements Store {
     const res = await this.q(`SELECT * FROM events WHERE starts_at >= $1 ORDER BY starts_at ASC LIMIT $2`, [fromIso, limit]);
     return res.rows.map(event);
   }
-  async setRsvp(eventId: string, ref: string, email: string | null, going: boolean) {
+  async setRsvp(eventId: string, ref: string, email: string | null, going: boolean | null) {
     await this.init();
     const client = await this.db().connect();
     try {
@@ -1462,32 +1465,38 @@ class PgStore implements Store {
       await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [`rsvp:${eventId}:${email ?? ref}`]);
       const active=await client.query(`SELECT id,cancelled_at FROM events WHERE id=$1 FOR UPDATE`,[eventId]);
       if(!active.rows[0]||active.rows[0].cancelled_at){await client.query("COMMIT");return false;}
-      if (email) await client.query(`DELETE FROM event_rsvps WHERE event_id=$1 AND email=$2 AND (NOT $3 OR submitter_ref<>$4)`, [eventId,email,going,ref]);
-      if (going) await client.query(`INSERT INTO event_rsvps (event_id, submitter_ref, email, created_at) VALUES ($1,$2,$3,$4) ON CONFLICT (event_id,submitter_ref) DO UPDATE SET email=EXCLUDED.email`, [eventId,ref,email,new Date().toISOString()]);
-      else await client.query(`DELETE FROM event_rsvps WHERE event_id=$1 AND submitter_ref=$2`, [eventId,ref]);
+      // One answer per person: drop this person's answers from other devices.
+      if (email) await client.query(`DELETE FROM event_rsvps WHERE event_id=$1 AND email=$2 AND submitter_ref<>$3`, [eventId,email,ref]);
+      if (going === null) await client.query(`DELETE FROM event_rsvps WHERE event_id=$1 AND submitter_ref=$2`, [eventId,ref]);
+      else await client.query(`INSERT INTO event_rsvps (event_id, submitter_ref, email, going, created_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT (event_id,submitter_ref) DO UPDATE SET email=EXCLUDED.email, going=EXCLUDED.going`, [eventId,ref,email,going,new Date().toISOString()]);
       await client.query("COMMIT");return true;
     } catch(error) { await client.query("ROLLBACK"); throw error; }
     finally { client.release(); }
   }
   async listRsvps(eventId: string) {
-    const res = await this.q(`SELECT * FROM event_rsvps WHERE event_id = $1 ORDER BY created_at`, [eventId]);
+    return this.listRsvpsFor([eventId]);
+  }
+  async listRsvpsFor(eventIds: string[]) {
+    if (eventIds.length === 0) return [];
+    const res = await this.q(`SELECT * FROM event_rsvps WHERE event_id = ANY($1) ORDER BY created_at, submitter_ref`, [eventIds]);
     return res.rows.map((r: any) => ({
       eventId: r.event_id,
       submitterRef: r.submitter_ref,
       email: r.email,
+      going: r.going !== false,
       createdAt: r.created_at?.toISOString?.() ?? r.created_at,
     }));
   }
   async rsvpCounts(eventIds: string[]) {
     if (eventIds.length === 0) return {};
     const res = await this.q(
-      `SELECT event_id, COUNT(DISTINCT COALESCE(email, submitter_ref))::int AS n FROM event_rsvps WHERE event_id = ANY($1) GROUP BY event_id`,
+      `SELECT event_id, COUNT(DISTINCT COALESCE(email, submitter_ref))::int AS n FROM event_rsvps WHERE event_id = ANY($1) AND going GROUP BY event_id`,
       [eventIds],
     );
     return Object.fromEntries(res.rows.map((r: any) => [r.event_id, r.n]));
   }
   async myRsvpEventIds(ref: string, email?: string) {
-    const res = await this.q(`SELECT DISTINCT event_id FROM event_rsvps WHERE submitter_ref = $1 OR email=$2`, [ref, email ?? null]);
+    const res = await this.q(`SELECT DISTINCT event_id FROM event_rsvps WHERE going AND (submitter_ref = $1 OR email=$2)`, [ref, email ?? null]);
     return res.rows.map((r: any) => r.event_id);
   }
 }

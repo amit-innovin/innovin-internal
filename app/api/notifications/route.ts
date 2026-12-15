@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requestActor } from "@/lib/admin";
-import { GRIEVANCE_IDS_COOKIE, longLivedCookie, NOTIFICATIONS_SEEN_COOKIE } from "@/lib/cookies";
+import { FEEDBACK_IDS_COOKIE, GRIEVANCE_IDS_COOKIE, longLivedCookie, NOTIFICATIONS_SEEN_COOKIE } from "@/lib/cookies";
 import { enforce } from "@/lib/guard";
 import { clientIp } from "@/lib/http";
 import { feedFor, unreadCount } from "@/lib/notifications";
@@ -13,7 +13,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const actor = await requestActor(req);
   const grievances = await grievancesFromIds(grievanceIdsFromCookie(req.cookies.get(GRIEVANCE_IDS_COOKIE)?.value), 10);
-  const items = await feedFor({ email: actor?.email ?? null, grievances, now: Date.now() });
+  const feedbackIds = grievanceIdsFromCookie(req.cookies.get(FEEDBACK_IDS_COOKIE)?.value);
+  const items = await feedFor({ email: actor?.email ?? null, grievances, feedbackIds, now: Date.now() });
   const lastSeen = req.cookies.get(NOTIFICATIONS_SEEN_COOKIE)?.value ?? null;
 
   // Grievance bodies are the submitter's own words coming back to their own device; no

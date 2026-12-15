@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bell, CircleHelp, ExternalLink, Footprints, Receipt, Settings, Smartphone, Wifi, Users } from "lucide-react";
+import { Bell, CircleHelp, ExternalLink, Footprints, Lightbulb, Receipt, Settings, Smartphone, Wifi, Users } from "lucide-react";
 import { ListRow } from "@/components/m3";
 import { PageHead } from "@/components/m3/hero";
 import { SpeakUpIcon } from "@/components/m3/icons";
@@ -38,6 +38,7 @@ export function BrowsePage({ isAdmin }: { isAdmin: boolean }) {
   );
   const say = (
     <Group title="Have your say" items={[
+      { href: "/feedback", title: "Feedback", subtitle: "What should we fix or try? Everyone sees it.", icon: <Lightbulb size={size} aria-hidden="true" />, tone: "primary" },
       { href: "/grievances", title: "Speak up", subtitle: "Anonymous. Admins see the day, never you.", icon: <SpeakUpIcon size={size} />, tone: "neutral" },
     ]} />
   );

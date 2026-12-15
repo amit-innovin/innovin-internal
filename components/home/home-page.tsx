@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CalendarDays, Check, ChevronRight, CircleHelp, Footprints, Wifi } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, CircleHelp, Footprints, ThumbsUp, Wifi } from "lucide-react";
 import { toast } from "sonner";
 import { Button, QueryState } from "@/components/m3";
 import { SpeakUpIcon } from "@/components/m3/icons";
@@ -410,6 +410,11 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
         <FromTheTeam posts={posts} newIds={feed?.newIds ?? []} />
       </div>
       <div className="td-g-foot td-foot">
+        <Link href="/feedback" className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+          <span className="m3-icon m3-tone-success"><ThumbsUp size={20} aria-hidden="true" /></span>
+          <span className="td-grow"><b style={{ fontSize: 16 }}>Feedback</b><span className="m3-small">Say what we should fix or try. Everyone sees it.</span></span>
+          <Chevron />
+        </Link>
         <Link href="/grievances" className="td-speak">
           <span className="m3-icon" style={{ background: "#3A374A", color: "#FFFFFF" }}><SpeakUpIcon size={20} /></span>
           <span className="td-grow"><b style={{ fontSize: 16 }}>Speak up anonymously</b><span style={{ fontSize: 13, color: "#C9C6D6" }}>Admins see the day it was sent, never who sent it.</span></span>

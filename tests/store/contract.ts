@@ -692,6 +692,22 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect(await store.listNotices(1, { kinds: ["kudos"], occasion: "exclude" })).toMatchObject([{ body: "Great demo" }]);
       });
 
+      it("updates only a Feedback item's status, reply and decision time", async () => {
+        const item = await store.addNotice(notice({ kind: "suggestion", body: "More plug points", category: "Office", status: "open" }));
+        await store.addNotice(notice({ kind: "suggestion", body: "Untouched", createdAt: iso(1000) }));
+        const at = iso(5000);
+        expect(await store.updateNotice(item.id, { status: "planned", reply: "Next month", decidedAt: at })).toBe(true);
+        // Fields outside the patch can't be changed through it.
+        expect(await store.updateNotice(item.id, { body: "Hacked", authorEmail: "x@innovinlabs.com" } as never)).toBe(true);
+        const rows = await store.listNotices(10, { kinds: ["suggestion"] });
+        expect(rows.find((r) => r.id === item.id)).toMatchObject({ body: "More plug points", category: "Office", status: "planned", reply: "Next month", decidedAt: at, authorEmail: "a@innovinlabs.com" });
+        expect(rows.find((r) => r.id !== item.id)).toMatchObject({ body: "Untouched" });
+        expect(rows.find((r) => r.id !== item.id)?.status).toBeUndefined();
+        expect(await store.updateNotice(item.id, { reply: null })).toBe(true);
+        expect((await store.listNotices(10, { kinds: ["suggestion"] })).find((r) => r.id === item.id)).toMatchObject({ status: "planned", reply: null });
+        expect(await store.updateNotice("missing", { status: "done" })).toBe(false);
+      });
+
       it("one poll vote per person: a new vote replaces the old one, null takes it back", async () => {
         const poll = await store.addNotice(notice({ kind: "poll", options: ["A", "B", "C"] }));
         expect(await store.votePoll(poll.id, "a@innovinlabs.com", 0)).toBe(true);

@@ -263,9 +263,9 @@ test.describe("Home", () => {
     expect((await page.request.post("/api/days", { data: { mode: "remote" } })).ok()).toBe(true);
     await page.reload();
     await expect(bar.getByRole("listitem", { name: "Marked, done" })).toBeVisible();
-    // Footer: Speak up, then Help. No Feedback row until its board ships.
+    // Footer: Feedback, Speak up, then Help.
     await expect(page.getByRole("link", { name: /How inhouse works/ })).toContainText("Install guide, office days, tea rounds and privacy");
-    await expect(page.getByRole("link", { name: /^Feedback/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^Feedback/ })).toHaveAttribute("href", "/feedback");
   });
 
   test("answering the last thing shows All done", async ({ page, browser }) => {

@@ -147,6 +147,13 @@ export const jsonStore: Store = {
     .filter((n) => (!filter?.kinds || filter.kinds.includes(n.kind))
       && (filter?.occasion === "only" ? !!n.occasion : filter?.occasion === "exclude" ? !n.occasion : true))
     .sort(newestFirst).slice(0, limit)),
+  updateNotice: (id, patch) => mutate((db) => {
+    const n = db.notices.find((x) => x.id === id);
+    if (!n) return { result: false, changed: false };
+    // Only these keys, so a patch can never rewrite the author or the text.
+    for (const k of ["status", "reply", "decidedAt"] as const) if (patch[k] !== undefined) (n as Record<string, unknown>)[k] = patch[k];
+    return { result: true, changed: true };
+  }),
   deleteNotice: (id) => mutate((db) => {
     const exists = db.notices.some(n => n.id === id);
     db.notices = db.notices.filter(n => n.id !== id);

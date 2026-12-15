@@ -178,6 +178,48 @@ function useFeedWrite<T>(url: string, method: "POST" | "PATCH" | "DELETE", also:
 export const usePostNotice = () => useFeedWrite<Record<string, unknown>>("/api/notices", "POST");
 // A birthday or anniversary wish. 409 means you already wished them today: that's still "Wish sent".
 export const usePostWish = () => useFeedWrite<Record<string, unknown>>("/api/notices", "POST", [], 409);
+// The Feedback board (/feedback). Posting is a held send (Undo), see components/feedback.
+export type FeedbackBoard = { items: import("@/lib/feedback").FeedbackItem[]; admin: boolean };
+export const useFeedback = () => useQuery({ queryKey: ["feedback"], queryFn: () => fetchJSON<FeedbackBoard>("/api/feedback") });
+// Me too: shows at once, rolls back if the server refuses.
+export function useFeedbackMeToo() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await send("/api/feedback", { method: "PATCH", json: { id } });
+      if (!res.ok) throw new Error(await readError(res));
+    },
+    onMutate: async (id) => {
+      await client.cancelQueries({ queryKey: ["feedback"] });
+      const before = client.getQueryData<FeedbackBoard>(["feedback"]);
+      client.setQueryData<FeedbackBoard>(["feedback"], (d) => d && { ...d, items: d.items.map((i) => (i.id === id ? { ...i, voted: !i.voted, votes: i.votes + (i.voted ? -1 : 1) } : i)) });
+      return { before };
+    },
+    onError: (_e, _id, ctx) => { if (ctx?.before) client.setQueryData(["feedback"], ctx.before); },
+    onSettled: () => client.invalidateQueries({ queryKey: ["feedback"] }),
+  });
+}
+// Admins: Open / Planned / Done, the public reply, and removing an item.
+export function useDecideFeedback() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { id: string; status?: import("@/lib/types").FeedbackStatus; reply?: string | null }) => {
+      const res = await send("/api/feedback", { method: "PATCH", json: input });
+      if (!res.ok) throw new Error(await readError(res));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["feedback"] }),
+  });
+}
+export function useRemoveFeedback() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const res = await send("/api/feedback", { method: "DELETE", json: { id } });
+      if (!res.ok) throw new Error(await readError(res));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: ["feedback"] }),
+  });
+}
 export const useReact = () => useFeedWrite<{ id: string; emoji: string }>("/api/notices", "PATCH");
 export const useVote = () => useFeedWrite<{ id: string; vote: number | null }>("/api/notices", "PATCH");
 export const useRsvp = () => useFeedWrite<{ eventId: string; going: boolean }>("/api/events", "PATCH", [["event"], ["events"]]);

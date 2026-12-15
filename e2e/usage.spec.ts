@@ -87,3 +87,18 @@ test("a soft visit to Speak up leaves no vitals or page views", async ({ page })
   expect(after.filter((e) => e.name === "page_view")).toEqual([]);
   expect(batches.flat().filter((e) => e.route.startsWith("/grievances"))).toEqual([]);
 });
+
+test("posting on Feedback sends no usage event, so an anonymous post can't be timed to its author", async ({ page }) => {
+  const batches = await collect(page);
+  await signInEmployee(page, uniqueEmail("usage"), "/feedback");
+  await page.getByRole("button", { name: "Say what you'd change…" }).click();
+  await page.getByRole("radio", { name: "Office", exact: true }).click();
+  await page.getByLabel("Your feedback").fill(`Private idea ${Date.now()}`);
+  await page.getByRole("radio", { name: "Anonymous" }).click();
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  // The held send goes out after 5 s; give it time, then flush the telemetry queue.
+  await expect(page.getByText("Sending…")).toHaveCount(0, { timeout: 10_000 });
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  await expect.poll(() => batches.flat().some((e) => e.name === "page_view" && e.route === "/feedback")).toBe(true);
+  expect(batches.flat().filter((e) => e.name !== "page_view" && e.name !== "web_vital")).toEqual([]);
+});

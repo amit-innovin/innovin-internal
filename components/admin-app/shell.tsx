@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Ellipsis, ExternalLink, LogOut, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Users, Wifi, type LucideIcon } from "lucide-react";
+import { Building2, CalendarDays, Ellipsis, ExternalLink, Lightbulb, LogOut, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Users, Wifi, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
 import { InhouseMark } from "@/components/m3/icons";
@@ -24,9 +24,10 @@ export const ADMIN_PAGES: Page[] = [
   { id: "wifi", label: "Wi-Fi reports", tabLabel: "Wi-Fi", href: "/admin/wifi", icon: Wifi, sub: "Slow Wi-Fi reports" },
   { id: "claims", label: "Claims", href: "/admin/claims", icon: Receipt, sub: "Reimbursements to approve and pay" },
   { id: "devices", label: "Devices", href: "/admin/devices", icon: Smartphone, sub: "Company devices, owners, who has them; personal devices" },
+  { id: "feedback", label: "Feedback", href: "/admin/feedback", icon: Lightbulb, sub: "The public board: mark items Planned or Done, reply" },
 ];
 const BAR = ["today", "people", "speak", "publish"];
-const MORE = ["office", "wifi", "claims", "devices"];
+const MORE = ["office", "wifi", "claims", "devices", "feedback"];
 
 const activePage = (pathname: string) =>
   pathname === "/admin" ? "today" : ADMIN_PAGES.find((p) => p.href !== "/admin" && (pathname === p.href || pathname.startsWith(`${p.href}/`)))?.id ?? null;
@@ -98,7 +99,7 @@ export function AdminShell({ name, email, children }: { name: string; email: str
                 <span>inhouse</span>
                 <span className="m3a-role-pill">Admin</span>
               </Link>
-              <nav className="m3-toptabs" aria-label="Admin">
+              <nav className="m3-toptabs m3a-toptabs" aria-label="Admin">
                 {ADMIN_PAGES.map((p) => {
                   const Icon = p.icon;
                   const b = badge(p.id);

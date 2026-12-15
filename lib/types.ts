@@ -279,7 +279,8 @@ export type WorkspaceProfile = {
 export type NoticeRow = {
   id: string;
   // Feed posts anyone can make. Kudos and polls are notices too, so they share reactions.
-  kind: "quote" | "feedback" | "kudos" | "poll";
+  // "suggestion" is an item on the Feedback board (/feedback). It never shows on the Feed.
+  kind: "quote" | "feedback" | "kudos" | "poll" | "suggestion";
   title: string;
   body: string;
   attribution: string;
@@ -301,7 +302,16 @@ export type NoticeRow = {
   // A kudos sent from today's celebration card: a private wish. Only the recipient (grouped in
   // Notifications) and the sender ever see it; it never shows on the Feed.
   occasion?: Occasion | null;
+  // Feedback board item: what it's about, where admins have got to, and their public reply.
+  category?: FeedbackCategory;
+  status?: FeedbackStatus;
+  reply?: string | null;
+  decidedAt?: string | null;
 };
+export type FeedbackCategory = "Office" | "Snacks" | "App" | "Other";
+export type FeedbackStatus = "open" | "planned" | "done";
+// The only fields an admin can change on a Feedback item.
+export type NoticePatch = { status?: FeedbackStatus; reply?: string | null; decidedAt?: string | null };
 export type Occasion = "birthday" | "anniversary";
 // Narrows listNotices so wishes (and later board items) never crowd a caller's window.
 // occasion: "exclude" leaves wishes out, "only" returns just wishes.
@@ -324,6 +334,8 @@ export type ReadingRow = { email: string; bookId: string; status: "want" | "read
 export interface Store {
   addNotice(row: NoticeRow): Promise<NoticeRow>;
   listNotices(limit: number, filter?: NoticeFilter): Promise<NoticeRow[]>;
+  // Merges an admin's status/reply into a notice. False when there is no such notice.
+  updateNotice(id: string, patch: NoticePatch): Promise<boolean>;
   deleteNotice(id: string): Promise<boolean>;
   toggleNoticeReaction(id: string, email: string, emoji: string): Promise<boolean>;
   listNoticeReactions(ids: string[]): Promise<NoticeReaction[]>;

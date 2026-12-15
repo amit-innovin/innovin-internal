@@ -4,6 +4,7 @@
 import { mayExist } from "./calendar";
 import { FIX_REASONS } from "./fixes";
 import { needsApproval } from "./leave";
+import { feedNotices } from "./notices";
 import { store } from "./store";
 import { todayIST } from "./time";
 
@@ -16,7 +17,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export async function needsYou(): Promise<NeedsYou[]> {
   const today = todayIST();
   const [grievances, wifi, reports, notices, everyone, announcements, invites, tokens, pendingAway, fixes] = await Promise.all([
-    store.listGrievances(), store.listWifi(100), store.countNoticeReports(), store.listNotices(500, { occasion: "exclude" }), store.listEmployees(), store.listAnnouncements(50), store.listEventInvites(), store.listCalendarTokens(), store.listPendingAway(), store.listFixRequests({ status: "pending" }),
+    store.listGrievances(), store.listWifi(100), store.countNoticeReports(), feedNotices(500), store.listEmployees(), store.listAnnouncements(50), store.listEventInvites(), store.listCalendarTokens(), store.listPendingAway(), store.listFixRequests({ status: "pending" }),
   ]);
   const employees = everyone.filter((e) => !e.leftOn);
   const items: NeedsYou[] = [];

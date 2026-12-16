@@ -871,8 +871,7 @@
 .m3-page.st-page, .m3-page.br-page { max-width: 1240px; gap: 18px; }
 .st-desk { display: none; }
 @media (min-width: 1100px) { .st-desk { display: inline; } .st-phone { display: none !important; } }
-.m3 .st-head { display: flex; align-items: flex-start; gap: 4px; }
-.m3 .st-back { width: 44px; padding: 0; margin-left: -10px; margin-top: 10px; color: var(--m3-on-surface); flex-shrink: 0; }
+.m3 .st-head { display: flex; flex-direction: column; }
 .m3 .st-eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #2E7D4F; }
 .m3 .st-eyebrow a { color: var(--m3-on-surface-variant); text-decoration: none; }
 .m3 .st-grid { display: grid; gap: 16px; }

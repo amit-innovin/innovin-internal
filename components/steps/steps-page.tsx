@@ -1,8 +1,6 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { QueryState } from "@/components/m3";
 import { useSteps } from "@/lib/queries";
 import { sevenDays } from "@/lib/steps-rules";
@@ -11,18 +9,12 @@ import { League } from "./league";
 import { GOAL, StepsRing, dayName, fmt, leagueRank } from "./ring";
 import { WeekChart } from "./week-chart";
 
-// Steps opens from Browse and from Home's 10K tile: back returns to wherever you came from,
-// and to Browse when the page was opened directly.
+// No back arrow: the tab bar is always there on phones, and desktop has the breadcrumb.
 function Head() {
-  const router = useRouter();
   return (
     <header className="st-head">
-      <Link href="/browse" className="m3-btn m3-btn-text st-back st-phone" aria-label="Back"
-        onClick={(e) => { if (window.history.length > 1) { e.preventDefault(); router.back(); } }}><ArrowLeft size={24} aria-hidden="true" /></Link>
-      <div>
-        <span className="st-eyebrow"><span className="st-desk"><Link href="/browse">Browse</Link> / </span>Activity</span>
-        <h1 className="td-h1">10K steps</h1>
-      </div>
+      <span className="st-eyebrow"><span className="st-desk"><Link href="/browse">Browse</Link> / </span>Activity</span>
+      <h1 className="td-h1">10K steps</h1>
     </header>
   );
 }

@@ -13,7 +13,9 @@ const figtree = Figtree({ subsets: ["latin"], weight: ["400", "500", "600", "700
 
 export const metadata: Metadata = {
   title: "Inhouse",
-  icons: { apple: "/icons/icon-192.png" },
+  // Setting icons here replaces Next's automatic link to app/icon.svg, so list it again for
+  // sharp tabs. app/favicon.ico is still linked automatically and covers every other browser.
+  icons: { icon: { url: "/icon.svg", type: "image/svg+xml" }, apple: "/icons/icon-192.png" },
   appleWebApp: { capable: true, title: "Inhouse", statusBarStyle: "default" },
   description: "Simple tools for everyday needs. Built for our team.",
 };

@@ -57,7 +57,7 @@ type DB = {
   deviceLog: DeviceLogRow[];
   deviceFiles: (DeviceFileRow & { data: string | null })[];
   announcementAcks: { announcementId: string; email: string; at: string }[];
-  snackPicks: { date: string; voterRef: string; itemId: string }[];
+  snackPicks: { date: string; voterRef: string; itemId: string; backupId?: string | null }[];
   settings: Record<string, unknown>;
   nudges: { date: string; from: string; to: string }[];
   checkinNudges: CheckinNudgeRow[];
@@ -72,6 +72,8 @@ type DB = {
 type LegacyEmployee = EmployeeRow & { showBirthday?: boolean };
 const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
+// Older rows have no menu fields: read them with the same defaults Postgres gives.
+const snackRow = (s: SnackItem): SnackItem => ({ ...s, price: s.price ?? null, section: s.section ?? null, veg: s.veg ?? true, emoji: s.emoji ?? null, minQty: s.minQty ?? null, offOn: s.offOn ?? null });
 const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], claims: [], claimFiles: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
@@ -225,10 +227,10 @@ export const jsonStore: Store = {
       return { result: undefined, changed: true };
     }),
   listTeaAnswers: (date) => query((db) => db.tea.filter((t) => t.date === date).map((t) => ({ date: t.date, round: t.round ?? "pm", email: t.email, going: t.going ?? true, createdAt: t.createdAt })).sort((a, b) => a.createdAt.localeCompare(b.createdAt))),
-  setSnackPick: (date, voterRef, itemId) =>
+  setSnackPick: (date, voterRef, itemId, backupId = null) =>
     mutate((db) => {
       db.snackPicks = db.snackPicks.filter((p) => !(p.date === date && p.voterRef === voterRef));
-      if (itemId !== null) db.snackPicks.push({ date, voterRef, itemId });
+      if (itemId !== null) db.snackPicks.push({ date, voterRef, itemId, backupId });
       return { result: undefined, changed: true };
     }),
   setSnackOrder: (date, at) => mutate((db) => {
@@ -253,16 +255,22 @@ export const jsonStore: Store = {
     }
     return { result: undefined, changed: true };
   }),
-  listSnackPicks: (date) => query((db) => db.snackPicks.filter((p) => p.date === date).map(({ itemId, voterRef }) => ({ itemId, voterRef }))),
+  listSnackPicks: (date) => query((db) => db.snackPicks.filter((p) => p.date === date).map(({ itemId, voterRef, backupId }) => ({ itemId, voterRef, backupId: backupId ?? null }))),
   getSetting: <T,>(key: string) => query((db) => (key in db.settings ? (db.settings[key] as T) : null)),
   setSetting: (key, value) => mutate((db) => { db.settings[key] = value; return { result: undefined, changed: true }; }),
   addSnack: (row) => mutate((db) => { db.snacks.push(row); return { result: row, changed: true }; }),
-  getSnack: (id) => query((db) => db.snacks.find((s) => s.id === id) ?? null),
-  listSnacks: () => query((db) => [...db.snacks].sort((a, b) => a.createdAt.localeCompare(b.createdAt))),
+  getSnack: (id) => query((db) => { const s = db.snacks.find((x) => x.id === id); return s ? snackRow(s) : null; }),
+  listSnacks: () => query((db) => [...db.snacks].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(snackRow)),
   setSnackStatus: (id, status, orderedAt) =>
     mutate((db) => {
       const row = db.snacks.find((s) => s.id === id);
       if (row) Object.assign(row, { status, orderedAt });
+      return { result: !!row, changed: !!row };
+    }),
+  updateSnack: (id, patch) =>
+    mutate((db) => {
+      const row = db.snacks.find((s) => s.id === id);
+      if (row) for (const [k, v] of Object.entries(patch)) if (v !== undefined) (row as Record<string, unknown>)[k] = v;
       return { result: !!row, changed: !!row };
     }),
   toggleSnackVote: (itemId, voterRef) =>

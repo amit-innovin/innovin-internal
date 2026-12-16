@@ -1,117 +1,206 @@
 "use client";
-import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
-import { useState } from "react";
-import { Lightbulb } from "lucide-react";
-import { toast } from "sonner";
-import { Button, QueryState, StatusChip } from "@/components/m3";
-import { PageHead } from "@/components/m3/hero";
-import { useDays, useSnacks, useSnackWrite, useTea, type SnackRow, type Snacks } from "@/lib/queries";
-import { clock, TeaCard } from "./tea";
-import { SnackThumb } from "./snack-images";
+// Tea & snacks (boards SnacksPhone / SnacksDesktop). Anyone can browse the menu; picking and
+// tea need you marked in today (office or remote), and you can do that right here. One snack
+// each per day, anonymous: the server keeps picks against a keyed ref, and members only ever
+// see counts on group deals. Phone below 1100px: one column, a pick bar and a Menu button;
+// from 1100px a section rail, the menu, and your pick on the right.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Search as SearchIcon } from "lucide-react";
+import { QueryState } from "@/components/m3";
+import { useCheckIn } from "@/components/home/check-in";
+import { useInstantAction } from "@/lib/actions";
+import { useDays, useSnacks, useTea, type Snacks, type SnackRow, type Tea } from "@/lib/queries";
+import { DealSheet } from "./deal-sheet";
+import { Ideas } from "./ideas";
+import { countdown, FilterChips, MenuHead, MenuRow, MenuSection, menuSections, NO_FILTERS, useNow, type Filters, type SectionKey } from "./menu";
+import { Jumper, PickBar, PickCard, Rail, type Jump } from "./pick-bar";
+import { clock, TeaStrip } from "./tea";
 
-// Tea & snacks from the Material 3 prototype. Tea and today's snack are for anyone who checked
-// in today (office or remote); suggestions are for everyone. Picks and suggestions are anonymous; tea isn't.
+type PickVars = { id: string; action: "pick" | "unpick"; backup?: string | null; name: string; prev: { mine: string | null; backup: string | null; name: string | null } };
 
 function Gate() {
+  const c = useCheckIn();
   return (
-    <section aria-labelledby="gate-h" className="m3-card m3-stack" style={{ gap: 10 }}>
-      <h2 id="gate-h" className="m3-title" style={{ fontSize: 18 }}>Check in first for tea &amp; snacks</h2>
-      <p className="m3-body" style={{ margin: 0 }}>Check in on Home (at the office or remotely) to book tea and pick a snack.</p>
-      <Link href="/" className="m3-btn m3-btn-filled" style={{ alignSelf: "flex-end", height: 44, padding: "0 24px" }}>Check in</Link>
+    <section className="sn-gate" aria-labelledby="sn-gate-h">
+      <span className="sn-gate-pin sn-desk-only" aria-hidden="true">📍</span>
+      <span className="sn-gate-text">
+        <b id="sn-gate-h">Mark attendance to pick</b>
+        <span>{c.problem ? c.problem.body : "You can browse the menu; picking and tea need you marked in today."}</span>
+      </span>
+      <span className="sn-gate-acts">
+        <button type="button" className="sn-btn sn-gate-office" disabled={c.busy} onClick={() => void c.checkIn()}>{c.busy ? "Checking…" : "In the office"}</button>
+        <button type="button" className="sn-btn sn-gate-remote" disabled={c.busy} onClick={() => c.checkInRemote()}>Remote</button>
+      </span>
     </section>
   );
 }
 
-function TodaysSnacks({ snacks }: { snacks: Snacks }) {
-  const pick = useSnackWrite<{ id: string; action: "pick" | "unpick" }>("PATCH");
-  const { today } = snacks;
-  // "Order placed" only once an admin marked it ordered; after the cut-off until then, picks are just closed.
-  const status = today.open
-    ? { tone: "warn" as const, chip: `Order goes in at ${clock(today.orderAt)}`, line: `You can switch until ${clock(today.orderAt)}. Nobody sees who picked what.` }
-    : today.ordered
-      ? { tone: "success" as const, chip: "Order placed", line: "Today's order is in. Picks open again tomorrow." }
-      : { tone: "neutral" as const, chip: "Picks closed", line: "Picks are closed for today. They open again tomorrow." };
-  const choose = (id: string, mine: boolean) => pick.mutate({ id, action: mine ? "unpick" : "pick" }, { onError: (e) => toast.error(e.message) });
-  return (
-    <section aria-labelledby="today-h" className="td-sec">
-      <div className="td-sech">
-        <h2 id="today-h">Today&apos;s snacks</h2>
-        {snacks.shelf.length > 0 && <StatusChip tone={status.tone}>{status.chip}</StatusChip>}
-      </div>
-      <div className="td-card">
-        <p className="m3-small" style={{ margin: 0 }}>{snacks.shelf.length === 0 ? "Nothing on today's list yet." : status.line}</p>
-        {snacks.shelf.map((s) => {
-          const mine = today.mine === s.id;
-          return (
-            <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <SnackThumb name={s.name} size={40} radius={20} />
-              <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{s.name}</span>
-              {today.open ? (
-                <button type="button" aria-pressed={mine} disabled={pick.isPending} onClick={() => choose(s.id, mine)}
-                  style={{ flex: "none", height: 36, padding: "0 14px", borderRadius: 18, fontSize: 13, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", border: mine ? 0 : "1px solid var(--m3-outline)", background: mine ? "var(--m3-secondary-container)" : "transparent", color: mine ? "var(--m3-on-secondary-container)" : "var(--m3-primary)" }}>
-                  {mine ? "Your pick" : today.mine ? "Switch to this" : "Pick this"}
-                </button>
-              ) : mine ? <span className="m3-small" style={{ fontWeight: 600 }}>Your pick</span> : null}
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
+// Moves today's pick in the cached view, so the row, bar and deal counts change at once.
+function applyPick(d: Snacks | undefined, v: PickVars): Snacks | undefined {
+  if (!d) return d;
+  const next = v.action === "pick" ? v.id : null;
+  const old = d.today.mine;
+  const shelf = d.shelf.map((x) => {
+    if (!x.min) return x;
+    let joined = x.joined ?? 0;
+    if (x.id === old) joined -= 1;
+    if (x.id === next) joined += 1;
+    return { ...x, joined: Math.max(0, joined) };
+  });
+  return { ...d, shelf, today: { ...d.today, mine: next, backup: next ? v.backup ?? null : null } };
 }
 
-function Suggestions({ list }: { list: SnackRow[] }) {
-  const vote = useSnackWrite<{ id: string; action: "vote" }>("PATCH");
-  const add = useSnackWrite<{ name: string }>("POST");
-  const [name, setName] = useState("");
-  return (
-    <section aria-labelledby="ideas-h" className="td-sec">
-      <div className="td-sech"><h2 id="ideas-h">Suggestions for coming days</h2></div>
-      <div className="td-card">
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span aria-hidden="true" style={{ flex: "none", width: 40, height: 40, borderRadius: 20, background: "#FFF1C2", color: "#5C4300", display: "grid", placeItems: "center" }}><Lightbulb size={20} /></span>
-          <span className="m3-small">Anonymous. Popular ones get added to a future day&apos;s options.</span>
-        </div>
-        {list.length === 0 && <p className="m3-small" style={{ margin: 0 }}>No suggestions yet.</p>}
-        {list.map((s) => (
-          <div key={s.id} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44 }}>
-            <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{s.name}</span>
-            <button type="button" aria-pressed={s.mine} aria-label={`Plus one ${s.name}`} disabled={vote.isPending} onClick={() => vote.mutate({ id: s.id, action: "vote" }, { onError: (e) => toast.error(e.message) })}
-              style={{ height: 36, minWidth: 52, padding: "0 12px", borderRadius: 18, fontSize: 13, fontWeight: 600, fontFamily: "inherit", cursor: "pointer", border: s.mine ? 0 : "1px solid var(--m3-outline)", background: s.mine ? "var(--m3-secondary-container)" : "transparent", color: s.mine ? "var(--m3-on-secondary-container)" : "var(--m3-primary)" }}>+{s.votes}</button>
-          </div>
-        ))}
-        <form style={{ display: "flex", gap: 8 }} onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; add.mutate({ name }, { onSuccess: () => { setName(""); toast.success("Suggested. Nobody can see it was you."); }, onError: (err) => toast.error(err.message) }); }}>
-          <label className="sr-only" htmlFor="suggest">Suggest a snack</label>
-          <input id="suggest" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Suggest a snack"
-            style={{ flex: 1, minWidth: 0, height: 44, borderRadius: 12, border: "1px solid var(--m3-outline)", padding: "0 12px", fontFamily: "inherit", fontSize: 15, background: "var(--m3-surface)" }} />
-          <Button type="submit" variant="outlined" disabled={add.isPending || !name.trim()} style={{ height: 44, flex: "none" }}>Add</Button>
-        </form>
-      </div>
-    </section>
-  );
-}
+type Search = { q: string; setQ: (q: string) => void; open: boolean; setOpen: (open: boolean) => void };
 
 export function SnacksPage() {
   const days = useDays();
   const tea = useTea();
   const snacks = useSnacks();
-  const checkedIn = !!days.data?.me;
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState(false);
+  const search: Search = { q, setQ, open, setOpen };
   const ready = days.data && snacks.data;
+  const total = snacks.data?.shelf.filter((x) => !x.offToday).length ?? 0;
   return (
-    <div className="m3 m3-page m3-today m3-stack">
-      <PageHead eyebrow="Daily office perks" title="Tea & snacks" art="snacks" />
-      {!ready ? <QueryState error={days.error ?? snacks.error} onRetry={() => { days.refetch(); snacks.refetch(); }} what="tea & snacks" /> : (
-        <div className="td-two">
-          <div className="m3-stack" style={{ gap: 22, minWidth: 0 }}>
-            {!checkedIn && <Gate />}
-            {checkedIn && (tea.data ? <TeaCard tea={tea.data} /> : tea.isError && <p role="alert" className="m3-small" style={{ margin: "0 4px", color: "var(--m3-error)" }}>{tea.error.message}</p>)}
-            {checkedIn && <TodaysSnacks snacks={snacks.data} />}
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <Suggestions list={snacks.data.suggestions} />
-          </div>
-        </div>
-      )}
+    <div className="m3 m3-page m3-today sn-page">
+      <header className="sn-head">
+        <span className="sn-head-title"><span className="sn-eyebrow">Daily office perks</span><h1 className="td-h1">Tea &amp; snacks</h1></span>
+        {ready && total > 0 && (
+          <>
+            <span className="sn-desk-only sn-head-search"><SearchField search={search} id="sn-q-desk" total={total} desk /></span>
+            <button type="button" className="sn-search-toggle" aria-label="Search snacks" aria-pressed={open} onClick={() => { if (open) setQ(""); setOpen(!open); }}><SearchIcon size={20} aria-hidden="true" /></button>
+          </>
+        )}
+      </header>
+      {!ready ? <QueryState error={days.error ?? snacks.error} onRetry={() => { days.refetch(); snacks.refetch(); }} what="tea & snacks" />
+        : <Menu snacks={snacks.data} checkedIn={!!days.data?.me} tea={tea.data} search={search} refetch={snacks.refetch} />}
     </div>
+  );
+}
+
+// Desktop: always in the title row, "/" focuses it. Phone: under the menu card, behind the search button.
+function SearchField({ search, id, total, desk }: { search: Search; id: string; total: number; desk?: boolean }) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!desk) { ref.current?.focus(); return; }
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (!ref.current || ref.current.getClientRects().length === 0) return;
+      e.preventDefault();
+      ref.current.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [desk]);
+  return (
+    <label className="sn-search" htmlFor={id}>
+      <SearchIcon size={18} aria-hidden="true" />
+      <input id={id} ref={ref} value={search.q} onChange={(e) => search.setQ(e.target.value)} placeholder={`Search ${total} snacks`} aria-label="Search the snack menu" autoComplete="off" />
+      {search.q ? <button type="button" onClick={() => search.setQ("")}>Clear</button> : desk && <kbd>/</kbd>}
+    </label>
+  );
+}
+
+function Menu({ snacks, checkedIn, tea, search, refetch }: { snacks: Snacks; checkedIn: boolean; tea: Tea | undefined; search: Search; refetch: () => unknown }) {
+  const now = useNow();
+  const { today } = snacks;
+  const { q, setQ } = search;
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [toggled, setToggled] = useState<Partial<Record<SectionKey, boolean>>>({});
+  const [dealId, setDealId] = useState<string | null>(null);
+  const [jumper, setJumper] = useState(false);
+  const gated = !checkedIn;
+  const canPick = checkedIn && today.open;
+  const menu = menuSections(snacks, q, filters);
+  const mine = snacks.shelf.find((x) => x.id === today.mine) ?? null;
+  const byId = (id: string | null) => snacks.shelf.find((x) => x.id === id) ?? null;
+
+  // When the countdown runs out, ask the server: it decides when picks close.
+  const expired = today.open && countdown(today, now).tone === "closed";
+  useEffect(() => { if (expired) void refetch(); }, [expired, refetch]);
+
+  const pick = useInstantAction<PickVars, Snacks>({
+    feature: "snacks",
+    queryKey: ["snacks"],
+    request: (v) => ({ url: "/api/snacks", method: "PATCH", json: { id: v.id, action: v.action, ...(v.backup ? { backup: v.backup } : {}) } }),
+    apply: applyPick,
+    reverse: (v) => v.prev.mine
+      ? { id: v.prev.mine, action: "pick", backup: v.prev.backup, name: v.prev.name ?? "", prev: { mine: null, backup: null, name: null } }
+      : { id: v.id, action: "unpick", name: v.name, prev: { mine: null, backup: null, name: null } },
+    message: (v) => v.action === "unpick" ? "Removed your pick" : v.backup ? `Joined ${v.name}` : v.prev.mine ? `Switched to ${v.name}` : `Picked ${v.name}`,
+  });
+  const prev = { mine: today.mine, backup: today.backup, name: mine?.name ?? null };
+  const choose = (x: SnackRow) => {
+    if (!canPick) return;
+    if (today.mine === x.id) return pick({ id: x.id, action: "unpick", name: x.name, prev });
+    if (x.min) return setDealId(x.id);
+    pick({ id: x.id, action: "pick", name: x.name, prev });
+  };
+  const deal = byId(dealId);
+  const backups = menu.all.filter((x) => !x.min);
+
+  const isOpen = (key: SectionKey, n: number) => {
+    if (key in toggled) return !!toggled[key];
+    // Open by default: Popular, the section with your pick, everything while filtering, or a short menu.
+    return key === "popular" || menu.filtering || (!!mine && (mine.section ?? "other") === key) || menu.sections.length <= 2 || n <= 4;
+  };
+  const jumpTo = useCallback((id: string) => {
+    if (id !== "ideas") setToggled((t) => ({ ...t, [id]: true }));
+    requestAnimationFrame(() => document.getElementById(`sn-sec-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }, []);
+  const see = (x: SnackRow) => {
+    // Clear search and filters if they hide it, then open its section.
+    if (!menu.shown.some((s) => s.id === x.id)) { setFilters(NO_FILTERS); setQ(""); }
+    setToggled((t) => ({ ...t, [(x.section ?? "other") as SectionKey]: true }));
+    requestAnimationFrame(() => document.getElementById(`sn-item-${x.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+  };
+  const jumps: Jump[] = [...menu.sections.map((s) => ({ id: s.key, label: s.title, n: s.items.length })), { id: "ideas", label: "Ideas", n: snacks.suggestions.length }];
+  const why = gated ? "Mark attendance to pick" : !today.open ? "Ordering is closed" : "";
+
+  if (snacks.shelf.filter((x) => !x.offToday).length === 0) return (
+    <>
+      {gated && <Gate />}
+      {tea && <TeaStrip tea={tea} locked={gated} />}
+      <section className="sn-card sn-empty-menu"><b>No snacks on today&apos;s menu yet</b><span className="sn-xs">An admin adds them in the morning. Suggest one below.</span></section>
+      <Ideas list={snacks.suggestions} />
+    </>
+  );
+
+  return (
+    <>
+      {gated && <Gate />}
+      <div className="sn-grid">
+        <Rail jumps={jumps} note={menu.filtering ? `${menu.shown.length} of ${menu.all.length} match` : `${menu.all.length} snacks today`} onJump={jumpTo} />
+        <div className="sn-centre">
+          {tea && <TeaStrip tea={tea} locked={gated} />}
+          <MenuHead snacks={snacks} now={now} teaAt={tea ? clock(tea.times.pm) : null} />
+          {search.open && <div className="sn-phone-only"><SearchField search={search} id="sn-q-phone" total={menu.all.length} /></div>}
+          <div className="sn-sticky"><FilterChips value={filters} onChange={setFilters} /></div>
+          {menu.sections.map((s) => {
+            const open = isOpen(s.key, s.items.length);
+            return (
+              <MenuSection key={s.key} id={`sn-sec-${s.key}`} title={s.title} items={s.items} open={open} onToggle={() => setToggled((t) => ({ ...t, [s.key]: !open }))}>
+                {s.items.map((x) => <MenuRow key={x.id} item={x} mine={today.mine === x.id} popular={menu.popular.has(x.id)} canPick={canPick} why={why} onPick={() => choose(x)} anchor={s.key !== "popular"} />)}
+              </MenuSection>
+            );
+          })}
+          {menu.sections.length === 0 && (
+            <div className="sn-card sn-nomatch">Nothing matches. <button type="button" onClick={() => { setFilters(NO_FILTERS); setQ(""); }}>Clear filters</button></div>
+          )}
+          <Ideas list={snacks.suggestions} />
+        </div>
+        <aside className="sn-aside">
+          <PickCard snacks={snacks} tea={tea} gated={gated} now={now} onSee={see} onRemove={() => mine && pick({ id: mine.id, action: "unpick", name: mine.name, prev })} />
+        </aside>
+      </div>
+      <div className="sn-phone-dock">
+        <Jumper jumps={jumps} open={jumper} onOpen={() => setJumper(true)} onClose={() => setJumper(false)} onJump={jumpTo} />
+        <PickBar snacks={snacks} gated={gated} now={now} onSee={see} onMenu={() => setJumper(true)} />
+      </div>
+      <DealSheet deal={deal} backups={backups} initialBackup={today.mine === dealId ? today.backup : null} orderAt={today.orderAt}
+        joinedAlready={today.mine === dealId} onClose={() => setDealId(null)}
+        onJoin={(backup) => { const x = deal!; setDealId(null); pick({ id: x.id, action: "pick", backup, name: x.name, prev }); }} />
+    </>
   );
 }

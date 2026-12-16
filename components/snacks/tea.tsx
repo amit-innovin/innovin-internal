@@ -1,7 +1,7 @@
 "use client";
 import { toast } from "sonner";
 import { Button } from "@/components/m3";
-import { TeaLappy } from "@/components/m3/art";
+import { showUndoToast } from "@/components/m3/undo-toast";
 import { TeaError, useAnswerTea, type Tea } from "@/lib/queries";
 
 // "11:00", "3:30", "4 PM": the prototype's way of saying office times.
@@ -42,21 +42,32 @@ export function TeaActions({ tea, compact }: { tea: Tea; compact?: boolean }) {
   return null;
 }
 
-// The Snacks tab's tea card (violet, as drawn). Nothing once the day's rounds are done.
-export function TeaCard({ tea }: { tea: Tea }) {
-  const copy = teaCopy(tea);
-  if (!copy) return null;
+// The Snacks menu's tea strip (SnacksPhone / SnacksDesktop): one line, Yes / Skip, or Change.
+// Locked (not marked in today) shows the round dimmed, with nothing to press.
+export function TeaStrip({ tea, locked }: { tea: Tea; locked: boolean }) {
+  const answer = useAnswerTea();
+  const r = tea.round;
+  if (!r) return null;
+  const at = clock(r.at), close = clock(r.closesAt);
+  const send = (going: boolean | null, undo: boolean | null | undefined) => answer.mutate({ round: r.id, going }, {
+    onSuccess: () => { if (undo !== undefined) showUndoToast({ text: going ? "You're on the tea list" : "Skipping tea", onUndo: () => send(undo, undefined) }); },
+    onError: (e) => { if (!(e instanceof TeaError && (e.code === "closed" || e.code === "wrong-round"))) toast.error(e.message); },
+  });
+  const title = !r.open ? (tea.mine ? "Tea's on its way" : `The ${at} round is closed`)
+    : tea.mine === true ? `On the ${at} tea list` : tea.mine === false ? `Skipping ${at} tea` : `Tea at ${at}?`;
+  const line = !r.open ? (tea.mine ? `Coming at ${at}` : r.id === "am" ? `Next round at ${clock(tea.times.pm)}` : "Rounds open again tomorrow")
+    : `${tea.mine === null ? "Answer" : "Change"} by ${close}${r.id === "pm" ? ` · ${clock(tea.times.am)} round served` : ""}`;
   return (
-    <section aria-labelledby="tea-h" className="m3-card m3-stack" style={{ background: "#EBDCFF", color: "#20142F", gap: 10 }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        {copy.lappy && <TeaLappy size={52} />}
-        <span style={{ display: "flex", flexDirection: "column" }}>
-          <h2 id="tea-h" className="m3-title" style={{ fontSize: 18 }}>{copy.title}</h2>
-          <span style={{ fontSize: 14 }}>{copy.line}</span>
+    <section aria-label="Tea" className="sn-tea" data-locked={locked || undefined}>
+      <span className="sn-tea-cup" aria-hidden="true">☕{tea.mine === true && r.open && <><i /><i /></>}</span>
+      <span className="sn-tea-text"><b>{title}</b><span>{line}</span></span>
+      {!locked && r.open && tea.mine === null && (
+        <span className="sn-tea-acts">
+          <button type="button" className="sn-tea-yes" disabled={answer.isPending} onClick={() => send(true, null)}>Yes</button>
+          <button type="button" className="sn-tea-skip" disabled={answer.isPending} onClick={() => send(false, null)}>Skip</button>
         </span>
-      </div>
-      <TeaActions tea={tea} />
-      {copy.another && <span style={{ fontSize: 13 }}>{copy.another}</span>}
+      )}
+      {!locked && r.open && tea.mine !== null && <button type="button" className="sn-tea-change" disabled={answer.isPending} onClick={() => send(null, undefined)}>Change</button>}
     </section>
   );
 }

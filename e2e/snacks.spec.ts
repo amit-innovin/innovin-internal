@@ -1,79 +1,175 @@
-import type { Browser } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 import { ADMIN_EMAIL, expect, test, uniqueEmail, uniqueText, signInEmployee, signInOffice } from "./fixtures";
 
-// Tea & snacks (prototype: docs/design/m3/Prototype.dc.html, "Snacks"). Times are admin settings,
+// Tea & snacks (boards SnacksPhone / SnacksDesktop / AdminOffice). Times are admin settings,
 // so each test sets times that make "now" the state it needs, then puts the defaults back.
 const DEFAULTS = { amAt: "11:00", amClose: "10:45", pmAt: "16:00", pmClose: "15:30", orderAt: "15:30" };
+const LATE = { amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" };
 
 async function asAdmin(browser: Browser) {
   const context = await browser.newContext();
   const page = await context.newPage();
   await signInEmployee(page, ADMIN_EMAIL, "/");
   return {
+    page,
     times: (t: object) => page.request.patch("/api/admin/snack-times", { data: { ...DEFAULTS, ...t } }),
-    shelf: (name: string) => page.request.post("/api/snacks", { data: { name, shelf: true } }),
+    shelf: async (name: string, fields: object = {}) => {
+      const res = await page.request.post("/api/snacks", { data: { name, shelf: true, ...fields } });
+      expect(res.status(), `stock ${name}`).toBe(201);
+      return ((await res.json()).shelf as { id: string; name: string }[]).find((x) => x.name === name)!;
+    },
     order: (action: "order-placed" | "order-undo") => page.request.patch("/api/snacks", { data: { action } }),
     close: () => context.close(),
   };
 }
 
-test.describe("Tea & snacks", () => {
-  test("before checking in: one card that sends you to Home, and suggestions", async ({ page }) => {
-    await signInEmployee(page, uniqueEmail("snacks-gate"), "/snacks");
-    const gate = page.getByRole("region", { name: "Check in first for tea & snacks" });
-    await expect(gate).toContainText("Check in on Home (at the office or remotely) to book tea and pick a snack.");
-    await expect(page.getByRole("heading", { name: "Today's snacks" })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Suggestions for coming days" })).toBeVisible();
-    await gate.getByRole("link", { name: "Check in" }).click();
-    await expect(page).toHaveURL(/\/$/);
-  });
+// A menu row by its snack's name.
+const row = (page: Page, name: string) => page.locator(".sn-row").filter({ hasText: name });
+// Searching opens every section, so a row shows whatever else is on the shared test shelf.
+async function find(page: Page, text: string) {
+  await expect(page.getByRole("region", { name: "Today's snack menu" })).toBeVisible();
+  const toggle = page.getByRole("button", { name: "Search snacks" });
+  if (await toggle.isVisible()) await toggle.click();
+  await page.locator('input[aria-label="Search the snack menu"]:visible').fill(text);
+}
 
-  test("checked in remotely (without office location): unlocks tea & snacks", async ({ page, browser }) => {
+test.describe("Tea & snacks", () => {
+  test("before marking attendance: browse the menu, then check in remotely from the page to pick", async ({ page, browser }) => {
     const admin = await asAdmin(browser);
     const item = uniqueText("Makhana");
     try {
-      expect((await admin.times({ amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" })).status()).toBe(200);
-      await admin.shelf(item);
-      await signInEmployee(page, uniqueEmail("snacks-remote"), "/");
-      expect((await page.request.post("/api/days", { data: { mode: "remote" } })).status()).toBe(200);
-      await page.goto("/snacks");
-      await expect(page.getByRole("button", { name: "Yes, I'll have tea" })).toBeVisible();
-      const today = page.getByRole("region", { name: "Today's snacks" });
-      await today.locator("div").filter({ hasText: item }).getByRole("button", { name: "Pick this" }).last().click();
-      await expect(today.locator("div").filter({ hasText: item }).getByRole("button", { name: "Your pick" })).toBeVisible();
+      expect((await admin.times(LATE)).status()).toBe(200);
+      await admin.shelf(item, { price: 30, section: "healthy" });
+      await signInEmployee(page, uniqueEmail("snacks-gate"), "/snacks");
+      const gate = page.getByRole("region", { name: "Mark attendance to pick" });
+      await expect(gate).toBeVisible();
+      await find(page, item);
+      // Browsing works; picking is locked.
+      await expect(row(page, item)).toContainText("₹30");
+      await expect(row(page, item).getByRole("button", { name: new RegExp(`Pick ${item}`) })).toHaveAttribute("aria-disabled", "true");
+      await expect(page.getByRole("region", { name: /Didn't find it\? Ideas/ })).toBeVisible();
+
+      await gate.getByRole("button", { name: "Remote" }).click();
+      await expect(gate).toHaveCount(0);
+      const pick = row(page, item).getByRole("button", { name: new RegExp(`Pick ${item}`) });
+      await expect(pick).not.toHaveAttribute("aria-disabled", "true");
+      await pick.click();
+      await expect(row(page, item).getByRole("button", { name: new RegExp(`Picked: ${item}`) })).toHaveAttribute("aria-pressed", "true");
     } finally {
       await admin.times({});
       await admin.close();
     }
   });
 
-  test("checked in: answer the tea round, pick one snack and switch it", async ({ page, browser }) => {
+  test("checked in: answer tea, pick one snack, switch it and undo the switch", async ({ page, browser }) => {
     const admin = await asAdmin(browser);
-    const a = uniqueText("Samosa"), b = uniqueText("Fruit bowl");
+    const tag = uniqueText("pick"), a = `Samosa ${tag}`, b = `Fruit bowl ${tag}`;
     try {
-      expect((await admin.times({ amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" })).status()).toBe(200);
-      await admin.shelf(a);
-      await admin.shelf(b);
+      expect((await admin.times(LATE)).status()).toBe(200);
+      await admin.shelf(a, { price: 20, section: "savoury", note: "Two pieces" });
+      await admin.shelf(b, { price: 40, section: "healthy" });
       await signInOffice(page, uniqueEmail("snacks-in"));
       await page.goto("/snacks");
 
-      const tea = page.getByRole("region", { name: /Tea round at|on the tea list/ });
+      const tea = page.getByRole("region", { name: "Tea" });
       await expect(tea).toContainText("Answer by");
-      await tea.getByRole("button", { name: "Yes, I'll have tea" }).click();
-      await expect(page.getByText(/You're on the list\./)).toBeVisible();
-      await page.getByRole("button", { name: "Change answer" }).click();
-      await expect(page.getByRole("button", { name: "Skip" })).toBeVisible();
+      await tea.getByRole("button", { name: "Yes" }).click();
+      await expect(tea).toContainText("tea list");
+      await tea.getByRole("button", { name: "Change" }).click();
+      await expect(tea.getByRole("button", { name: "Skip" })).toBeVisible();
 
-      const today = page.getByRole("region", { name: "Today's snacks" });
-      const row = (name: string) => today.locator("div").filter({ hasText: name }).filter({ has: page.getByRole("button") }).last();
-      await expect(today).toContainText("Nobody sees who picked what.");
-      await row(a).getByRole("button", { name: "Pick this" }).click();
-      await expect(row(a).getByRole("button", { name: "Your pick" })).toHaveAttribute("aria-pressed", "true");
-      await row(b).getByRole("button", { name: "Switch to this" }).click();
-      await expect(row(a).getByRole("button", { name: "Switch to this" })).toBeVisible();
-      await row(b).getByRole("button", { name: "Your pick" }).click();
-      await expect(row(b).getByRole("button", { name: "Pick this" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Today's snack menu" })).toContainText("Nobody sees who picked what");
+      await find(page, tag);
+      await expect(row(page, a)).toContainText("₹20 · Two pieces");
+      await row(page, a).getByRole("button", { name: new RegExp(`Pick ${a}`) }).click();
+      await expect(row(page, a).getByRole("button", { name: new RegExp(`Picked: ${a}`) })).toHaveAttribute("aria-pressed", "true");
+      await row(page, b).getByRole("button", { name: new RegExp(`Pick ${b}`) }).click();
+      await expect(row(page, b).getByRole("button", { name: new RegExp(`Picked: ${b}`) })).toBeVisible();
+      await expect(page.getByText(`Switched to ${b}`)).toBeVisible();
+      await page.locator("[data-sonner-toast]").filter({ hasText: `Switched to ${b}` }).getByRole("button", { name: "Undo" }).click();
+      await expect(row(page, a).getByRole("button", { name: new RegExp(`Picked: ${a}`) })).toBeVisible();
+      await expect(row(page, b).getByRole("button", { name: new RegExp(`Pick ${b}`) })).toBeVisible();
       await page.screenshot({ path: `output/playwright/m3-snacks-${test.info().project.name}.png`, fullPage: true });
+      await row(page, a).getByRole("button", { name: new RegExp(`Picked: ${a}`) }).click();
+      await expect(row(page, a).getByRole("button", { name: new RegExp(`Pick ${a}`) })).toBeVisible();
+    } finally {
+      await admin.times({});
+      await admin.close();
+    }
+  });
+
+  test("group deal: join with a backup; once ordered, a short deal gives you your backup", async ({ page, browser }) => {
+    const admin = await asAdmin(browser);
+    const deal = uniqueText("Cold coffee"), backup = uniqueText("Lime soda");
+    try {
+      expect((await admin.times(LATE)).status()).toBe(200);
+      const d = await admin.shelf(deal, { price: 45, section: "drinks", min: 50 });
+      await admin.shelf(backup, { price: 20, section: "drinks" });
+      await signInOffice(page, uniqueEmail("snacks-deal"));
+      // The server wants a plain item on today's menu as the backup.
+      expect((await page.request.patch("/api/snacks", { data: { id: d.id, action: "pick" } })).status()).toBe(400);
+      expect((await page.request.patch("/api/snacks", { data: { id: d.id, action: "pick", backup: d.id } })).status()).toBe(400);
+
+      await page.goto("/snacks");
+      await find(page, deal);
+      await expect(row(page, deal)).toContainText("0/50 joined");
+      await row(page, deal).getByRole("button", { name: new RegExp(`Join ${deal}`) }).click();
+      const sheet = page.getByRole("dialog", { name: `${deal}, group deal` });
+      await expect(sheet).toContainText("1 of 50 with you. Needs 49 more by");
+      await expect(sheet.getByRole("button", { name: "Choose a backup first" })).toBeDisabled();
+      await sheet.getByRole("radio", { name: backup }).click();
+      await sheet.getByRole("button", { name: `Join, backup ${backup}` }).click();
+      await expect(sheet).toHaveCount(0);
+      await expect(row(page, deal).getByRole("button", { name: new RegExp(`Picked: ${deal}`) })).toBeVisible();
+      await expect(row(page, deal)).toContainText("1/50 joined");
+
+      expect((await admin.order("order-placed")).status()).toBe(200);
+      await page.reload();
+      const result = page.getByRole("region", { name: "Today's snack menu" }).getByRole("status");
+      await expect(result).toContainText(`You're getting ${backup}`);
+      await expect(result).toContainText(`${deal} got 1 of 50, so you get your backup.`);
+
+      // Admin: the deal settled into the backup, and the vendor list says so.
+      await admin.page.goto("/admin/office?tab=shelf");
+      await expect(admin.page.getByText(new RegExp(`${deal}: 1 of 50, missed → ${backup} \\+1`))).toBeVisible();
+      await expect(admin.page.locator(".sa-vendor")).toContainText(`${backup} × `);
+      await expect(admin.page.locator(".sa-vendor")).not.toContainText(`${deal} × `);
+    } finally {
+      await admin.order("order-undo");
+      await admin.times({});
+      await admin.close();
+    }
+  });
+
+  test("admins edit an item: price, section and off for today reach the menu", async ({ page, browser }) => {
+    const admin = await asAdmin(browser);
+    const item = uniqueText("Kachori");
+    try {
+      expect((await admin.times(LATE)).status()).toBe(200);
+      await admin.shelf(item);
+      await signInEmployee(page, ADMIN_EMAIL, "/admin/office?tab=shelf&sub=shelf");
+      await page.getByRole("button", { name: `Edit ${item}` }).click();
+      const editor = page.getByRole("dialog", { name: "Edit item" });
+      await editor.getByRole("button", { name: "Set a price" }).click();
+      await editor.getByRole("button", { name: "More price" }).click();
+      await editor.getByRole("group", { name: "Section" }).getByRole("button", { name: "Savoury" }).click();
+      // Saves as you go.
+      await expect(editor.getByText("Saved ✓")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(editor).toHaveCount(0);
+      await expect(page.getByRole("list", { name: "Savoury" })).toContainText(item);
+
+      await page.goto("/snacks");
+      await find(page, item);
+      await expect(page.getByRole("region", { name: "Savoury" })).toContainText(item);
+      await expect(row(page, item)).toContainText("₹25");
+
+      await page.goto("/admin/office?tab=shelf&sub=shelf");
+      await page.getByRole("switch", { name: `${item} on today's menu` }).click();
+      await expect(page.getByRole("switch", { name: `${item} on today's menu` })).toHaveAttribute("aria-checked", "false");
+      await page.goto("/snacks");
+      await find(page, item);
+      await expect(page.getByText("Nothing matches.")).toBeVisible();
     } finally {
       await admin.times({});
       await admin.close();
@@ -82,21 +178,22 @@ test.describe("Tea & snacks", () => {
 
   test("after the order time, picks are closed", async ({ page, browser }) => {
     const admin = await asAdmin(browser);
+    const item = uniqueText("Biscuits");
     try {
-      await admin.shelf(uniqueText("Biscuits"));
+      await admin.shelf(item);
       expect((await admin.times({ orderAt: "00:01" })).status()).toBe(200);
       await signInOffice(page, uniqueEmail("snacks-late"));
       await page.goto("/snacks");
-      const today = page.getByRole("region", { name: "Today's snacks" });
+      await find(page, item);
+      const head = page.getByRole("region", { name: "Today's snack menu" });
       // Past the cut-off but nobody marked it ordered: closed, not "placed".
-      await expect(today).toContainText("Picks closed");
-      await expect(today).toContainText("Picks are closed for today.");
-      await expect(today).not.toContainText("Order placed");
-      await expect(today.getByRole("button", { name: /Pick this|Switch to this/ })).toHaveCount(0);
+      await expect(head).toContainText("Picks closed");
+      await expect(head).not.toContainText("Order placed");
+      await expect(row(page, item).getByRole("button", { name: new RegExp(`Pick ${item}`) })).toHaveAttribute("aria-disabled", "true");
       expect((await admin.order("order-placed")).status()).toBe(200);
       await page.reload();
-      await expect(today).toContainText("Order placed");
-      await expect(today).toContainText("Today's order is in. Picks open again tomorrow.");
+      await expect(head).toContainText("Order placed");
+      await expect(head.getByRole("status")).toContainText("No snack for you today");
     } finally {
       await admin.order("order-undo");
       await admin.times({});
@@ -110,13 +207,14 @@ test.describe("Tea & snacks", () => {
       expect((await admin.times({ amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58" })).status()).toBe(200);
       await signInOffice(page, uniqueEmail("snacks-cutoff"));
       await page.goto("/snacks");
-      await expect(page.getByRole("button", { name: "Yes, I'll have tea" })).toBeVisible();
+      const tea = page.getByRole("region", { name: "Tea" });
+      await expect(tea.getByRole("button", { name: "Yes" })).toBeVisible();
       // The cut-off passes while the page is open.
       expect((await admin.times({ amAt: "23:58", amClose: "00:01", pmAt: "23:59", pmClose: "23:58" })).status()).toBe(200);
       const answer = page.waitForResponse((r) => r.url().endsWith("/api/tea") && r.request().method() === "POST");
-      await page.getByRole("button", { name: "Yes, I'll have tea" }).click();
+      await tea.getByRole("button", { name: "Yes" }).click();
       expect((await answer).status()).toBe(409);
-      await expect(page.getByText(/round is closed\./)).toBeVisible();
+      await expect(tea).toContainText(/round is closed/);
       // Checked at once: toHaveCount would wait for a toast to fade and pass anyway.
       expect(await page.locator("[data-sonner-toast]").count()).toBe(0);
     } finally {
@@ -133,7 +231,7 @@ test.describe("Tea & snacks", () => {
       "base64",
     );
     try {
-      expect((await admin.times({ amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" })).status()).toBe(200);
+      expect((await admin.times(LATE)).status()).toBe(200);
       await admin.shelf(snackName);
       await signInOffice(page, uniqueEmail("snacks-photos"));
 
@@ -159,11 +257,11 @@ test.describe("Tea & snacks", () => {
 
       // Members: today's snacks with their photos, and no photo picker.
       await page.goto("/snacks");
-      const today = page.getByRole("region", { name: "Today's snacks" });
-      await expect(today).toContainText(snackName);
-      await expect(page.getByRole("button", { name: "Photos" })).toHaveCount(0);
+      await find(page, snackName);
+      await expect(row(page, snackName)).toBeVisible();
+      await expect(page.getByRole("button", { name: /Fetch possible images|Change photo/ })).toHaveCount(0);
 
-      // Admins: the shelf's Images button opens the possible photos.
+      // Admins: a shelf row's photo opens the possible photos.
       await signInEmployee(page, ADMIN_EMAIL, "/admin/office?tab=shelf");
       await page.getByRole("tab", { name: /^Shelf/ }).click();
       await page.getByRole("button", { name: `Fetch possible images for ${snackName}` }).click();

@@ -286,13 +286,29 @@ export function useAnswerTea() {
   });
 }
 
-export type SnackRow = { id: string; name: string; note: string; orderedAt: string | null; votes: number; mine: boolean };
+export type SnackSection = "savoury" | "sweet" | "bakery" | "healthy" | "drinks";
+export type SnackRow = {
+  id: string; name: string; note: string; orderedAt: string | null; votes: number; mine: boolean;
+  price: number | null; section: SnackSection | null; veg: boolean; emoji: string | null;
+  // A group deal's minimum, and how many have joined so far (deals only).
+  min: number | null; joined?: number;
+  offToday: boolean;
+};
 export type Snacks = {
   shelf: SnackRow[];
   suggestions: SnackRow[];
   canManage: boolean;
-  // picks (counts per item) only come to admins.
-  today: { open: boolean; orderAt: string; ordered: boolean; orderedAt?: string | null; canUndo?: boolean; picks?: { itemId: string; count: number }[]; mine: string | null };
+  today: {
+    open: boolean; orderAt: string; extendedBy: number; ordered: boolean;
+    orderedAt?: string | null; canUndo?: boolean;
+    // Admins only: picks per item, and the settled quantity once deals are resolved.
+    picks?: { itemId: string; count: number; final: number }[];
+    moves?: { from: string; to: string | null; n: number }[];
+    popular: string[];
+    mine: string | null; backup: string | null;
+    // Once the order is in: what you're getting (null: nothing). joined: your deal fell short at this many.
+    result: { item: string | null; picked: string; joined?: number } | null;
+  };
 };
 export function useSnackWrite<T>(method: "POST" | "PATCH") {
   const client = useQueryClient();
@@ -329,7 +345,8 @@ export function useExtendSnackOrder() {
     onSuccess: () => Promise.all(["snack-times", "snacks", "admin"].map((k) => client.invalidateQueries({ queryKey: [k] }))),
   });
 }
-export const useSnacks = () => useQuery({ queryKey: ["snacks"], queryFn: () => fetchJSON<Snacks>("/api/snacks") });
+// Polled: deal counts and "Order placed" change while the page is open.
+export const useSnacks = () => useQuery({ queryKey: ["snacks"], queryFn: () => fetchJSON<Snacks>("/api/snacks"), ...live(60_000) });
 export type SnackImageOption = { index: number; title: string; source: "Wikipedia" | "Wikimedia" | "Open Food Facts"; src: string };
 export function useSnackImages(query: string | null) {
   const clean = query?.trim() ?? "";

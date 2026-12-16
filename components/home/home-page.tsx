@@ -160,10 +160,13 @@ function dayItems(days: DaysView, tea: Tea | undefined, snacks: Snacks | undefin
     const iso = hhmmIso(days.today, tea.round.at);
     items.push({ key: "tea", iso, label: tea.mine === true ? "Tea · you're in" : tea.mine === false ? "Tea · skipped" : `Tea ${timeOf(iso)}`, tone: tea.mine !== null ? "done" : tea.round.open && days.me ? "open" : "info" });
   }
-  if (snacks && snacks.shelf.length > 0 && (snacks.today.open || snacks.today.ordered)) {
+  if (snacks && snacks.shelf.some((x) => !x.offToday) && (snacks.today.open || snacks.today.ordered)) {
     const iso = hhmmIso(days.today, snacks.today.orderAt);
-    const mine = snacks.shelf.find((x) => x.id === snacks.today.mine)?.name;
-    items.push({ key: "snack", iso, label: mine ? `Snack: ${short(mine)}` : snacks.today.ordered ? "Snack ordered" : `Snack by ${timeOf(iso)}`, tone: mine || snacks.today.ordered ? "done" : snacks.today.open && days.me ? "open" : "info" });
+    const name = (id: string | null | undefined) => snacks.shelf.find((x) => x.id === id)?.name;
+    // Once ordered, what you're actually getting: a group deal that fell short means your backup.
+    const mine = snacks.today.ordered ? name(snacks.today.result?.item) : name(snacks.today.mine);
+    const label = mine ? `Snack: ${short(mine)}` : snacks.today.ordered ? (snacks.today.result ? "No snack today" : "Snack ordered") : `Snack by ${timeOf(iso)}`;
+    items.push({ key: "snack", iso, label, tone: mine || snacks.today.ordered ? "done" : snacks.today.open && days.me ? "open" : "info" });
   }
   for (const p of posts) {
     if (p.type === "poll" && !p.closed && p.closesAt && istDate(p.closesAt) === days.today) {
@@ -515,7 +518,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
             <button type="button" className="m3-btn m3-btn-text" style={{ height: 30, padding: "0 4px" }} disabled={turnOn.isPending} onClick={() => turnOn.mutate(true, { onError: (e) => toast.error(e.message) })}>Turn on</button>
           </span>
         )}
-        {snacks && snacks.shelf.length > 0 && (
+        {snacks && snacks.shelf.some((x) => !x.offToday) && (
           <>
             <div style={{ height: 1, background: "#E6E9EE" }} />
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
@@ -523,8 +526,15 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
               <span className="m3-small">{snacks.today.open ? `Order goes in at ${clock(snacks.today.orderAt)}` : snacks.today.ordered ? "Order placed" : "Picks closed"}</span>
             </div>
             <div className="td-snacks" role="group" aria-label="Pick today's snack">
-              {snacks.shelf.map((s) => {
+              {snacks.shelf.filter((s) => !s.offToday).map((s) => {
                 const mine = snacks.today.mine === s.id;
+                // A group deal needs a backup, chosen on Snacks.
+                if (s.min && !mine) return (
+                  <Link key={s.id} href="/snacks" className="td-snack" style={{ display: "inline-flex", alignItems: "center" }} aria-label={`${s.name}: group deal, join on Snacks`}>
+                    <SnackThumb name={s.name} size={22} radius={11} hideFallback />
+                    <span>{s.name} · Join on Snacks ›</span>
+                  </Link>
+                );
                 return (
                   <button key={s.id} type="button" className="td-snack" aria-pressed={mine} disabled={!checkedIn || !snacks.today.open || pick.isPending}
                     style={{ display: "inline-flex", alignItems: "center" }}

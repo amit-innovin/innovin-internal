@@ -85,9 +85,14 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       await store.setSnackPick("2026-11-18", "ref-a", "fruit");
       await store.setSnackPick("2026-11-18", "ref-b", "fruit");
       await store.setSnackPick("2026-11-19", "ref-a", "samosa");
-      expect((await store.listSnackPicks("2026-11-18")).sort((x, y) => x.voterRef.localeCompare(y.voterRef))).toEqual([{ itemId: "fruit", voterRef: "ref-a" }, { itemId: "fruit", voterRef: "ref-b" }]);
+      expect((await store.listSnackPicks("2026-11-18")).sort((x, y) => x.voterRef.localeCompare(y.voterRef))).toEqual([{ itemId: "fruit", voterRef: "ref-a", backupId: null }, { itemId: "fruit", voterRef: "ref-b", backupId: null }]);
       await store.setSnackPick("2026-11-18", "ref-a", null);
-      expect(await store.listSnackPicks("2026-11-18")).toEqual([{ itemId: "fruit", voterRef: "ref-b" }]);
+      expect(await store.listSnackPicks("2026-11-18")).toEqual([{ itemId: "fruit", voterRef: "ref-b", backupId: null }]);
+      // A group-deal pick keeps its backup; switching to a plain pick clears it.
+      await store.setSnackPick("2026-11-18", "ref-b", "coffee", "fruit");
+      expect(await store.listSnackPicks("2026-11-18")).toEqual([{ itemId: "coffee", voterRef: "ref-b", backupId: "fruit" }]);
+      await store.setSnackPick("2026-11-18", "ref-b", "samosa");
+      expect(await store.listSnackPicks("2026-11-18")).toEqual([{ itemId: "samosa", voterRef: "ref-b", backupId: null }]);
     });
 
     it("records a snack order once and restores the original timestamps on undo", async () => {
@@ -790,6 +795,19 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect((await store.listSnackVotes()).filter((v) => v.itemId === item.id)).toEqual([]);
         expect(await store.setSnackStatus("missing", "dismissed", null)).toBe(false);
         expect((await store.listSnacks()).map((s) => s.name)).toEqual(["Makhana"]);
+      });
+
+      it("snacks: menu fields default on read, are saved on add and edited field by field", async () => {
+        const plain = await store.addSnack({ id: uid(), name: "Tea biscuit", note: "", status: "shelf", orderedAt: null, createdAt: iso() });
+        expect(await store.getSnack(plain.id)).toMatchObject({ price: null, section: null, veg: true, emoji: null, minQty: null, offOn: null });
+        const deal = await store.addSnack({ id: uid(), name: "Cold coffee", note: "", status: "shelf", orderedAt: null, createdAt: iso(1),
+          price: 45, section: "drinks", veg: true, emoji: "🧋", minQty: 5, offOn: null });
+        expect(await store.getSnack(deal.id)).toMatchObject({ price: 45, section: "drinks", emoji: "🧋", minQty: 5 });
+        expect(await store.updateSnack(deal.id, { price: 40, minQty: null, offOn: "2026-11-18", veg: false })).toBe(true);
+        expect(await store.getSnack(deal.id)).toMatchObject({ name: "Cold coffee", price: 40, section: "drinks", veg: false, emoji: "🧋", minQty: null, offOn: "2026-11-18" });
+        expect(await store.updateSnack(deal.id, { name: "Iced coffee", note: "less sugar", section: null })).toBe(true);
+        expect(await store.getSnack(deal.id)).toMatchObject({ name: "Iced coffee", note: "less sugar", section: null, price: 40 });
+        expect(await store.updateSnack("missing", { price: 10 })).toBe(false);
       });
 
       it("reading: one row per person per book, updated in place and removable", async () => {

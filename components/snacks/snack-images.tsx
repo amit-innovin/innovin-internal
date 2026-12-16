@@ -13,12 +13,17 @@ export function SnackThumb({
   size = 40,
   radius = 20,
   hideFallback = false,
+  emoji,
+  bg,
 }: {
   name: string;
   index?: number;
   size?: number;
   radius?: number;
   hideFallback?: boolean;
+  // The admin's emoji shows until (or instead of) a photo; without one, a cookie.
+  emoji?: string | null;
+  bg?: string;
 }) {
   const key = `${name}:${index}`;
   const [status, setStatus] = useState<{ key: string; state: "ok" | "err" } | null>(null);
@@ -38,13 +43,13 @@ export function SnackThumb({
         marginRight: hideFallback && loaded ? 6 : 0,
         borderRadius: radius,
         overflow: "hidden",
-        background: hideFallback ? "transparent" : "#FFF1C2",
+        background: hideFallback ? "transparent" : bg ?? "#FFF1C2",
         color: "#3D2E00",
         display: "inline-grid",
         placeItems: "center",
       }}
     >
-      {!hideFallback && <Cookie size={Math.max(12, Math.round(size * 0.5))} />}
+      {!hideFallback && (emoji ? <span style={{ fontSize: Math.round(size * 0.54), lineHeight: 1 }}>{emoji}</span> : <Cookie size={Math.max(12, Math.round(size * 0.5))} />)}
       {!failed && (
         <img
           key={key}

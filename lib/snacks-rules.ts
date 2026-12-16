@@ -44,3 +44,44 @@ export function pickCounts(picks: { itemId: string; voterRef?: string }[], itemI
 
 // Home's tea row: only while a round is still on today, and only once you've checked in.
 export const teaToShow = (tea: { round: unknown } | null | undefined, checkedIn: boolean) => checkedIn && !!tea?.round;
+
+// The menu. ₹50 a head is the owner's budget per person; the sections are the canvas's, in its order,
+// and an item with none shows under "Other".
+export const SNACK_BUDGET = 50;
+export const SNACK_SECTIONS = ["savoury", "sweet", "bakery", "healthy", "drinks"] as const;
+export const SECTION_LABEL: Record<(typeof SNACK_SECTIONS)[number] | "other", string> = { savoury: "Savoury", sweet: "Sweet", bakery: "Bakery", healthy: "Healthy", drinks: "Drinks", other: "Other" };
+
+type SettleItem = { id: string; status: string; minQty?: number | null };
+type SettlePick = { itemId: string; voterRef: string; backupId: string | null };
+export type Settled = {
+  // What each person ends up with (null: nothing, e.g. a deal fell short and the backup is gone).
+  final: Record<string, string | null>;
+  // Final quantities to order, per shelf item.
+  counts: Record<string, number>;
+  // Group deals that fell short: how many joined.
+  short: Record<string, number>;
+};
+
+// Settles today's picks into an order. A group deal happens only if at least its minimum joined;
+// otherwise everyone who joined gets their backup. Backups are plain items, so this is one pass.
+// A pick (or backup) for something no longer on the shelf gets nothing.
+export function settleOrder(items: SettleItem[], picks: SettlePick[]): Settled {
+  const shelf = new Map(items.filter((i) => i.status === "shelf").map((i) => [i.id, i]));
+  const joined = pickCounts(picks, [...shelf.keys()]);
+  const short: Record<string, number> = {};
+  for (const [id, item] of shelf) if (item.minQty && joined[id] < item.minQty) short[id] = joined[id];
+  const final: Record<string, string | null> = {};
+  for (const p of picks) {
+    let got: string | null = shelf.has(p.itemId) ? p.itemId : null;
+    if (got && got in short) got = p.backupId && shelf.has(p.backupId) && !shelf.get(p.backupId)!.minQty ? p.backupId : null;
+    final[p.voterRef] = got;
+  }
+  const counts = Object.fromEntries([...shelf.keys()].map((id) => [id, 0]));
+  for (const got of Object.values(final)) if (got) counts[got] += 1;
+  return { final, counts, short };
+}
+
+// "Popular today": the most-picked items, at least two picks each, most first (ties by name order given).
+export function popularToday(counts: Record<string, number>, limit = 3): string[] {
+  return Object.entries(counts).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([id]) => id);
+}

@@ -40,6 +40,7 @@ import type {
   TeaRound,
   PlanOverrideRow,
   SnackItem,
+  SnackPatch,
   BookRow,
   CheckinNudgeRow,
   ReadingRow,
@@ -413,6 +414,15 @@ CREATE TABLE IF NOT EXISTS snack_votes (
   voter_ref text NOT NULL,
   PRIMARY KEY (item_id, voter_ref)
 );
+-- The snack menu: price (whole rupees), section, veg, a fallback emoji, a group-deal minimum, and
+-- a day it's switched off; a group-deal pick's backup.
+ALTER TABLE snack_items ADD COLUMN IF NOT EXISTS price int;
+ALTER TABLE snack_items ADD COLUMN IF NOT EXISTS section text;
+ALTER TABLE snack_items ADD COLUMN IF NOT EXISTS veg boolean NOT NULL DEFAULT true;
+ALTER TABLE snack_items ADD COLUMN IF NOT EXISTS emoji text;
+ALTER TABLE snack_items ADD COLUMN IF NOT EXISTS min_qty int;
+ALTER TABLE snack_items ADD COLUMN IF NOT EXISTS off_on text;
+ALTER TABLE snack_picks ADD COLUMN IF NOT EXISTS backup_id text;
 CREATE TABLE IF NOT EXISTS books (
   id text PRIMARY KEY,
   title text NOT NULL,
@@ -472,7 +482,15 @@ const snack = (r: any): SnackItem => ({
   status: r.status,
   orderedAt: r.ordered_at ? r.ordered_at.toISOString?.() ?? r.ordered_at : null,
   createdAt: r.created_at?.toISOString?.() ?? r.created_at,
+  price: r.price ?? null,
+  section: r.section ?? null,
+  veg: r.veg ?? true,
+  emoji: r.emoji ?? null,
+  minQty: r.min_qty ?? null,
+  offOn: r.off_on ?? null,
 });
+// SnackPatch field → snack_items column, for updateSnack.
+const SNACK_COLUMNS = { name: "name", note: "note", price: "price", section: "section", veg: "veg", emoji: "emoji", minQty: "min_qty", offOn: "off_on" } as const;
 const hiRow = (r: any): HiRow => ({ id: r.id, date: r.date, from: r.from_email, to: r.to_email, kind: r.kind, atTime: r.at_time ?? null, reply: r.reply ?? null, createdAt: r.created_at?.toISOString?.() ?? r.created_at, repliedAt: r.replied_at ? r.replied_at.toISOString?.() ?? r.replied_at : null });
 const planOverride = (r: any): PlanOverrideRow => ({ email: r.email, date: r.date, planned: r.planned });
 const isoOf = (v: any): string => v?.toISOString?.() ?? v;
@@ -830,9 +848,9 @@ class PgStore implements Store {
     const res = await this.q(`SELECT * FROM tea_answers WHERE date = $1 ORDER BY created_at`, [date]);
     return res.rows.map((r) => ({ date: r.date, round: r.round as TeaRound, email: r.email, going: r.going, createdAt: r.created_at?.toISOString?.() ?? r.created_at }));
   }
-  async setSnackPick(date: string, voterRef: string, itemId: string | null) {
+  async setSnackPick(date: string, voterRef: string, itemId: string | null, backupId: string | null = null) {
     if (itemId === null) await this.q(`DELETE FROM snack_picks WHERE date = $1 AND voter_ref = $2`, [date, voterRef]);
-    else await this.q(`INSERT INTO snack_picks (date, voter_ref, item_id) VALUES ($1,$2,$3) ON CONFLICT (date, voter_ref) DO UPDATE SET item_id = EXCLUDED.item_id`, [date, voterRef, itemId]);
+    else await this.q(`INSERT INTO snack_picks (date, voter_ref, item_id, backup_id) VALUES ($1,$2,$3,$4) ON CONFLICT (date, voter_ref) DO UPDATE SET item_id = EXCLUDED.item_id, backup_id = EXCLUDED.backup_id`, [date, voterRef, itemId, backupId]);
   }
   async setSnackOrder(date: string, at: string | null) {
     await this.init();
@@ -870,8 +888,8 @@ class PgStore implements Store {
     }
   }
   async listSnackPicks(date: string) {
-    const res = await this.q(`SELECT item_id, voter_ref FROM snack_picks WHERE date = $1`, [date]);
-    return res.rows.map((r) => ({ itemId: r.item_id as string, voterRef: r.voter_ref as string }));
+    const res = await this.q(`SELECT item_id, voter_ref, backup_id FROM snack_picks WHERE date = $1`, [date]);
+    return res.rows.map((r) => ({ itemId: r.item_id as string, voterRef: r.voter_ref as string, backupId: (r.backup_id as string | null) ?? null }));
   }
   async getSetting<T = unknown>(key: string) {
     const res = await this.q(`SELECT value FROM settings WHERE key = $1`, [key]);
@@ -881,7 +899,8 @@ class PgStore implements Store {
     await this.q(`INSERT INTO settings (key, value) VALUES ($1,$2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [key, JSON.stringify(value)]);
   }
   async addSnack(row: SnackItem) {
-    await this.q(`INSERT INTO snack_items (id, name, note, status, ordered_at, created_at) VALUES ($1,$2,$3,$4,$5,$6)`, [row.id, row.name, row.note, row.status, row.orderedAt, row.createdAt]);
+    await this.q(`INSERT INTO snack_items (id, name, note, status, ordered_at, created_at, price, section, veg, emoji, min_qty, off_on) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      [row.id, row.name, row.note, row.status, row.orderedAt, row.createdAt, row.price ?? null, row.section ?? null, row.veg ?? true, row.emoji ?? null, row.minQty ?? null, row.offOn ?? null]);
     return row;
   }
   async getSnack(id: string) {
@@ -894,6 +913,13 @@ class PgStore implements Store {
   }
   async setSnackStatus(id: string, status: SnackItem["status"], orderedAt: string | null) {
     const res = await this.q(`UPDATE snack_items SET status = $2, ordered_at = $3 WHERE id = $1`, [id, status, orderedAt]);
+    return (res.rowCount ?? 0) > 0;
+  }
+  async updateSnack(id: string, patch: SnackPatch) {
+    const keys = (Object.keys(patch) as (keyof SnackPatch)[]).filter((k) => patch[k] !== undefined && k in SNACK_COLUMNS);
+    if (!keys.length) return !!(await this.getSnack(id));
+    const sets = keys.map((k, i) => `${SNACK_COLUMNS[k]} = $${i + 2}`).join(", ");
+    const res = await this.q(`UPDATE snack_items SET ${sets} WHERE id = $1`, [id, ...keys.map((k) => patch[k])]);
     return (res.rowCount ?? 0) > 0;
   }
   async toggleSnackVote(itemId: string, voterRef: string) {

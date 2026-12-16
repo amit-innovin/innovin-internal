@@ -3,13 +3,10 @@
 import { useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { useEffect, useRef, useState } from "react";
-import { CalendarOff, Coffee, Cookie } from "lucide-react";
-import {
-  useAddClosedDay, useClosedDays, useExtendSnackOrder, useRemoveClosedDay, useSetSnackTimes, useSnacks, useSnackTimes, useSnackWrite, useTea,
-  type Snacks, type SnackTimes,
-} from "@/lib/queries";
-import { SnackImagesSheet, SnackThumb } from "@/components/snacks/snack-images";
-import { Loading, PageHead, Tabs, clockIST, dayLabel, fmtTime, hm, todayIST, useSnack } from "./ui";
+import { CalendarOff, Coffee } from "lucide-react";
+import { useAddClosedDay, useClosedDays, useRemoveClosedDay, useSetSnackTimes, useSnackTimes, useTea, type SnackTimes } from "@/lib/queries";
+import { SnackShelf } from "./snack-shelf";
+import { Loading, PageHead, Tabs, dayLabel, fmtTime, todayIST, useSnack } from "./ui";
 
 type Tab = "closed" | "tea" | "shelf";
 
@@ -24,7 +21,7 @@ export function OfficePage() {
         options={[["closed", "Closed days"], ["tea", "Tea & snack times"], ["shelf", "Snack shelf"]]} />
       {tab === "closed" && <ClosedDays />}
       {tab === "tea" && <TeaTimes />}
-      {tab === "shelf" && <Shelf />}
+      {tab === "shelf" && <SnackShelf />}
     </>
   );
 }
@@ -152,130 +149,6 @@ function TeaTimes() {
         </ul>
         )}
       </section>
-    </div>
-  );
-}
-
-type ShelfAction = { id: string; action: "add" | "dismiss" | "remove" };
-
-function Shelf() {
-  const snacks = useSnacks();
-  const act = useSnackWrite<ShelfAction>("PATCH");
-  const order = useSnackWrite<{ action: "order-placed" | "order-undo" }>("PATCH");
-  const extend = useExtendSnackOrder();
-  const stock = useSnackWrite<{ name: string; shelf: true }>("POST");
-  const snack = useSnack();
-  const [tab, setTab] = useState<"ideas" | "shelf">("ideas");
-  const [name, setName] = useState("");
-  const [browseName, setBrowseName] = useState<string | null>(null);
-  const [pickedImages, setPickedImages] = useState<Record<string, { query: string; index: number }>>({});
-  if (!snacks.data) return <Loading what="the snack shelf" error={snacks.error} onRetry={() => snacks.refetch()} />;
-  const data: Snacks = snacks.data;
-  const picks = data.shelf.map((s) => ({ name: s.name, n: data.today.picks?.find((p) => p.itemId === s.id)?.count ?? 0 })).filter((p) => p.n > 0).sort((a, b) => b.n - a.n);
-  const maxPick = Math.max(1, picks[0]?.n ?? 1);
-  const ordered = data.today.ordered;
-  const newName = name.trim();
-  const dup = !!newName && data.shelf.some((s) => s.name.toLowerCase() === newName.toLowerCase());
-  const run = (a: ShelfAction, ok: string) => act.mutate(a, { onSuccess: () => snack(ok), onError: (e) => snack(e.message) });
-  return (
-    <div className="m3a-cols">
-      <section aria-labelledby="ord-h" className="m3a-half m3a-card" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <h2 id="ord-h" className="m3-title">Today&apos;s order</h2>
-          {ordered
-            ? <span className="m3a-tag" style={{ background: "#CDEBD6", color: "#0B3D1F" }}>Ordered{data.today.orderedAt ? ` at ${clockIST(data.today.orderedAt)}` : ""}</span>
-            : <span className="m3a-tag" style={{ background: "#FFDDB0", color: "#4A2800" }}>Goes in at {hm(data.today.orderAt)}</span>}
-        </div>
-        {picks.length > 0 ? (
-          <ul className="m3a-list">
-            {picks.map((p) => (
-              <li key={p.name} style={{ padding: "10px 0", display: "flex", flexDirection: "column", gap: 6 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 15, fontWeight: 600 }}>
-                  <span>{p.name}</span>
-                  <span>{p.n}</span>
-                </div>
-                <div aria-hidden="true" style={{ height: 6, borderRadius: 3, background: "#E8EDF4", overflow: "hidden" }}>
-                  <div className="m3-bar-fill" style={{ width: `${Math.round((p.n / maxPick) * 100)}%`, height: "100%", borderRadius: 3, background: "var(--m3-primary)" }} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 0", color: "var(--m3-on-surface-variant)" }}>
-            <Cookie size={18} aria-hidden="true" />
-            <span className="m3-small">No snack picks today yet.</span>
-          </div>
-        )}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {!ordered && <button type="button" className="m3-btn m3-btn-filled" disabled={order.isPending} onClick={() => order.mutate({ action: "order-placed" }, { onError: (e) => snack(e.message) })}>Mark ordered</button>}
-          {!ordered && (
-            <>
-              <button type="button" className="m3-btn m3-btn-tonal" disabled={extend.isPending} onClick={() => extend.mutate({ minutes: 30 }, { onSuccess: (t) => snack(`Cutoff extended to ${hm(t.orderAt)}`), onError: (e) => snack(e.message) })}>Extend +30m</button>
-              <button type="button" className="m3-btn m3-btn-outlined" disabled={extend.isPending} onClick={() => extend.mutate({ minutes: 60 }, { onSuccess: (t) => snack(`Cutoff extended to ${hm(t.orderAt)}`), onError: (e) => snack(e.message) })}>Extend +1h</button>
-            </>
-          )}
-          {data.today.canUndo && <button type="button" className="m3-btn m3-btn-text" disabled={order.isPending} onClick={() => order.mutate({ action: "order-undo" }, { onSuccess: () => snack("Order mark removed"), onError: (e) => snack(e.message) })}>Undo</button>}
-        </div>
-      </section>
-      <section aria-label="Suggestions and shelf" className="m3a-half m3a-card m3a-flush" style={{ gap: 0 }}>
-        <Tabs label="Suggestions and shelf" value={tab} onPick={setTab} style={{ padding: "0 8px" }} options={[["ideas", `Suggestions · ${data.suggestions.length}`], ["shelf", `Shelf · ${data.shelf.length}`]]} />
-        {tab === "ideas" ? (
-          <div role="tabpanel" aria-label="Suggestions">
-            <ul className="m3a-list">
-              {data.suggestions.map((x) => {
-                const preview = pickedImages[x.name.toLowerCase()];
-                return (
-                  <li key={x.id} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 60, padding: "8px 12px 8px 20px", boxSizing: "border-box", flexWrap: "wrap" }}>
-                    <SnackThumb name={preview?.query ?? x.name} index={preview?.index ?? 0} size={36} radius={12} />
-                    <span style={{ flex: "1 1 120px" }}>{x.name}</span>
-                    <span className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}><span aria-hidden="true">+{x.votes}</span><span className="vh">{x.votes} {x.votes === 1 ? "person asked" : "people asked"} for this</span></span>
-                    <button type="button" className="m3-btn m3-btn-text" style={{ height: 36 }} aria-label={`Fetch possible images for ${x.name}`} onClick={() => setBrowseName(x.name)}>Images</button>
-                    <button type="button" className="m3-btn m3-btn-tonal" style={{ height: 36, padding: "0 14px" }} aria-label={`Add ${x.name} to the shelf`} disabled={act.isPending} onClick={() => run({ id: x.id, action: "add" }, `${x.name} added to the shelf`)}>Add to shelf</button>
-                    <button type="button" className="m3-btn m3-btn-text" style={{ height: 36 }} aria-label={`Dismiss ${x.name}`} disabled={act.isPending} onClick={() => run({ id: x.id, action: "dismiss" }, `${x.name} dismissed`)}>Dismiss</button>
-                  </li>
-                );
-              })}
-            </ul>
-            {data.suggestions.length === 0 && <p className="m3-body" style={{ margin: 0, padding: "16px 20px 20px", color: "var(--m3-on-surface-variant)" }}>No new suggestions.</p>}
-          </div>
-        ) : (
-          <div role="tabpanel" aria-label="Shelf">
-            <ul className="m3a-list">
-              {data.shelf.map((x) => {
-                const preview = pickedImages[x.name.toLowerCase()];
-                return (
-                  <li key={x.id} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 56, padding: "6px 12px 6px 20px", boxSizing: "border-box" }}>
-                    <SnackThumb name={preview?.query ?? x.name} index={preview?.index ?? 0} size={36} radius={12} />
-                    <span style={{ flex: 1 }}>{x.name}</span>
-                    <button type="button" className="m3-btn m3-btn-text" aria-label={`Fetch possible images for ${x.name}`} onClick={() => setBrowseName(x.name)}>Images</button>
-                    <button type="button" className="m3-btn m3-btn-text" aria-label={`Remove ${x.name}`} disabled={act.isPending} onClick={() => run({ id: x.id, action: "remove" }, `${x.name} taken off the shelf`)}>Remove</button>
-                  </li>
-                );
-              })}
-            </ul>
-            {data.shelf.length === 0 && <p className="m3-body" style={{ margin: 0, padding: "12px 20px", color: "var(--m3-on-surface-variant)" }}>The shelf is empty.</p>}
-            <div className="m3a-topline" style={{ display: "flex", gap: 8, padding: "12px 20px 16px", alignItems: "flex-end", flexWrap: "wrap" }}>
-              <div className="m3a-fcol" style={{ flex: "1 1 160px" }}><label htmlFor="sh-new" className="m3a-lbl">Add a snack</label><input id="sh-new" className="m3a-field" maxLength={60} placeholder="Roasted chana" value={name} onChange={(e) => setName(e.target.value)} /></div>
-              <button type="button" className="m3-btn m3-btn-text" style={{ height: 44, flex: "none" }} disabled={!newName} onClick={() => setBrowseName(newName)}>Images</button>
-              <button type="button" className="m3-btn m3-btn-outlined" style={{ height: 44, flex: "none" }} disabled={!newName || dup || stock.isPending}
-                onClick={() => stock.mutate({ name: newName, shelf: true }, { onSuccess: () => { setName(""); snack(`${newName} added to the shelf`); }, onError: (e) => snack(e.message) })}>Add</button>
-            </div>
-            {dup && <p role="alert" className="m3a-alert" style={{ padding: "0 20px 16px" }}>That&apos;s already on the shelf.</p>}
-          </div>
-        )}
-      </section>
-      {browseName && (
-        <SnackImagesSheet
-          itemName={browseName}
-          shelfItems={tab === "shelf" ? data.shelf : []}
-          selected={pickedImages}
-          onPick={(index, query, itemName) => {
-            setPickedImages((prev) => ({ ...prev, [itemName.toLowerCase()]: { query, index } }));
-            snack(`Previewing fetched photo for ${itemName}`);
-          }}
-          onClose={() => setBrowseName(null)}
-        />
-      )}
     </div>
   );
 }

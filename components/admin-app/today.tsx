@@ -138,7 +138,7 @@ export function TodayPage() {
     if (d.holder?.overdue) needs.push({ id: `dev-out-${d.id}`, title: `${d.name} out over a day · with ${d.holder.name}`, href: "/admin/devices", urgent: false, icon: Smartphone, tone: ["#CAE6FF", "#001E30"] });
     if (d.status === "damaged" || d.status === "lost") needs.push({ id: `dev-st-${d.id}`, title: `${d.name} ${d.status === "lost" ? "marked lost" : "reported damaged"}`, href: "/admin/devices", urgent: d.status === "lost", icon: Smartphone, tone: ["#FFF3CC", "#5C4300"] });
   }
-  const orderNeed = snacks.data ? snackNeed(snacks.data.today, snacks.data.shelf.length, hm) : null;
+  const orderNeed = snacks.data ? snackNeed(snacks.data.today, snacks.data.shelf.filter((x) => !x.offToday).length, hm) : null;
   if (orderNeed) needs.push({ id: "order", title: orderNeed.title, href: "/admin/office?tab=shelf", urgent: orderNeed.urgent, icon: Cookie, tone: ["#CDEBD6", "#0B3D1F"] });
 
   const t = data.tea;
@@ -172,7 +172,9 @@ export function TodayPage() {
     { key: "out", label: "Not checked in", color: "var(--m3-on-surface-variant)", count: counts.notMarked, sub: `of ${counts.active} active`, icon: Clock },
   ];
 
-  const snackPicksTotal = snacks.data?.today.picks?.reduce((s, x) => s + x.count, 0) ?? 0;
+  // Once ordered, the settled total: short group deals moved to backups (or to nothing).
+  const snackOrdered = !!snacks.data?.today.ordered;
+  const snackPicksTotal = snacks.data?.today.picks?.reduce((s, x) => s + (snackOrdered ? x.final : x.count), 0) ?? 0;
   const pendingNudge = notMarked.filter((p) => !p.checkinNudged);
   const sendCheckinNudge = () =>
     nudgeCheckin.mutate(
@@ -316,7 +318,7 @@ export function TodayPage() {
                   <span className="m3-icon m3-tone-success" aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 16 }}><Cookie size={16} strokeWidth={2} /></span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontWeight: 600 }}>{snacks.data.today.ordered ? "Snacks marked ordered" : `Snack order at ${hm(snacks.data.today.orderAt)}`}</div>
-                    <div className="m3-small">{snackPicksTotal} {snackPicksTotal === 1 ? "pick" : "picks"} today · {snacks.data.suggestions.length} suggestions</div>
+                    <div className="m3-small">{snackPicksTotal} {snackOrdered ? (snackPicksTotal === 1 ? "snack ordered" : "snacks ordered") : snackPicksTotal === 1 ? "pick" : "picks"} today · {snacks.data.suggestions.length} suggestions</div>
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>

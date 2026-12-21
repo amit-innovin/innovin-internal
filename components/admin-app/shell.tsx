@@ -11,6 +11,7 @@ import { Avatar } from "@/components/m3";
 import { InhouseMark } from "@/components/m3/icons";
 import { Sheet } from "@/components/m3/sheet";
 import { readError, send } from "@/lib/fetcher";
+import { clearSpeakUpDraft } from "@/lib/speak-up";
 import { useAllAway, useAllGrievances, useReported } from "@/lib/queries";
 import { MeContext } from "./ui";
 
@@ -35,6 +36,7 @@ const activePage = (pathname: string) =>
 async function signOut() {
   const res = await send("/api/auth/logout", { method: "POST" });
   if (!res.ok) return toast.error(await readError(res));
+  clearSpeakUpDraft();
   window.location.assign("/");
 }
 

@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
 import { InhouseMark } from "@/components/m3/icons";
 import { readError, send } from "@/lib/fetcher";
+import { clearSpeakUpDraft } from "@/lib/speak-up";
 import { ACCOUNT_MENU, activeNav, navFor, tabDirection, type NavIcon } from "@/lib/nav";
 
 const NAV_ICON: Record<NavIcon, LucideIcon> = { today: Sun, feed: Newspaper, days: CalendarDays, snacks: Coffee, browse: LayoutGrid };
@@ -21,6 +22,7 @@ async function signOut() {
     toast.error(await readError(res));
     return false;
   }
+  clearSpeakUpDraft();
   window.location.assign("/");
   return true;
 }

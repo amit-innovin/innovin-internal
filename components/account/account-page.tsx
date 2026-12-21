@@ -5,6 +5,7 @@ import { Avatar, ListRow, QueryState } from "@/components/m3";
 import { PageHero } from "@/components/m3/hero";
 import { Sheet } from "@/components/m3/sheet";
 import { readError, send } from "@/lib/fetcher";
+import { clearSpeakUpDraft } from "@/lib/speak-up";
 import { useAccount, useHideBirthday, type Account } from "@/lib/queries";
 import { useSayHiSetting } from "@/components/home/say-hi";
 import { usePush } from "@/lib/use-push";
@@ -21,6 +22,7 @@ async function signOut() {
     toast.error(await readError(res));
     return false;
   }
+  clearSpeakUpDraft();
   window.location.assign("/");
   return true;
 }

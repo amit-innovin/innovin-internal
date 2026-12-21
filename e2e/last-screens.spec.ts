@@ -39,16 +39,61 @@ test.describe("Help", () => {
 });
 
 test.describe("Sign in", () => {
-  test("one card: Continue with Google, and plain errors", async ({ page }) => {
+  test("a greeting, Continue with Google, Speak up without signing in", async ({ page }) => {
     await page.goto("/sign-in");
-    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
-    await expect(page.getByText("Use your @innovinlabs.com Google account.")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening)$/ })).toBeVisible();
+    await expect(page.getByText(/Use your @innovinlabs\.com Google account\./)).toBeVisible();
     await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveAttribute("href", /\/api\/auth\/google\?next=/);
-    await expect(page.getByText(/Live Digital ID Card|Manage your workspace/)).toHaveCount(0);
-    await page.goto("/sign-in?auth=failed");
-    await expect(page.getByRole("alert").filter({ hasText: "That didn’t work" })).toHaveText("That didn’t work. Use your @innovinlabs.com Google account.");
-    await page.goto("/sign-in?auth=busy");
-    await expect(page.getByRole("alert").filter({ hasText: "Too many tries" })).toHaveText("Too many tries. Wait a minute and try again.");
+    await expect(page.getByText("Lappy")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Speak up without signing in/ })).toHaveAttribute("href", "/grievances");
+    await expect(page.getByText("New phone? Install inhouse from Help once you’re in.")).toBeVisible();
+  });
+
+  test("errors show once, plainly, and keep where you were going", async ({ page }) => {
+    const errors: [string, string][] = [
+      ["failed", "That didn’t work. Use your @innovinlabs.com Google account."],
+      ["busy", "Too many tries. Wait a minute and try again."],
+      ["left", "This account no longer has access."],
+      ["unavailable", "Sign-in isn’t working right now. Try again in a minute."],
+    ];
+    for (const [code, text] of errors) {
+      await page.goto(`/sign-in?next=%2Fadmin&auth=${code}`);
+      await expect(page.getByRole("heading", { level: 1, name: "Let’s try that again" })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: text })).toHaveText(text);
+    }
+    // The error is dropped from the address bar (a refresh shows the plain page); ?next= stays.
+    await expect(page).toHaveURL(/\/sign-in\?next=%2Fadmin$/);
+    // (Next's route announcer is also role="alert", so count alerts that say something.)
+    const anyError = page.getByRole("alert").filter({ hasText: /\S/ });
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: /^Good / })).toBeVisible();
+    await expect(anyError).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Continue with Google" })).toHaveAttribute("href", "/api/auth/google?next=%2Fadmin");
+    // Unknown codes show nothing.
+    await page.goto("/sign-in?auth=toString");
+    await expect(page.getByRole("heading", { level: 1, name: /^Good / })).toBeVisible();
+    await expect(anyError).toHaveCount(0);
+  });
+
+  test("tapping Google shows it's opening, once, and offers Try again when slow", async ({ page }) => {
+    let starts = 0;
+    // 204 keeps the browser on this page, so the loading state can be seen.
+    await page.route("**/api/auth/google**", async (route) => { starts += 1; await route.fulfill({ status: 204 }); });
+    await page.clock.install();
+    await page.goto("/sign-in");
+    const google = page.getByRole("link", { name: "Continue with Google" });
+    await google.click();
+    const opening = page.getByRole("link", { name: "Opening Google…" });
+    await expect(opening).toHaveAttribute("aria-busy", "true");
+    // A second tap (forced: the link is aria-disabled while loading) must not start another sign-in.
+    await opening.click({ force: true });
+    await page.waitForTimeout(300);
+    expect(starts).toBe(1);
+    await page.clock.fastForward(6000);
+    await expect(page.getByText("Still waiting? Google may have opened in another tab.")).toBeVisible();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(google).toBeVisible();
+    await expect(page.getByText(/Still waiting/)).toHaveCount(0);
   });
 });
 

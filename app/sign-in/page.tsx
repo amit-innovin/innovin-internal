@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { SignInCard } from "@/components/auth/sign-in-card";
 import { currentActor } from "@/lib/admin";
 import { sanitizeNext } from "@/lib/auth";
+import { greeting } from "@/lib/format";
 import { googleConfigured } from "@/lib/google";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,9 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
   const requested = sanitizeNext(params.next ?? "/");
   const next = requested.startsWith("/sign-in") ? "/" : requested;
   if (await currentActor()) redirect(next);
-  // "unavailable" needs no error: without Google configured the card says sign-in isn't set up.
-  return <SignInCard googleEnabled={googleConfigured()} next={next} error={params.auth ? AUTH_ERRORS[params.auth] : undefined} />;
+  // Only known codes show an error (Object.hasOwn: "?auth=toString" must not reach the prototype).
+  const code = params.auth && Object.hasOwn(AUTH_ERRORS, params.auth) ? params.auth : undefined;
+  const error = code ? AUTH_ERRORS[code] : undefined;
+  // Greeting in IST on the server, so server and client render the same text.
+  return <SignInCard googleEnabled={googleConfigured()} next={next} greeting={error ? "Let’s try that again" : greeting()} error={error} errorCode={code} />;
 }

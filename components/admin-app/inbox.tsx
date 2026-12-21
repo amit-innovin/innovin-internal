@@ -83,3 +83,12 @@ export function ConfirmDialog({ title, body, confirm, onCancel, onConfirm }: { t
     </dialog>
   );
 }
+
+// Messages / Feedback board: the board's pill toggle on the title row.
+export function ViewSwitch({ value, options, onPick }: { value: InboxView; options: [InboxView, string][]; onPick: (v: InboxView) => void }) {
+  return (
+    <div role="tablist" aria-label="Inbox" className="asu-views">
+      {options.map(([v, text]) => <button key={v} type="button" role="tab" aria-selected={value === v} onClick={() => onPick(v)}>{text}</button>)}
+    </div>
+  );
+}

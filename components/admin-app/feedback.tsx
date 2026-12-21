@@ -2,20 +2,25 @@
 // Admin › Speak up › Feedback board: the public suggestions board, to mark items Open, Planned or
 // Done and reply. Admins see what members see: the name a person posted with, or "Anonymous" (an
 // anonymous item stores no author, so there is nobody to show), and the Me too count, never who.
-// Every item shows its day only, never a time: an hour could point back at an anonymous author.
+// Every item shows whole days only, never a time: an hour could point back at an anonymous author.
 import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Lightbulb } from "lucide-react";
+import { Check, ChevronLeft, Lightbulb } from "lucide-react";
 import { Avatar } from "@/components/m3";
 import { useHeldSend } from "@/lib/actions";
 import { FEEDBACK_STATUSES, REPLY_MAX, sortItems, statusCounts, type FeedbackItem } from "@/lib/feedback";
 import { useFeedback, useRemoveFeedback, type FeedbackBoard } from "@/lib/queries";
 import type { FeedbackStatus } from "@/lib/types";
 import { ConfirmDialog, SearchBox, inboxHref, isTyping, useInboxKeys } from "./inbox";
-import { Loading, dayLabel, istDay, todayIST, useSnack } from "./ui";
+import { Loading, istDay, todayIST, useSnack } from "./ui";
 
 const STATUS: Record<FeedbackStatus, [string, string, string]> = { open: ["Open", "#EBEEF4", "#41474D"], planned: ["Planned", "#CAE6FF", "#001E30"], done: ["Done", "#CDEBD6", "#0B3D1F"] };
-const day = (iso: string) => (istDay(iso) === todayIST() ? "Today" : dayLabel(istDay(iso)));
+// Whole days only ("today", "2 d ago", "1 w ago"), never hours: an hour could point back at an
+// anonymous author, and anonymous items store only the day anyway.
+const ago = (iso: string) => {
+  const d = Math.max(0, Math.round((Date.parse(todayIST()) - Date.parse(istDay(iso))) / 86_400_000));
+  return d === 0 ? "today" : d < 7 ? `${d} d ago` : `${Math.floor(d / 7)} w ago`;
+};
 type Sort = "top" | "new";
 
 export function FeedbackView({ wide, go }: { wide: boolean; go: (href: string, push?: boolean) => void }) {
@@ -27,6 +32,7 @@ export function FeedbackView({ wide, go }: { wide: boolean; go: (href: string, p
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [flash, setFlash] = useState<{ id: string; text: string } | null>(null);
   const [confirm, setConfirm] = useState<FeedbackItem | null>(null);
+  const [closed, setClosed] = useState(false);
 
   const show = FEEDBACK_STATUSES.find((s) => s === params.get("show")) ?? "open";
   const sort: Sort = params.get("sort") === "new" ? "new" : "top";
@@ -35,7 +41,7 @@ export function FeedbackView({ wide, go }: { wide: boolean; go: (href: string, p
   const counts = statusCounts(items);
   const needle = q.trim().toLowerCase();
   const shown = sortItems(items.filter((i) => i.status === show && (!needle || `${i.text} ${i.who ?? "Anonymous"} ${i.category}`.toLowerCase().includes(needle))), sort);
-  const sel = items.find((i) => i.id === idParam) ?? (wide ? shown[0] : undefined) ?? null;
+  const sel = closed ? null : items.find((i) => i.id === idParam) ?? (wide ? shown[0] : undefined) ?? null;
   const pos = sel ? shown.findIndex((i) => i.id === sel.id) : -1;
   const href = (id: string | null, o: { show?: FeedbackStatus; sort?: Sort } = {}) =>
     inboxHref({ view: "feedback", show: o.show ?? show, sort: (o.sort ?? sort) === "new" ? "new" : null, id });
@@ -80,6 +86,7 @@ export function FeedbackView({ wide, go }: { wide: boolean; go: (href: string, p
   const step = (d: number) => {
     if (!shown.length) return;
     const n = pos < 0 ? 0 : Math.max(0, Math.min(shown.length - 1, pos + d));
+    setClosed(false);
     go(href(shown[n].id));
   };
   const back = () => go(href(null));
@@ -89,7 +96,7 @@ export function FeedbackView({ wide, go }: { wide: boolean; go: (href: string, p
     if (e.ctrlKey || e.metaKey) return;
     if (e.key === "j") { e.preventDefault(); step(1); }
     else if (e.key === "k") { e.preventDefault(); step(-1); }
-    else if (e.key === "Escape" && !wide && idParam) back();
+    else if (e.key === "Escape" && sel) { if (wide) { setClosed(true); go(href(null)); } else back(); }
   });
 
   if (!board.data) return <Loading what="Feedback" error={board.error} onRetry={() => board.refetch()} />;
@@ -108,9 +115,9 @@ export function FeedbackView({ wide, go }: { wide: boolean; go: (href: string, p
   );
 
   const detail = sel && (
-    <FeedbackDetail key={sel.id} item={sel} pos={pos} total={shown.length} draft={drafts[sel.id] ?? saved(sel)} dirty={dirty(sel)}
+    <FeedbackDetail key={sel.id} item={sel} draft={drafts[sel.id] ?? saved(sel)} dirty={dirty(sel)}
       flash={flash?.id === sel.id ? flash.text : ""} removing={remove.isPending}
-      onPrev={() => step(-1)} onNext={() => step(1)} onBack={wide ? undefined : back} onStatus={(s) => setStatus(sel, s)}
+      onBack={wide ? undefined : back} onStatus={(s) => setStatus(sel, s)}
       onDraft={(v) => { setFlash(null); setDrafts((d) => ({ ...d, [sel.id]: v.slice(0, REPLY_MAX) })); }}
       onDiscard={() => dropDraft(sel.id)} onSave={() => saveReply(sel)} onRemove={() => setConfirm(sel)} />
   );
@@ -140,15 +147,14 @@ export function FeedbackView({ wide, go }: { wide: boolean; go: (href: string, p
               const [label, bg, fg] = STATUS[i.status];
               return (
                 <li key={i.id}>
-                  <button type="button" className="asu-row asu-frow" aria-current={wide && sel?.id === i.id ? "true" : undefined} onClick={() => go(href(i.id), !wide)}>
+                  <button type="button" className="asu-row asu-frow" aria-current={wide && sel?.id === i.id ? "true" : undefined} onClick={() => { setClosed(false); go(href(i.id), !wide); }}>
                     {i.who ? <Avatar name={i.who} size={36} /> : <span className="asu-anon-av" aria-hidden="true">?</span>}
                     <span className="asu-frow-main">
-                      <span className="m3-small"><b>{i.who ?? "Anonymous"}</b> · {i.category} · {day(i.at)}</span>
+                      <span className="m3-small"><b>{i.who ?? "Anonymous"}</b> · {i.category} · {ago(i.at)}</span>
                       <span className="asu-snip">{i.text}</span>
                     </span>
                     <span className="asu-frow-end">
                       <span className="m3a-tag" style={{ background: bg, color: fg }}>{label}</span>
-                      {dirty(i) && <span className="m3a-tag" style={{ background: "#FFDDB0", color: "#4A2800" }}>Unsaved</span>}
                       <span className="m3-small">👍 {i.votes}</span>
                     </span>
                   </button>
@@ -159,7 +165,10 @@ export function FeedbackView({ wide, go }: { wide: boolean; go: (href: string, p
           {shown.length === 0 && (
             <div className="asu-empty">
               <span aria-hidden="true" className="m3-icon m3-tone-secondary"><Lightbulb size={20} strokeWidth={1.9} /></span>
-              <b>{needle ? `No feedback matches “${q.trim()}”` : "Nothing here."}</b>
+              <span className="asu-empty-text">
+                <b>{needle ? `No feedback matches “${q.trim()}”` : "Nothing here"}</b>
+                <span className="m3-small">{needle ? "Search looks at the post, name and category." : "Posts land here as people write them."}</span>
+              </span>
             </div>
           )}
           {wide && <p className="asu-keys" aria-hidden="true">Public board · everyone sees status and reply · j / k next</p>}
@@ -172,15 +181,15 @@ export function FeedbackView({ wide, go }: { wide: boolean; go: (href: string, p
 }
 
 function FeedbackDetail(p: {
-  item: FeedbackItem; pos: number; total: number; draft: string; dirty: boolean; flash: string; removing: boolean;
-  onPrev: () => void; onNext: () => void; onBack?: () => void; onStatus: (s: FeedbackStatus) => void;
+  item: FeedbackItem; draft: string; dirty: boolean; flash: string; removing: boolean;
+  onBack?: () => void; onStatus: (s: FeedbackStatus) => void;
   onDraft: (v: string) => void; onDiscard: () => void; onSave: () => void; onRemove: () => void;
 }) {
   const { item } = p;
   const [label, bg, fg] = STATUS[item.status];
   const noteLine = p.dirty ? "● Unsaved · not public until you Save" : p.flash;
   return (
-    <article className="asu-card" aria-label={`${item.category} feedback from ${day(item.at)}`}>
+    <article className="asu-card" aria-label={`${item.category} feedback from ${ago(item.at)}`}>
       {p.onBack && (
         <div className="asu-back">
           <button type="button" className="m3-icon-btn" aria-label="Back to feedback" onClick={p.onBack}><ChevronLeft size={24} strokeWidth={2} aria-hidden="true" /></button>
@@ -191,15 +200,10 @@ function FeedbackDetail(p: {
         {item.who ? <Avatar name={item.who} size={40} /> : <span className="asu-anon-av asu-anon-lg" aria-hidden="true">?</span>}
         <span className="asu-who">
           <b>{item.who ?? "Anonymous"}</b>
-          <span className="m3-small">{item.category} · {day(item.at)}{item.who ? "" : " · no author stored"}</span>
+          <span className="m3-small">{item.category} · {ago(item.at)}{item.who ? "" : " · no author stored"}</span>
         </span>
         <span className="asu-grow" />
         <span className="m3a-tag" style={{ background: bg, color: fg }}>{label}</span>
-        <span className="asu-pager">
-          <button type="button" className="m3-icon-btn" aria-label="Previous post" disabled={p.pos <= 0} onClick={p.onPrev}><ChevronLeft size={20} strokeWidth={2} aria-hidden="true" /></button>
-          <span className="m3-small">{p.pos >= 0 ? `${p.pos + 1} of ${p.total}` : `– of ${p.total}`}</span>
-          <button type="button" className="m3-icon-btn" aria-label="Next post" disabled={p.pos < 0 ? p.total === 0 : p.pos >= p.total - 1} onClick={p.onNext}><ChevronRight size={20} strokeWidth={2} aria-hidden="true" /></button>
-        </span>
       </div>
       <p className="asu-text asu-body">{item.text}</p>
       <span className="m3-small">👍 {item.votes} {item.votes === 1 ? "person wants" : "people want"} this</span>

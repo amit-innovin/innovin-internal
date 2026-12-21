@@ -10,8 +10,8 @@ import { Check, ChevronDown, ChevronLeft, ChevronRight, Flag, Lock, ShieldCheck 
 import { useHeldSend } from "@/lib/actions";
 import { useAllGrievances, useFeedback, useRemovePost, useReported, type Grievance, type ReportedPost } from "@/lib/queries";
 import { FeedbackView } from "./feedback";
-import { ConfirmDialog, SearchBox, inboxHref, isTyping, useInboxKeys, useRefreshOverview, useWide, type InboxView } from "./inbox";
-import { Loading, PageHead, Tabs, dayLabel, istDay, todayIST, useSnack } from "./ui";
+import { ConfirmDialog, SearchBox, inboxHref, isTyping, useInboxKeys, useRefreshOverview, useWide, ViewSwitch, type InboxView } from "./inbox";
+import { Loading, PageHead, dayLabel, istDay, todayIST, useSnack } from "./ui";
 
 type Status = Grievance["status"];
 const STATUS: [Status, string, string, string][] = [["open", "New", "#D3E5F5", "#0C1D29"], ["in_progress", "In progress", "#FFDDB0", "#4A2800"], ["resolved", "Resolved", "#CDEBD6", "#0B3D1F"]];
@@ -25,7 +25,7 @@ type Filter = "open" | "resolved" | "all";
 export const day = (iso: string) => (istDay(iso) === todayIST() ? "Today" : dayLabel(istDay(iso)));
 // Messages carry the day only, so waiting is counted in whole days.
 const ageDays = (iso: string) => Math.max(0, Math.round((Date.parse(todayIST()) - Date.parse(istDay(iso))) / 86_400_000));
-const waiting = (g: Grievance) => (g.status === "resolved" || ageDays(g.createdAt) === 0 ? "" : `waiting ${ageDays(g.createdAt)} d`);
+const waiting = (g: Grievance) => (g.status === "resolved" ? "" : ageDays(g.createdAt) === 0 ? "new today" : `waiting ${ageDays(g.createdAt)} d`);
 const late = (g: Grievance) => g.status !== "resolved" && (g.urgent || ageDays(g.createdAt) >= 7);
 
 export function SpeakUpPage() {
@@ -40,13 +40,16 @@ export function SpeakUpPage() {
   const fbOpen = board.data?.items.filter((i) => i.status === "open").length;
   // On a phone an open item fills the screen, with its own back arrow.
   const focused = !wide && !!params.get("id");
+  const views = (
+    <ViewSwitch value={view} onPick={(v) => go(inboxHref({ view: v }))}
+      options={[["messages", `Messages${msgOpen === undefined ? "" : ` · ${msgOpen} open`}`], ["feedback", `Feedback board${fbOpen === undefined ? "" : ` · ${fbOpen} open`}`]]} />
+  );
   return (
     <div className="asu">
       {!focused && (
         <>
-          <PageHead title="Speak up" eyebrow="Admin · Anonymous Inbox" sub="Urgent messages and reported Feed posts come first." />
-          <Tabs label="Inbox" value={view} style={{ marginBottom: 16 }} onPick={(v: InboxView) => go(inboxHref({ view: v }))}
-            options={[["messages", `Messages${msgOpen === undefined ? "" : ` · ${msgOpen} open`}`], ["feedback", `Feedback board${fbOpen === undefined ? "" : ` · ${fbOpen} open`}`]]} />
+          <PageHead title="Speak up" eyebrow="Admin · Anonymous Inbox" sub="Urgent messages and reported Feed posts come first." action={views} />
+          <div className="asu-views-phone">{views}</div>
         </>
       )}
       {view === "feedback" ? <FeedbackView wide={wide} go={go} /> : <MessagesView wide={wide} go={go} />}
@@ -67,6 +70,10 @@ function MessagesView({ wide, go }: { wide: boolean; go: (href: string, push?: b
   const [flash, setFlash] = useState<{ id: string; text: string } | null>(null);
   const [confirm, setConfirm] = useState<ReportedPost | null>(null);
   const [railOpen, setRailOpen] = useState(true);
+  // Esc closes the open message on wide screens ("Pick a message on the left").
+  const [closed, setClosed] = useState(false);
+  // Once reports were shown, an emptied queue says so instead of vanishing.
+  const [hadReports, setHadReports] = useState(false);
 
   const filter: Filter = (["open", "resolved", "all"] as const).find((f) => f === params.get("show")) ?? "open";
   const idParam = params.get("id");
@@ -76,10 +83,12 @@ function MessagesView({ wide, go }: { wide: boolean; go: (href: string, push?: b
     && (!needle || `${g.body} ${g.topic ?? ""} ${g.displayName ?? ""}`.toLowerCase().includes(needle)));
   const open = all.filter((g) => g.status !== "resolved").length;
   // Wide screens always show one message; on a phone nothing is open until it's tapped.
-  const sel = all.find((g) => g.id === idParam) ?? (wide ? shown[0] : undefined) ?? null;
+  const sel = closed ? null : all.find((g) => g.id === idParam) ?? (wide ? shown[0] : undefined) ?? null;
   const pos = sel ? shown.findIndex((g) => g.id === sel.id) : -1;
   const posts = reported.data ?? [];
+  if (posts.length > 0 && !hadReports) setHadReports(true);
   const href = (id: string | null, show: Filter = filter) => inboxHref({ view: "messages", show, id });
+  const openMsg = (id: string, push = false) => { setClosed(false); go(href(id), push); };
   const saved = (g: Grievance) => g.reply ?? "";
   const draftOf = (g: Grievance) => drafts[g.id] ?? saved(g);
   const dirty = (g: Grievance) => drafts[g.id] !== undefined && drafts[g.id].trim() !== saved(g);
@@ -136,7 +145,7 @@ function MessagesView({ wide, go }: { wide: boolean; go: (href: string, push?: b
   const step = (d: number) => {
     if (!shown.length) return;
     const n = pos < 0 ? 0 : Math.max(0, Math.min(shown.length - 1, pos + d));
-    go(href(shown[n].id));
+    openMsg(shown[n].id);
   };
   const back = () => go(href(null));
 
@@ -146,7 +155,7 @@ function MessagesView({ wide, go }: { wide: boolean; go: (href: string, push?: b
     if (e.key === "j") { e.preventDefault(); step(1); }
     else if (e.key === "k") { e.preventDefault(); step(-1); }
     else if (sel && (e.key === "1" || e.key === "2" || e.key === "3")) { e.preventDefault(); setStatus(sel, STATUS[Number(e.key) - 1][0]); }
-    else if (e.key === "Escape" && !wide && idParam) back();
+    else if (e.key === "Escape" && sel) { if (wide) { setClosed(true); go(href(null)); } else back(); }
   });
 
   if (!list.data) return <Loading what="Speak up" error={list.error} onRetry={() => list.refetch()} />;
@@ -170,7 +179,7 @@ function MessagesView({ wide, go }: { wide: boolean; go: (href: string, push?: b
   );
   if (!wide && sel) return <>{detail}{dialog}</>;
 
-  const rail = (posts.length > 0 || reported.isError) && (
+  const rail = (posts.length > 0 || hadReports || reported.isError) && (
     <section aria-label="Reported posts" className="asu-rail">
       <h2 className="asu-rail-head">
         <button type="button" aria-expanded={wide || railOpen} disabled={wide} onClick={() => setRailOpen((o) => !o)}>
@@ -185,6 +194,13 @@ function MessagesView({ wide, go }: { wide: boolean; go: (href: string, push?: b
             <div role="alert" className="asu-rail-err">
               <span>Couldn&apos;t load reported posts: {reported.error.message}</span>
               <button type="button" className="m3-btn m3-btn-outlined" onClick={() => reported.refetch()}>Try again</button>
+            </div>
+          )}
+          {posts.length === 0 && !reported.isError && (
+            <div className="asu-rail-done">
+              <span aria-hidden="true">✨</span>
+              <b>No reports left</b>
+              <span className="m3-small">This panel hides once the queue is empty.</span>
             </div>
           )}
           <ul className="m3a-list">
@@ -229,7 +245,7 @@ function MessagesView({ wide, go }: { wide: boolean; go: (href: string, push?: b
               return (
                 <li key={g.id}>
                   <button type="button" className={`asu-row${g.urgent ? " asu-urgent" : ""}`} aria-current={wide && sel?.id === g.id ? "true" : undefined}
-                    onClick={() => go(href(g.id), !wide)}>
+                    onClick={() => openMsg(g.id, !wide)}>
                     <span className="asu-row-top">
                       {g.urgent && <span className="m3a-tag" style={{ background: "#FFDAD6", color: "#410002" }}>Urgent</span>}
                       <b className="asu-topic">{g.topic ?? "No topic"}</b>
@@ -251,10 +267,13 @@ function MessagesView({ wide, go }: { wide: boolean; go: (href: string, push?: b
           {shown.length === 0 && (
             <div className="asu-empty">
               <span aria-hidden="true" className="m3-icon m3-tone-secondary"><ShieldCheck size={20} strokeWidth={1.9} /></span>
-              <b>{needle ? `No messages match “${q.trim()}”` : "Nothing here."}</b>
+              <span className="asu-empty-text">
+                <b>{needle ? `No messages match “${q.trim()}”` : "Nothing here."}</b>
+                <span className="m3-small">{needle ? "Search looks at the message, topic and signed name." : filter === "open" ? "Every message has been answered. 🎉" : "Messages show here once they’re resolved."}</span>
+              </span>
             </div>
           )}
-          {wide && <p className="asu-keys" aria-hidden="true">j / k next · 1 2 3 set status</p>}
+          {wide && <p className="asu-keys" aria-hidden="true">j / k next · 1 2 3 set status · Esc closes</p>}
         </section>
         {wide && <section aria-label="Message" className="asu-detail">{detail || <p className="asu-pick">Pick a message on the left.</p>}</section>}
         {wide && rail}
@@ -273,28 +292,36 @@ function MessageDetail(p: {
   const [, label, bg, fg] = statusOf(g.status);
   const saved = g.reply ?? "";
   const noteLine = p.dirty ? "● Unsaved changes · not sent until you Save" : p.flash;
+  // On a phone the arrows sit in the top bar beside Back, so they never wrap under the tags.
+  const pager = (
+    <span className="asu-pager">
+      <button type="button" className="m3-icon-btn" aria-label="Previous message" disabled={p.pos <= 0} onClick={p.onPrev}><ChevronLeft size={20} strokeWidth={2} aria-hidden="true" /></button>
+      <span className="m3-small">{p.pos >= 0 ? `${p.pos + 1} of ${p.total}` : `– of ${p.total}`}</span>
+      <button type="button" className="m3-icon-btn" aria-label="Next message" disabled={p.pos < 0 ? p.total === 0 : p.pos >= p.total - 1} onClick={p.onNext}><ChevronRight size={20} strokeWidth={2} aria-hidden="true" /></button>
+    </span>
+  );
   return (
     <article className={`asu-card${g.urgent ? " asu-urgent" : ""}`} aria-label={`${g.topic ?? "Message"} from ${day(g.createdAt)}`}>
       {p.onBack && (
         <div className="asu-back">
           <button type="button" className="m3-icon-btn" aria-label="Back to messages" onClick={p.onBack}><ChevronLeft size={24} strokeWidth={2} aria-hidden="true" /></button>
           <span className="m3-title">Speak up</span>
+          <span className="asu-grow" />
+          {pager}
         </div>
       )}
       <div className="asu-head">
         {g.urgent && <span className="m3a-tag" style={{ background: "#FFDAD6", color: "#410002" }}>Urgent</span>}
         {g.topic && <span className="m3a-tag" style={{ border: "1px solid #71787E", color: "#181C20" }}>{g.topic}</span>}
-        {g.displayName && <span className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>From {g.displayName}</span>}
         <span className="m3-small">{day(g.createdAt)}{waiting(g) && <span style={{ color: late(g) ? "var(--m3-error)" : undefined }}> · {waiting(g)}</span>}</span>
         <span className="asu-grow" />
         <span className="m3a-tag" style={{ background: bg, color: fg }}>{label}</span>
-        <span className="asu-pager">
-          <button type="button" className="m3-icon-btn" aria-label="Previous message" disabled={p.pos <= 0} onClick={p.onPrev}><ChevronLeft size={20} strokeWidth={2} aria-hidden="true" /></button>
-          <span className="m3-small">{p.pos >= 0 ? `${p.pos + 1} of ${p.total}` : `– of ${p.total}`}</span>
-          <button type="button" className="m3-icon-btn" aria-label="Next message" disabled={p.pos < 0 ? p.total === 0 : p.pos >= p.total - 1} onClick={p.onNext}><ChevronRight size={20} strokeWidth={2} aria-hidden="true" /></button>
-        </span>
+        {!p.onBack && pager}
       </div>
-      <p className="asu-text asu-body">{g.body}</p>
+      <div className="asu-msg">
+        {g.displayName && <span className="m3-small asu-from">From {g.displayName}</span>}
+        <p className="asu-text asu-body">{g.body}</p>
+      </div>
       {g.image && <img src={g.image} alt="Grievance attachment" className="asu-img" />}
       <span className="m3-small asu-lock"><Lock size={14} strokeWidth={2} aria-hidden="true" />Stored with the day only. No name, email, device or time, unless they chose to sign it.</span>
 

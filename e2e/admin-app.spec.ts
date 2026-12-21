@@ -209,6 +209,12 @@ test.describe("Admin app", () => {
     await expect(detail.getByRole("radio", { name: /In progress/ })).toHaveAttribute("aria-checked", "true");
     await page.locator("[data-sonner-toast]").filter({ hasText: "Status set to In progress" }).getByRole("button", { name: "Undo" }).click();
     await expect(detail.getByRole("radio", { name: /New/ })).toHaveAttribute("aria-checked", "true");
+    // Esc closes the open message; j opens the first one again.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("Escape");
+    await expect(detail.getByText("Pick a message on the left.")).toBeVisible();
+    await page.keyboard.press("j");
+    await expect(detail).toContainText(/1 of \d+/);
   });
 
   test("Speak up: removing a reported post asks first", async ({ page, browser }) => {

@@ -100,14 +100,20 @@ test.describe("Feedback board", () => {
 
     // An admin marks it Done with a reply.
     const admin = await person(browser, ADMIN_EMAIL);
+    // The old address opens the Feedback board inside Speak up.
     await admin.page.goto("/admin/feedback");
+    await expect(admin.page).toHaveURL(/\/admin\/speak-up\?view=feedback$/);
+    await admin.page.getByRole("button", { name: new RegExp(text) }).click();
     const item = admin.page.getByRole("article").filter({ hasText: text });
-    await expect(item.getByText("Anonymous")).toBeVisible();
+    await expect(item.getByText("Anonymous", { exact: true })).toBeVisible();
+    await expect(item.getByText(/no author stored/)).toBeVisible();
     await item.getByLabel("Reply everyone sees").fill("Booth arriving Friday");
-    await item.getByRole("button", { name: "Save reply" }).click();
-    await expect(admin.page.getByText("Reply saved")).toBeVisible();
+    await item.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(admin.page.locator("[data-sonner-toast]").filter({ hasText: "Reply saved" })).toBeVisible();
     await item.getByRole("radio", { name: "Done" }).click();
-    await expect(admin.page.getByText("Marked Done")).toBeVisible();
+    await expect(admin.page.locator("[data-sonner-toast]").filter({ hasText: "Marked Done" })).toBeVisible();
+    // Both are held for the Undo window; wait for them to go out.
+    await expect(admin.page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 12_000 });
     await admin.close();
 
     // The author sees it moved, with the reply, and gets told on this browser.

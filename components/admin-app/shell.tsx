@@ -5,12 +5,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Ellipsis, ExternalLink, Lightbulb, LogOut, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Users, Wifi, type LucideIcon } from "lucide-react";
+import { Building2, CalendarDays, Ellipsis, ExternalLink, LogOut, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Users, Wifi, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
 import { InhouseMark } from "@/components/m3/icons";
 import { Sheet } from "@/components/m3/sheet";
 import { readError, send } from "@/lib/fetcher";
+import { clearSpeakUpDraft } from "@/lib/speak-up";
 import { useAllAway, useAllGrievances, useReported, useWifiReports } from "@/lib/queries";
 import { MeContext } from "./ui";
 
@@ -24,10 +25,9 @@ export const ADMIN_PAGES: Page[] = [
   { id: "wifi", label: "Wi-Fi reports", tabLabel: "Wi-Fi", href: "/admin/wifi", icon: Wifi, sub: "Wi-Fi reports to acknowledge and fix" },
   { id: "claims", label: "Claims", href: "/admin/claims", icon: Receipt, sub: "Reimbursements to approve and pay" },
   { id: "devices", label: "Devices", href: "/admin/devices", icon: Smartphone, sub: "Company devices, owners, who has them; personal devices" },
-  { id: "feedback", label: "Feedback", href: "/admin/feedback", icon: Lightbulb, sub: "The public board: mark items Planned or Done, reply" },
 ];
 const BAR = ["today", "people", "speak", "publish"];
-const MORE = ["office", "wifi", "claims", "devices", "feedback"];
+const MORE = ["office", "wifi", "claims", "devices"];
 
 const activePage = (pathname: string) =>
   pathname === "/admin" ? "today" : ADMIN_PAGES.find((p) => p.href !== "/admin" && (pathname === p.href || pathname.startsWith(`${p.href}/`)))?.id ?? null;
@@ -35,6 +35,7 @@ const activePage = (pathname: string) =>
 async function signOut() {
   const res = await send("/api/auth/logout", { method: "POST" });
   if (!res.ok) return toast.error(await readError(res));
+  clearSpeakUpDraft();
   window.location.assign("/");
 }
 
@@ -84,7 +85,7 @@ export function AdminShell({ name, email, children }: { name: string; email: str
   const grievances = useAllGrievances();
   const reported = useReported();
   const away = useAllAway();
-  const speakWaiting = (grievances.data?.filter((g) => g.status === "open").length ?? 0) + (reported.data?.length ?? 0);
+  const speakWaiting = (grievances.data?.filter((g) => g.status !== "resolved").length ?? 0) + (reported.data?.length ?? 0);
   const pendingLeaves = away.data?.filter((a) => a.type === "leave" && a.status === "pending").length ?? 0;
   const wifi = useWifiReports();
   const wifiNew = wifi.data?.filter((w) => w.status === "new").length ?? 0;

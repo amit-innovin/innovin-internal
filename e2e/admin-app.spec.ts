@@ -132,13 +132,114 @@ test.describe("Admin app", () => {
 
     await admin(page, "/admin/speak-up");
     const reported = page.getByRole("region", { name: "Reported posts" });
-    const row = reported.locator("li, .m3-row").filter({ hasText: body });
+    const row = reported.locator("li").filter({ hasText: body });
     await row.getByRole("button", { name: /^Keep/ }).click();
     await expect(reported.getByText(body)).toHaveCount(0);
-    const msg = page.locator("article, li, .m3-card").filter({ hasText: message }).first();
+    // Keep is held: Undo is offered, and the post's reports are cleared once it runs out.
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Post kept" }).getByRole("button", { name: "Undo" })).toBeVisible();
+
+    // Wide screens show the list and the message side by side; phones open the message on its own.
+    await page.getByRole("button", { name: new RegExp(message) }).click();
+    const msg = page.getByRole("article").filter({ hasText: message });
     await msg.getByLabel("Note the sender sees").fill("Electrician booked for Friday");
-    await msg.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText("Saved")).toBeVisible();
+    await expect(msg.getByText("Unsaved changes")).toBeVisible();
+    await msg.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(msg.getByText("Saved ✓")).toBeVisible();
+    await expect(msg.getByRole("group", { name: "On their phone" })).toContainText("They see: “Electrician booked for Friday”");
+    // The note reaches the sender only after the Undo window.
+    await expect.poll(async () => {
+      const all: { body: string; reply?: string }[] = await (await page.request.get("/api/grievances")).json();
+      return all.find((g) => g.body === message)?.reply;
+    }, { timeout: 12_000 }).toBe("Electrician booked for Friday");
+    await expect.poll(async () => {
+      const posts: { id: string }[] = await (await page.request.get("/api/admin/reported")).json();
+      return posts.some((p) => p.id === post.id);
+    }, { timeout: 12_000 }).toBe(false);
+  });
+
+  test("Speak up: a status change waits for Undo, and a note can be discarded", async ({ page, browser }) => {
+    const reporter = await member(browser, "admin-undo");
+    const message = uniqueText("The printer on the 2nd floor jams");
+    await reporter.page.request.post("/api/grievances", { data: { body: message, topic: "Facilities" } });
+    await reporter.close();
+
+    await admin(page, "/admin/speak-up");
+    await page.getByRole("button", { name: new RegExp(message) }).click();
+    const msg = page.getByRole("article").filter({ hasText: message });
+    await msg.getByRole("radio", { name: /In progress/ }).click();
+    await expect(msg.getByRole("radio", { name: /In progress/ })).toHaveAttribute("aria-checked", "true");
+    await expect(msg.getByText("Undo in the toast keeps “New”")).toBeVisible();
+    await page.locator("[data-sonner-toast]").filter({ hasText: "Status set to In progress" }).getByRole("button", { name: "Undo" }).click();
+    await expect(msg.getByRole("radio", { name: /New/ })).toHaveAttribute("aria-checked", "true");
+    await page.waitForTimeout(5_500);
+    const all: { body: string; status: string }[] = await (await page.request.get("/api/grievances")).json();
+    expect(all.find((g) => g.body === message)?.status).toBe("open");
+
+    // A suggested note only fills the box; Discard puts it back as it was.
+    const note = msg.getByLabel("Note the sender sees");
+    await msg.getByRole("group", { name: "Suggested notes" }).getByRole("button", { name: /^We’re looking into it/ }).click();
+    await expect(note).toHaveValue("We’re looking into it this week.");
+    await msg.getByRole("button", { name: "Discard" }).click();
+    await expect(note).toHaveValue("");
+
+    if (page.viewportSize()!.width < 1100) {
+      await msg.getByRole("button", { name: "Back to messages" }).click();
+      await expect(page.getByRole("region", { name: "Messages" })).toBeVisible();
+    }
+  });
+
+  test("Speak up: keys move through the list and set the status", async ({ page, browser }) => {
+    test.skip(page.viewportSize()!.width < 1100, "keyboard board is the wide layout");
+    const reporter = await member(browser, "admin-keys");
+    const first = uniqueText("Keys one");
+    const second = uniqueText("Keys two");
+    await reporter.page.request.post("/api/grievances", { data: { body: first, topic: "Workplace" } });
+    await reporter.page.request.post("/api/grievances", { data: { body: second, topic: "Workplace" } });
+    await reporter.close();
+
+    await admin(page, "/admin/speak-up");
+    await page.locator(".asu-row").first().click();
+    const detail = page.getByRole("region", { name: "Message", exact: true });
+    await expect(detail).toContainText(/1 of \d+/);
+    await page.keyboard.press("j");
+    await expect(detail).toContainText(/2 of \d+/);
+    await page.keyboard.press("k");
+    await expect(detail).toContainText(/1 of \d+/);
+    await page.keyboard.press("2");
+    await expect(detail.getByRole("radio", { name: /In progress/ })).toHaveAttribute("aria-checked", "true");
+    await page.locator("[data-sonner-toast]").filter({ hasText: "Status set to In progress" }).getByRole("button", { name: "Undo" }).click();
+    await expect(detail.getByRole("radio", { name: /New/ })).toHaveAttribute("aria-checked", "true");
+    // Esc closes the open message; j opens the first one again.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("Escape");
+    await expect(detail.getByText("Pick a message on the left.")).toBeVisible();
+    await page.keyboard.press("j");
+    await expect(detail).toContainText(/1 of \d+/);
+  });
+
+  test("Speak up: removing a reported post asks first", async ({ page, browser }) => {
+    const author = await member(browser, "admin-rm-author");
+    const body = uniqueText("Post to remove");
+    await author.page.request.post("/api/notices", { data: { kind: "quote", body, title: "", attribution: "", color: "purple", anonymous: false } });
+    await author.close();
+    const reporter = await member(browser, "admin-rm-reporter");
+    const post = (await (await reporter.page.request.get("/api/feed")).json()).posts.find((p: { body?: string }) => p.body === body);
+    await reporter.page.request.post("/api/notices/report", { data: { id: post.id } });
+    await reporter.close();
+
+    await admin(page, "/admin/speak-up");
+    const reported = page.getByRole("region", { name: "Reported posts" });
+    const row = reported.locator("li").filter({ hasText: body });
+    await row.getByRole("button", { name: /^Remove/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Remove this post from the Feed?" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(row).toBeVisible();
+    await row.getByRole("button", { name: /^Remove/ }).click();
+    await dialog.getByRole("button", { name: "Remove post" }).click();
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Post removed from the Feed" })).toBeVisible();
+    await expect(reported.getByText(body)).toHaveCount(0);
   });
 
   test("Publish: an announcement reaches a member as a dialog", async ({ page, browser }) => {

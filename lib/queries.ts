@@ -367,7 +367,7 @@ export type Reading = {
   finishedThisYear: number;
 };
 
-export type Account = { email: string; name: string; role: "admin" | "member"; team: string | null; pic: Pic | null; birthday: string | null; birthdaySource: "zoho" | "admin" | null; hideBirthday: boolean; officeDays: number[]; sayHi: boolean };
+export type Account = { email: string; name: string; role: "admin" | "member"; team: string | null; pic: Pic | null; defaultTone: number; birthday: string | null; birthdaySource: "zoho" | "admin" | null; hideBirthday: boolean; officeDays: number[]; sayHi: boolean };
 export const useAccount = () => useQuery({ queryKey: ["account"], queryFn: () => fetchJSON<Account>("/api/account") });
 // Show or hide your birthday on the Feed (it shows unless hidden).
 export function useHideBirthday() {

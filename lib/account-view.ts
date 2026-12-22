@@ -1,4 +1,4 @@
-import { picOf } from "./pictures";
+import { picOf, toneFor } from "./pictures";
 import { store } from "./store";
 import { zohoPeople } from "./zoho-people";
 
@@ -10,7 +10,7 @@ export async function accountView(email: string, role: "admin" | "member") {
   const fromZoho = person?.birthday ?? null;
   const birthday = fromZoho ?? me?.birthday ?? null;
   return {
-    email, name: me?.name ?? email, role, team: person?.team ?? null, pic: picOf(me),
+    email, name: me?.name ?? email, role, team: person?.team ?? null, pic: picOf(me, email), defaultTone: toneFor(email),
     birthday, birthdaySource: fromZoho ? "zoho" as const : birthday ? "admin" as const : null,
     hideBirthday: me?.hideBirthday ?? false,
     officeDays: me?.officeDays ?? [], sayHi: me?.sayHi ?? false,

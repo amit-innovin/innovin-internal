@@ -35,7 +35,6 @@ const KIND: Record<N["kind"], { icon: LucideIcon; bg: string; color: string; gro
 const FILTERS = [["all", "All"], ["unread", "Unread"], ["you", "For you"], ["act", "To do"], ["updates", "Updates"]] as const;
 type Filter = (typeof FILTERS)[number][0];
 const FADE_MS = 2500;
-const AVATAR = ["#FFD9E2", "#CAE6FF", "#CDEBD6", "#FFE08A", "#EBDCFF"];
 
 const istDay = (ms: number) => new Date(ms + 5.5 * 3_600_000).toISOString().slice(0, 10);
 // Today, Yesterday, Earlier this week (since Monday), Earlier.
@@ -153,7 +152,7 @@ function Wishes({ n }: { n: N }) {
       <div className="nt-wishes">
         {(n.wishes ?? []).map((w, i) => (
           <div key={i} className="nt-wish">
-            <Avatar name={w.from} pic={w.pic} size={36} className="nt-ini" style={{ background: AVATAR[i % AVATAR.length] }} />
+            <Avatar name={w.from} pic={w.pic} size={36} className="nt-ini" />
             <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}><b style={{ fontSize: 14 }}>{w.from}</b><span className="nt-wish-text">{w.text}</span></span>
           </div>
         ))}

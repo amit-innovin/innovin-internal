@@ -24,7 +24,7 @@ describe("groupAround", () => {
   });
 
   it("lists remote and approved leave by first name, never you or anyone who has left", () => {
-    expect(result).toEqual({ remote: [{ name: "Ravi", pic: null }], leave: [{ name: "Neha", pic: null }, { name: "Zoe", pic: null }] });
+    expect(result).toEqual({ remote: [{ name: "Ravi", pic: expect.objectContaining({ kind: "initials" }) }], leave: [{ name: "Neha", pic: expect.objectContaining({ kind: "initials" }) }, { name: "Zoe", pic: expect.objectContaining({ kind: "initials" }) }] });
   });
   it("keeps office people out (Home's In office list has them) and a mark beats leave", () => {
     expect(result.remote.map((p) => p.name)).not.toContain("Asha");

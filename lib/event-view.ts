@@ -49,7 +49,7 @@ export function eventViews(input: {
   const viewer = input.viewer.toLowerCase();
   const byEmail = new Map(input.employees.map((e) => [e.email.toLowerCase(), e]));
   const nameOf = (email: string) => shortName(byEmail.get(email.toLowerCase())?.name, email);
-  const picFor = (email: string) => picOf(byEmail.get(email.toLowerCase()));
+  const picFor = (email: string) => picOf(byEmail.get(email.toLowerCase()), email);
   const person = (email: string): EventPerson => (email.toLowerCase() === viewer ? { name: nameOf(email), pic: picFor(email), me: true } : { name: nameOf(email), pic: picFor(email) });
   const byName = (a: EventPerson, b: EventPerson) => Number(!!b.me) - Number(!!a.me) || a.name.localeCompare(b.name);
 

@@ -130,7 +130,7 @@ function Crop({ src, onBack, onUse }: { src: Loaded; onBack: () => void; onUse: 
   );
 }
 
-export function PicturePicker({ name, pic, onPick, onClose }: { name: string; pic: Pic | null; onPick: (c: PictureChoice) => void; onClose: () => void }) {
+export function PicturePicker({ name, pic, defaultTone, onPick, onClose }: { name: string; pic: Pic | null; defaultTone: number; onPick: (c: PictureChoice) => void; onClose: () => void }) {
   const [src, setSrc] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -148,7 +148,7 @@ export function PicturePicker({ name, pic, onPick, onClose }: { name: string; pi
     img.src = url;
   }
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]); };
-  const tone = pic?.kind === "initials" ? pic.tone : pic ? -1 : 0;
+  const tone = pic?.kind === "initials" ? pic.tone : pic ? -1 : defaultTone;
 
   return (
     <Sheet open onClose={onClose} label={src ? "Move and zoom" : "Your picture"}>
@@ -185,7 +185,7 @@ export function PicturePicker({ name, pic, onPick, onClose }: { name: string; pi
                   style={{ background: t.bg, color: t.fg }} onClick={() => onPick({ kind: "initials", tone: i })}>{initials(name)}</button>
               ))}
             </div>
-            {pic?.kind === "photo" && <button type="button" className="ac-remove" onClick={() => onPick({ kind: "initials", tone: 0 })}>Remove photo</button>}
+            {pic?.kind === "photo" && <button type="button" className="ac-remove" onClick={() => onPick({ kind: "initials", tone: defaultTone })}>Remove photo</button>}
           </>
         )}
         <span className="m3-small ac-wide-only">Esc closes · Enter confirms</span>

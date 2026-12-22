@@ -12,7 +12,7 @@ import { clashWith, countdown, eventEnd, googleCalendarLink, istDay, mapsLink, o
 import { useEvent, useEventList, type EventPerson } from "@/lib/queries";
 import { todayIST } from "@/lib/time";
 import { useAnswer } from "./actions";
-import { catOf, dayTitle, faceBg, timeLabel, timeRange } from "./event-ui";
+import { catOf, dayTitle, timeLabel, timeRange } from "./event-ui";
 
 type Tab = "going" | "notGoing" | "noAnswer";
 const ist = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", ...o }).format(new Date(iso));
@@ -129,7 +129,7 @@ export function EventPage({ id }: { id: string }) {
       <div role="tabpanel" className="ev-people">
         {shown.map((p) => (
           <span key={`${p.name}${p.me ? "-me" : ""}`} className={`ev-person${p.me ? " me" : ""}`}>
-            <Avatar name={p.name} pic={p.pic} size={30} className="ev-face" style={{ background: faceBg(p.name), fontSize: 11 }} />
+            <Avatar name={p.name} pic={p.pic} size={30} className="ev-face" style={{ fontSize: 11 }} />
             {p.me ? `${p.name} (you)` : p.name}
           </span>
         ))}

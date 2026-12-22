@@ -26,7 +26,7 @@ export function stepLeague(employees: EmployeeRow[], rows: StepsRow[], today: st
     for (const r of rows) if (filter(r) && byEmail.has(r.email)) totals.set(r.email, (totals.get(r.email) ?? 0) + counted(r));
     return [...totals]
       .filter(([, n]) => n > 0)
-      .map(([email, n]) => ({ email, name: firstName(byEmail.get(email)!), pic: picOf(byEmail.get(email)), steps: n, streak: stepStreak(rows.filter((r) => r.email === email && r.hit).map((r) => r.date), today), me: email === viewer }))
+      .map(([email, n]) => ({ email, name: firstName(byEmail.get(email)!), pic: picOf(byEmail.get(email), email), steps: n, streak: stepStreak(rows.filter((r) => r.email === email && r.hit).map((r) => r.date), today), me: email === viewer }))
       .sort((a, b) => b.steps - a.steps || a.name.localeCompare(b.name));
   };
   const week = table((r) => r.date >= from && r.date <= today);

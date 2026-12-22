@@ -86,7 +86,19 @@ test.describe("Navigation", () => {
   // Removed features: their old links (bookmarks, notifications, chat messages) go Home with a
   // temporary redirect — never a 404. The old query string rides along (Next passes it
   // through) and Home ignores it, so the assertion is on the path.
-  for (const old of ["/pantry", "/planner", "/people?ping=a%40innovinlabs.com", "/admin/pantry"]) {
+  // /people was retired, then came back on 4 Dec 2026 as the People directory: it opens there now.
+  test("/people opens the People directory, even from an old ?ping= link", async ({ page }) => {
+    await signInEmployee(page, undefined, "/");
+    await page.goto("/people?ping=a%40innovinlabs.com");
+    await expect(page).toHaveURL((url) => url.pathname === "/people");
+    await expect(page.getByRole("heading", { level: 1, name: "People" })).toBeVisible();
+  });
+  test("/people asks a signed-out visitor to sign in", async ({ page }) => {
+    await page.goto("/people");
+    await expect(page).toHaveURL(/\/sign-in/);
+  });
+
+  for (const old of ["/pantry", "/planner", "/admin/pantry"]) {
     test(`old link ${old} lands on Home when signed in`, async ({ page }) => {
       await signInEmployee(page, undefined, "/");
       const res = await page.goto(old);

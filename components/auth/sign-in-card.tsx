@@ -1,27 +1,94 @@
-import { HomeScene } from "@/components/m3/art";
-import { InhouseMark } from "@/components/m3/icons";
+"use client";
 
-// Sign in (canvas: M3SignIn): one card on the surface colour, the morning office scene, and Google.
-export function SignInCard({ googleEnabled, next, error }: { googleEnabled: boolean; next: string; error?: string }) {
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { Lappy } from "@/components/m3/lappy";
+
+const SLOW_MS = 6000;
+
+// Sign in (canvas: SignInPhone, SignInDesktop). Phone: one column. Desktop: Lappy panel left, sign-in right.
+// The Google button stays a plain <a href> (never next/link): a prefetch would trip the CSP.
+export function SignInCard({ googleEnabled, next, greeting, error, errorCode }: {
+  googleEnabled: boolean;
+  next: string;
+  greeting: string;
+  error?: string;
+  errorCode?: string;
+}) {
+  const [state, setState] = useState<"idle" | "loading" | "slow">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const loading = state !== "idle";
+
+  useEffect(() => {
+    // Show an error once: drop ?auth= so a refresh or a reopened tab shows the plain page. Keep ?next=.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("auth")) {
+      url.searchParams.delete("auth");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    }
+    // Back from Google restores this page from the back-forward cache: don't leave it on "Opening Google…".
+    const onShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      clearTimeout(timer.current);
+      setState("idle");
+    };
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      window.removeEventListener("pageshow", onShow);
+      clearTimeout(timer.current);
+    };
+  }, []);
+
+  const start = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // One sign-in at a time: a second tap must not start a second OAuth flow.
+    if (loading) {
+      e.preventDefault();
+      return;
+    }
+    setState("loading");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState("slow"), SLOW_MS);
+  };
+
+  const reset = () => {
+    clearTimeout(timer.current);
+    setState("idle");
+  };
+
+  const actions = (
+    <>
+      {error && !loading && <p key={errorCode} role="alert" className="si-error">{error}</p>}
+      {googleEnabled ? (
+        <a href={`/api/auth/google?next=${encodeURIComponent(next)}`} onClick={start} aria-busy={loading || undefined} aria-disabled={loading || undefined} className={`si-google${loading ? " is-loading" : ""}`}>
+          {loading ? <span className="si-spin" aria-hidden="true" /> : <GoogleMark />}
+          {loading ? "Opening Google…" : "Continue with Google"}
+        </a>
+      ) : (
+        <p role="status" className="si-note">Sign-in isn’t set up on this server yet. Ask an admin.</p>
+      )}
+      {state === "slow" && (
+        <p className="si-slow">Still waiting? Google may have opened in another tab. <button type="button" onClick={reset}>Try again</button></p>
+      )}
+    </>
+  );
+
   return (
-    <div className="m3" style={{ minHeight: "100dvh", boxSizing: "border-box", background: "var(--m3-ground)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 16px" }}>
-      <main style={{ width: "100%", maxWidth: 440, background: "var(--m3-surface)", borderRadius: 28, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-        <div aria-hidden="true" style={{ position: "relative", height: 205, background: "#D6ECFA", overflow: "hidden" }}><HomeScene time="morning" /></div>
-        <div className="m3-stack" style={{ padding: "28px 24px 24px", gap: 16 }}>
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-            <InhouseMark size={26} />
-            <span style={{ fontSize: 20, fontWeight: 700, letterSpacing: "-0.02em", color: "var(--m3-primary)" }}>inhouse</span>
-          </div>
-          <div className="m3-stack" style={{ gap: 6 }}>
-            <h1 className="m3-h1">Sign in</h1>
-            <p className="m3-body" style={{ margin: 0, color: "var(--m3-on-surface-variant)" }}>Use your @innovinlabs.com Google account.</p>
-          </div>
-          {error && <p role="alert" style={{ margin: 0, background: "#FFDAD6", color: "#410002", borderRadius: 12, padding: "12px 14px", fontSize: 14, lineHeight: "20px" }}>{error}</p>}
-          {googleEnabled ? (
-            <a href={`/api/auth/google?next=${encodeURIComponent(next)}`} className="m3-btn m3-btn-filled" style={{ height: 48, gap: 10 }}><GoogleMark />Continue with Google</a>
-          ) : (
-            <p role="status" style={{ margin: 0, background: "var(--m3-surface-container)", borderRadius: 12, padding: "12px 14px", fontSize: 14, lineHeight: "20px" }}>Sign-in isn&apos;t set up on this server yet. Ask an admin.</p>
-          )}
+    <div className="m3 si">
+      <section className="si-art">
+        <span className="si-word si-word-desk">inhouse</span>
+        <div className="si-lappy-desk"><Lappy size={240} animated /></div>
+      </section>
+      <main className="si-main">
+        <div className="si-head">
+          <div className="si-lappy-phone"><Lappy size={150} animated /></div>
+          <span className="si-word si-word-phone">inhouse</span>
+          <h1 className="si-greet">{greeting}</h1>
+          <p className="si-tag">Tea, snacks, your days and the team, in one place. Use your @innovinlabs.com Google account.</p>
+        </div>
+        <div className="si-foot">
+          <div className="si-card">{actions}</div>
+          <Link href="/grievances" className="si-speak">💬 Speak up without signing in</Link>
+          <span className="si-hint">New phone? Install inhouse from Help once you’re in.</span>
         </div>
       </main>
     </div>
@@ -29,5 +96,5 @@ export function SignInCard({ googleEnabled, next, error }: { googleEnabled: bool
 }
 
 function GoogleMark() {
-  return <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12V14h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.8 3-4.3 3-7.3ZM12 22c2.7 0 5-.9 6.6-2.5L15.4 17c-.9.6-2 1-3.4 1a6 6 0 0 1-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22ZM6.4 13.9A6 6 0 0 1 6 12c0-.7.1-1.3.4-1.9V7.5H3.1A10 10 0 0 0 2 12c0 1.6.4 3.1 1.1 4.5l3.3-2.6ZM12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A9.6 9.6 0 0 0 12 2a10 10 0 0 0-8.9 5.5l3.3 2.6A6 6 0 0 1 12 6Z" /></svg>;
+  return <span className="si-g" aria-hidden="true">G</span>;
 }

@@ -67,6 +67,7 @@ function doneLine(n: N) {
   if (n.hi?.invite && n.hi.reply) return n.hi.reply === "yes" ? `You said yes. ${n.hi.from} can see it.` : "You said not today.";
   if (n.reply?.sent) return n.reply.kind === "wave" ? "You waved back." : `Thanks sent to ${n.reply.name}.`;
   if (n.tea && n.tea.going !== null) return n.tea.going ? `You're on the ${n.tea.at} list.` : "Skipping this round.";
+  if (n.wifiReply?.answer) return n.wifiReply.answer === "still" ? "You said it's still slow." : "You said it's better now.";
   return null;
 }
 
@@ -91,6 +92,14 @@ function useActs() {
     queryKey: key,
     apply: (d, v) => patch(d, v.n.id, (n) => ({ ...n, reply: { ...n.reply!, sent: true } })),
   });
+  const answerWifi = useHeldSend<{ n: N; answer: "still" | "better" }, NotificationFeed>({
+    feature: "notifications",
+    key: (v) => `wifi-reply:${v.n.wifiReply!.id}`,
+    request: (v) => ({ url: "/api/wifi", method: "PATCH", json: { id: v.n.wifiReply!.id, reply: v.answer } }),
+    message: (v) => (v.answer === "still" ? "Telling them it's still slow…" : "Telling them it's better now…"),
+    queryKey: key,
+    apply: (d, v) => patch(d, v.n.id, (n) => ({ ...n, wifiReply: { ...n.wifiReply!, answer: v.answer } })),
+  });
   const tea = useInstantAction<{ id: string; round: "am" | "pm"; at: string; going: boolean | null; was: boolean | null }, NotificationFeed>({
     feature: "notifications",
     queryKey: key,
@@ -110,6 +119,7 @@ function useActs() {
     }
     if (n.kind === "wish") return [{ label: `Read all ${n.wishes?.length ?? 0}`, run: openWishes }];
     if (n.reply) return [{ label: n.reply.kind === "wave" ? "Wave back" : "Say thanks", run: () => sayHi({ n }) }];
+    if (n.wifiReply) return [{ label: "Still slow", run: () => answerWifi({ n, answer: "still" }) }, { label: "Better now", run: () => answerWifi({ n, answer: "better" }) }];
     return [];
   };
 }
@@ -246,7 +256,8 @@ export function NotificationsPage() {
     const fresh = isNew(n);
     const done = doneLine(n);
     const acts = actsFor(n, () => (wide ? setSel(n.id) : setWishesOf(n)));
-    const link = !acts.length && !done && n.kind !== "wish" && !!n.go;
+    // A Wi-Fi follow-up you've answered still opens Office Wi-Fi, as it did before it could be answered.
+    const link = !acts.length && (!done || !!n.wifiReply) && n.kind !== "wish" && !!n.go;
     const on = picked?.id === n.id;
     const body = (
       <>

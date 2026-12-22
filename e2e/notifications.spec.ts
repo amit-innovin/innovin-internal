@@ -121,6 +121,32 @@ test.describe("Notifications", () => {
     await expect(page).toHaveURL(/\/wifi$/);
   });
 
+  test("answer an admin's Wi-Fi follow-up from the bell: held with Undo, then it reaches the report", async ({ page, browser }) => {
+    await signInOffice(page, uniqueEmail("notif-wifi-reply"));
+    const { id } = await (await page.request.post("/api/wifi", { data: { quality: "poor", area: "Pantry", issue: "Slow speed" } })).json();
+    const adminContext = await browser.newContext();
+    const admin = await adminContext.newPage();
+    await signInEmployee(admin, ADMIN_EMAIL, "/admin");
+    expect((await admin.request.patch("/api/admin/wifi", { data: { id, followUp: "Is it still slow for you?" } })).status()).toBe(200);
+    await adminContext.close();
+    const reply = async () => ((await (await page.request.get("/api/wifi?mine=1")).json()) as { id: string; reply: string | null }[]).find((r) => r.id === id)?.reply;
+
+    await page.goto("/notifications");
+    const fu = row(page, "about your Wi-Fi report");
+    await fu.getByRole("button", { name: "Better now" }).click();
+    await expect(fu).toContainText("You said it's better now.");
+    await page.locator("[data-sonner-toast]").filter({ hasText: "Telling them it's better now" }).getByRole("button", { name: "Undo" }).click();
+    await expect(fu.getByRole("button", { name: "Still slow" })).toBeVisible();
+    expect(await reply()).toBeNull();
+
+    await fu.getByRole("button", { name: "Still slow" }).click();
+    await expect.poll(reply, { timeout: 10_000 }).toBe("still");
+    await page.reload();
+    await expect(row(page, "about your Wi-Fi report")).toContainText("You said it's still slow.");
+    // Answered, it opens Office Wi-Fi again on a phone, as it did before it could be answered.
+    if (isMobile(page)) await expect(page.getByRole("link").filter({ hasText: "You said it's still slow." })).toHaveAttribute("href", /\/wifi$/);
+  });
+
   test("filters live in the address: kudos is For you, not an Update", async ({ page, browser }) => {
     const me = uniqueEmail("notif-filter");
     await signInEmployee(page, me, "/");

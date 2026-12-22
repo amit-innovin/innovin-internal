@@ -18,6 +18,7 @@ import type {
   StepsRow,
   Store,
   UsageEventRow,
+  WifiCheckRow,
   WifiRow,
   WorkspaceProfile,
  AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
@@ -32,6 +33,7 @@ type DB = {
   attendance: AttendanceRow[];
   grievances: GrievanceRow[];
   wifi: WifiRow[];
+  wifiChecks: WifiCheckRow[];
   usageEvents: UsageEventRow[];
   announcements: AnnouncementRow[];
   employees: EmployeeRow[];
@@ -76,11 +78,12 @@ const readWifi = (r: WifiRow): WifiRow => ({
   ...r, area: r.area ?? null, email: r.email ?? null, issue: r.issue ?? null, delayMs: r.delayMs ?? null, status: r.status ?? null,
   ackAt: r.ackAt ?? null, ackBy: r.ackBy ?? null, fixedAt: r.fixedAt ?? null, fixedBy: r.fixedBy ?? null, fixNote: r.fixNote ?? null,
   followUp: r.followUp ?? null, followUpAt: r.followUpAt ?? null, followUpBy: r.followUpBy ?? null,
+  reply: r.reply ?? null, replyNote: r.replyNote ?? null, replyAt: r.replyAt ?? null, reopenedAt: r.reopenedAt ?? null,
 });
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
 // Older rows have no menu fields: read them with the same defaults Postgres gives.
 const snackRow = (s: SnackItem): SnackItem => ({ ...s, price: s.price ?? null, section: s.section ?? null, veg: s.veg ?? true, emoji: s.emoji ?? null, minQty: s.minQty ?? null, offOn: s.offOn ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], claims: [], claimFiles: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], wifiChecks: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], claims: [], claimFiles: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -520,6 +523,28 @@ export const jsonStore: Store = {
       Object.assign(row, { followUp: text, followUpBy: by, followUpAt: at });
       return { result: readWifi(row), changed: true };
     }),
+  replyWifi: (id, email, reply, note, at) =>
+    mutate((db) => {
+      const row = db.wifi.find((r) => r.id === id && !!r.email && r.email === email && !!r.status && (r.status !== "new" || !!r.followUp));
+      if (!row) return { result: null, changed: false };
+      Object.assign(row, { reply, replyNote: note, replyAt: at });
+      if (reply === "still" && row.status === "fixed") Object.assign(row, { status: "new", reopenedAt: at });
+      return { result: readWifi(row), changed: true };
+    }),
+  addWifiCheck: (row) =>
+    mutate((db) => {
+      db.wifiChecks.unshift(row);
+      return { result: { ...row }, changed: true };
+    }),
+  setWifiCheckArea: (id, email, area, sinceIso) =>
+    mutate((db) => {
+      const row = db.wifiChecks.find((c) => c.id === id && c.email === email && c.createdAt >= sinceIso);
+      if (!row) return { result: null, changed: false };
+      row.area = area;
+      return { result: { ...row }, changed: true };
+    }),
+  listWifiChecks: (sinceIso) => query((db) => db.wifiChecks.filter((c) => c.createdAt >= sinceIso).sort(newestFirst).map((c) => ({ ...c }))),
+  listWifiChecksByEmail: (email, limit) => query((db) => db.wifiChecks.filter((c) => c.email === email).sort(newestFirst).slice(0, limit).map((c) => ({ ...c }))),
 
   addUsageEvents: (rows) =>
     rows.length === 0

@@ -55,6 +55,8 @@ export const LIMITS = {
   feedSeenUser: { max: 240, windowMs: MIN },
   // The Wi-Fi check's upload probe, per person: on a bad morning half the office runs it at once.
   wifiProbeUser: { max: 30, windowMs: 10 * MIN },
+  // Saved Wi-Fi checks and their area, per person.
+  wifiCheckUser: { max: 30, windowMs: 60 * MIN },
   snackImageSearch: { max: 60, windowMs: MIN },
 } as const;
 

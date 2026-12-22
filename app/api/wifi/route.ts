@@ -6,7 +6,7 @@ import { store, id as newId } from "@/lib/store";
 import { inOfficeToday } from "@/lib/snack-times";
 import { setSubmitterCookie, submitterIdentity } from "@/lib/submitter";
 import { todayIST } from "@/lib/time";
-import { WIFI_AUTO_NOTE, WIFI_MAX_MBPS, validateWifiReportInput } from "@/lib/wifi-rules";
+import { WIFI_AUTO_NOTE, WIFI_FOLLOW_UP_MAX, WIFI_MAX_MBPS, validateWifiReportInput } from "@/lib/wifi-rules";
 import { adminWifiView, myWifiView } from "@/lib/wifi-view";
 
 const signIn = () => NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
@@ -77,6 +77,7 @@ export async function POST(req: NextRequest) {
 }
 
 // The sender adds where they're sitting (or a note) to their own report while it's still New.
+// Or answers a follow-up or a fix: { id, reply: "still" | "better", note? }. "still" reopens a Fixed report.
 export async function PATCH(req: NextRequest) {
   const actor = await requestActor(req);
   if (!actor) return signIn();
@@ -89,6 +90,14 @@ export async function PATCH(req: NextRequest) {
   const id = str(body.id).trim();
   if (!id) return badRequest("Which report?");
   if (body.note != null && typeof body.note !== "string") return badRequest("Note must be text");
+  if (body.reply !== undefined) {
+    if (body.reply !== "still" && body.reply !== "better") return badRequest("Answer still slow or better");
+    const note = typeof body.note === "string" ? body.note.trim() : "";
+    if (note.length > WIFI_FOLLOW_UP_MAX) return badRequest(`Keep it within ${WIFI_FOLLOW_UP_MAX} characters`);
+    const answered = await store.replyWifi(id, actor.email, body.reply, note || null, new Date().toISOString());
+    if (!answered) return NextResponse.json({ error: "You can't answer this report." }, { status: 403 });
+    return NextResponse.json(myWifiView([answered])[0]);
+  }
   const checked = validateWifiReportInput({ area: body.area == null ? null : str(body.area), note: typeof body.note === "string" ? body.note : "", requireArea: true });
   if (!checked.ok) return badRequest(checked.errors.area ?? checked.errors.note ?? "Invalid report update");
   if (!(await inOfficeToday(actor.email, todayIST()))) return notInOffice();

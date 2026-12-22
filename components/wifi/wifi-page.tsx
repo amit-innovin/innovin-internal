@@ -14,19 +14,23 @@ import { Avatar, Button } from "@/components/m3";
 import { Sheet } from "@/components/m3/sheet";
 import { useHeldSend } from "@/lib/actions";
 import { readError, send } from "@/lib/fetcher";
-import { useAccount, useDays, useMyWifi, type MyWifiReport } from "@/lib/queries";
+import { useAccount, useDays, useMyWifi, useWifiChecks, type AreaToday, type MyWifiCheck, type MyWifiReport } from "@/lib/queries";
+import type { WifiReply } from "@/lib/types";
 import { measureDownload } from "@/lib/speedtest";
-import { saveLastCheck, useLastCheck } from "@/lib/wifi-last";
+import { isSlowCheck } from "@/lib/wifi-checks";
+import { readLastArea, saveLastArea, saveLastCheck, useLastCheck } from "@/lib/wifi-last";
 import {
-  WIFI_AREAS, WIFI_AUTO_NOTE, WIFI_ISSUES, WIFI_MAX_DELAY_MS, WIFI_MAX_NOTE, WIFI_SLOW_DOWN_MBPS, WIFI_STATUS_LABEL,
-  capMeasuredMbps, shouldAutoReportWifi, validateWifiReportInput, wifiVerdict,
+  WIFI_AREAS, WIFI_FOLLOW_UP_MAX, WIFI_ISSUES, WIFI_MAX_DELAY_MS, WIFI_MAX_NOTE, WIFI_REPLY_LABEL, WIFI_SLOW_DOWN_MBPS, WIFI_STATUS_LABEL,
+  canReplyWifi, capMeasuredMbps, validateWifiReportInput, wifiVerdict,
 } from "@/lib/wifi-rules";
 
 const MIN_MS = 8000;
 const MINE = ["wifi", "mine"] as const;
 type Phase = "idle" | "down" | "up" | "delay" | "done" | "error";
 type Result = { down: number; up: number | null; delayMs: number | null };
-type Auto = { status: "idle" } | { status: "sending" } | { status: "sent"; id: string; area: string | null } | { status: "error"; message: string };
+// The check, saved at the office: it may have filed a report (or added to one from the last 30 min).
+type Saved = { status: "idle" } | { status: "sending" } | { status: "sent"; id: string; area: string | null; report: MyWifiReport | null; repeat: boolean } | { status: "error"; message: string };
+type Reply = { r: MyWifiReport; reply: WifiReply; note: string };
 type Draft = { area: string | null; issue: string | null; note: string; withResult: boolean };
 
 async function measureUpload(): Promise<number> {
@@ -138,10 +142,21 @@ function Steps({ phase }: { phase: Phase }) {
   );
 }
 
-function MyReport({ r, fresh }: { r: MyWifiReport; fresh: boolean }) {
+// Your answer is wanted once an admin follows up or marks the report fixed, until you've answered since.
+const wantsReply = (r: MyWifiReport) => {
+  if (r.id === "pending" || !canReplyWifi(r) || !(r.followUp || r.status === "fixed")) return false;
+  const latest = [r.followUpAt, r.status === "fixed" ? r.fixedAt : null].filter(Boolean).sort().pop() ?? "";
+  return !r.replyAt || r.replyAt < latest;
+};
+
+function MyReport({ r, fresh, onReply }: { r: MyWifiReport; fresh: boolean; onReply: (v: Reply) => void }) {
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState("");
   const status = r.status ?? "new";
   const order = { new: 0, ack: 1, fixed: 2 }[status];
-  const steps: [string, string | null][] = [["New", r.createdAt], ["Acknowledged", r.ackAt], ["Fixed", r.fixedAt]];
+  const reopened = status === "new" && !!r.reopenedAt;
+  const steps: [string, string | null][] = [[reopened ? "Reopened" : "New", reopened ? r.reopenedAt : r.createdAt], ["Acknowledged", reopened ? null : r.ackAt], ["Fixed", reopened ? null : r.fixedAt]];
+  const answer = (reply: WifiReply) => { onReply({ r, reply, note: note.trim() }); setNote(""); setNoteOpen(false); };
   return (
     <li className={`wf-report${fresh ? " wf-rise" : ""}`}>
       <div className="wf-report-head">
@@ -150,7 +165,7 @@ function MyReport({ r, fresh }: { r: MyWifiReport; fresh: boolean }) {
       </div>
       <ol className={`wf-track wf-track-${status}`} aria-label="Progress">
         {steps.map(([label, at], i) => (
-          <li key={label} className={i <= order ? "on" : ""} aria-current={i === order ? "step" : undefined}>
+          <li key={i} className={i <= order ? "on" : ""} aria-current={i === order ? "step" : undefined}>
             <span className="wf-dot" aria-hidden="true" /><b>{label}</b><span className="m3-small">{i <= order ? when(at) : "Not yet"}</span>
           </li>
         ))}
@@ -161,7 +176,90 @@ function MyReport({ r, fresh }: { r: MyWifiReport; fresh: boolean }) {
       {r.followUp && (
         <div className="wf-follow"><b>{r.followUpBy ?? "An admin"}</b><span>{r.followUp}</span><span className="m3-small">{when(r.followUpAt)}</span></div>
       )}
+      {r.reply && r.replyAt && (
+        <div className="wf-answer"><b>You: {WIFI_REPLY_LABEL[r.reply]}</b>{r.replyNote && <span>{r.replyNote}</span>}<span className="m3-small">{when(r.replyAt)}</span></div>
+      )}
+      {wantsReply(r) && (
+        <div className="wf-reply" role="group" aria-label="Your answer">
+          <span className="m3-small wf-strong">{status === "fixed" ? "Is it better now?" : "Your answer"}</span>
+          {noteOpen && (
+            <label className="wf-note">
+              <span className="vh">A note for the admins</span>
+              <textarea rows={2} maxLength={WIFI_FOLLOW_UP_MAX} placeholder="A note (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
+            </label>
+          )}
+          <div className="wf-reply-acts">
+            <Button variant="tonal" onClick={() => answer("still")}>{WIFI_REPLY_LABEL.still}</Button>
+            <Button variant="tonal" onClick={() => answer("better")}>{WIFI_REPLY_LABEL.better}</Button>
+            {!noteOpen && <Button variant="text" onClick={() => setNoteOpen(true)}>Add a note</Button>}
+          </div>
+        </div>
+      )}
     </li>
+  );
+}
+
+// Office Wi-Fi today, from everyone's checks at the office: per area, never who.
+function OfficeToday({ areas, error, onRetry }: { areas: AreaToday[] | undefined; error: boolean; onRetry: () => void }) {
+  return (
+    <section className="m3-card wf-card" aria-labelledby="wf-office">
+      <div className="wf-between"><h2 id="wf-office" className="m3-title wf-h2">Office Wi-Fi today</h2><span className="m3-small">From everyone’s checks</span></div>
+      {error ? (
+        <span role="alert" className="m3-small">Couldn’t load today’s numbers. <button type="button" className="wf-link" onClick={onRetry}>Try again</button></span>
+      ) : !areas ? <span className="m3-small">Loading…</span> : (
+        <ul className="wf-office">
+          {areas.map((a) => {
+            const tone = a.median == null ? "none" : a.median < WIFI_SLOW_DOWN_MBPS ? "slow" : "good";
+            const v = a.median == null ? "No checks" : tone === "slow" ? `Slow · ${fmt(a.median)} Mbps` : `${fmt(a.median)} Mbps`;
+            return (
+              <li key={a.area} className={`wf-office-row wf-${tone}`}>
+                <span className="wf-office-area">{a.area}</span>
+                <span className="wf-office-bar" aria-hidden="true"><span style={{ width: `${a.median == null ? 0 : Math.min(100, a.median)}%` }} /></span>
+                <span className="wf-office-v">{v}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <span className="m3-small">Checks at the office are saved with your name, so admins can follow up.</span>
+    </section>
+  );
+}
+
+const dayShort = (iso: string) => {
+  const tz = "Asia/Kolkata", d = new Date(iso);
+  return d.toLocaleDateString("en-CA", { timeZone: tz }) === new Date().toLocaleDateString("en-CA", { timeZone: tz }) ? "Today" : d.toLocaleDateString("en-GB", { timeZone: tz, weekday: "short" });
+};
+
+// Your last 8 checks at the office, oldest on the left.
+function YourChecks({ checks, error, onRetry }: { checks: MyWifiCheck[] | undefined; error: boolean; onRetry: () => void }) {
+  const list = [...(checks ?? [])].reverse();
+  const slow = list.filter(isSlowCheck).length;
+  return (
+    <section className="m3-card wf-card" aria-labelledby="wf-checks">
+      <div className="wf-between"><h2 id="wf-checks" className="m3-title wf-h2">Your checks</h2><span className="m3-small">Saved to your account</span></div>
+      {error ? (
+        <span role="alert" className="m3-small">Couldn’t load your checks. <button type="button" className="wf-link" onClick={onRetry}>Try again</button></span>
+      ) : !checks ? <span className="m3-small">Loading…</span> : list.length === 0 ? (
+        <span className="m3-small">Run a check at the office and it shows here.</span>
+      ) : (
+        <>
+          <ul className="wf-hist">
+            {list.map((c) => {
+              const bad = isSlowCheck(c);
+              const label = `${fmt(c.downMbps)} Mbps · ${when(c.createdAt)}${c.area ? ` · ${c.area}` : ""}`;
+              return (
+                <li key={c.id} className="wf-hist-bar" title={label} aria-label={label}>
+                  <span className={bad ? "slow" : ""} style={{ height: `${Math.max(6, (Math.min(100, c.downMbps) / 100) * 56)}px` }} />
+                  <span className="wf-hist-d" aria-hidden="true">{dayShort(c.createdAt)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <span className="m3-small">Last {list.length} {list.length === 1 ? "check" : "checks"} · {slow} slow</span>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -221,6 +319,7 @@ export function WifiPage() {
   const check = useCheckIn();
   const account = useAccount();
   const mine = useMyWifi();
+  const checks = useWifiChecks();
   const last = useLastCheck();
   const inOffice = days.data?.me?.mode === "office";
   const name = account.data?.name ?? "You";
@@ -229,7 +328,7 @@ export function WifiPage() {
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [caught, setCaught] = useState(0);
-  const [auto, setAuto] = useState<Auto>({ status: "idle" });
+  const [saved, setSaved] = useState<Saved>({ status: "idle" });
   const [sheet, setSheet] = useState(false);
   const [draft, setDraft] = useState<Draft>({ area: null, issue: null, note: "", withResult: false });
   const [fresh, setFresh] = useState<string | null>(null);
@@ -239,12 +338,12 @@ export function WifiPage() {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; runId.current += 1; }; }, []);
 
   const verdict = result ? wifiVerdict({ down: result.down, up: result.up ?? 0, delayMs: result.delayMs ?? 0 }) : null;
-  const autoTriggered = !!result && shouldAutoReportWifi(result.down);
+  const reported = saved.status === "sent" ? saved.report : null;
 
   const run = async () => {
     const id = ++runId.current;
     const alive = () => mounted.current && runId.current === id;
-    setError(""); setCaught(0); setResult(null); setAuto({ status: "idle" }); setPhase("down");
+    setError(""); setCaught(0); setResult(null); setSaved({ status: "idle" }); setPhase("down");
     const begin = performance.now();
     const down = await measureDownload();
     if (!alive()) return;
@@ -264,21 +363,24 @@ export function WifiPage() {
     setPhase("done");
   };
 
-  // Under 30 Mbps at the office, the check reports itself.
+  // At the office, every check is saved with your name and your last area. Under 30 Mbps it also
+  // files a report, or adds to the one you sent in the last 30 minutes.
   useEffect(() => {
-    if (phase !== "done" || !result || !inOffice || !shouldAutoReportWifi(result.down) || auto.status !== "idle") return;
+    if (phase !== "done" || !result || !inOffice || saved.status !== "idle") return;
     const id = runId.current;
-    setAuto({ status: "sending" });
+    setSaved({ status: "sending" });
     void (async () => {
-      const res = await send("/api/wifi", { method: "POST", json: { quality: "poor", downMbps: capMeasuredMbps(result.down), upMbps: result.up == null ? null : capMeasuredMbps(result.up), delayMs: result.delayMs, note: WIFI_AUTO_NOTE } });
+      const res = await send("/api/wifi/checks", { method: "POST", json: {
+        downMbps: capMeasuredMbps(result.down), upMbps: result.up == null ? null : capMeasuredMbps(result.up), delayMs: result.delayMs, area: readLastArea(WIFI_AREAS),
+      } });
       if (!mounted.current || runId.current !== id) return;
-      if (!res.ok) { setAuto({ status: "error", message: await readError(res) }); return; }
-      const created = (await res.json()) as MyWifiReport;
-      setAuto({ status: "sent", id: created.id, area: null });
-      setFresh(created.id);
-      void client.invalidateQueries({ queryKey: MINE });
+      if (!res.ok) { setSaved({ status: "error", message: await readError(res) }); return; }
+      const out = (await res.json()) as { check: MyWifiCheck; report: MyWifiReport | null; repeat: boolean };
+      setSaved({ status: "sent", id: out.check.id, area: out.check.area, report: out.report, repeat: out.repeat });
+      if (out.report && !out.repeat) setFresh(out.report.id);
+      void client.invalidateQueries({ queryKey: ["wifi"] });
     })();
-  }, [phase, result, inOffice, auto.status, client]);
+  }, [phase, result, inOffice, saved.status, client]);
 
   useEffect(() => {
     if (params.get("check") === "1" && !started.current) {
@@ -289,15 +391,30 @@ export function WifiPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
-  const addArea = async (area: string) => {
-    if (auto.status !== "sent") return;
-    const before = auto.area;
-    setAuto({ ...auto, area });
-    const res = await send("/api/wifi", { method: "PATCH", json: { id: auto.id, area } });
-    if (!res.ok) { setAuto({ ...auto, area: before }); toast.error(await readError(res)); return; }
-    toast(`Added “${area}” to the report`);
-    void client.invalidateQueries({ queryKey: MINE });
+  // Tap an area to say where you're sitting; tap it again to clear it.
+  const pickArea = async (picked: string) => {
+    if (saved.status !== "sent") return;
+    const before = saved.area, area = before === picked ? null : picked;
+    setSaved({ ...saved, area });
+    const res = await send("/api/wifi/checks", { method: "PATCH", json: { id: saved.id, area } });
+    if (!res.ok) { setSaved((s) => (s.status === "sent" ? { ...s, area: before } : s)); toast.error(await readError(res)); return; }
+    saveLastArea(area);
+    toast(area ? `Added “${area}”` : "Area cleared");
+    void client.invalidateQueries({ queryKey: ["wifi"] });
   };
+
+  const sendReply = useHeldSend<Reply, MyWifiReport[]>({
+    feature: "wifi",
+    key: (v) => `wifi:reply:${v.r.id}`,
+    queryKey: MINE,
+    message: (v) => (v.reply === "better" ? "Telling them it’s better now" : v.r.status === "fixed" ? "Telling them it’s still slow · reopening it" : "Telling them it’s still slow"),
+    request: (v) => ({ url: "/api/wifi", method: "PATCH", json: { id: v.r.id, reply: v.reply, ...(v.note ? { note: v.note } : {}) } }),
+    apply: (data, v) => data?.map((x) => {
+      if (x.id !== v.r.id) return x;
+      const at = new Date().toISOString();
+      return { ...x, reply: v.reply, replyNote: v.note || null, replyAt: at, ...(v.reply === "still" && x.status === "fixed" ? { status: "new" as const, reopenedAt: at } : {}) };
+    }),
+  });
 
   const sendReport = useHeldSend<Draft & { result: Result | null }, MyWifiReport[]>({
     feature: "wifi",
@@ -315,12 +432,13 @@ export function WifiPage() {
     apply: (data, v) => [{
       id: "pending", quality: "poor", issue: v.issue, area: v.area, note: v.note, downMbps: v.result?.down ?? null, upMbps: v.result?.up ?? null, delayMs: v.result?.delayMs ?? null,
       createdAt: new Date().toISOString(), status: "new", ackAt: null, ackBy: null, fixedAt: null, fixedBy: null, fixNote: null, followUp: null, followUpAt: null, followUpBy: null,
+      reply: null, replyNote: null, replyAt: null, reopenedAt: null,
     }, ...(data ?? [])],
     onUndo: (v) => { setDraft({ area: v.area, issue: v.issue, note: v.note, withResult: v.withResult }); setSheet(true); },
   });
 
   const openReport = (withResult: boolean, issue: string | null = null) => {
-    setDraft({ area: auto.status === "sent" ? auto.area : null, issue, note: "", withResult });
+    setDraft({ area: saved.status === "sent" ? saved.area : readLastArea(WIFI_AREAS), issue, note: "", withResult });
     setSheet(true);
   };
 
@@ -368,23 +486,30 @@ export function WifiPage() {
                   <span key={k} className="wf-result"><b className={bad ? "bad" : ""}>{v}</b><span className="m3-small">{k}</span></span>
                 ))}
               </div>
-              {autoTriggered && inOffice && (
-                <div className="wf-auto">
-                  {auto.status === "sending" && <span role="status" className="m3-small wf-strong">Reporting it as slow…</span>}
-                  {auto.status === "error" && (
-                    <span role="alert" className="m3-small wf-strong">Couldn’t report it automatically ({auto.message}). <button type="button" className="wf-link" onClick={() => openReport(true, "Slow speed")}>Report it</button></span>
+              {inOffice && saved.status !== "idle" && (
+                <div className={`wf-auto${reported ? "" : " wf-auto-calm"}`}>
+                  {saved.status === "sending" && <span role="status" className="m3-small wf-strong">Saving your check…</span>}
+                  {saved.status === "error" && (
+                    <span role="alert" className="m3-small wf-strong">Couldn’t save this check ({saved.message}).{verdict === "slow" && <> <button type="button" className="wf-link" onClick={() => openReport(true, "Slow speed")}>Report it</button></>}</span>
                   )}
-                  {auto.status === "sent" && (
+                  {saved.status === "sent" && (
                     <>
-                      <b className="wf-auto-title">Reported automatically as slow. Where are you sitting?</b>
-                      <Sender name={name} />
-                      <Chips label="Where are you sitting?" options={WIFI_AREAS} value={auto.area} onPick={(a) => void addArea(a)} />
-                      <span className="m3-small">{auto.area ? "Thanks. Admins see where, so they know where to look." : "Optional, but it tells admins where to look."}</span>
+                      <b className="wf-auto-title">
+                        {!reported ? "Where are you sitting?"
+                          : saved.repeat ? `You reported this ${Math.max(1, Math.round((Date.now() - Date.parse(reported.createdAt)) / 60_000))} min ago · still ${WIFI_STATUS_LABEL[reported.status ?? "new"]}. Where are you sitting?`
+                            : "Reported automatically as slow. Where are you sitting?"}
+                      </b>
+                      {reported && <Sender name={name} />}
+                      <Chips label="Where are you sitting?" options={WIFI_AREAS} value={saved.area} onPick={(a) => void pickArea(a)} />
+                      <span className="m3-small">
+                        {reported ? (saved.area ? "Thanks. Admins see where, so they know where to look." : "Optional, but it tells admins where to look.")
+                          : verdict === "slow" ? "Helps show where the Wi-Fi is slow." : "Helps show where the Wi-Fi is good."}
+                      </span>
                     </>
                   )}
                 </div>
               )}
-              {verdict === "slow" && !autoTriggered && inOffice && (
+              {verdict === "slow" && !reported && inOffice && saved.status === "sent" && (
                 <span className="m3-small">Slow for calls. <button type="button" className="wf-link" onClick={() => openReport(true, (result.delayMs ?? 0) > WIFI_MAX_DELAY_MS ? "High delay" : null)}>Report it</button></span>
               )}
               {verdict === "good" && inOffice && (
@@ -401,6 +526,8 @@ export function WifiPage() {
         </div>
 
         <div className="wf-col wf-side">
+          <OfficeToday areas={checks.data?.office} error={checks.isError} onRetry={() => void checks.refetch()} />
+          <YourChecks checks={checks.data?.mine} error={checks.isError} onRetry={() => void checks.refetch()} />
           <section className="m3-card wf-card" aria-labelledby="wf-mine">
             <div className="wf-between"><h2 id="wf-mine" className="m3-title wf-h2">Your reports</h2><span className="m3-small">Admins fix Wi-Fi themselves</span></div>
             {mine.isError ? (
@@ -410,7 +537,7 @@ export function WifiPage() {
             ) : reports.length === 0 ? (
               <span className="m3-small">No reports yet. Slow checks and reports you send show here with their status.</span>
             ) : (
-              <ul className="wf-reports">{reports.map((r) => <MyReport key={r.id} r={r} fresh={r.id === fresh || r.id === "pending"} />)}</ul>
+              <ul className="wf-reports">{reports.map((r) => <MyReport key={r.id} r={r} fresh={r.id === fresh || r.id === "pending"} onReply={sendReply} />)}</ul>
             )}
           </section>
           <Button variant="outlined" className="wf-without" onClick={() => openReport(false)}>Report a problem without testing</Button>

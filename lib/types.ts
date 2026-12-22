@@ -256,8 +256,28 @@ export type WifiRow = {
   followUp?: string | null;
   followUpAt?: string | null;
   followUpBy?: string | null;
+  // The sender's answer to a follow-up or a fix: "still" (still slow) or "better". "still" on a
+  // Fixed report reopens it as New; the earlier ack and fix stay for the history.
+  reply?: WifiReply | null;
+  replyNote?: string | null;
+  replyAt?: string | null;
+  reopenedAt?: string | null;
 };
 export type WifiStatus = "new" | "ack" | "fixed";
+export type WifiReply = "still" | "better";
+
+// One speed check run at the office, saved with who ran it (owner decision, Dec 2026). Checks away
+// from the office are never saved. A slow check files a report and links it here.
+export type WifiCheckRow = {
+  id: string;
+  email: string;
+  createdAt: string;
+  downMbps: number;
+  upMbps: number | null;
+  delayMs: number | null;
+  area: string | null;
+  reportId: string | null;
+};
 
 export type AnnouncementRow = {
   id: string;
@@ -474,6 +494,15 @@ export interface Store {
   setWifiStatus(ids: string[], to: "ack" | "fixed", by: string, at: string, note?: string | null): Promise<WifiRow[]>;
   // Only named reports can be followed up.
   setWifiFollowUp(id: string, text: string, by: string, at: string): Promise<WifiRow | null>;
+  // The sender answers on their own named report, once it's been acknowledged, fixed or followed up.
+  // "still" on a Fixed report reopens it as New.
+  replyWifi(id: string, email: string, reply: WifiReply, note: string | null, at: string): Promise<WifiRow | null>;
+  addWifiCheck(row: WifiCheckRow): Promise<WifiCheckRow>;
+  // Where you were sitting: only your own check, and only a recent one (createdAt >= sinceIso).
+  setWifiCheckArea(id: string, email: string, area: string | null, sinceIso: string): Promise<WifiCheckRow | null>;
+  // Checks with createdAt >= sinceIso, newest first.
+  listWifiChecks(sinceIso: string): Promise<WifiCheckRow[]>;
+  listWifiChecksByEmail(email: string, limit: number): Promise<WifiCheckRow[]>;
   addUsageEvents(rows: UsageEventRow[]): Promise<void>;
   // Rows with at >= fromIso, newest first.
   listUsageEvents(fromIso: string, limit: number): Promise<UsageEventRow[]>;

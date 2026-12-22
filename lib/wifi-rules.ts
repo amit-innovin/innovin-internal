@@ -76,3 +76,14 @@ export function canMoveWifi(from: "new" | "ack" | "fixed" | null | undefined, to
   if (!from) return false;
   return to === "ack" ? from === "new" : from === "new" || from === "ack";
 }
+
+// The sender's answer to a follow-up or a fix. "Still slow" on a Fixed report reopens it.
+export const WIFI_REPLY_LABEL = { still: "Still slow", better: "Better now" } as const;
+/** Whether the sender can answer: a named report that's been acknowledged, fixed or followed up. */
+export function canReplyWifi(r: { status?: "new" | "ack" | "fixed" | null; followUp?: string | null }): boolean {
+  return !!r.status && (r.status !== "new" || !!r.followUp);
+}
+/** What a reply does to the status: only "still" on Fixed changes it, back to New. */
+export const statusAfterReply = (from: "new" | "ack" | "fixed", reply: "still" | "better") => (reply === "still" && from === "fixed" ? "new" : from);
+// A slow check within this long of your last New report adds to it instead of filing another.
+export const WIFI_REPEAT_MS = 30 * 60_000;

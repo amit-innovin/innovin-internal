@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 
-// Your last Wi-Fi check, kept on this device only. Reports stay anonymous (no identity is
-// stored with them), so the server can't tell you your own last result; and a speed belongs to
-// the device that measured it anyway. Home's Wi-Fi card shows it.
+// Your last Wi-Fi check, kept on this device only: a speed belongs to the device that measured it.
+// Home's Wi-Fi card and the Wi-Fi page show it. (Reports are saved on the server with your name;
+// plain checks aren't saved there yet.)
 export type LastCheck = { down: number; up: number | null; delayMs: number | null; at: string };
 
 const KEY = "inhouse:wifi-last-check";

@@ -25,7 +25,7 @@ function authedReq(url: string, method: string, body: unknown, token: string) {
 describe("/api/wifi validation and auto-report follow-up", () => {
   beforeEach(() => vi.resetModules());
 
-  it("validates manual reports, allows sub-30 auto-reports, and enriches via signed PATCH only for the submitter", async () => {
+  it("validates manual reports, allows sub-30 auto-reports, and lets only the sender add where they are", async () => {
     const { createUserSession } = await import("@/lib/auth");
     const { store } = await import("@/lib/store");
     const { todayIST } = await import("@/lib/time");
@@ -46,24 +46,39 @@ describe("/api/wifi validation and auto-report follow-up", () => {
       declaredMode: "office",
       source: "self",
     });
+    // B is checked in too, so B's refused edit below is about whose report it is, not attendance.
+    await store.markDay({
+      id: "att-b",
+      email: "b@innovinlabs.com",
+      date: today,
+      checkInAt: new Date().toISOString(),
+      checkOutAt: null,
+      lat: null,
+      lng: null,
+      accuracyM: null,
+      declaredMode: "office",
+      source: "self",
+    });
 
     // Manual report without measured speed requires area and >= 5 char note.
     const badManual = await POST(authedReq("/api/wifi", "POST", { quality: "poor", area: null, note: "hi" }, tokenA));
     expect(badManual.status).toBe(400);
 
-    // Sub-30 Mbps auto-report succeeds without initial area and returns signed editToken.
+    // Sub-30 Mbps auto-report succeeds without an area. It's saved under the sender's email,
+    // which is never sent back.
     const auto = await POST(authedReq("/api/wifi", "POST", { quality: "poor", downMbps: 18.4, upMbps: 4.1, area: null, note: "Auto-reported: download below 30 Mbps" }, tokenA));
     expect(auto.status).toBe(200);
-    const created = (await auto.json()) as { id: string; editToken: string; area: string | null };
-    expect(created.area).toBeNull();
-    expect(created.editToken).toBeTruthy();
+    const created = (await auto.json()) as { id: string; area: string | null; status: string };
+    expect(created).toMatchObject({ area: null, status: "new" });
+    expect(JSON.stringify(created)).not.toContain("@innovinlabs.com");
+    expect((await store.listWifi(10))[0].email).toBe("a@innovinlabs.com");
 
-    // Another user cannot PATCH that report even if they guess the report ID and editToken.
-    const wrongUser = await PATCH(authedReq("/api/wifi", "PATCH", { id: created.id, editToken: created.editToken, area: "Pantry", note: "Stolen edit" }, tokenB));
+    // Another signed-in, checked-in user cannot change it, even knowing its id.
+    const wrongUser = await PATCH(authedReq("/api/wifi", "PATCH", { id: created.id, area: "Pantry", note: "Stolen edit" }, tokenB));
     expect(wrongUser.status).toBe(403);
 
     // Same user can enrich area and note cleanly.
-    const updated = await PATCH(authedReq("/api/wifi", "PATCH", { id: created.id, editToken: created.editToken, area: "Meeting room", note: "Drops on Meet calls" }, tokenA));
+    const updated = await PATCH(authedReq("/api/wifi", "PATCH", { id: created.id, area: "Meeting room", note: "Drops on Meet calls" }, tokenA));
     expect(updated.status).toBe(200);
     expect(await updated.json()).toMatchObject({ id: created.id, area: "Meeting room", note: "Drops on Meet calls", downMbps: 18.4 });
 

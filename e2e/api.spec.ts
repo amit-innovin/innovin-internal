@@ -1034,22 +1034,62 @@ test.describe("Steps, Wi-Fi and notifications (Stage 5)", () => {
     expect(JSON.stringify((await (await b.get("/api/steps")).json()).league)).not.toContain(ea);
   });
 
-  test("a Wi-Fi report needs an office check-in, stays anonymous and is only visible to admins", async ({ request }) => {
+  test("a Wi-Fi report needs an office check-in, carries the sender, and only admins see everyone's", async ({ request }) => {
     const remote = await signedIn(email());
     const res = await remote.post("/api/wifi", { data: { quality: "poor", downMbps: 3, upMbps: 1, area: "Pantry" } });
     expect(res.status()).toBe(403);
     expect(await res.json()).toMatchObject({ code: "not-in-office" });
     const ctx = await inOffice();
+    const me = await whoAmI(ctx);
     expect((await ctx.post("/api/wifi", { data: { quality: "poor", downMbps: 3, upMbps: 1, area: "Somewhere" } })).status()).toBe(400);
+    // Without a measurement, a report needs both where and what.
+    expect((await ctx.post("/api/wifi", { data: { quality: "poor", area: "Pantry" } })).status()).toBe(400);
+    expect((await ctx.post("/api/wifi", { data: { quality: "poor", area: "Pantry", issue: "Lightning" } })).status()).toBe(400);
     const note = `Calls drop ${Date.now()}`;
-    expect((await ctx.post("/api/wifi", { data: { quality: "poor", downMbps: 3, upMbps: 1, area: "Pantry", note } })).status()).toBe(200);
+    const sent = await ctx.post("/api/wifi", { data: { quality: "poor", downMbps: 3, upMbps: 1, delayMs: 40, area: "Pantry", note } });
+    expect(sent.status()).toBe(200);
+    const mineSent = await sent.json();
+    expect(mineSent).toMatchObject({ status: "new", issue: "Slow speed", area: "Pantry" });
+    expect(JSON.stringify(mineSent)).not.toMatch(/@innovinlabs\.com|submitterRef/);
+
+    // Everyone's reports are admin-only; your own come back with ?mine=1.
     expect((await request.get("/api/wifi")).status()).toBe(401);
+    expect((await request.get("/api/wifi?mine=1")).status()).toBe(401);
     expect((await ctx.get("/api/wifi")).status()).toBe(401);
-    const reports = await (await admin()).get("/api/wifi");
+    const mine = await (await ctx.get("/api/wifi?mine=1")).json();
+    expect(mine.map((r: { id: string }) => r.id)).toEqual([mineSent.id]);
+    const other = await signedIn(email());
+    expect(await (await other.get("/api/wifi?mine=1")).json()).toEqual([]);
+
+    const adminCtx = await admin();
+    const reports = await adminCtx.get("/api/wifi");
     expect(reports.status()).toBe(200);
     const row = (await reports.json()).find((r: { note: string }) => r.note === note);
-    expect(row).toMatchObject({ quality: "poor", area: "Pantry" });
-    expect(JSON.stringify(row)).not.toMatch(/@innovinlabs\.com|submitterRef/);
+    expect(row).toMatchObject({ quality: "poor", area: "Pantry", email: me, status: "new", delayMs: 40 });
+    expect(JSON.stringify(row)).not.toMatch(/submitterRef/);
+
+    // Only the sender can add to their report, and only while it is still New.
+    expect((await other.patch("/api/wifi", { data: { id: row.id, area: "Balcony", note: "" } })).status()).toBe(403);
+    expect((await ctx.patch("/api/wifi", { data: { id: row.id, area: "Balcony", note } })).status()).toBe(200);
+
+    // Status changes are admin-only and happen once.
+    expect((await request.patch("/api/admin/wifi", { data: { ids: [row.id], status: "ack" } })).status()).toBe(401);
+    expect((await ctx.patch("/api/admin/wifi", { data: { ids: [row.id], status: "ack" } })).status()).toBe(403);
+    expect((await adminCtx.patch("/api/admin/wifi", { data: { ids: [row.id], status: "done" } })).status()).toBe(400);
+    expect((await adminCtx.patch("/api/admin/wifi", { data: { ids: [row.id], status: "ack", note: "x" } })).status()).toBe(400);
+    expect((await (await adminCtx.patch("/api/admin/wifi", { data: { ids: [row.id], status: "ack" } })).json()).changed).toHaveLength(1);
+    expect((await (await adminCtx.patch("/api/admin/wifi", { data: { ids: [row.id], status: "ack" } })).json()).changed).toHaveLength(0);
+    expect((await ctx.patch("/api/wifi", { data: { id: row.id, area: "Pantry", note } })).status()).toBe(403);
+    expect((await (await adminCtx.patch("/api/admin/wifi", { data: { ids: [row.id], status: "fixed", note: "New access point" } })).json()).changed).toHaveLength(1);
+    expect((await (await adminCtx.patch("/api/admin/wifi", { data: { ids: [row.id], status: "fixed" } })).json()).changed).toHaveLength(0);
+
+    // A follow-up has a length limit and reaches the sender's own view.
+    expect((await adminCtx.patch("/api/admin/wifi", { data: { id: row.id, followUp: "x".repeat(501) } })).status()).toBe(400);
+    expect((await adminCtx.patch("/api/admin/wifi", { data: { id: row.id, followUp: "Better now?" } })).status()).toBe(200);
+    const [after] = await (await ctx.get("/api/wifi?mine=1")).json();
+    expect(after).toMatchObject({ status: "fixed", fixNote: "New access point", followUp: "Better now?", area: "Balcony" });
+    expect(JSON.stringify(after)).not.toMatch(/@innovinlabs\.com/);
+
     expect((await ctx.get("/api/wifi/ping")).status()).toBe(204);
     expect((await ctx.post("/api/wifi/upload", { data: "x".repeat(10_000), headers: { "Content-Type": "application/octet-stream" } })).status()).toBe(204);
   });

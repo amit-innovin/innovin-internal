@@ -676,16 +676,65 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
     });
 
     describe("wifi & announcements", () => {
-      it("stores reports with optional speeds, updates area/note, newest first, limited", async () => {
-        const added = await store.addWifi(wifi({ quality: "poor", note: "slow", downMbps: 12.5, createdAt: iso(0) }));
+      it("stores reports with optional speeds, lets the sender add area/note while New, newest first, limited", async () => {
+        const added = await store.addWifi(wifi({ quality: "poor", note: "slow", downMbps: 12.5, createdAt: iso(0), email: "a@innovinlabs.com", status: "new", issue: "Slow speed", delayMs: 140 }));
         await store.addWifi(wifi({ createdAt: iso(1000) }));
-        const updated = await store.updateWifi(added.id, { area: "Pantry", note: "Updated note" });
-        expect(updated).toMatchObject({ id: added.id, area: "Pantry", note: "Updated note" });
-        expect(await store.updateWifi("missing", { area: null, note: "x" })).toBeNull();
+        const updated = await store.updateWifi(added.id, "a@innovinlabs.com", { area: "Pantry", note: "Updated note" });
+        expect(updated).toMatchObject({ id: added.id, area: "Pantry", note: "Updated note", email: "a@innovinlabs.com", issue: "Slow speed", delayMs: 140, status: "new" });
+        expect(await store.updateWifi("missing", "a@innovinlabs.com", { area: null, note: "x" })).toBeNull();
+        // Someone else can't change it.
+        expect(await store.updateWifi(added.id, "b@innovinlabs.com", { area: "Balcony", note: "x" })).toBeNull();
         const rows = await store.listWifi(10);
         expect(rows.map((r) => r.quality)).toEqual(["good", "poor"]);
         expect(rows[1]).toMatchObject({ note: "Updated note", area: "Pantry", downMbps: 12.5, upMbps: null });
+        // An older, anonymous report reads with no name and no status.
+        expect(rows[0]).toMatchObject({ email: null, status: null, ackAt: null, fixedAt: null, followUp: null });
         expect(await store.listWifi(1)).toHaveLength(1);
+      });
+
+      it("lists only your own Wi-Fi reports", async () => {
+        await store.addWifi(wifi({ email: "a@innovinlabs.com", status: "new", createdAt: iso(0) }));
+        await store.addWifi(wifi({ email: "a@innovinlabs.com", status: "new", createdAt: iso(1000) }));
+        await store.addWifi(wifi({ email: "b@innovinlabs.com", status: "new" }));
+        await store.addWifi(wifi({}));
+        const mine = await store.listWifiByEmail("a@innovinlabs.com", 10);
+        expect(mine).toHaveLength(2);
+        expect(mine.every((r) => r.email === "a@innovinlabs.com")).toBe(true);
+        expect(mine[0].createdAt > mine[1].createdAt).toBe(true);
+        expect(await store.listWifiByEmail("a@innovinlabs.com", 1)).toHaveLength(1);
+      });
+
+      it("decides a Wi-Fi report once: Acknowledge only from New, Fixed from New or Acknowledged", async () => {
+        const a = await store.addWifi(wifi({ email: "a@innovinlabs.com", status: "new" }));
+        const b = await store.addWifi(wifi({ email: "b@innovinlabs.com", status: "new" }));
+        const old = await store.addWifi(wifi({}));
+        const acked = await store.setWifiStatus([a.id, old.id], "ack", "Priya R", iso(10));
+        expect(acked.map((r) => r.id)).toEqual([a.id]);
+        expect(acked[0]).toMatchObject({ status: "ack", ackBy: "Priya R" });
+        expect(await store.setWifiStatus([a.id], "ack", "Someone else", iso(20))).toEqual([]);
+        // Fixing a New report fills in the acknowledgement too, so the tracker has no gap.
+        const fixed = await store.setWifiStatus([a.id, b.id], "fixed", "Priya R", iso(30), "Restarted the router");
+        expect(fixed.map((r) => r.id).sort()).toEqual([a.id, b.id].sort());
+        const fb = fixed.find((r) => r.id === b.id)!;
+        expect(fb).toMatchObject({ status: "fixed", fixedBy: "Priya R", fixNote: "Restarted the router", ackBy: "Priya R" });
+        expect(fb.ackAt).toBe(fb.fixedAt);
+        const fa = fixed.find((r) => r.id === a.id)!;
+        expect(Date.parse(fa.ackAt!)).toBe(Date.parse(iso(10)));
+        expect(await store.setWifiStatus([a.id], "fixed", "Again", iso(40))).toEqual([]);
+        expect(await store.setWifiStatus([], "ack", "x", iso(50))).toEqual([]);
+        // A fixed report can't be edited by its sender any more.
+        expect(await store.updateWifi(a.id, "a@innovinlabs.com", { area: "Pantry", note: "x" })).toBeNull();
+      });
+
+      it("keeps an admin's latest follow-up on a named report only", async () => {
+        const a = await store.addWifi(wifi({ email: "a@innovinlabs.com", status: "new" }));
+        const old = await store.addWifi(wifi({}));
+        await store.setWifiFollowUp(a.id, "Is it still slow?", "Priya R", iso(10));
+        const row = await store.setWifiFollowUp(a.id, "We're on it", "Priya R", iso(20));
+        expect(row).toMatchObject({ followUp: "We're on it", followUpBy: "Priya R" });
+        expect(Date.parse(row!.followUpAt!)).toBe(Date.parse(iso(20)));
+        expect(await store.setWifiFollowUp(old.id, "Hello?", "Priya R", iso(30))).toBeNull();
+        expect(await store.setWifiFollowUp("missing", "Hello?", "Priya R", iso(30))).toBeNull();
       });
 
       it("adds, lists newest first and deletes announcements", async () => {

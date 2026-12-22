@@ -71,6 +71,12 @@ type DB = {
 // Rows from before the opt-out flag: a birthday someone chose not to show stays hidden.
 type LegacyEmployee = EmployeeRow & { showBirthday?: boolean };
 const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
+// Older Wi-Fi rows predate names and statuses: fill the missing fields with null, as Postgres does.
+const readWifi = (r: WifiRow): WifiRow => ({
+  ...r, area: r.area ?? null, email: r.email ?? null, issue: r.issue ?? null, delayMs: r.delayMs ?? null, status: r.status ?? null,
+  ackAt: r.ackAt ?? null, ackBy: r.ackBy ?? null, fixedAt: r.fixedAt ?? null, fixedBy: r.fixedBy ?? null, fixNote: r.fixNote ?? null,
+  followUp: r.followUp ?? null, followUpAt: r.followUpAt ?? null, followUpBy: r.followUpBy ?? null,
+});
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
 // Older rows have no menu fields: read them with the same defaults Postgres gives.
 const snackRow = (s: SnackItem): SnackItem => ({ ...s, price: s.price ?? null, section: s.section ?? null, veg: s.veg ?? true, emoji: s.emoji ?? null, minQty: s.minQty ?? null, offOn: s.offOn ?? null });
@@ -485,17 +491,35 @@ export const jsonStore: Store = {
   addWifi: (row) =>
     mutate((db) => {
       db.wifi.unshift(row);
-      return { result: row, changed: true };
+      return { result: readWifi(row), changed: true };
     }),
-  updateWifi: (id, patch) =>
+  updateWifi: (id, email, patch) =>
     mutate((db) => {
-      const row = db.wifi.find((r) => r.id === id);
+      const row = db.wifi.find((r) => r.id === id && r.email === email && r.status === "new");
       if (!row) return { result: null, changed: false };
       row.area = patch.area;
       row.note = patch.note;
-      return { result: row, changed: true };
+      return { result: readWifi(row), changed: true };
     }),
-  listWifi: (limit) => query((db) => db.wifi.sort(newestFirst).slice(0, limit)),
+  listWifi: (limit) => query((db) => db.wifi.sort(newestFirst).slice(0, limit).map(readWifi)),
+  listWifiByEmail: (email, limit) => query((db) => db.wifi.filter((r) => r.email === email).sort(newestFirst).slice(0, limit).map(readWifi)),
+  setWifiStatus: (ids, to, by, at, note) =>
+    mutate((db) => {
+      const from = to === "ack" ? ["new"] : ["new", "ack"];
+      const changed = db.wifi.filter((r) => ids.includes(r.id) && !!r.status && from.includes(r.status));
+      for (const r of changed) {
+        if (to === "ack") Object.assign(r, { status: "ack", ackAt: at, ackBy: by });
+        else Object.assign(r, { status: "fixed", ackAt: r.ackAt ?? at, ackBy: r.ackBy ?? by, fixedAt: at, fixedBy: by, fixNote: note ?? null });
+      }
+      return { result: changed.map(readWifi), changed: changed.length > 0 };
+    }),
+  setWifiFollowUp: (id, text, by, at) =>
+    mutate((db) => {
+      const row = db.wifi.find((r) => r.id === id && !!r.email);
+      if (!row) return { result: null, changed: false };
+      Object.assign(row, { followUp: text, followUpBy: by, followUpAt: at });
+      return { result: readWifi(row), changed: true };
+    }),
 
   addUsageEvents: (rows) =>
     rows.length === 0

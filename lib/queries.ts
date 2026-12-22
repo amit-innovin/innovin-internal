@@ -1,5 +1,6 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AdminWifiReport, MyWifiReport } from "./wifi-view";
 import { fetchJSON, readError, send } from "@/lib/fetcher";
 import type { EventView } from "@/lib/event-view";
 import { live } from "@/lib/live";
@@ -382,8 +383,10 @@ export function useHideBirthday() {
 export type Steps = Awaited<ReturnType<typeof import("@/lib/today").stepsBoard>>;
 export const useSteps = () => useQuery({ queryKey: ["steps"], queryFn: () => fetchJSON<Steps>("/api/steps") });
 
-export type WifiReport = { id: string; quality: "good" | "poor"; note: string; downMbps: number | null; upMbps?: number | null; createdAt: string; area?: string | null };
-export const useWifiReports = () => useQuery({ queryKey: ["wifi"], queryFn: () => fetchJSON<WifiReport[]>("/api/wifi") });
+export type { AdminWifiReport, MyWifiReport } from "./wifi-view";
+// Admins: every Wi-Fi report, with who sent it. Members: only their own, with how far each has got.
+export const useWifiReports = () => useQuery({ queryKey: ["wifi", "all"], queryFn: () => fetchJSON<AdminWifiReport[]>("/api/wifi") });
+export const useMyWifi = () => useQuery({ queryKey: ["wifi", "mine"], queryFn: () => fetchJSON<MyWifiReport[]>("/api/wifi?mine=1") });
 
 export type { EventAnswer, EventPerson, EventView } from "@/lib/event-view";
 export type FeedEvent = EventView;

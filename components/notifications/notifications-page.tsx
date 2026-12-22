@@ -2,7 +2,7 @@
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, BellRing, Cake, CalendarCheck, CalendarDays, ChevronRight, Coffee, Hand, Heart, Lightbulb, Megaphone, MessageSquare, Receipt, Smartphone, type LucideIcon } from "lucide-react";
+import { ArrowLeft, BellRing, Cake, CalendarCheck, CalendarDays, ChevronRight, Coffee, Hand, Heart, Lightbulb, Megaphone, MessageSquare, Receipt, Smartphone, Wifi, type LucideIcon } from "lucide-react";
 import { QueryState } from "@/components/m3";
 import { Sheet } from "@/components/m3/sheet";
 import { useHeldSend, useInstantAction } from "@/lib/actions";
@@ -29,6 +29,7 @@ const KIND: Record<N["kind"], { icon: LucideIcon; bg: string; color: string; gro
   away: { icon: CalendarCheck, bg: "#CDEBD6", color: "#0B3D1F", group: "updates", label: "Leave" },
   grievance: { icon: MessageSquare, bg: "#DFE3E8", color: "#181C20", group: "updates", label: "Speak up" },
   feedback: { icon: Lightbulb, bg: "#EBDCFF", color: "#20142F", group: "updates", label: "Feedback" },
+  wifi: { icon: Wifi, bg: "#CAE6FF", color: "#001E30", group: "updates", label: "Office Wi-Fi" },
 };
 
 const FILTERS = [["all", "All"], ["unread", "Unread"], ["you", "For you"], ["act", "To do"], ["updates", "Updates"]] as const;

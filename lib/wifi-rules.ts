@@ -6,7 +6,6 @@ export const WIFI_ISSUES = ["Slow speed", "Keeps dropping", "No internet", "High
 export const WIFI_SLOW_DOWN_MBPS = 30;
 export const WIFI_MAX_DELAY_MS = 600;
 export const WIFI_MIN_NOTE = 3;
-export const WIFI_MIN_NOTE_MANUAL = 5;
 export const WIFI_MAX_NOTE = 300;
 export const WIFI_MAX_MBPS = 10_000;
 // A measured speed is never invalid: very fast links (or a check run against localhost) can top the cap
@@ -23,69 +22,57 @@ export const shouldAutoReportWifi = (downMbps: number | null | undefined): boole
 
 export type WifiValidationErrors = {
   area?: string;
+  issue?: string;
   note?: string;
-  downMbps?: string;
 };
 
-/** Parses optional user-entered download speed (Mbps), accepting empty input as null. */
-export function parseSpeedInput(raw: string): { ok: true; value: number | null } | { ok: false; error: string } {
-  const trimmed = raw.trim();
-  if (!trimmed) return { ok: true, value: null };
-  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) {
-    return { ok: false, error: "Enter a valid number (e.g., 18.5)." };
-  }
-  const value = Number(trimmed);
-  if (!Number.isFinite(value) || value < 0 || value > WIFI_MAX_MBPS) {
-    return { ok: false, error: `Enter a speed between 0 and ${WIFI_MAX_MBPS.toLocaleString("en-IN")} Mbps.` };
-  }
-  return { ok: true, value: Math.round(value * 10) / 10 };
-}
-
-/** Validates an office Wi-Fi report payload cleanly for both client forms and API routes. */
+/** Validates an office Wi-Fi report for both the client form and the API. A report sent from the
+ * form needs where you are and what's happening; the note is optional. An automatic slow report
+ * may arrive before you've said where you're sitting. */
 export function validateWifiReportInput(input: {
   area?: string | null;
+  issue?: string | null;
   note?: string | null;
-  hasMeasuredSpeed?: boolean;
-  manualSpeedRaw?: string;
   requireArea?: boolean;
+  requireIssue?: boolean;
 }):
-  | { ok: true; area: string | null; note: string; manualDownMbps: number | null }
+  | { ok: true; area: string | null; issue: string | null; note: string }
   | { ok: false; errors: WifiValidationErrors } {
   const errors: WifiValidationErrors = {};
-  const requireArea = input.requireArea ?? true;
 
   let area: string | null = null;
   if (input.area !== undefined && input.area !== null && input.area !== "") {
-    if (!(WIFI_AREAS as readonly string[]).includes(input.area)) {
-      errors.area = "Pick one of the listed office areas.";
-    } else {
-      area = input.area;
-    }
-  } else if (requireArea) {
-    errors.area = "Pick where in the office you're sitting.";
+    if (!(WIFI_AREAS as readonly string[]).includes(input.area)) errors.area = "Pick one of the listed office areas.";
+    else area = input.area;
+  } else if (input.requireArea ?? true) {
+    errors.area = "Pick where in the office you are.";
   }
 
-  let manualDownMbps: number | null = null;
-  if (input.manualSpeedRaw !== undefined) {
-    const speedRes = parseSpeedInput(input.manualSpeedRaw);
-    if (!speedRes.ok) errors.downMbps = speedRes.error;
-    else manualDownMbps = speedRes.value;
+  let issue: string | null = null;
+  if (input.issue !== undefined && input.issue !== null && input.issue !== "") {
+    if (!(WIFI_ISSUES as readonly string[]).includes(input.issue)) errors.issue = "Pick one of the listed problems.";
+    else issue = input.issue;
+  } else if (input.requireIssue ?? false) {
+    errors.issue = "Pick what's happening.";
   }
 
   const rawNote = input.note ?? "";
   const trimmed = rawNote.trim();
-  const hasMeasured = !!input.hasMeasuredSpeed || manualDownMbps !== null;
-
-  if (rawNote.length > 0 && trimmed.length === 0) {
-    errors.note = "Enter a description or leave this blank.";
-  } else if (!hasMeasured && trimmed.length < WIFI_MIN_NOTE_MANUAL) {
-    errors.note = `Describe the issue in at least ${WIFI_MIN_NOTE_MANUAL} characters.`;
-  } else if (hasMeasured && trimmed.length > 0 && trimmed.length < WIFI_MIN_NOTE) {
-    errors.note = `Add at least ${WIFI_MIN_NOTE} characters or leave it blank.`;
-  } else if (trimmed.length > WIFI_MAX_NOTE) {
-    errors.note = `Keep your note within ${WIFI_MAX_NOTE} characters.`;
-  }
+  if (rawNote.length > 0 && trimmed.length === 0) errors.note = "Enter a note or leave this blank.";
+  else if (trimmed.length > 0 && trimmed.length < WIFI_MIN_NOTE) errors.note = `Add at least ${WIFI_MIN_NOTE} characters or leave it blank.`;
+  else if (trimmed.length > WIFI_MAX_NOTE) errors.note = `Keep your note within ${WIFI_MAX_NOTE} characters.`;
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, area, note: trimmed, manualDownMbps };
+  return { ok: true, area, issue, note: trimmed };
+}
+
+// New → Acknowledged → Fixed. Admins handle Wi-Fi themselves; the reporter sees each step.
+export const WIFI_STATUS_LABEL = { new: "New", ack: "Acknowledged", fixed: "Fixed" } as const;
+export const WIFI_FOLLOW_UP_MAX = 500;
+export const WIFI_FIX_NOTE_MAX = 300;
+export const WIFI_AUTO_NOTE = `Auto-reported: download below ${WIFI_SLOW_DOWN_MBPS} Mbps`;
+/** Whether a report in `from` can move to `to`. Older reports (no status) never move. */
+export function canMoveWifi(from: "new" | "ack" | "fixed" | null | undefined, to: "ack" | "fixed"): boolean {
+  if (!from) return false;
+  return to === "ack" ? from === "new" : from === "new" || from === "ack";
 }

@@ -1,0 +1,34 @@
+import { store } from "./store";
+import type { WifiRow, WifiStatus } from "./types";
+
+// What each side of the app sees of a Wi-Fi report.
+
+const first = (name: string | null | undefined) => (name ? name.trim().split(/\s+/)[0] : null);
+
+// Your own reports: how far they've got and what admins said. No email, and admins by first name.
+export type MyWifiReport = {
+  id: string; quality: "good" | "poor"; issue: string | null; area: string | null; note: string;
+  downMbps: number | null; upMbps: number | null; delayMs: number | null; createdAt: string;
+  status: WifiStatus | null; ackAt: string | null; ackBy: string | null; fixedAt: string | null; fixedBy: string | null; fixNote: string | null;
+  followUp: string | null; followUpAt: string | null; followUpBy: string | null;
+};
+export const myWifiView = (rows: WifiRow[]): MyWifiReport[] => rows.map((r) => ({
+  id: r.id, quality: r.quality, issue: r.issue ?? null, area: r.area ?? null, note: r.note,
+  downMbps: r.downMbps, upMbps: r.upMbps, delayMs: r.delayMs ?? null, createdAt: r.createdAt,
+  status: r.status ?? null, ackAt: r.ackAt ?? null, ackBy: first(r.ackBy), fixedAt: r.fixedAt ?? null, fixedBy: first(r.fixedBy), fixNote: r.fixNote ?? null,
+  followUp: r.followUp ?? null, followUpAt: r.followUpAt ?? null, followUpBy: first(r.followUpBy),
+}));
+
+// Admins: every report with who sent it. Older reports carry no name and stay that way.
+export type AdminWifiReport = Omit<MyWifiReport, "ackBy" | "fixedBy" | "followUpBy"> & {
+  email: string | null; name: string | null; ackBy: string | null; fixedBy: string | null; followUpBy: string | null;
+};
+export async function adminWifiView(rows: WifiRow[]): Promise<AdminWifiReport[]> {
+  const names = new Map((await store.listEmployees()).map((e) => [e.email.toLowerCase(), e.name]));
+  return rows.map((r) => ({
+    ...myWifiView([r])[0],
+    ackBy: r.ackBy ?? null, fixedBy: r.fixedBy ?? null, followUpBy: r.followUpBy ?? null,
+    email: r.email ?? null,
+    name: r.email ? names.get(r.email.toLowerCase()) ?? r.email : null,
+  }));
+}

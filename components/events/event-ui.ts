@@ -26,8 +26,6 @@ export function dayTitle(day: string, today: string, long = false) {
   return `${rel} · ${utcDay(day, { day: "numeric", month: "short" })}`;
 }
 
-const FACES = ["#CDEBD6", "#EBDCFF", "#CAE6FF", "#FFDDB0", "#FFD9E2", "#D3E5F5"];
-export const faceBg = (name: string) => FACES[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % FACES.length];
 
 // "1 – 2:30 pm", "11:30 am – 1 pm".
 export function timeRange(from: string, to: string) {

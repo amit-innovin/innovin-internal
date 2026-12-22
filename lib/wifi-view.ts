@@ -34,7 +34,7 @@ export async function adminWifiView(rows: WifiRow[]): Promise<AdminWifiReport[]>
     ackBy: r.ackBy ?? null, fixedBy: r.fixedBy ?? null, followUpBy: r.followUpBy ?? null,
     email: r.email ?? null,
     name: r.email ? people.get(r.email.toLowerCase())?.name ?? r.email : null,
-    pic: r.email ? picOf(people.get(r.email.toLowerCase())) : null,
+    pic: r.email ? picOf(people.get(r.email.toLowerCase()), r.email) : null,
   }));
 }
 
@@ -48,5 +48,5 @@ export const myCheckView = (c: WifiCheckRow): MyWifiCheck => ({
 export type AdminWifiCheck = MyWifiCheck & { email: string; name: string; pic: Pic | null };
 export async function adminCheckView(rows: WifiCheckRow[]): Promise<AdminWifiCheck[]> {
   const people = new Map((await store.listEmployees()).map((e) => [e.email.toLowerCase(), e]));
-  return rows.map((c) => ({ ...myCheckView(c), email: c.email, name: people.get(c.email.toLowerCase())?.name ?? c.email, pic: picOf(people.get(c.email.toLowerCase())) }));
+  return rows.map((c) => ({ ...myCheckView(c), email: c.email, name: people.get(c.email.toLowerCase())?.name ?? c.email, pic: picOf(people.get(c.email.toLowerCase()), c.email) }));
 }

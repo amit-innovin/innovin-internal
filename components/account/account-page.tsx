@@ -178,7 +178,7 @@ export function AccountPage() {
         <span className="ac-phone-only">{out}</span>
       </div>
       {picking && (
-        <PicturePicker name={a.name} pic={a.pic} onClose={() => setPicking(false)}
+        <PicturePicker name={a.name} pic={a.pic} defaultTone={a.defaultTone} onClose={() => setPicking(false)}
           onPick={(c) => { setPicking(false); setPicture({ ...c, before: a.pic }); }} />
       )}
     </div>

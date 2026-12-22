@@ -103,7 +103,8 @@ test.describe("Account", () => {
     await page.getByRole("dialog", { name: "Your picture" }).getByRole("button", { name: "Remove photo" }).click();
     await expect(page.getByText("Photo removed")).toBeVisible();
     await expect(page.locator(".ac-pic img")).toHaveCount(0);
-    await expect.poll(async () => (await (await page.request.get("/api/account")).json()).pic, { timeout: 10_000 }).toEqual({ kind: "initials", tone: 0 });
+    // Removing a photo goes back to your own initials colour (worked out from your email).
+    await expect.poll(async () => { const a = await (await page.request.get("/api/account")).json(); return a.pic?.kind === "initials" && a.pic.tone === a.defaultTone; }, { timeout: 10_000 }).toBe(true);
     expect((await page.request.get(pic.url)).status()).toBe(404);
   });
 

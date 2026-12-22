@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkPhoto, imageInfo, matchesType } from "@/lib/image-check";
 import { AVATARS, parsePic, photoUrl } from "@/lib/picture-choices";
-import { picOf, picsByEmail } from "@/lib/pictures";
+import { picOf, picsByEmail, toneFor } from "@/lib/pictures";
 
 const seg = (marker: number, body: number[]) => [0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 0xff, ...body];
 const ascii = (s: string) => [...s].map((c) => c.charCodeAt(0));
@@ -78,11 +78,20 @@ describe("pictures", () => {
   });
 
   it("looks pictures up by email without exposing it", () => {
-    expect(picOf({ pic: "i:2" })).toEqual({ kind: "initials", tone: 2 });
+    expect(picOf({ pic: "i:2" }, "x@innovinlabs.com")).toEqual({ kind: "initials", tone: 2 });
     const of = picsByEmail([{ email: "A@innovinlabs.com", pic: "i:1" }, { email: "b@innovinlabs.com", pic: null }]);
     expect(of("a@innovinlabs.com")).toEqual({ kind: "initials", tone: 1 });
-    expect(of("b@innovinlabs.com")).toBeNull();
+    // No choice yet (or not an employee): their email's colour. No email (anonymous): nothing.
+    expect(of("b@innovinlabs.com")).toEqual({ kind: "initials", tone: toneFor("b@innovinlabs.com") });
+    expect(of("someone@innovinlabs.com")).toEqual({ kind: "initials", tone: toneFor("someone@innovinlabs.com") });
     expect(of(null)).toBeNull();
-    expect(JSON.stringify(of("a@innovinlabs.com"))).not.toContain("@");
+    expect(picOf(null, null)).toBeNull();
+    expect(JSON.stringify(of("b@innovinlabs.com"))).not.toContain("@");
+  });
+
+  it("gives everyone a steady initials colour from their email", () => {
+    expect(toneFor("Vinod@Innovinlabs.com ")).toBe(toneFor("vinod@innovinlabs.com"));
+    const tones = new Set(Array.from({ length: 200 }, (_, i) => toneFor(`person${i}@innovinlabs.com`)));
+    expect([...tones].sort()).toEqual([0, 1, 2, 3, 4]); // all five pastels, never the dark sixth
   });
 });

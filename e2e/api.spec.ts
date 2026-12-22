@@ -1385,8 +1385,9 @@ test.describe("Your picture", () => {
       { kind: "photo", dataUrl: dataUrl("image/webp", webp(2048, 2048)) },
       { kind: "photo", dataUrl: dataUrl("image/jpeg", Buffer.concat([jpeg(512, 512), Buffer.alloc(320_000)])) },
     ]) expect((await pic(me, bad)).status(), JSON.stringify(bad).slice(0, 80)).toBe(400);
-    expect((await me.get("/api/account")).ok()).toBe(true);
-    expect((await (await me.get("/api/account")).json()).pic).toBeNull();
+    // Nothing was saved: still the default initials colour from your email.
+    const a = await (await me.get("/api/account")).json();
+    expect(a.pic).toEqual({ kind: "initials", tone: a.defaultTone });
   });
 
   test("an avatar or initials shows on your account and next to your named posts, never on anonymous ones", async () => {

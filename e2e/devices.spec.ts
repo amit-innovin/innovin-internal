@@ -104,8 +104,10 @@ test.describe("Devices", () => {
     await admin.page.goto("/admin/devices");
     await admin.page.getByRole("button", { name: `Manage ${name}` }).click();
     const history = admin.page.getByRole("list", { name: "History" });
-    await expect(history).toContainText("Reported a problem ·");
-    await expect(history).toContainText("Cracked corner");
+    // Each entry reads "when · who", then what happened and its note.
+    const problem = history.getByRole("listitem").filter({ hasText: "Reported a problem" });
+    await expect(problem).toContainText("· Devtaker");
+    await expect(problem).toContainText("Cracked corner");
     await expect(history).toContainText("Took it");
     await expect(history).toContainText("Owner accepted");
     await expect(history.locator("img")).toHaveCount(12);

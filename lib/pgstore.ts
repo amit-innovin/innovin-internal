@@ -22,6 +22,7 @@ import type {
   Role,
   Store,
   UsageEventRow,
+  WifiCheckRow,
   WifiRow,
   WorkspaceProfile,
   AttendanceChangeRow,
@@ -285,6 +286,22 @@ ALTER TABLE wifi ADD COLUMN IF NOT EXISTS follow_up text;
 ALTER TABLE wifi ADD COLUMN IF NOT EXISTS follow_up_at timestamptz;
 ALTER TABLE wifi ADD COLUMN IF NOT EXISTS follow_up_by text;
 CREATE INDEX IF NOT EXISTS wifi_email_idx ON wifi (email, created_at DESC);
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS reply text;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS reply_note text;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS reply_at timestamptz;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS reopened_at timestamptz;
+CREATE TABLE IF NOT EXISTS wifi_checks (
+  id text PRIMARY KEY,
+  email text NOT NULL,
+  created_at timestamptz NOT NULL,
+  down_mbps real NOT NULL,
+  up_mbps real,
+  delay_ms real,
+  area text,
+  report_id text
+);
+CREATE INDEX IF NOT EXISTS wifi_checks_created_idx ON wifi_checks (created_at DESC);
+CREATE INDEX IF NOT EXISTS wifi_checks_email_idx ON wifi_checks (email, created_at DESC);
 CREATE TABLE IF NOT EXISTS nudges (
   date text NOT NULL,
   from_email text NOT NULL,
@@ -564,6 +581,20 @@ const wifi = (r: any): WifiRow => ({
   followUp: r.follow_up ?? null,
   followUpAt: r.follow_up_at?.toISOString?.() ?? r.follow_up_at ?? null,
   followUpBy: r.follow_up_by ?? null,
+  reply: r.reply ?? null,
+  replyNote: r.reply_note ?? null,
+  replyAt: r.reply_at?.toISOString?.() ?? r.reply_at ?? null,
+  reopenedAt: r.reopened_at?.toISOString?.() ?? r.reopened_at ?? null,
+});
+const wifiCheck = (r: any): WifiCheckRow => ({
+  id: r.id,
+  email: r.email,
+  createdAt: r.created_at?.toISOString?.() ?? r.created_at,
+  downMbps: r.down_mbps,
+  upMbps: r.up_mbps ?? null,
+  delayMs: r.delay_ms ?? null,
+  area: r.area ?? null,
+  reportId: r.report_id ?? null,
 });
 const usageEvent = (r: any): UsageEventRow => ({
   id: r.id,
@@ -1236,6 +1267,39 @@ class PgStore implements Store {
       [id, text, by, at],
     );
     return res.rows[0] ? wifi(res.rows[0]) : null;
+  }
+  async replyWifi(id: string, email: string, reply: "still" | "better", note: string | null, at: string) {
+    const res = await this.q(
+      `UPDATE wifi SET reply = $3, reply_note = $4, reply_at = $5,
+         status = CASE WHEN $3 = 'still' AND status = 'fixed' THEN 'new' ELSE status END,
+         reopened_at = CASE WHEN $3 = 'still' AND status = 'fixed' THEN $5::timestamptz ELSE reopened_at END
+       WHERE id = $1 AND email = $2 AND status IS NOT NULL AND (status <> 'new' OR follow_up IS NOT NULL) RETURNING *`,
+      [id, email, reply, note, at],
+    );
+    return res.rows[0] ? wifi(res.rows[0]) : null;
+  }
+  async addWifiCheck(row: WifiCheckRow) {
+    const res = await this.q(
+      `INSERT INTO wifi_checks (id, email, created_at, down_mbps, up_mbps, delay_ms, area, report_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+      [row.id, row.email, row.createdAt, row.downMbps, row.upMbps, row.delayMs, row.area, row.reportId],
+    );
+    return wifiCheck(res.rows[0]);
+  }
+  async setWifiCheckArea(id: string, email: string, area: string | null, sinceIso: string) {
+    const res = await this.q(
+      `UPDATE wifi_checks SET area = $3 WHERE id = $1 AND email = $2 AND created_at >= $4 RETURNING *`,
+      [id, email, area, sinceIso],
+    );
+    return res.rows[0] ? wifiCheck(res.rows[0]) : null;
+  }
+  async listWifiChecks(sinceIso: string) {
+    const res = await this.q(`SELECT * FROM wifi_checks WHERE created_at >= $1 ORDER BY created_at DESC`, [sinceIso]);
+    return res.rows.map(wifiCheck);
+  }
+  async listWifiChecksByEmail(email: string, limit: number) {
+    const res = await this.q(`SELECT * FROM wifi_checks WHERE email = $1 ORDER BY created_at DESC LIMIT $2`, [email, limit]);
+    return res.rows.map(wifiCheck);
   }
   async addUsageEvents(rows: UsageEventRow[]) {
     if (rows.length === 0) return;

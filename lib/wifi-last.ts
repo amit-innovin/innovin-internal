@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 
 // Your last Wi-Fi check, kept on this device only: a speed belongs to the device that measured it.
-// Home's Wi-Fi card and the Wi-Fi page show it. (Reports are saved on the server with your name;
-// plain checks aren't saved there yet.)
+// Home's Wi-Fi card and the Wi-Fi page show it. (Checks at the office are also saved on the server
+// with your name; checks anywhere else stay here only.)
 export type LastCheck = { down: number; up: number | null; delayMs: number | null; at: string };
 
 const KEY = "inhouse:wifi-last-check";
@@ -40,4 +40,13 @@ export function useLastCheck(): LastCheck | null {
     return () => { window.removeEventListener(EVENT, read); window.removeEventListener("storage", read); };
   }, []);
   return last;
+}
+
+// Where you last said you were sitting, on this device: preselected after the next check.
+const AREA_KEY = "inhouse:wifi-area";
+export function readLastArea(allowed: readonly string[]): string | null {
+  try { const v = localStorage.getItem(AREA_KEY); return v && allowed.includes(v) ? v : null; } catch { return null; }
+}
+export function saveLastArea(area: string | null) {
+  try { if (area) localStorage.setItem(AREA_KEY, area); else localStorage.removeItem(AREA_KEY); } catch { /* not kept: just not preselected */ }
 }

@@ -1,5 +1,5 @@
 import { store } from "./store";
-import type { WifiRow, WifiStatus } from "./types";
+import type { WifiCheckRow, WifiReply, WifiRow, WifiStatus } from "./types";
 
 // What each side of the app sees of a Wi-Fi report.
 
@@ -11,12 +11,14 @@ export type MyWifiReport = {
   downMbps: number | null; upMbps: number | null; delayMs: number | null; createdAt: string;
   status: WifiStatus | null; ackAt: string | null; ackBy: string | null; fixedAt: string | null; fixedBy: string | null; fixNote: string | null;
   followUp: string | null; followUpAt: string | null; followUpBy: string | null;
+  reply: WifiReply | null; replyNote: string | null; replyAt: string | null; reopenedAt: string | null;
 };
 export const myWifiView = (rows: WifiRow[]): MyWifiReport[] => rows.map((r) => ({
   id: r.id, quality: r.quality, issue: r.issue ?? null, area: r.area ?? null, note: r.note,
   downMbps: r.downMbps, upMbps: r.upMbps, delayMs: r.delayMs ?? null, createdAt: r.createdAt,
   status: r.status ?? null, ackAt: r.ackAt ?? null, ackBy: first(r.ackBy), fixedAt: r.fixedAt ?? null, fixedBy: first(r.fixedBy), fixNote: r.fixNote ?? null,
   followUp: r.followUp ?? null, followUpAt: r.followUpAt ?? null, followUpBy: first(r.followUpBy),
+  reply: r.reply ?? null, replyNote: r.replyNote ?? null, replyAt: r.replyAt ?? null, reopenedAt: r.reopenedAt ?? null,
 }));
 
 // Admins: every report with who sent it. Older reports carry no name and stay that way.
@@ -31,4 +33,17 @@ export async function adminWifiView(rows: WifiRow[]): Promise<AdminWifiReport[]>
     email: r.email ?? null,
     name: r.email ? names.get(r.email.toLowerCase()) ?? r.email : null,
   }));
+}
+
+// Your own saved checks: speeds, time and area. No email.
+export type MyWifiCheck = { id: string; createdAt: string; downMbps: number; upMbps: number | null; delayMs: number | null; area: string | null; reportId: string | null };
+export const myCheckView = (c: WifiCheckRow): MyWifiCheck => ({
+  id: c.id, createdAt: c.createdAt, downMbps: c.downMbps, upMbps: c.upMbps, delayMs: c.delayMs, area: c.area, reportId: c.reportId,
+});
+
+// Admins: today's checks with who ran them.
+export type AdminWifiCheck = MyWifiCheck & { email: string; name: string };
+export async function adminCheckView(rows: WifiCheckRow[]): Promise<AdminWifiCheck[]> {
+  const names = new Map((await store.listEmployees()).map((e) => [e.email.toLowerCase(), e.name]));
+  return rows.map((c) => ({ ...myCheckView(c), email: c.email, name: names.get(c.email.toLowerCase()) ?? c.email }));
 }

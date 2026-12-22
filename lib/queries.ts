@@ -1,6 +1,7 @@
 "use client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AdminWifiReport, MyWifiReport } from "./wifi-view";
+import type { AdminWifiCheck, AdminWifiReport, MyWifiCheck, MyWifiReport } from "./wifi-view";
+import type { AreaToday, Patterns } from "./wifi-checks";
 import { fetchJSON, readError, send } from "@/lib/fetcher";
 import type { EventView } from "@/lib/event-view";
 import { live } from "@/lib/live";
@@ -383,10 +384,18 @@ export function useHideBirthday() {
 export type Steps = Awaited<ReturnType<typeof import("@/lib/today").stepsBoard>>;
 export const useSteps = () => useQuery({ queryKey: ["steps"], queryFn: () => fetchJSON<Steps>("/api/steps") });
 
-export type { AdminWifiReport, MyWifiReport } from "./wifi-view";
+export type { AdminWifiCheck, AdminWifiReport, MyWifiCheck, MyWifiReport } from "./wifi-view";
+export type { AreaToday, PatternCell, Patterns } from "./wifi-checks";
 // Admins: every Wi-Fi report, with who sent it. Members: only their own, with how far each has got.
 export const useWifiReports = () => useQuery({ queryKey: ["wifi", "all"], queryFn: () => fetchJSON<AdminWifiReport[]>("/api/wifi") });
 export const useMyWifi = () => useQuery({ queryKey: ["wifi", "mine"], queryFn: () => fetchJSON<MyWifiReport[]>("/api/wifi?mine=1") });
+// Your saved office checks and today's per-area numbers (no names).
+export const useWifiChecks = () => useQuery({ queryKey: ["wifi", "checks"], queryFn: () => fetchJSON<{ mine: MyWifiCheck[]; office: AreaToday[] }>("/api/wifi/checks") });
+// Admin: today's checks, live, and Patterns.
+export const useAdminWifiChecks = () => useQuery({
+  queryKey: ["wifi", "admin-checks"], refetchInterval: 30_000,
+  queryFn: () => fetchJSON<{ today: AdminWifiCheck[]; patterns: Patterns }>("/api/admin/wifi/checks"),
+});
 
 export type { EventAnswer, EventPerson, EventView } from "@/lib/event-view";
 export type FeedEvent = EventView;

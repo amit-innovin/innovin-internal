@@ -89,6 +89,129 @@ test.describe("Office Wi-Fi", () => {
   });
 });
 
+type Check = { id: string; area: string | null; reportId: string | null; downMbps: number };
+async function myChecks(page: Page) {
+  return (await (await page.request.get("/api/wifi/checks")).json()) as { mine: Check[]; office: { area: string; median: number | null; checks: number }[] };
+}
+const istHour = () => new Date(Date.now() + 5.5 * 3_600_000).getUTCHours();
+const hourLabel = (h: number) => { const f = (x: number) => `${x > 12 ? x - 12 : x}${x >= 12 ? " pm" : " am"}`; return `${f(h)}–${f(h + 1)}`; };
+
+test.describe("Office Wi-Fi › saved checks and answers", () => {
+  test("at the office every check is saved: it asks where you're sitting, remembers it, and fills Your checks and Office today", async ({ page }) => {
+    const me = person();
+    await signInOffice(page, me.email);
+    await page.goto("/wifi");
+    const yours = page.getByRole("region", { name: "Your checks" });
+    await expect(yours).toContainText("Run a check at the office and it shows here.");
+    await page.getByRole("button", { name: "Check the Wi-Fi" }).click();
+    const result = page.getByRole("region", { name: "Result" });
+    await expect(result).toBeVisible({ timeout: 30_000 });
+    const where = result.getByRole("radiogroup", { name: "Where are you sitting?" });
+    await expect(where).toBeVisible({ timeout: 10_000 });
+    await where.getByRole("radio", { name: "Pantry" }).click();
+    await expect(toast(page, "Added “Pantry”")).toBeVisible();
+    await expect.poll(async () => (await myChecks(page)).mine[0]?.area, { timeout: 10_000 }).toBe("Pantry");
+    await expect(yours).toContainText(/Last 1 check · \d slow/);
+    await expect(page.getByRole("region", { name: "Office Wi-Fi today" }).getByRole("listitem").filter({ hasText: "Pantry" })).toContainText("Mbps");
+
+    // The next check starts with the area you last picked; tapping it again clears it.
+    await page.getByRole("button", { name: "Check again" }).click();
+    await expect(where.getByRole("radio", { name: "Pantry" })).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
+    await expect.poll(async () => (await myChecks(page)).mine.map((c) => c.area), { timeout: 10_000 }).toEqual(["Pantry", "Pantry"]);
+    await where.getByRole("radio", { name: "Pantry" }).click();
+    await expect(toast(page, "Area cleared")).toBeVisible();
+    await expect.poll(async () => (await myChecks(page)).mine[0]?.area, { timeout: 10_000 }).toBeNull();
+    await page.screenshot({ path: `output/playwright/wifi-checks-${test.info().project.name}.png`, fullPage: true });
+  });
+
+  test("checks are only saved at the office, by their owner, and members never see anyone's name", async ({ page, browser }) => {
+    expect((await page.request.post("/api/wifi/checks", { data: { downMbps: 50 } })).status()).toBe(401);
+    await signInEmployee(page, uniqueEmail("wifi-check-remote"), "/");
+    expect((await page.request.post("/api/wifi/checks", { data: { downMbps: 50 } })).status()).toBe(403);
+    expect((await page.request.get("/api/admin/wifi/checks")).status()).toBe(403);
+
+    const other = await browser.newContext();
+    const o = await other.newPage();
+    await signInOffice(o, uniqueEmail("wifi-check-owner"));
+    expect((await o.request.post("/api/wifi/checks", { data: { downMbps: 50, area: "Rooftop" } })).status()).toBe(400);
+    expect((await o.request.post("/api/wifi/checks", { data: { downMbps: -1 } })).status()).toBe(400);
+    const saved = await o.request.post("/api/wifi/checks", { data: { downMbps: 64.2, upMbps: 20, delayMs: 30, area: "Desk area" } });
+    expect(saved.status()).toBe(200);
+    const { check, report } = await saved.json();
+    expect(report).toBeNull();
+    await signInOffice(page, uniqueEmail("wifi-check-thief"));
+    expect((await page.request.patch("/api/wifi/checks", { data: { id: check.id, area: "Pantry" } })).status()).toBe(403);
+    const body = await (await page.request.get("/api/wifi/checks")).text();
+    expect(body).not.toContain("@innovinlabs.com");
+    expect(JSON.parse(body).office.find((a: { area: string }) => a.area === "Desk area").checks).toBeGreaterThan(0);
+    // Answering is for the sender only, and only once there's something to answer.
+    const { id } = await (await o.request.post("/api/wifi", { data: { quality: "poor", area: "Pantry", issue: "Slow speed" } })).json();
+    expect((await o.request.patch("/api/wifi", { data: { id, reply: "still" } })).status()).toBe(403);
+    expect((await o.request.patch("/api/wifi", { data: { id, reply: "maybe" } })).status()).toBe(400);
+    const admin = await adminPage(browser, "/admin");
+    expect((await admin.page.request.patch("/api/admin/wifi", { data: { id, followUp: "Is it still slow?" } })).status()).toBe(200);
+    await admin.close();
+    expect((await page.request.patch("/api/wifi", { data: { id, reply: "still" } })).status()).toBe(403);
+    expect((await o.request.patch("/api/wifi", { data: { id, reply: "better", note: "x".repeat(501) } })).status()).toBe(400);
+    expect((await o.request.patch("/api/wifi", { data: { id, reply: "better" } })).status()).toBe(200);
+    await other.close();
+  });
+
+  test("a slow check files one report, repeats add to it; the admin follows up from Today's checks and a still-slow answer reopens the fix", async ({ page, browser }) => {
+    const me = person();
+    await signInOffice(page, me.email);
+    const first = await (await page.request.post("/api/wifi/checks", { data: { downMbps: 18.4, upMbps: 5.2, delayMs: 140, area: "Meeting room" } })).json();
+    expect(first.repeat).toBe(false);
+    expect(first.report).toMatchObject({ area: "Meeting room", issue: "Slow speed", status: "new" });
+    const again = await (await page.request.post("/api/wifi/checks", { data: { downMbps: 12, area: "Meeting room" } })).json();
+    expect(again).toMatchObject({ repeat: true, report: { id: first.report.id } });
+    expect(await myReports(page)).toHaveLength(1);
+    const id = first.report.id as string;
+
+    const admin = await adminPage(browser, "/admin/wifi");
+    const a = admin.page;
+    const checkRow = a.getByRole("list", { name: "Today's checks" }).getByRole("listitem").filter({ hasText: me.name });
+    await expect(checkRow).toHaveCount(2);
+    await expect(checkRow.first()).toContainText("Slow · reported");
+    const h = istHour();
+    if (h >= 9 && h < 19) {
+      const cell = a.getByRole("button", { name: new RegExp(`^Meeting room ${hourLabel(h)}: median`) });
+      await cell.click();
+      await a.getByRole("button", { name: "Show reports" }).click();
+      await expect(a).toHaveURL(/area=Meeting\+room/);
+      await expect(a).toHaveURL(/show=all/);
+    }
+    await checkRow.first().getByRole("button", { name: "Follow up" }).click();
+    const fu = a.getByRole("dialog", { name: `Follow up with ${me.name}` });
+    await fu.getByRole("button", { name: `Send to ${me.name}` }).click();
+    await expect.poll(async () => (await myReports(page)).find((r) => r.id === id)?.followUp, { timeout: 12_000 }).toContain("Is it still slow for you?");
+    expect((await a.request.patch("/api/admin/wifi", { data: { ids: [id], status: "fixed", note: "Moved the access point" } })).status()).toBe(200);
+
+    // The sender answers on their report: still slow, with a note. It goes back to New.
+    await page.goto("/wifi");
+    const card = page.getByRole("region", { name: "Your reports" }).getByRole("listitem").filter({ hasText: "Slow speed · Meeting room" });
+    await expect(card).toContainText("Is it better now?");
+    await card.getByRole("button", { name: "Add a note" }).click();
+    await card.getByLabel("A note for the admins").fill("Still freezing on calls after 3");
+    await card.getByRole("button", { name: "Still slow" }).click();
+    await expect(toast(page, "Telling them it’s still slow · reopening it")).toBeVisible();
+    await expect.poll(async () => (await myReports(page)).find((r) => r.id === id)?.status, { timeout: 12_000 }).toBe("new");
+    await page.reload();
+    await expect(card).toContainText("You: Still slow");
+    await expect(card).toContainText("Reopened");
+    await expect(card.getByRole("button", { name: "Still slow" })).toHaveCount(0);
+
+    await a.goto("/admin/wifi");
+    const row = a.getByRole("list", { name: "Reports" }).getByRole("listitem").filter({ hasText: me.name });
+    await expect(row).toContainText(`${me.name}: Still slow`);
+    await expect(row).toContainText("Still freezing on calls after 3");
+    await expect(row).toContainText(`Reopened by ${me.name}`);
+    await expect(row.getByRole("button", { name: "Acknowledge" })).toBeVisible();
+    await a.screenshot({ path: `output/playwright/wifi-admin-checks-${test.info().project.name}.png`, fullPage: true });
+    await admin.close();
+  });
+});
+
 test.describe("Admin › Wi-Fi reports", () => {
   test("acknowledge with Undo, mark fixed with a note, and follow up: the sender sees it all", async ({ page, browser, isMobile }) => {
     const reporter = person();

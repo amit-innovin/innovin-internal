@@ -44,6 +44,8 @@ export type Notification = {
   // Wave back (to a wave or high five) or Say thanks (to kudos), sent as a Say hi. Only offered when
   // Say hi can reach them now: both turned it on and both are in the office today. sent: done today.
   reply?: { to: string; name: string; kind: "wave" | "thanks"; sent: boolean };
+  // An admin's follow-up on your Wi-Fi report, answered right here. answer: your reply since it, or null.
+  wifiReply?: { id: string; answer: "still" | "better" | null };
 };
 
 // "Fri 11 Dec, 1:00 pm" in office time.
@@ -109,6 +111,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
       items.push({
         id: `wifi-${w.id}-fu-${w.followUpAt}`, kind: "wifi", title: `${by(w.followUpBy)} about your Wi-Fi report`, body: w.followUp, at: w.followUpAt, href: "/wifi",
         detail: quoted(w.followUp), facts: [{ k: "Report", v: what }], go: "Open Wi-Fi",
+        wifiReply: { id: w.id, answer: w.reply && w.replyAt && w.replyAt >= w.followUpAt ? w.reply : null },
       });
     }
   }

@@ -1480,6 +1480,28 @@
 .m3 .wf-by { opacity: .75; }
 .m3 .wf-follow { display: flex; flex-direction: column; gap: 2px; background: #D3E5F5; color: #0C1D29; border-radius: 12px; padding: 8px 10px; font-size: 13px; line-height: 18px; }
 .m3 .wf-without { min-height: 46px; }
+.m3 .wf-auto-calm { background: var(--m3-ground, #F1F4FA); }
+.m3 .wf-auto-calm .wf-auto-title { color: var(--m3-on-surface); }
+.m3 .wf-answer { display: flex; flex-direction: column; gap: 2px; background: #EBEEF4; color: var(--m3-on-surface); border-radius: 12px; padding: 8px 10px; font-size: 13px; line-height: 18px; margin-left: 24px; }
+.m3 .wf-reply { display: flex; flex-direction: column; gap: 8px; }
+.m3 .wf-reply-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Office Wi-Fi today, Your checks */
+.m3 .wf-office { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.m3 .wf-office-row { display: flex; align-items: center; gap: 10px; }
+.m3 .wf-office-area { width: 104px; flex: none; font-size: 14px; font-weight: 600; }
+.m3 .wf-office-bar { flex: 1; height: 8px; border-radius: 4px; background: #EEF0F3; overflow: hidden; }
+.m3 .wf-office-bar span { display: block; height: 100%; background: currentColor; transition: width .6s cubic-bezier(.3,1.2,.5,1); }
+.m3 .wf-office-v { width: 104px; flex: none; text-align: right; font-size: 12px; font-weight: 700; }
+.m3 .wf-office-row.wf-good { color: #2E7D4F; }
+.m3 .wf-office-row.wf-slow { color: #8A4A00; }
+.m3 .wf-office-row.wf-none { color: #71787E; }
+.m3 .wf-office-row .wf-office-area { color: var(--m3-on-surface); }
+.m3 .wf-hist { list-style: none; margin: 0; padding: 4px 0 0; display: flex; align-items: flex-end; gap: 6px; height: 80px; }
+.m3 .wf-hist-bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.m3 .wf-hist-bar > span:first-child { width: 100%; border-radius: 5px; background: #9CCBEA; transition: height .5s; }
+.m3 .wf-hist-bar > span.slow { background: #E7A33E; }
+.m3 .wf-hist-d { font-size: 10px; color: #71787E; }
 
 @media (min-width: 1100px) {
   .m3 .wf-back { display: none; }
@@ -1563,6 +1585,48 @@
 .m3 .awf-sheet-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .m3 .awf-fu-head { display: flex; align-items: center; gap: 10px; }
 .m3 .awf-fu-title { font-size: 17px; }
+.m3 .awf-link { border: 0; background: none; padding: 0; color: var(--m3-primary); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.m3 .awf-reply { display: block; font-size: 13px; line-height: 18px; padding: 6px 10px; border-radius: 10px; background: #EBEEF4; }
+.m3 .awf-reply-still { background: #FFF1DE; color: #4A2800; }
+.m3 .awf-reply-better { background: #E6F4EA; color: #0B3D1F; }
+.m3 .awf-reply-note { display: block; }
+.m3 .awf-tag-good { background: #CDEBD6; color: #0B3D1F; }
+
+/* Patterns and Today's checks: under the reports on phones, a right column from 1100 px */
+.m3 .awf-main { display: flex; flex-direction: column; gap: 14px; }
+.m3 .awf-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.m3 .awf-card { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+.m3 .awf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.m3 .awf-h3 { margin: 0; font-size: 17px; display: inline-flex; align-items: center; gap: 8px; }
+.m3 .awf-live { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #2E7D4F; }
+.m3 .awf-live i { width: 7px; height: 7px; border-radius: 50%; background: #2E7D4F; }
+.m3 .awf-grid { display: grid; grid-template-columns: 92px repeat(10, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.m3 .awf-grid-row { display: contents; }
+.m3 .awf-grid-h { text-align: center; font-size: 11px; font-weight: 700; color: var(--m3-on-surface-variant); }
+.m3 .awf-grid-area { font-size: 12px; font-weight: 700; }
+.m3 .awf-cell { height: 30px; min-width: 0; padding: 0; border: 0; border-radius: 7px; cursor: pointer; font: 700 11px/1 inherit; font-family: inherit; transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+.m3 .awf-cell:hover { transform: scale(1.12); }
+.m3 .awf-cell.on { outline: 2px solid #181C20; outline-offset: 1px; }
+.m3 .awf-cell-fast { background: #6BA2C8; color: #fff; }
+.m3 .awf-cell-mid { background: #CAE6FF; color: #001E30; }
+.m3 .awf-cell-slow { background: #E7A33E; color: #4A2800; }
+.m3 .awf-cell-none { background: #F1F4FA; color: #9AA0A6; }
+.m3 .awf-legend { display: flex; flex-wrap: wrap; gap: 12px; }
+.m3 .awf-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.m3 .awf-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.m3 .awf-cellinfo { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #F1F4FA; font-size: 13px; line-height: 18px; }
+.m3 .awf-cellinfo > span { flex: 1; min-width: 0; }
+.m3 .awf-cellinfo.slow { background: #FFF1DE; }
+.m3 .awf-checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.m3 .awf-check-row { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 0; font-size: 13px; }
+.m3 .awf-check-row + .awf-check-row { border-top: 1px solid #EEF0F3; }
+@media (min-width: 1100px) {
+  .m3 .awf-main { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
+}
+@media (max-width: 420px) {
+  .m3 .awf-grid { grid-template-columns: 70px repeat(10, minmax(0, 1fr)); gap: 3px; }
+  .m3 .awf-grid-area { font-size: 11px; }
+}
 @media (min-width: 768px) {
   .m3 .awf-keys { display: block; }
   .m3 .awf-pins { grid-template-columns: 1fr 1fr 2fr; }
@@ -1570,6 +1634,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .m3 .awf-incident, .m3 .awf-bulk, .m3 .awf-row, .m3 .awf-inc-icon { animation: none; }
+  .m3 .awf-cell { transition: none; }
 }
 
 /* ── Admin › Speak up inbox (asu-): Messages and the Feedback board. Phone: list, then one item

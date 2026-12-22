@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { AttendanceRow, AwayRow, EmployeeRow, EventRow, GrievanceRow, StepsRow, Store, WifiRow } from "@/lib/types";
+import type { AttendanceRow, AwayRow, EmployeeRow, EventRow, GrievanceRow, StepsRow, Store, WifiCheckRow, WifiRow } from "@/lib/types";
 
 // Behavioural contract every Store adapter must satisfy (JSON file + Postgres).
 export function storeContract(name: string, getStore: () => Promise<Store>, resetData: () => Promise<void>) {
@@ -735,6 +735,49 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect(Date.parse(row!.followUpAt!)).toBe(Date.parse(iso(20)));
         expect(await store.setWifiFollowUp(old.id, "Hello?", "Priya R", iso(30))).toBeNull();
         expect(await store.setWifiFollowUp("missing", "Hello?", "Priya R", iso(30))).toBeNull();
+      });
+
+      it("lets only the sender answer, once acknowledged, fixed or followed up; still slow reopens a fixed report", async () => {
+        const a = await store.addWifi(wifi({ email: "a@innovinlabs.com", status: "new" }));
+        const old = await store.addWifi(wifi({}));
+        // New with no follow-up: nothing to answer yet.
+        expect(await store.replyWifi(a.id, "a@innovinlabs.com", "still", null, iso(5))).toBeNull();
+        await store.setWifiFollowUp(a.id, "Is it still slow?", "Priya R", iso(10));
+        expect(await store.replyWifi(a.id, "b@innovinlabs.com", "still", null, iso(15))).toBeNull();
+        expect(await store.replyWifi(old.id, "a@innovinlabs.com", "still", null, iso(15))).toBeNull();
+        const still = await store.replyWifi(a.id, "a@innovinlabs.com", "still", "Calls freeze", iso(20));
+        expect(still).toMatchObject({ reply: "still", replyNote: "Calls freeze", status: "new", reopenedAt: null });
+        expect(Date.parse(still!.replyAt!)).toBe(Date.parse(iso(20)));
+        await store.setWifiStatus([a.id], "ack", "Priya R", iso(30));
+        expect(await store.replyWifi(a.id, "a@innovinlabs.com", "still", null, iso(35))).toMatchObject({ status: "ack", reopenedAt: null });
+        await store.setWifiStatus([a.id], "fixed", "Priya R", iso(40), "Restarted");
+        const better = await store.replyWifi(a.id, "a@innovinlabs.com", "better", null, iso(45));
+        expect(better).toMatchObject({ reply: "better", replyNote: null, status: "fixed" });
+        const reopened = await store.replyWifi(a.id, "a@innovinlabs.com", "still", null, iso(50));
+        expect(reopened).toMatchObject({ reply: "still", status: "new", fixNote: "Restarted", fixedBy: "Priya R" });
+        expect(Date.parse(reopened!.reopenedAt!)).toBe(Date.parse(iso(50)));
+        // Reopened reports can be acknowledged again.
+        expect(await store.setWifiStatus([a.id], "ack", "Priya R", iso(60))).toHaveLength(1);
+      });
+
+      it("saves office checks, lists them by time and by person, and lets only the runner set the area that day", async () => {
+        const check = (p: Partial<WifiCheckRow> = {}): WifiCheckRow => ({ id: uid(), email: "a@innovinlabs.com", createdAt: iso(), downMbps: 80, upMbps: 30, delayMs: 20, area: null, reportId: null, ...p });
+        const a1 = await store.addWifiCheck(check({ createdAt: iso(0), downMbps: 18.4, reportId: "r-1" }));
+        await store.addWifiCheck(check({ createdAt: iso(1000), area: "Pantry" }));
+        await store.addWifiCheck(check({ email: "b@innovinlabs.com", createdAt: iso(2000), upMbps: null, delayMs: null }));
+        expect(a1).toMatchObject({ downMbps: 18.4, reportId: "r-1", area: null });
+        const all = await store.listWifiChecks(iso(0));
+        expect(all.map((c) => c.email)).toEqual(["b@innovinlabs.com", "a@innovinlabs.com", "a@innovinlabs.com"]);
+        expect(all[0]).toMatchObject({ upMbps: null, delayMs: null, area: null, reportId: null });
+        expect(await store.listWifiChecks(iso(1000))).toHaveLength(2);
+        const mine = await store.listWifiChecksByEmail("a@innovinlabs.com", 10);
+        expect(mine.map((c) => c.area)).toEqual(["Pantry", null]);
+        expect(await store.listWifiChecksByEmail("a@innovinlabs.com", 1)).toHaveLength(1);
+        expect(await store.setWifiCheckArea(a1.id, "a@innovinlabs.com", "Meeting room", iso(0))).toMatchObject({ area: "Meeting room" });
+        expect(await store.setWifiCheckArea(a1.id, "a@innovinlabs.com", null, iso(0))).toMatchObject({ area: null });
+        expect(await store.setWifiCheckArea(a1.id, "b@innovinlabs.com", "Pantry", iso(0))).toBeNull();
+        expect(await store.setWifiCheckArea(a1.id, "a@innovinlabs.com", "Pantry", iso(500))).toBeNull();
+        expect(await store.setWifiCheckArea("missing", "a@innovinlabs.com", "Pantry", iso(0))).toBeNull();
       });
 
       it("adds, lists newest first and deletes announcements", async () => {

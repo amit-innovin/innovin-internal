@@ -238,9 +238,26 @@ export type WifiRow = {
   downMbps: number | null;
   upMbps: number | null;
   createdAt: string;
-  // Where in the office: Desk area, Meeting room, Pantry, Balcony. Never who.
+  // Where in the office: Desk area, Meeting room, Pantry, Balcony.
   area?: string | null;
+  // Who sent it, so admins can follow up (owner decision, Dec 2026). Null on older reports, which
+  // were anonymous and stay that way: they have no status and nobody to follow up with.
+  email?: string | null;
+  issue?: string | null;
+  delayMs?: number | null;
+  // New → Acknowledged → Fixed. Changed only through setWifiStatus, so a report is decided once.
+  status?: WifiStatus | null;
+  ackAt?: string | null;
+  ackBy?: string | null;
+  fixedAt?: string | null;
+  fixedBy?: string | null;
+  fixNote?: string | null;
+  // An admin's latest message about this report. The bell derives it from here: no notifications table.
+  followUp?: string | null;
+  followUpAt?: string | null;
+  followUpBy?: string | null;
 };
+export type WifiStatus = "new" | "ack" | "fixed";
 
 export type AnnouncementRow = {
   id: string;
@@ -448,8 +465,15 @@ export interface Store {
   // "My submissions" lookup — ids come from the device's own cookie, never a stored ref.
   listGrievancesByIds(ids: string[], limit: number): Promise<GrievanceRow[]>;
   addWifi(row: WifiRow): Promise<WifiRow>;
-  updateWifi(id: string, patch: { area: string | null; note: string }): Promise<WifiRow | null>;
+  // The sender adds where they're sitting or a note: only their own report, only while it's New.
+  updateWifi(id: string, email: string, patch: { area: string | null; note: string }): Promise<WifiRow | null>;
   listWifi(limit: number): Promise<WifiRow[]>;
+  listWifiByEmail(email: string, limit: number): Promise<WifiRow[]>;
+  // Acknowledge applies only to New reports; Fixed to New or Acknowledged ones. Returns the rows
+  // that changed, so two admins can't both decide the same report.
+  setWifiStatus(ids: string[], to: "ack" | "fixed", by: string, at: string, note?: string | null): Promise<WifiRow[]>;
+  // Only named reports can be followed up.
+  setWifiFollowUp(id: string, text: string, by: string, at: string): Promise<WifiRow | null>;
   addUsageEvents(rows: UsageEventRow[]): Promise<void>;
   // Rows with at >= fromIso, newest first.
   listUsageEvents(fromIso: string, limit: number): Promise<UsageEventRow[]>;

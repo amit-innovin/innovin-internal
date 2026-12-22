@@ -1,90 +1,62 @@
-import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { isAdmin, requestActor } from "@/lib/admin";
+import { requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { store, id as newId } from "@/lib/store";
 import { inOfficeToday } from "@/lib/snack-times";
 import { setSubmitterCookie, submitterIdentity } from "@/lib/submitter";
 import { todayIST } from "@/lib/time";
-import { WIFI_AREAS, WIFI_MAX_MBPS, validateWifiReportInput } from "@/lib/wifi-rules";
+import { WIFI_AUTO_NOTE, WIFI_MAX_MBPS, validateWifiReportInput } from "@/lib/wifi-rules";
+import { adminWifiView, myWifiView } from "@/lib/wifi-view";
 
-const EDIT_WINDOW_MS = 15 * 60_000;
-const EPHEMERAL_KEY = crypto.randomBytes(32).toString("hex");
-const editSecret = () => process.env.SESSION_SECRET || EPHEMERAL_KEY;
-
-const emailDigest = (email: string) => crypto.createHash("sha256").update(email.toLowerCase()).digest("hex");
-
-function signEditToken(id: string, email: string, now = Date.now()) {
-  const payload = Buffer.from(JSON.stringify({ id, e: emailDigest(email), i: now }), "utf8").toString("base64url");
-  const sig = crypto.createHmac("sha256", editSecret()).update(`wifi-edit-v1:${payload}`).digest("hex");
-  return `${payload}.${sig}`;
-}
-
-function verifyEditToken(token: string, id: string, email: string, now = Date.now()): boolean {
-  const dot = token.lastIndexOf(".");
-  if (dot < 0) return false;
-  const payload = token.slice(0, dot);
-  const expected = crypto.createHmac("sha256", editSecret()).update(`wifi-edit-v1:${payload}`).digest("hex");
-  const a = Buffer.from(token.slice(dot + 1));
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { id?: unknown; e?: unknown; i?: unknown };
-    if (parsed.id !== id || parsed.e !== emailDigest(email) || typeof parsed.i !== "number") return false;
-    return parsed.i <= now + 60_000 && now - parsed.i <= EDIT_WINDOW_MS;
-  } catch {
-    return false;
-  }
-}
+const signIn = () => NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
+const notInOffice = () => NextResponse.json({ error: "Check in to report office Wi-Fi problems.", code: "not-in-office" }, { status: 403 });
 
 const speed = (v: unknown) =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= WIFI_MAX_MBPS ? Math.round(v * 10) / 10 : undefined;
+const delay = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 60_000 ? Math.round(v) : undefined);
 
-export async function GET() {
-  if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  return NextResponse.json(await store.listWifi(100));
+// Admins: every report, with who sent it. Members: ?mine=1, only their own reports and how far
+// they've got. Nobody else's report is ever readable by a member.
+export async function GET(req: NextRequest) {
+  const actor = await requestActor(req);
+  if (!actor) return signIn();
+  if (req.nextUrl.searchParams.get("mine") === "1") return NextResponse.json(myWifiView(await store.listWifiByEmail(actor.email, 30)));
+  if (actor.role !== "admin") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  return NextResponse.json(await adminWifiView(await store.listWifi(200)));
 }
 
-// A report about the office Wi-Fi: only from someone checked in at the office today. The row
-// itself still records no identity, only the result and where in the office.
+// A report about the office Wi-Fi, only from someone checked in at the office today. Saved with
+// their name so admins can follow up (owner decision, Dec 2026).
 export async function POST(req: NextRequest) {
-  const session = await requestActor(req);
-  if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
+  const actor = await requestActor(req);
+  if (!actor) return signIn();
   const identity = submitterIdentity(req);
-  const limited = enforce([
-    ["wifiDevice", identity.ref],
-    ["wifiIp", clientIp(req)],
-  ]);
+  const limited = enforce([["wifiDevice", identity.ref], ["wifiIp", clientIp(req)]]);
   if (limited) return limited;
 
   const body = await readJSON(req);
   if (!body) return badRequest();
-  const { quality, downMbps, upMbps } = body;
+  const { quality, downMbps, upMbps, delayMs } = body;
   if (quality !== "good" && quality !== "poor") return badRequest("quality must be good or poor");
   if ((downMbps != null && speed(downMbps) === undefined) || (upMbps != null && speed(upMbps) === undefined)) {
     return badRequest(`Speeds must be numbers between 0 and ${WIFI_MAX_MBPS}`);
   }
-  if (body.note !== undefined && body.note !== null && typeof body.note !== "string") {
-    return badRequest("Note must be text");
-  }
-  const rawArea = body.area === undefined || body.area === null || body.area === "" ? null : str(body.area);
-  if (rawArea !== null && !(WIFI_AREAS as readonly string[]).includes(rawArea)) {
-    return badRequest("Pick where you're sitting");
-  }
-  const hasMeasuredSpeed = downMbps != null || upMbps != null;
+  if (delayMs != null && delay(delayMs) === undefined) return badRequest("Delay must be a number of milliseconds");
+  if (body.note != null && typeof body.note !== "string") return badRequest("Note must be text");
+  if (body.issue != null && typeof body.issue !== "string") return badRequest("Pick what's happening");
+  const measured = downMbps != null;
+  // Sent from the form: where you are and what's happening. An automatic slow report may come
+  // first and get its area a moment later.
   const checked = validateWifiReportInput({
-    area: rawArea,
+    area: body.area == null ? null : str(body.area),
+    issue: body.issue == null ? null : str(body.issue),
     note: typeof body.note === "string" ? body.note : "",
-    hasMeasuredSpeed,
-    requireArea: !hasMeasuredSpeed,
+    requireArea: !measured,
+    requireIssue: !measured,
   });
-  if (!checked.ok) {
-    return badRequest(checked.errors.area ?? checked.errors.note ?? checked.errors.downMbps ?? "Invalid report");
-  }
-  if (!(await inOfficeToday(session.email, todayIST()))) {
-    return NextResponse.json({ error: "Check in to report office Wi-Fi problems.", code: "not-in-office" }, { status: 403 });
-  }
+  if (!checked.ok) return badRequest(checked.errors.area ?? checked.errors.issue ?? checked.errors.note ?? "Invalid report");
+  if (!(await inOfficeToday(actor.email, todayIST()))) return notInOffice();
 
   const created = await store.addWifi({
     id: newId(),
@@ -92,52 +64,35 @@ export async function POST(req: NextRequest) {
     note: checked.note,
     downMbps: speed(downMbps) ?? null,
     upMbps: speed(upMbps) ?? null,
+    delayMs: delay(delayMs) ?? null,
     createdAt: new Date().toISOString(),
     area: checked.area,
+    issue: checked.issue ?? (measured ? "Slow speed" : null),
+    email: actor.email,
+    status: "new",
   });
-  const res = NextResponse.json({ ...created, editToken: signEditToken(created.id, session.email) });
+  const res = NextResponse.json(myWifiView([created])[0]);
   setSubmitterCookie(res, identity.deviceId);
   return res;
 }
 
-// Allows the same device/user to enrich an auto-submitted report with seating area and note within 15 minutes.
+// The sender adds where they're sitting (or a note) to their own report while it's still New.
 export async function PATCH(req: NextRequest) {
-  const session = await requestActor(req);
-  if (!session) return NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
+  const actor = await requestActor(req);
+  if (!actor) return signIn();
   const identity = submitterIdentity(req);
-  const limited = enforce([
-    ["wifiDevice", identity.ref],
-    ["wifiIp", clientIp(req)],
-  ]);
+  const limited = enforce([["wifiDevice", identity.ref], ["wifiIp", clientIp(req)]]);
   if (limited) return limited;
 
   const body = await readJSON(req);
   if (!body) return badRequest();
   const id = str(body.id).trim();
-  const editToken = str(body.editToken).trim();
-  if (!id || !editToken || !verifyEditToken(editToken, id, session.email)) {
-    return NextResponse.json({ error: "This report can no longer be updated." }, { status: 403 });
-  }
-  if (body.note !== undefined && body.note !== null && typeof body.note !== "string") {
-    return badRequest("Note must be text");
-  }
-  const rawArea = body.area === undefined || body.area === null || body.area === "" ? null : str(body.area);
-  const checked = validateWifiReportInput({
-    area: rawArea,
-    note: typeof body.note === "string" ? body.note : "",
-    hasMeasuredSpeed: true,
-    requireArea: true,
-  });
-  if (!checked.ok) {
-    return badRequest(checked.errors.area ?? checked.errors.note ?? "Invalid report update");
-  }
-  if (!(await inOfficeToday(session.email, todayIST()))) {
-    return NextResponse.json({ error: "Check in to report office Wi-Fi problems.", code: "not-in-office" }, { status: 403 });
-  }
-  const updated = await store.updateWifi(id, {
-    area: checked.area,
-    note: checked.note || "Auto-reported: download below 30 Mbps",
-  });
-  if (!updated) return NextResponse.json({ error: "Report not found" }, { status: 404 });
-  return NextResponse.json(updated);
+  if (!id) return badRequest("Which report?");
+  if (body.note != null && typeof body.note !== "string") return badRequest("Note must be text");
+  const checked = validateWifiReportInput({ area: body.area == null ? null : str(body.area), note: typeof body.note === "string" ? body.note : "", requireArea: true });
+  if (!checked.ok) return badRequest(checked.errors.area ?? checked.errors.note ?? "Invalid report update");
+  if (!(await inOfficeToday(actor.email, todayIST()))) return notInOffice();
+  const updated = await store.updateWifi(id, actor.email, { area: checked.area, note: checked.note || WIFI_AUTO_NOTE });
+  if (!updated) return NextResponse.json({ error: "This report can no longer be changed." }, { status: 403 });
+  return NextResponse.json(myWifiView([updated])[0]);
 }

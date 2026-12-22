@@ -9,13 +9,12 @@ import { todayIST } from "./time";
 
 export type NeedsYou = { id: string; kind: "speak" | "reported" | "leave" | "announcement" | "wifi" | "invite"; title: string; sub: string; href: string; urgent: boolean };
 
-const istDay = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3600_000).toISOString().slice(0, 10);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export async function needsYou(): Promise<NeedsYou[]> {
   const today = todayIST();
   const [grievances, wifi, reports, notices, everyone, announcements, invites, tokens, pendingAway] = await Promise.all([
-    store.listGrievances(), store.listWifi(100), store.countNoticeReports(), feedNotices(500), store.listEmployees(), store.listAnnouncements(50), store.listEventInvites(), store.listCalendarTokens(), store.listPendingAway(),
+    store.listGrievances(), store.listWifi(200), store.countNoticeReports(), feedNotices(500), store.listEmployees(), store.listAnnouncements(50), store.listEventInvites(), store.listCalendarTokens(), store.listPendingAway(),
   ]);
   const employees = everyone.filter((e) => !e.leftOn);
   const items: NeedsYou[] = [];
@@ -59,8 +58,9 @@ export async function needsYou(): Promise<NeedsYou[]> {
     const name = everyone.find((e) => e.email === owner)?.name || owner;
     items.push({ id: `reconnect-${owner}`, kind: "invite", urgent: false, href: "/admin/publish?tab=events", title: `Reconnect Google Calendar · ${name}'s invites can't be updated`, sub: "" });
   }
-  const poor = wifi.filter((w) => w.quality === "poor" && istDay(w.createdAt) === today);
-  if (poor.length) items.push({ id: "wifi", kind: "wifi", urgent: false, href: "/admin/wifi", title: `${plural(poor.length, "slow Wi-Fi report", "slow Wi-Fi reports")} today`, sub: "" });
+  // New Wi-Fi reports stay here until an admin acknowledges or fixes them, not just on the day.
+  const fresh = wifi.filter((w) => w.status === "new");
+  if (fresh.length) items.push({ id: "wifi", kind: "wifi", urgent: false, href: "/admin/wifi", title: plural(fresh.length, "new Wi-Fi report", "new Wi-Fi reports"), sub: "" });
   return items;
 }
 

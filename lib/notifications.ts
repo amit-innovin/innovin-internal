@@ -25,7 +25,7 @@ import type { GrievanceRow } from "./types";
 
 export type Notification = {
   id: string;
-  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device" | "claim" | "wish" | "feedback";
+  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device" | "claim" | "wish" | "feedback" | "wifi";
   // Say hi invites you received: answer inline. yes/no once answered.
   hi?: { id: string; invite: boolean; reply: "yes" | "no" | null; from: string };
   // Birthday or anniversary wishes for you, grouped: read them right here (they're never on the Feed).
@@ -64,13 +64,14 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   // The bell is for things meant for you. New announcements and events are for everyone and
   // already count on the Feed badge, so they aren't repeated here; an event you said you'd go
   // to that then changes or is cancelled is yours, so that one rings (as its push does).
-  const [events, going, away, employees, devices, claims] = await Promise.all([
+  const [events, going, away, employees, devices, claims, wifi] = await Promise.all([
     opts.email ? store.listEvents(new Date(opts.now).toISOString(), 500) : Promise.resolve([]),
     opts.email ? store.myRsvpEventIds(accountRef(`rsvp:${opts.email}`), opts.email) : Promise.resolve([] as string[]),
     opts.email ? store.listAwayByEmail(opts.email, 20) : Promise.resolve([]),
     opts.email ? store.listEmployees() : Promise.resolve([]),
     opts.email ? store.listDevices() : Promise.resolve([]),
     opts.email ? store.listClaims(opts.email) : Promise.resolve([]),
+    opts.email ? store.listWifiByEmail(opts.email, 30) : Promise.resolve([]),
   ]);
 
   const items: Notification[] = [];
@@ -85,6 +86,31 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
       facts: [{ k: "Claim", v: `${c.purpose} · ${amount}` }, { k: "Status", v: cap(c.status) }, ...(c.status === "approved" ? [{ k: "Next", v: "Paid with the next payout" }] : [])],
       go: "Open claim",
     });
+  }
+
+  // Your Wi-Fi reports: an admin acknowledged one, marked it fixed, or followed up. Read from the
+  // report itself, so each line points at something that really happened to it.
+  for (const w of wifi) {
+    const what = `${w.issue ?? "Wi-Fi"}${w.area ? ` · ${w.area}` : ""}`;
+    const by = (name: string | null | undefined) => (name ? name.trim().split(/\s+/)[0] : "An admin");
+    if (w.fixedAt && w.fixedAt >= since) {
+      items.push({
+        id: `wifi-${w.id}-fixed`, kind: "wifi", title: "Your Wi-Fi report was marked fixed", body: w.fixNote ?? what, at: w.fixedAt, href: "/wifi",
+        detail: w.fixNote ? `${by(w.fixedBy)}: ${quoted(w.fixNote)}` : `${by(w.fixedBy)} marked it fixed. Still slow? Check again.`,
+        facts: [{ k: "Report", v: what }, { k: "Status", v: "Fixed" }], go: "Open Wi-Fi",
+      });
+    } else if (w.ackAt && w.ackAt >= since) {
+      items.push({
+        id: `wifi-${w.id}-ack`, kind: "wifi", title: "Your Wi-Fi report was acknowledged", body: what, at: w.ackAt, href: "/wifi",
+        detail: `${by(w.ackBy)} is looking into it.`, facts: [{ k: "Report", v: what }, { k: "Status", v: "Acknowledged" }], go: "Open Wi-Fi",
+      });
+    }
+    if (w.followUp && w.followUpAt && w.followUpAt >= since) {
+      items.push({
+        id: `wifi-${w.id}-fu-${w.followUpAt}`, kind: "wifi", title: `${by(w.followUpBy)} about your Wi-Fi report`, body: w.followUp, at: w.followUpAt, href: "/wifi",
+        detail: quoted(w.followUp), facts: [{ k: "Report", v: what }], go: "Open Wi-Fi",
+      });
+    }
   }
 
   // A company device you've been made the owner of, until you accept it.

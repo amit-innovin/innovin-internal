@@ -8,7 +8,8 @@ import { useAddSteps } from "@/components/steps/add-steps";
 import { GOAL, Rolling, fmt, leagueRank } from "@/components/steps/ring";
 import { BROWSE_ENTRIES, search } from "@/lib/browse-search";
 import { paceVerdict, plannedCount } from "@/lib/pace";
-import { isUnread, useClaims, useDays, useDevices, useDirectory, useNotifications, useSteps, useWifiReports } from "@/lib/queries";
+import { WIFI_STATUS_LABEL } from "@/lib/wifi-rules";
+import { isUnread, useClaims, useDays, useDevices, useDirectory, useNotifications, useMyWifi, useSteps } from "@/lib/queries";
 import { BrowseIcon, type IconName } from "./icons";
 
 // Browse: everything without a tab of its own, each with a live line, and a search over all of it.
@@ -16,7 +17,6 @@ import { BrowseIcon, type IconName } from "./icons";
 type Tile = { href: string; title: string; icon: IconName; bg: string; line: string; badge?: number; live?: boolean; card?: string; fg?: string; dark?: boolean };
 
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-const clock = (iso: string) => new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date(iso));
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function names(list: string[]) {
@@ -31,7 +31,7 @@ function useAroundTiles(): Tile[] {
   const notes = useNotifications();
   const claims = useClaims();
   const devices = useDevices();
-  const wifi = useWifiReports();
+  const wifi = useMyWifi();
   const days = useDays();
 
   const inToday = (dir.data?.people ?? []).filter((p) => !p.me && p.today === "office").map((p) => p.name.split(/\s+/)[0]!);
@@ -50,7 +50,7 @@ function useAroundTiles(): Tile[] {
     toAccept
       ? { href: "/devices", title: "Devices", icon: "devices", bg: "#FFDDB0", card: "#FFF7EC", fg: "#4A2800", line: `${toAccept.name} is waiting for you to accept`, badge: 1 }
       : { href: "/devices", title: "Devices", icon: "devices", bg: "#FFDDB0", line: mine ? `Your ${mine.name}` : "Company devices and who has them" },
-    { href: "/wifi", title: "Office Wi-Fi", icon: "wifi", bg: "#CAE6FF", line: report ? `${report.downMbps !== null ? `${Math.round(report.downMbps)} Mbps at ` : ""}${clock(report.createdAt)} · ${report.quality === "good" ? "Good" : "Slow"}` : "Run a speed check or report slow Wi-Fi" },
+    { href: "/wifi", title: "Office Wi-Fi", icon: "wifi", bg: "#CAE6FF", line: report?.status ? `Your last report: ${WIFI_STATUS_LABEL[report.status]}` : "Run a speed check or report slow Wi-Fi" },
     { href: "/days", title: "Days & leave", icon: "days", bg: "#EBDCFF", line: v && pace ? `${v.summary.done} of ${v.summary.target} office days · ${pace.short}` : "Plan office days and apply for leave" },
   ];
 }

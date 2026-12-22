@@ -11,7 +11,7 @@ import { Avatar } from "@/components/m3";
 import { InhouseMark } from "@/components/m3/icons";
 import { Sheet } from "@/components/m3/sheet";
 import { readError, send } from "@/lib/fetcher";
-import { useAllAway, useAllGrievances, useReported } from "@/lib/queries";
+import { useAllAway, useAllGrievances, useReported, useWifiReports } from "@/lib/queries";
 import { MeContext } from "./ui";
 
 type Page = { id: string; label: string; tabLabel?: string; href: string; icon: LucideIcon; sub?: string };
@@ -21,7 +21,7 @@ export const ADMIN_PAGES: Page[] = [
   { id: "speak", label: "Speak up", href: "/admin/speak-up", icon: ShieldCheck },
   { id: "publish", label: "Publish", href: "/admin/publish", icon: Megaphone },
   { id: "office", label: "Office", href: "/admin/office", icon: Building2, sub: "Closed days, tea and snack times, snack shelf" },
-  { id: "wifi", label: "Wi-Fi reports", tabLabel: "Wi-Fi", href: "/admin/wifi", icon: Wifi, sub: "Slow Wi-Fi reports" },
+  { id: "wifi", label: "Wi-Fi reports", tabLabel: "Wi-Fi", href: "/admin/wifi", icon: Wifi, sub: "Wi-Fi reports to acknowledge and fix" },
   { id: "claims", label: "Claims", href: "/admin/claims", icon: Receipt, sub: "Reimbursements to approve and pay" },
   { id: "devices", label: "Devices", href: "/admin/devices", icon: Smartphone, sub: "Company devices, owners, who has them; personal devices" },
   { id: "feedback", label: "Feedback", href: "/admin/feedback", icon: Lightbulb, sub: "The public board: mark items Planned or Done, reply" },
@@ -86,7 +86,9 @@ export function AdminShell({ name, email, children }: { name: string; email: str
   const away = useAllAway();
   const speakWaiting = (grievances.data?.filter((g) => g.status === "open").length ?? 0) + (reported.data?.length ?? 0);
   const pendingLeaves = away.data?.filter((a) => a.type === "leave" && a.status === "pending").length ?? 0;
-  const badge = (id: string) => (id === "speak" ? speakWaiting : id === "people" ? pendingLeaves : 0);
+  const wifi = useWifiReports();
+  const wifiNew = wifi.data?.filter((w) => w.status === "new").length ?? 0;
+  const badge = (id: string) => (id === "speak" ? speakWaiting : id === "people" ? pendingLeaves : id === "wifi" ? wifiNew : 0);
   const labelWithBadge = (id: string, text: string) => (badge(id) > 0 ? `${text}, ${badge(id)} pending` : text);
 
   return (
@@ -137,8 +139,9 @@ export function AdminShell({ name, email, children }: { name: string; email: str
                 );
               })}
               <button type="button" className="m3-tab" aria-haspopup="dialog" aria-expanded={more} aria-current={active && MORE.includes(active) ? "page" : undefined} onClick={() => setMore(true)}
+                aria-label={wifiNew > 0 ? `More, ${wifiNew} new Wi-Fi ${wifiNew === 1 ? "report" : "reports"}` : undefined}
                 style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", fontFamily: "inherit" }}>
-                <span className="m3-ind"><Ellipsis size={23} strokeWidth={1.9} aria-hidden="true" /></span>
+                <span className="m3-ind" style={{ position: "relative" }}><Ellipsis size={23} strokeWidth={1.9} aria-hidden="true" />{wifiNew > 0 && <span className="m3-dot-badge" aria-hidden="true" style={{ top: -2, right: 8 }}>{wifiNew > 9 ? "9+" : wifiNew}</span>}</span>
                 More
               </button>
             </nav>
@@ -150,6 +153,7 @@ export function AdminShell({ name, email, children }: { name: string; email: str
                   <Link key={p.id} href={p.href} className="m3a-li" style={{ padding: "8px 24px" }} aria-current={active === p.id ? "page" : undefined} onClick={() => setMore(false)}>
                     <span className="m3-icon m3-tone-neutral" aria-hidden="true"><p.icon size={20} strokeWidth={1.9} /></span>
                     <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", fontWeight: 600 }}>{p.label}</span><span className="m3-small">{p.sub}</span></span>
+                    {badge(p.id) > 0 && <span className="m3-subbadge" aria-label={`${badge(p.id)} new`}>{badge(p.id)}</span>}
                   </Link>
                 ))}
                 <Link href="/admin/people?tab=leaves" className="m3a-li" style={{ padding: "8px 24px" }} onClick={() => setMore(false)}>

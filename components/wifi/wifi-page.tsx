@@ -1,37 +1,33 @@
 "use client";
+// Office Wi-Fi (canvas: WifiDesktop, WifiPhone). Run the check; under 30 Mbps at the office it
+// reports itself. Reports carry your name so admins can follow up (owner decision, Dec 2026), and
+// "Your reports" shows how far each one has got: New → Acknowledged → Fixed.
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { saveLastCheck } from "@/lib/wifi-last";
-import { ArrowLeft, CheckCircle2, LoaderCircle, MapPin } from "lucide-react";
+import { ArrowLeft, LoaderCircle, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { useCheckIn } from "@/components/home/check-in";
-import { Button } from "@/components/m3";
+import { Avatar, Button } from "@/components/m3";
+import { Sheet } from "@/components/m3/sheet";
+import { useHeldSend } from "@/lib/actions";
 import { readError, send } from "@/lib/fetcher";
-import { useDays } from "@/lib/queries";
+import { useAccount, useDays, useMyWifi, type MyWifiReport } from "@/lib/queries";
 import { measureDownload } from "@/lib/speedtest";
+import { saveLastCheck, useLastCheck } from "@/lib/wifi-last";
 import {
-  WIFI_AREAS,
-  capMeasuredMbps,
-  WIFI_ISSUES,
-  WIFI_MAX_NOTE,
-  WIFI_SLOW_DOWN_MBPS,
-  parseSpeedInput,
-  shouldAutoReportWifi,
-  validateWifiReportInput,
-  wifiVerdict,
-  type WifiValidationErrors,
+  WIFI_AREAS, WIFI_AUTO_NOTE, WIFI_ISSUES, WIFI_MAX_DELAY_MS, WIFI_MAX_NOTE, WIFI_SLOW_DOWN_MBPS, WIFI_STATUS_LABEL,
+  capMeasuredMbps, shouldAutoReportWifi, validateWifiReportInput, wifiVerdict,
 } from "@/lib/wifi-rules";
 
 const MIN_MS = 8000;
+const MINE = ["wifi", "mine"] as const;
+type Phase = "idle" | "down" | "up" | "delay" | "done" | "error";
 type Result = { down: number; up: number | null; delayMs: number | null };
-type AutoReportState =
-  | { status: "idle" }
-  | { status: "sending" }
-  | { status: "sent"; id: string; editToken: string; updated: boolean }
-  | { status: "error"; message: string };
+type Auto = { status: "idle" } | { status: "sending" } | { status: "sent"; id: string; area: string | null } | { status: "error"; message: string };
+type Draft = { area: string | null; issue: string | null; note: string; withResult: boolean };
 
 async function measureUpload(): Promise<number> {
   const payload = new Uint8Array(1_500_000);
@@ -53,420 +49,236 @@ async function measureDelay(): Promise<number> {
   return Math.round(times.sort((a, b) => a - b)[2]);
 }
 
+const fmt = (n: number | null) => (n == null ? "—" : n < 10 ? n.toFixed(1) : String(Math.round(n)));
+// "Today, 4:10 pm" or "Wed 9 Dec, 4:10 pm" in office time.
+function when(iso: string | null) {
+  if (!iso) return "Not yet";
+  const tz = "Asia/Kolkata", d = new Date(iso);
+  const day = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: tz });
+  const time = d.toLocaleTimeString("en-IN", { timeZone: tz, hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s?(AM|PM)$/i, (m) => ` ${m.trim().toLowerCase()}`);
+  if (day(d) === day(new Date())) return `Today, ${time}`;
+  return `${d.toLocaleDateString("en-GB", { timeZone: tz, weekday: "short", day: "numeric", month: "short" })}, ${time}`;
+}
+
 // "While you wait: catch the packets." Just for fun; the test runs either way.
 function Packets({ onCatch, caught }: { onCatch: () => void; caught: number }) {
   const [pos, setPos] = useState({ x: 40, y: 40 });
   useEffect(() => {
-    const t = setInterval(() => setPos({ x: 8 + Math.round(Math.random() * 78), y: 10 + Math.round(Math.random() * 70) }), 800);
+    const t = setInterval(() => setPos({ x: 8 + Math.round(Math.random() * 78), y: 10 + Math.round(Math.random() * 62) }), 800);
     return () => clearInterval(t);
   }, []);
   return (
-    <div className="m3-stack" style={{ gap: 6 }}>
-      <span className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>While you wait: catch the packets</span>
-      <div style={{ position: "relative", height: 180, borderRadius: 16, background: "var(--m3-surface-container)", overflow: "hidden" }}>
-        <button type="button" aria-label="Catch the packet" onClick={onCatch}
-          style={{ position: "absolute", left: `${pos.x}%`, top: `${pos.y}%`, width: 44, height: 44, borderRadius: 12, border: 0, background: "var(--m3-primary)", color: "var(--m3-on-primary)", fontWeight: 700, cursor: "pointer", transition: "left .3s ease, top .3s ease" }}>01</button>
+    <section className="m3-card wf-card wf-rise" aria-label="Catch the packets">
+      <div className="wf-between"><span className="m3-small wf-strong">While you wait: catch the packets</span><b className="wf-caught" aria-live="polite">{caught} caught</b></div>
+      <div className="wf-game">
+        <button type="button" aria-label="Catch the packet" onClick={onCatch} className="wf-packet" style={{ left: `${pos.x}%`, top: `${pos.y}%` }}>01</button>
       </div>
-      <span className="m3-small" aria-live="polite">{caught} caught · Just for fun. The test runs either way.</span>
-    </div>
-  );
-}
-
-type ReportFormProps = {
-  heading: string;
-  submitLabel: string;
-  subtitle: string;
-  hasMeasuredSpeed: boolean;
-  showManualFields: boolean;
-  area: string | null;
-  onAreaChange: (a: string) => void;
-  issue: string;
-  onIssueChange: (issue: string) => void;
-  manualSpeed: string;
-  onManualSpeedChange: (val: string) => void;
-  note: string;
-  onNoteChange: (val: string) => void;
-  sending: boolean;
-  onSubmitReport: (validated: { area: string | null; note: string; manualDownMbps: number | null }) => Promise<void>;
-};
-
-function WifiReportForm({
-  heading,
-  submitLabel,
-  subtitle,
-  hasMeasuredSpeed,
-  showManualFields,
-  area,
-  onAreaChange,
-  issue,
-  onIssueChange,
-  manualSpeed,
-  onManualSpeedChange,
-  note,
-  onNoteChange,
-  sending,
-  onSubmitReport,
-}: ReportFormProps) {
-  const [errors, setErrors] = useState<WifiValidationErrors>({});
-  const [touched, setTouched] = useState<{ area?: boolean; speed?: boolean; note?: boolean }>({});
-  const areaButtonsRef = useRef<(HTMLButtonElement | null)[]>([]);
-  const speedRef = useRef<HTMLInputElement>(null);
-  const noteRef = useRef<HTMLTextAreaElement>(null);
-
-  const effectiveManualSpeed = showManualFields ? manualSpeed : undefined;
-  const runValidation = (next: { area?: string | null; speed?: string; note?: string } = {}) =>
-    validateWifiReportInput({
-      area: next.area !== undefined ? next.area : area,
-      note: next.note !== undefined ? next.note : note,
-      hasMeasuredSpeed,
-      manualSpeedRaw: showManualFields ? (next.speed !== undefined ? next.speed : effectiveManualSpeed) : undefined,
-      requireArea: true,
-    });
-
-  const handleAreaSelect = (selected: string) => {
-    onAreaChange(selected);
-    if (errors.area) setErrors((prev) => ({ ...prev, area: undefined }));
-  };
-
-  const handleSpeedBlur = () => {
-    setTouched((prev) => ({ ...prev, speed: true }));
-    if (!showManualFields) return;
-    const res = parseSpeedInput(manualSpeed);
-    setErrors((prev) => ({ ...prev, downMbps: res.ok ? undefined : res.error }));
-  };
-
-  const handleNoteBlur = () => {
-    setTouched((prev) => ({ ...prev, note: true }));
-    const res = runValidation({ note });
-    setErrors((prev) => ({ ...prev, note: res.ok ? undefined : res.errors.note }));
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setTouched({ area: true, speed: true, note: true });
-    const res = runValidation();
-    if (!res.ok) {
-      setErrors(res.errors);
-      if (res.errors.area) areaButtonsRef.current[0]?.focus();
-      else if (res.errors.downMbps) speedRef.current?.focus();
-      else if (res.errors.note) noteRef.current?.focus();
-      return;
-    }
-    setErrors({});
-    const formattedNote = showManualFields && issue && res.note && !res.note.toLowerCase().startsWith(issue.toLowerCase())
-      ? `${issue}: ${res.note}`.slice(0, WIFI_MAX_NOTE)
-      : res.note;
-    await onSubmitReport({ area: res.area, note: formattedNote, manualDownMbps: res.manualDownMbps });
-  };
-
-  const fieldBorder = (hasError: boolean) => `1.5px solid ${hasError ? "var(--m3-error)" : "var(--m3-outline)"}`;
-
-  return (
-    <section id="wifi-report-section" aria-labelledby="wifi-report" className="m3-card m3-stack" style={{ gap: 14 }}>
-      <div>
-        <h2 id="wifi-report" className="m3-title">{heading}</h2>
-        <span className="m3-small">{subtitle}</span>
-      </div>
-      <form id="wifi-report-form" aria-labelledby="wifi-report" noValidate onSubmit={handleSubmit} className="m3-stack" style={{ gap: 14 }}>
-
-      <fieldset style={{ border: 0, margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-        <legend id="wifi-area-legend" className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)", padding: 0 }}>
-          Where are you sitting? <span aria-hidden="true" style={{ color: "var(--m3-error)" }}>*</span>
-        </legend>
-        <div
-          role="radiogroup"
-          aria-labelledby="wifi-area-legend"
-          aria-required="true"
-          aria-invalid={errors.area ? "true" : "false"}
-          aria-describedby={errors.area ? "wifi-area-err" : undefined}
-          style={{ display: "flex", flexWrap: "wrap", gap: 8 }}
-        >
-          {WIFI_AREAS.map((a, idx) => (
-            <button
-              key={a}
-              ref={(el) => { areaButtonsRef.current[idx] = el; }}
-              type="button"
-              role="radio"
-              aria-checked={area === a}
-              onClick={() => handleAreaSelect(a)}
-              onKeyDown={(e) => {
-                if (e.key !== "ArrowRight" && e.key !== "ArrowDown" && e.key !== "ArrowLeft" && e.key !== "ArrowUp") return;
-                e.preventDefault();
-                const delta = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
-                const nextIdx = (idx + delta + WIFI_AREAS.length) % WIFI_AREAS.length;
-                handleAreaSelect(WIFI_AREAS[nextIdx]);
-                areaButtonsRef.current[nextIdx]?.focus();
-              }}
-              style={{
-                minHeight: 44,
-                padding: "0 14px",
-                borderRadius: 10,
-                fontFamily: "inherit",
-                fontSize: 14,
-                fontWeight: 600,
-                cursor: "pointer",
-                border: area === a ? "2px solid var(--m3-secondary-container)" : fieldBorder(!!errors.area),
-                background: area === a ? "var(--m3-secondary-container)" : "transparent",
-                color: area === a ? "var(--m3-on-secondary-container)" : "var(--m3-on-surface)",
-              }}
-            >
-              {a}
-            </button>
-          ))}
-        </div>
-        {errors.area && (
-          <span id="wifi-area-err" role="alert" className="m3-small" style={{ color: "var(--m3-error)", fontWeight: 600 }}>
-            Error: {errors.area}
-          </span>
-        )}
-      </fieldset>
-
-      {showManualFields && (
-        <>
-          <fieldset style={{ border: 0, margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-            <legend id="wifi-issue-legend" className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)", padding: 0 }}>
-              What&apos;s happening?
-            </legend>
-            <div role="radiogroup" aria-labelledby="wifi-issue-legend" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {WIFI_ISSUES.map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  role="radio"
-                  aria-checked={issue === kind}
-                  onClick={() => onIssueChange(kind)}
-                  style={{
-                    minHeight: 40,
-                    padding: "0 12px",
-                    borderRadius: 10,
-                    fontFamily: "inherit",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    border: issue === kind ? "2px solid var(--m3-primary)" : "1px solid var(--m3-outline-variant)",
-                    background: issue === kind ? "var(--m3-primary-container)" : "transparent",
-                    color: issue === kind ? "var(--m3-on-primary-container)" : "var(--m3-on-surface)",
-                  }}
-                >
-                  {kind}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <label htmlFor="wifi-speed" className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>
-              Observed speed in Mbps (optional)
-            </label>
-            <span id="wifi-speed-hint" className="m3-small">
-              Enter 0–10,000 if you checked speed elsewhere, or leave blank.
-            </span>
-            <input
-              ref={speedRef}
-              id="wifi-speed"
-              name="downMbps"
-              type="text"
-              inputMode="decimal"
-              enterKeyHint="next"
-              value={manualSpeed}
-              aria-invalid={errors.downMbps ? "true" : "false"}
-              aria-describedby={errors.downMbps ? "wifi-speed-hint wifi-speed-err" : "wifi-speed-hint"}
-              onChange={(e) => {
-                const nextVal = e.target.value;
-                onManualSpeedChange(nextVal);
-                if (errors.downMbps && parseSpeedInput(nextVal).ok) {
-                  setErrors((prev) => ({ ...prev, downMbps: undefined }));
-                }
-              }}
-              onBlur={handleSpeedBlur}
-              placeholder="e.g., 14.5"
-              style={{
-                minHeight: 48,
-                borderRadius: 12,
-                border: fieldBorder(!!errors.downMbps),
-                padding: "0 12px",
-                font: "inherit",
-                fontSize: "max(1rem, 1em)",
-                background: "var(--m3-surface)",
-              }}
-            />
-            {errors.downMbps && touched.speed && (
-              <span id="wifi-speed-err" role="alert" className="m3-small" style={{ color: "var(--m3-error)", fontWeight: 600 }}>
-                Error: {errors.downMbps}
-              </span>
-            )}
-          </div>
-        </>
-      )}
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-          <label htmlFor="wifi-note" className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>
-            {hasMeasuredSpeed ? "Anything else? (optional)" : <>Issue details <span aria-hidden="true" style={{ color: "var(--m3-error)" }}>*</span></>}
-          </label>
-          <span className="m3-small" aria-hidden="true">{note.trim().length}/{WIFI_MAX_NOTE}</span>
-        </div>
-        <span id="wifi-note-hint" className="m3-small">
-          {hasMeasuredSpeed
-            ? "Optional context (3–300 characters if entered)."
-            : "Describe what failed, e.g. calls drop or Wi-Fi disconnects (5–300 characters)."}
-        </span>
-        <textarea
-          ref={noteRef}
-          id="wifi-note"
-          name="note"
-          rows={2}
-          maxLength={WIFI_MAX_NOTE}
-          required={!hasMeasuredSpeed}
-          enterKeyHint="done"
-          value={note}
-          aria-invalid={errors.note ? "true" : "false"}
-          aria-describedby={errors.note ? "wifi-note-hint wifi-note-err" : "wifi-note-hint"}
-          onChange={(e) => {
-            const nextVal = e.target.value;
-            onNoteChange(nextVal);
-            if (errors.note && runValidation({ note: nextVal }).ok) {
-              setErrors((prev) => ({ ...prev, note: undefined }));
-            }
-          }}
-          onBlur={handleNoteBlur}
-          placeholder={hasMeasuredSpeed ? "Calls keep freezing…" : "e.g., Meeting room Wi-Fi keeps disconnecting on Google Meet"}
-          style={{
-            minHeight: 68,
-            borderRadius: 12,
-            border: fieldBorder(!!errors.note),
-            padding: "10px 12px",
-            font: "inherit",
-            fontSize: "max(1rem, 1em)",
-            background: "var(--m3-surface)",
-            resize: "vertical",
-          }}
-        />
-        {errors.note && touched.note && (
-          <span id="wifi-note-err" role="alert" className="m3-small" style={{ color: "var(--m3-error)", fontWeight: 600 }}>
-            Error: {errors.note}
-          </span>
-        )}
-      </div>
-
-      <Button type="submit" disabled={sending} style={{ minHeight: 48 }}>{sending ? "Sending…" : submitLabel}</Button>
-      </form>
+      <span className="m3-small">Just for fun, the test runs either way</span>
     </section>
   );
 }
 
-// Wi-Fi check from the Material 3 prototype: run it, auto-report < 30 Mbps in office,
-// or report an office Wi-Fi issue directly with validated inputs. Reports keep no identity.
+function Chips({ label, options, value, onPick, invalid }: { label: string; options: readonly string[]; value: string | null; onPick: (v: string) => void; invalid?: boolean }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: KeyboardEvent, i: number) => {
+    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const n = (i + d + options.length) % options.length;
+    onPick(options[n]);
+    refs.current[n]?.focus();
+  };
+  return (
+    <div role="radiogroup" aria-label={label} aria-invalid={invalid || undefined} className="wf-chips">
+      {options.map((o, i) => (
+        <button key={o} ref={(el) => { refs.current[i] = el; }} type="button" role="radio" aria-checked={value === o}
+          tabIndex={value === o || (value === null && i === 0) ? 0 : -1} className={`wf-chip${value === o ? " on" : ""}`} onClick={() => onPick(o)} onKeyDown={(e) => onKey(e, i)}>{o}</button>
+      ))}
+    </div>
+  );
+}
+
+// Who the report goes out as. Read-only: admins see it came from you.
+function Sender({ name }: { name: string }) {
+  return (
+    <div className="wf-sender">
+      <span className="m3-small wf-strong">Sender</span>
+      <span className="wf-sender-who"><Avatar name={name} size={28} /><b>{name}</b></span>
+    </div>
+  );
+}
+
+function Gauge({ phase, result }: { phase: Phase; result: Result | null }) {
+  const running = phase === "down" || phase === "up" || phase === "delay";
+  const slow = !!result && phase === "done" && wifiVerdict({ down: result.down, up: result.up ?? 0, delayMs: result.delayMs ?? 0 }) === "slow";
+  const value = phase === "done" && result ? result.down : null;
+  const deg = value == null ? 0 : Math.min(180, (value / 120) * 180);
+  return (
+    <div className="wf-gauge" aria-hidden="true">
+      <div className={`wf-arc${running ? " wf-arc-run" : ""}`} style={{ background: running ? undefined : `conic-gradient(from 270deg, ${slow ? "#E7A33E" : "var(--m3-primary)"} ${deg}deg, #E3E7EE 0 180deg, transparent 0)` }} />
+      <div className="wf-hole" />
+      <div className="wf-read">
+        <span className="wf-big">{running ? "…" : value == null ? "—" : fmt(value)}</span>
+        <span className="m3-small wf-strong">{phase === "up" ? "Mbps upload" : phase === "delay" ? "ms delay" : "Mbps download"}</span>
+      </div>
+    </div>
+  );
+}
+
+const STEPS: [Phase, string][] = [["down", "Download"], ["up", "Upload"], ["delay", "Delay"]];
+function Steps({ phase }: { phase: Phase }) {
+  const at = STEPS.findIndex(([p]) => p === phase);
+  return (
+    <div className="wf-steps" aria-hidden="true">
+      {STEPS.map(([p, label], i) => {
+        const done = phase === "done" || (at >= 0 && i < at), now = at === i;
+        return <span key={p} className={`wf-step${done ? " done" : now ? " now" : ""}`}><i />{label}</span>;
+      })}
+    </div>
+  );
+}
+
+function MyReport({ r, fresh }: { r: MyWifiReport; fresh: boolean }) {
+  const status = r.status ?? "new";
+  const order = { new: 0, ack: 1, fixed: 2 }[status];
+  const steps: [string, string | null][] = [["New", r.createdAt], ["Acknowledged", r.ackAt], ["Fixed", r.fixedAt]];
+  return (
+    <li className={`wf-report${fresh ? " wf-rise" : ""}`}>
+      <div className="wf-report-head">
+        <span className="wf-report-title"><b>{r.issue ?? "Wi-Fi problem"} · {r.area ?? "No area given"}</b><span className="m3-small">{when(r.createdAt)}</span></span>
+        <span className={`wf-pill wf-pill-${status}`}>{WIFI_STATUS_LABEL[status]}</span>
+      </div>
+      <ol className={`wf-track wf-track-${status}`} aria-label="Progress">
+        {steps.map(([label, at], i) => (
+          <li key={label} className={i <= order ? "on" : ""} aria-current={i === order ? "step" : undefined}>
+            <span className="wf-dot" aria-hidden="true" /><b>{label}</b><span className="m3-small">{i <= order ? when(at) : "Not yet"}</span>
+          </li>
+        ))}
+      </ol>
+      {status === "fixed" && (
+        <div className="wf-fixed"><b>Fixed</b><span>{r.fixNote ? `${r.fixNote} ` : ""}<span className="wf-by">· {r.fixedBy ?? "An admin"}</span></span></div>
+      )}
+      {r.followUp && (
+        <div className="wf-follow"><b>{r.followUpBy ?? "An admin"}</b><span>{r.followUp}</span><span className="m3-small">{when(r.followUpAt)}</span></div>
+      )}
+    </li>
+  );
+}
+
+function ReportSheet({ open, draft, name, inOffice, busy, onVerify, onClose, onSend }: {
+  open: boolean; draft: Draft; name: string; inOffice: boolean; busy: boolean;
+  onVerify: () => void; onClose: () => void; onSend: (d: Draft) => void;
+}) {
+  const [d, setD] = useState(draft);
+  const [tried, setTried] = useState(false);
+  const [seen, setSeen] = useState(draft);
+  if (seen !== draft) { setSeen(draft); setD(draft); setTried(false); }
+  const check = validateWifiReportInput({ area: d.area, issue: d.issue, note: d.note, requireIssue: true });
+  const errors = check.ok ? {} : check.errors;
+  const submit = (e?: FormEvent) => {
+    e?.preventDefault();
+    setTried(true);
+    if (check.ok) onSend({ ...d, note: check.note });
+  };
+  return (
+    <Sheet open={open} onClose={onClose} label="Report a Wi-Fi problem">
+      <h2 className="m3-title wf-sheet-title">Report a Wi-Fi problem</h2>
+      {!inOffice ? (
+        <div className="wf-stack">
+          <p className="m3-body" style={{ margin: 0 }}>Reports are for the office Wi-Fi. Check in at the office first.</p>
+          <Button disabled={busy} onClick={onVerify}>{busy ? <LoaderCircle size={16} className="m3-spin" aria-hidden="true" /> : <MapPin size={16} aria-hidden="true" />}Verify office location</Button>
+        </div>
+      ) : (
+        <form className="wf-stack" noValidate onSubmit={submit}
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) submit(); }}>
+          <Sender name={name} />
+          <span className="m3-small wf-strong" id="wf-where">Where are you?</span>
+          <Chips label="Where are you?" options={WIFI_AREAS} value={d.area} invalid={tried && !!errors.area} onPick={(area) => setD({ ...d, area })} />
+          {tried && errors.area && <span role="alert" className="m3-small wf-err">{errors.area}</span>}
+          <span className="m3-small wf-strong">What’s happening?</span>
+          <Chips label="What’s happening?" options={WIFI_ISSUES} value={d.issue} invalid={tried && !!errors.issue} onPick={(issue) => setD({ ...d, issue })} />
+          {tried && errors.issue && <span role="alert" className="m3-small wf-err">{errors.issue}</span>}
+          <label className="wf-note">
+            <span className="vh">A note</span>
+            <textarea rows={3} maxLength={WIFI_MAX_NOTE} placeholder="A note (optional)" value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} aria-invalid={tried && !!errors.note || undefined} />
+          </label>
+          {tried && errors.note && <span role="alert" className="m3-small wf-err">{errors.note}</span>}
+          <div className="wf-actions">
+            <Button variant="text" onClick={onClose}>Cancel</Button>
+            <Button type="submit" disabled={!d.area || !d.issue}>Send report</Button>
+          </div>
+        </form>
+      )}
+    </Sheet>
+  );
+}
+
 export function WifiPage() {
   const params = useSearchParams();
   const replace = useWorkspaceReplace();
+  const client = useQueryClient();
   const days = useDays();
   const check = useCheckIn();
-  const client = useQueryClient();
+  const account = useAccount();
+  const mine = useMyWifi();
+  const last = useLastCheck();
   const inOffice = days.data?.me?.mode === "office";
+  const name = account.data?.name ?? "You";
 
-  const [state, setState] = useState<"idle" | "running" | "done" | "sent" | "error">("idle");
+  const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [caught, setCaught] = useState(0);
-  const [showManualForm, setShowManualForm] = useState(false);
-  const [reportAnyway, setReportAnyway] = useState(false);
-  const [area, setArea] = useState<string | null>(null);
-  const [issue, setIssue] = useState<string>(WIFI_ISSUES[0]);
-  const [manualSpeed, setManualSpeed] = useState("");
-  const [note, setNote] = useState("");
-  const [sending, setSending] = useState(false);
-  const [autoReport, setAutoReport] = useState<AutoReportState>({ status: "idle" });
-
-  const started = useRef(false);
-  const mounted = useRef(true);
+  const [auto, setAuto] = useState<Auto>({ status: "idle" });
+  const [sheet, setSheet] = useState(false);
+  const [draft, setDraft] = useState<Draft>({ area: null, issue: null, note: "", withResult: false });
+  const [fresh, setFresh] = useState<string | null>(null);
   const runId = useRef(0);
-  const autoReportedRunId = useRef<number | null>(null);
-  const areaRef = useRef<string | null>(null);
-  areaRef.current = area;
+  const mounted = useRef(true);
+  const started = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; runId.current += 1; }; }, []);
 
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      runId.current += 1;
-    };
-  }, []);
-
-  const submitAutoReport = async (measured: Result, targetRun: number) => {
-    setAutoReport({ status: "sending" });
-    const res = await send("/api/wifi", {
-      method: "POST",
-      json: {
-        quality: "poor",
-        downMbps: capMeasuredMbps(measured.down),
-        upMbps: capMeasuredMbps(measured.up ?? 0),
-        area: areaRef.current,
-        note: `Auto-reported: download below ${WIFI_SLOW_DOWN_MBPS} Mbps`,
-      },
-    });
-    if (!mounted.current || runId.current !== targetRun) return;
-    if (!res.ok) {
-      setAutoReport({ status: "error", message: await readError(res) });
-      return;
-    }
-    const created = (await res.json().catch(() => null)) as { id?: string; editToken?: string } | null;
-    await client.invalidateQueries({ queryKey: ["wifi"] });
-    if (created?.id && created.editToken) {
-      setAutoReport({ status: "sent", id: created.id, editToken: created.editToken, updated: false });
-    } else {
-      setAutoReport({ status: "error", message: "Reported, though follow-up edits are unavailable." });
-    }
-  };
+  const verdict = result ? wifiVerdict({ down: result.down, up: result.up ?? 0, delayMs: result.delayMs ?? 0 }) : null;
+  const autoTriggered = !!result && shouldAutoReportWifi(result.down);
 
   const run = async () => {
     const id = ++runId.current;
-    autoReportedRunId.current = null;
-    setState("running");
-    setError("");
-    setCaught(0);
-    setResult(null);
-    setShowManualForm(false);
-    setReportAnyway(false);
-    setNote("");
-    setManualSpeed("");
-    setAutoReport({ status: "idle" });
-
+    const alive = () => mounted.current && runId.current === id;
+    setError(""); setCaught(0); setResult(null); setAuto({ status: "idle" }); setPhase("down");
     const begin = performance.now();
     const down = await measureDownload();
-    const [upRes, delayRes] = await Promise.allSettled([measureUpload(), measureDelay()]);
+    if (!alive()) return;
+    if (!("mbps" in down)) { setError(down.error); setPhase("error"); return; }
+    setPhase("up");
+    const up = await measureUpload().catch(() => null);
+    if (!alive()) return;
+    setPhase("delay");
+    const delayMs = await measureDelay().catch(() => null);
     const wait = MIN_MS - (performance.now() - begin);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    if (!mounted.current || runId.current !== id) return;
-    if (!("mbps" in down)) {
-      setError(down.error);
-      setState("error");
-      return;
-    }
-    if (upRes.status === "rejected" && delayRes.status === "rejected") {
-      setError("Couldn't measure upload or delay. Check your connection and try again.");
-      setState("error");
-      return;
-    }
-    const measured: Result = {
-      down: down.mbps,
-      up: upRes.status === "fulfilled" ? upRes.value : null,
-      delayMs: delayRes.status === "fulfilled" ? delayRes.value : null,
-    };
+    if (!alive()) return;
+    if (up === null && delayMs === null) { setError("Couldn't measure upload or delay. Check your connection and try again."); setPhase("error"); return; }
+    const measured = { down: down.mbps, up, delayMs };
     setResult(measured);
     saveLastCheck({ ...measured, down: capMeasuredMbps(measured.down) });
-    setState("done");
+    setPhase("done");
   };
 
-  // Automatically file a report when a completed speed check is below 30 Mbps at the office.
+  // Under 30 Mbps at the office, the check reports itself.
   useEffect(() => {
-    if (state !== "done" || !result || !inOffice) return;
-    if (!shouldAutoReportWifi(result.down)) return;
-    if (autoReportedRunId.current === runId.current) return;
-    autoReportedRunId.current = runId.current;
-    void submitAutoReport(result, runId.current);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inOffice, result, state]);
+    if (phase !== "done" || !result || !inOffice || !shouldAutoReportWifi(result.down) || auto.status !== "idle") return;
+    const id = runId.current;
+    setAuto({ status: "sending" });
+    void (async () => {
+      const res = await send("/api/wifi", { method: "POST", json: { quality: "poor", downMbps: capMeasuredMbps(result.down), upMbps: result.up == null ? null : capMeasuredMbps(result.up), delayMs: result.delayMs, note: WIFI_AUTO_NOTE } });
+      if (!mounted.current || runId.current !== id) return;
+      if (!res.ok) { setAuto({ status: "error", message: await readError(res) }); return; }
+      const created = (await res.json()) as MyWifiReport;
+      setAuto({ status: "sent", id: created.id, area: null });
+      setFresh(created.id);
+      void client.invalidateQueries({ queryKey: MINE });
+    })();
+  }, [phase, result, inOffice, auto.status, client]);
 
   useEffect(() => {
     if (params.get("check") === "1" && !started.current) {
@@ -477,226 +289,137 @@ export function WifiPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
-  const verdict = result ? wifiVerdict({ down: result.down, up: result.up ?? 0, delayMs: result.delayMs ?? 0 }) : null;
-  const autoTriggered = !!result && shouldAutoReportWifi(result.down);
-
-  const sendReport = async (validated: { area: string | null; note: string; manualDownMbps: number | null }) => {
-    setSending(true);
-    if (autoReport.status === "sent") {
-      const res = await send("/api/wifi", {
-        method: "PATCH",
-        json: { id: autoReport.id, editToken: autoReport.editToken, area: validated.area, note: validated.note },
-      });
-      setSending(false);
-      if (!res.ok) return void toast.error(await readError(res));
-      await client.invalidateQueries({ queryKey: ["wifi"] });
-      setAutoReport({ ...autoReport, updated: true });
-      setState("sent");
-      return;
-    }
-
-    const downVal = result ? capMeasuredMbps(result.down) : validated.manualDownMbps;
-    const quality = result
-      ? verdict === "slow" ? "poor" : "good"
-      : "poor";
-    const res = await send("/api/wifi", {
-      method: "POST",
-      json: {
-        quality,
-        ...(downVal !== null ? { downMbps: downVal } : {}),
-        ...(result?.up != null ? { upMbps: capMeasuredMbps(result.up) } : {}),
-        area: validated.area,
-        note: validated.note,
-      },
-    });
-    setSending(false);
-    if (!res.ok) return void toast.error(await readError(res));
-    await client.invalidateQueries({ queryKey: ["wifi"] });
-    setShowManualForm(false);
-    setState("sent");
+  const addArea = async (area: string) => {
+    if (auto.status !== "sent") return;
+    const before = auto.area;
+    setAuto({ ...auto, area });
+    const res = await send("/api/wifi", { method: "PATCH", json: { id: auto.id, area } });
+    if (!res.ok) { setAuto({ ...auto, area: before }); toast.error(await readError(res)); return; }
+    toast(`Added “${area}” to the report`);
+    void client.invalidateQueries({ queryKey: MINE });
   };
 
-  const showPostTestManualForm =
-    state === "done" && inOffice && ((verdict === "slow" && !autoTriggered) || autoReport.status === "error" || (verdict === "good" && reportAnyway));
+  const sendReport = useHeldSend<Draft & { result: Result | null }, MyWifiReport[]>({
+    feature: "wifi",
+    key: () => "wifi:report",
+    queryKey: MINE,
+    message: (v) => `Reporting “${v.issue}” in ${v.area}`,
+    request: (v) => ({
+      url: "/api/wifi", method: "POST",
+      json: {
+        quality: v.result && wifiVerdict({ down: v.result.down, up: v.result.up ?? 0, delayMs: v.result.delayMs ?? 0 }) === "good" ? "good" : "poor",
+        ...(v.result ? { downMbps: capMeasuredMbps(v.result.down), upMbps: v.result.up == null ? null : capMeasuredMbps(v.result.up), delayMs: v.result.delayMs } : {}),
+        area: v.area, issue: v.issue, note: v.note,
+      },
+    }),
+    apply: (data, v) => [{
+      id: "pending", quality: "poor", issue: v.issue, area: v.area, note: v.note, downMbps: v.result?.down ?? null, upMbps: v.result?.up ?? null, delayMs: v.result?.delayMs ?? null,
+      createdAt: new Date().toISOString(), status: "new", ackAt: null, ackBy: null, fixedAt: null, fixedBy: null, fixNote: null, followUp: null, followUpAt: null, followUpBy: null,
+    }, ...(data ?? [])],
+    onUndo: (v) => { setDraft({ area: v.area, issue: v.issue, note: v.note, withResult: v.withResult }); setSheet(true); },
+  });
+
+  const openReport = (withResult: boolean, issue: string | null = null) => {
+    setDraft({ area: auto.status === "sent" ? auto.area : null, issue, note: "", withResult });
+    setSheet(true);
+  };
+
+  const running = phase === "down" || phase === "up" || phase === "delay";
+  const reports = mine.data ?? [];
+  const phaseText = phase === "idle" ? (last ? `Last check ${fmt(last.down)} Mbps at ${when(last.at).replace(/^Today, /, "")} · ${wifiVerdict({ down: last.down, up: last.up ?? 0, delayMs: last.delayMs ?? 0 }) === "slow" ? "Slow" : "Good"}` : "About 8 seconds")
+    : phase === "down" ? "Testing download…" : phase === "up" ? "Testing upload…" : phase === "delay" ? "Testing delay…"
+      : phase === "error" ? "The check didn’t finish" : verdict === "slow" ? "Slow for video calls" : "Good";
 
   return (
-    <div className="m3 m3-page m3-stack">
-      <header style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0" }}>
-        <Link href="/" className="m3-btn m3-btn-text" aria-label="Back to home" style={{ width: 44, padding: 0 }}><ArrowLeft size={22} aria-hidden="true" /></Link>
-        <h1 className="m3-h1" style={{ fontSize: 28, lineHeight: "36px" }}>Wi-Fi check</h1>
+    <div className="m3 m3-page wf-page">
+      <header className="wf-head">
+        <Link href="/browse" className="m3-btn m3-btn-text m3-back wf-back" aria-label="Back to browse"><ArrowLeft size={22} aria-hidden="true" /></Link>
+        <span><span className="wf-eyebrow">Around the office</span><h1 className="m3-h1 wf-h1">Office Wi-Fi</h1></span>
       </header>
 
-      <section className="m3-card m3-stack" style={{ gap: 12 }}>
-        <p className="m3-body" style={{ margin: 0 }}>
-          About 8 seconds. Below {WIFI_SLOW_DOWN_MBPS} Mbps at the office, admins get it automatically.
-        </p>
-        {state !== "running" && (
-          <>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <span className="m3-small" style={{ flex: "1 1 220px" }}>
-                {days.isPending ? "Checking your attendance status…"
-                  : days.isError ? "Couldn't check your attendance status right now."
-                  : inOffice ? "You're checked in at the office, so you can report problems to admins."
-                  : "You're not checked in. The check still runs, but reports are for the office Wi-Fi only."}
-              </span>
-              {!days.isPending && !inOffice && (
-                <Button variant="tonal" disabled={check.busy} onClick={() => void check.checkIn()}>
-                  {check.busy ? <LoaderCircle size={16} className="m3-spin" aria-hidden="true" /> : <MapPin size={16} aria-hidden="true" />}
-                  Verify office location
-                </Button>
+      <div className="wf-grid">
+        <div className="wf-col">
+          <section className="m3-card wf-card wf-test" aria-label="Wi-Fi check">
+            <Gauge phase={phase} result={result} />
+            <div className="wf-test-side">
+              <Steps phase={phase} />
+              <span role="status" className={`wf-phase${phase === "done" ? (verdict === "slow" ? " slow" : " good") : ""}`}>{phaseText}</span>
+              {!running ? (
+                <Button className="m3-btn-lg wf-run" onClick={() => void run()}>{phase === "idle" ? "Check the Wi-Fi" : "Check again"}</Button>
+              ) : (
+                <span className="wf-wait"><LoaderCircle size={20} className="m3-spin" aria-hidden="true" /><span className="m3-small">About 8 seconds. Keep this page open.</span></span>
               )}
             </div>
-            {state === "idle" && (
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <Button className="m3-btn-lg" onClick={() => void run()}>Run check</Button>
-                <Button className="m3-btn-lg" variant="outlined" aria-expanded={showManualForm} onClick={() => setShowManualForm((v) => !v)}>
-                  {showManualForm ? "Hide report form" : "Report a Wi-Fi problem"}
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-        {state === "running" && (
-          <>
-            <div role="status" style={{ display: "flex", alignItems: "center", gap: 10 }}><LoaderCircle size={20} className="m3-spin" aria-hidden="true" />Testing download, upload and delay…</div>
-            <Packets caught={caught} onCatch={() => setCaught((n) => n + 1)} />
-          </>
-        )}
-      </section>
-
-      {state === "idle" && showManualForm && (
-        inOffice ? (
-          <WifiReportForm
-            heading="Report it to admins"
-            submitLabel="Send report"
-            subtitle="Report disconnects, dead spots, or slow Wi-Fi directly. Your identity is never recorded."
-            hasMeasuredSpeed={false}
-            showManualFields
-            area={area}
-            onAreaChange={setArea}
-            issue={issue}
-            onIssueChange={setIssue}
-            manualSpeed={manualSpeed}
-            onManualSpeedChange={setManualSpeed}
-            note={note}
-            onNoteChange={setNote}
-            sending={sending}
-            onSubmitReport={sendReport}
-          />
-        ) : (
-          <section aria-label="Verify office check-in to report" className="m3-card m3-stack" style={{ gap: 10, background: "var(--m3-warn-container)", color: "var(--m3-on-warn-container)" }}>
-            <b>Check in at the office to submit a Wi-Fi report</b>
-            <span className="m3-body">Office Wi-Fi reports only accept submissions from devices checked in at the office.</span>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <Button disabled={check.busy} onClick={() => void check.checkIn()}>Verify office location</Button>
-            </div>
           </section>
-        )
-      )}
 
-      {state === "error" && (
-        <section role="alert" className="m3-card m3-stack" style={{ gap: 10, background: "var(--m3-warn-container)", color: "var(--m3-on-warn-container)" }}>
-          <h2 className="m3-title">Speed check didn&apos;t finish</h2>
-          <p className="m3-body" style={{ margin: 0 }}>{error}</p>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <Button variant="outlined" onClick={() => void run()}>Try again</Button>
-            {inOffice && <Button variant="tonal" onClick={() => { setState("idle"); setShowManualForm(true); }}>Report problem anyway</Button>}
-          </div>
-        </section>
-      )}
+          {running && <Packets caught={caught} onCatch={() => setCaught((n) => n + 1)} />}
 
-      {(state === "done" || state === "sent") && result && (
-        <section aria-labelledby="wifi-verdict" className="m3-card m3-stack" style={{ gap: 10, background: verdict === "slow" ? "var(--m3-warn-container)" : "var(--m3-success-container)" }}>
-          <h2 id="wifi-verdict" className="m3-title">{verdict === "slow" ? "The connection is slow right now" : "The connection looks good"}</h2>
-          <span className="m3-small" style={{ color: "inherit" }}>You caught {caught} packet{caught === 1 ? "" : "s"} while you waited.</span>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-            {[[result.down, "Mbps down"], [result.up ?? "—", "Mbps up"], [result.delayMs ?? "—", "ms delay"]].map(([n, label]) => (
-              <span key={label as string} style={{ display: "flex", flexDirection: "column" }}><b style={{ fontSize: 24, fontVariantNumeric: "tabular-nums" }}>{n}</b><span className="m3-small" style={{ color: "inherit" }}>{label}</span></span>
-            ))}
-          </div>
-          {autoReport.status === "sending" && (
-            <div role="status" className="m3-small" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600 }}>
-              <LoaderCircle size={16} className="m3-spin" aria-hidden="true" />
-              Below {WIFI_SLOW_DOWN_MBPS} Mbps — reporting automatically to admins…
-            </div>
+          {phase === "error" && (
+            <section role="alert" className="m3-card wf-card wf-warn">
+              <b>The check didn’t finish</b>
+              <span className="m3-body">{error}</span>
+            </section>
           )}
-          {autoReport.status === "sent" && (
-            <div role="status" className="m3-small" style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700 }}>
-              <CheckCircle2 size={16} aria-hidden="true" />
-              Automatically reported to admins (below {WIFI_SLOW_DOWN_MBPS} Mbps)
-            </div>
-          )}
-          {autoReport.status === "error" && (
-            <span role="alert" className="m3-small" style={{ fontWeight: 600 }}>
-              Couldn&apos;t auto-report automatically ({autoReport.message}). Use the form below to send it manually.
-            </span>
-          )}
-        </section>
-      )}
 
-      {state === "done" && verdict === "slow" && !inOffice && (
-        <p className="m3-small" style={{ margin: "0 4px" }}>Check in to report office Wi-Fi problems.</p>
-      )}
-      {state === "done" && verdict === "good" && inOffice && !reportAnyway && (
-        <p className="m3-small" style={{ margin: "0 4px" }}>Looks fine from here. Calls still dropping? <button type="button" className="m3-btn m3-btn-text" style={{ height: 32, padding: "0 4px" }} onClick={() => setReportAnyway(true)}>Report anyway</button></p>
-      )}
-
-      {state === "done" && autoReport.status === "sent" && inOffice && (
-        <WifiReportForm
-          heading="Add where you're sitting"
-          submitLabel="Save details"
-          subtitle="Your slow-speed report was sent automatically. Add your seating zone or details so admins know where to look."
-          hasMeasuredSpeed
-          showManualFields={false}
-          area={area}
-          onAreaChange={setArea}
-          issue={issue}
-          onIssueChange={setIssue}
-          manualSpeed={manualSpeed}
-          onManualSpeedChange={setManualSpeed}
-          note={note}
-          onNoteChange={setNote}
-          sending={sending}
-          onSubmitReport={sendReport}
-        />
-      )}
-
-      {showPostTestManualForm && (
-        <WifiReportForm
-          heading="Report it to admins"
-          submitLabel="Send report"
-          subtitle="Your result is attached. Pick your seating area so admins know where the issue is."
-          hasMeasuredSpeed
-          showManualFields={false}
-          area={area}
-          onAreaChange={setArea}
-          issue={issue}
-          onIssueChange={setIssue}
-          manualSpeed={manualSpeed}
-          onManualSpeedChange={setManualSpeed}
-          note={note}
-          onNoteChange={setNote}
-          sending={sending}
-          onSubmitReport={sendReport}
-        />
-      )}
-
-      {state === "sent" && (
-        <section className="m3-card m3-stack" style={{ gap: 8 }} role="status">
-          <h2 className="m3-title">Sent to admins with your result</h2>
-        </section>
-      )}
-
-      {(state === "done" || state === "sent") && (
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <Button variant="outlined" onClick={() => void run()}>Run again</Button>
-          {state === "sent" && inOffice && (
-            <Button variant="text" onClick={() => { setResult(null); setArea(null); setIssue(WIFI_ISSUES[0]); setNote(""); setManualSpeed(""); setReportAnyway(false); setAutoReport({ status: "idle" }); setState("idle"); setShowManualForm(true); }}>
-              Report another issue
-            </Button>
+          {phase === "done" && result && (
+            <section className="m3-card wf-card wf-rise" aria-label="Result">
+              <div className="wf-results">
+                {([["Download", fmt(result.down), result.down < WIFI_SLOW_DOWN_MBPS], ["Upload", fmt(result.up), false], ["Delay", result.delayMs == null ? "—" : `${result.delayMs} ms`, (result.delayMs ?? 0) > WIFI_MAX_DELAY_MS]] as const).map(([k, v, bad]) => (
+                  <span key={k} className="wf-result"><b className={bad ? "bad" : ""}>{v}</b><span className="m3-small">{k}</span></span>
+                ))}
+              </div>
+              {autoTriggered && inOffice && (
+                <div className="wf-auto">
+                  {auto.status === "sending" && <span role="status" className="m3-small wf-strong">Reporting it as slow…</span>}
+                  {auto.status === "error" && (
+                    <span role="alert" className="m3-small wf-strong">Couldn’t report it automatically ({auto.message}). <button type="button" className="wf-link" onClick={() => openReport(true, "Slow speed")}>Report it</button></span>
+                  )}
+                  {auto.status === "sent" && (
+                    <>
+                      <b className="wf-auto-title">Reported automatically as slow. Where are you sitting?</b>
+                      <Sender name={name} />
+                      <Chips label="Where are you sitting?" options={WIFI_AREAS} value={auto.area} onPick={(a) => void addArea(a)} />
+                      <span className="m3-small">{auto.area ? "Thanks. Admins see where, so they know where to look." : "Optional, but it tells admins where to look."}</span>
+                    </>
+                  )}
+                </div>
+              )}
+              {verdict === "slow" && !autoTriggered && inOffice && (
+                <span className="m3-small">Slow for calls. <button type="button" className="wf-link" onClick={() => openReport(true, (result.delayMs ?? 0) > WIFI_MAX_DELAY_MS ? "High delay" : null)}>Report it</button></span>
+              )}
+              {verdict === "good" && inOffice && (
+                <span className="m3-small">Good for calls and uploads. <button type="button" className="wf-link" onClick={() => openReport(true)}>Still having trouble? Report it</button></span>
+              )}
+              {!inOffice && !days.isPending && (
+                <span className="m3-small wf-notin">
+                  {verdict === "slow" ? "Check in at the office to report it." : "Reports are for the office Wi-Fi."}
+                  <Button variant="tonal" disabled={check.busy} onClick={() => void check.checkIn()}>{check.busy ? <LoaderCircle size={16} className="m3-spin" aria-hidden="true" /> : <MapPin size={16} aria-hidden="true" />}Verify office location</Button>
+                </span>
+              )}
+            </section>
           )}
         </div>
-      )}
+
+        <div className="wf-col wf-side">
+          <section className="m3-card wf-card" aria-labelledby="wf-mine">
+            <div className="wf-between"><h2 id="wf-mine" className="m3-title wf-h2">Your reports</h2><span className="m3-small">Admins fix Wi-Fi themselves</span></div>
+            {mine.isError ? (
+              <span role="alert" className="m3-small">Couldn’t load your reports. <button type="button" className="wf-link" onClick={() => void mine.refetch()}>Try again</button></span>
+            ) : mine.isPending ? (
+              <span className="m3-small">Loading…</span>
+            ) : reports.length === 0 ? (
+              <span className="m3-small">No reports yet. Slow checks and reports you send show here with their status.</span>
+            ) : (
+              <ul className="wf-reports">{reports.map((r) => <MyReport key={r.id} r={r} fresh={r.id === fresh || r.id === "pending"} />)}</ul>
+            )}
+          </section>
+          <Button variant="outlined" className="wf-without" onClick={() => openReport(false)}>Report a problem without testing</Button>
+        </div>
+      </div>
+
+      <ReportSheet open={sheet} draft={draft} name={name} inOffice={inOffice} busy={check.busy}
+        onVerify={() => void check.checkIn()} onClose={() => setSheet(false)}
+        onSend={(d) => { setSheet(false); sendReport({ ...d, result: d.withResult ? result : null }); }} />
     </div>
   );
 }

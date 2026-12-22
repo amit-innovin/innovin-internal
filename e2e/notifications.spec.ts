@@ -105,6 +105,22 @@ test.describe("Notifications", () => {
     }
   });
 
+  test("an admin marking your Wi-Fi report fixed rings your bell and links to Office Wi-Fi", async ({ page, browser }) => {
+    await signInOffice(page, uniqueEmail("notif-wifi"));
+    const sent = await page.request.post("/api/wifi", { data: { quality: "poor", area: "Pantry", issue: "Keeps dropping" } });
+    expect(sent.status()).toBe(200);
+    const { id } = await sent.json();
+    const adminContext = await browser.newContext();
+    const admin = await adminContext.newPage();
+    await signInEmployee(admin, ADMIN_EMAIL, "/admin");
+    expect((await admin.request.patch("/api/admin/wifi", { data: { ids: [id], status: "fixed", note: "New access point by the pantry" } })).status()).toBe(200);
+    await adminContext.close();
+    await page.goto("/notifications");
+    await expect(row(page, "Your Wi-Fi report was marked fixed")).toBeVisible();
+    await openRow(page, "Your Wi-Fi report was marked fixed", "Open Wi-Fi");
+    await expect(page).toHaveURL(/\/wifi$/);
+  });
+
   test("filters live in the address: kudos is For you, not an Update", async ({ page, browser }) => {
     const me = uniqueEmail("notif-filter");
     await signInEmployee(page, me, "/");

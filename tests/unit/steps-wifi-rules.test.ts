@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolveStepDate, sevenDays } from "@/lib/steps-rules";
-import { WIFI_MAX_MBPS, capMeasuredMbps, parseSpeedInput, shouldAutoReportWifi, validateWifiReportInput, wifiVerdict } from "@/lib/wifi-rules";
+import { WIFI_AUTO_NOTE, WIFI_MAX_MBPS, canMoveWifi, capMeasuredMbps, shouldAutoReportWifi, validateWifiReportInput, wifiVerdict } from "@/lib/wifi-rules";
 
 describe("sevenDays", () => {
   it("is the last 7 days ending today, oldest first, with missing days at 0", () =>
@@ -47,50 +47,45 @@ describe("wifiVerdict & auto-report threshold", () => {
   });
 });
 
-describe("parseSpeedInput & validateWifiReportInput", () => {
-  it("parses valid speeds and rejects invalid text or out-of-range numbers", () => {
-    expect(parseSpeedInput("   ")).toEqual({ ok: true, value: null });
-    expect(parseSpeedInput(" 18.54 ")).toEqual({ ok: true, value: 18.5 });
-    expect(parseSpeedInput("-5").ok).toBe(false);
-    expect(parseSpeedInput("fast").ok).toBe(false);
-    expect(parseSpeedInput("10001").ok).toBe(false);
-  });
-
-  it("requires seating area and descriptive note on manual reports without speeds", () => {
-    expect(validateWifiReportInput({ area: null, note: "", hasMeasuredSpeed: false })).toEqual({
+describe("validateWifiReportInput", () => {
+  it("a report from the form needs where you are and what's happening; the note is optional", () => {
+    expect(validateWifiReportInput({ area: null, issue: null, note: "", requireIssue: true })).toEqual({
       ok: false,
-      errors: {
-        area: "Pick where in the office you're sitting.",
-        note: "Describe the issue in at least 5 characters.",
-      },
+      errors: { area: "Pick where in the office you are.", issue: "Pick what's happening." },
     });
-    expect(validateWifiReportInput({ area: "Pantry", note: "wifi", hasMeasuredSpeed: false })).toEqual({
-      ok: false,
-      errors: { note: "Describe the issue in at least 5 characters." },
+    expect(validateWifiReportInput({ area: "Pantry", issue: "Keeps dropping", note: "", requireIssue: true })).toEqual({
+      ok: true, area: "Pantry", issue: "Keeps dropping", note: "",
     });
-    expect(validateWifiReportInput({ area: "Pantry", note: "  Drops every call  ", hasMeasuredSpeed: false })).toEqual({
-      ok: true,
-      area: "Pantry",
-      note: "Drops every call",
-      manualDownMbps: null,
+    expect(validateWifiReportInput({ area: "Pantry", issue: "Keeps dropping", note: "  Drops every call  ", requireIssue: true })).toEqual({
+      ok: true, area: "Pantry", issue: "Keeps dropping", note: "Drops every call",
     });
   });
 
-  it("allows empty note when speed test ran, but validates whitespace or short notes", () => {
-    expect(validateWifiReportInput({ area: "Desk area", note: "", hasMeasuredSpeed: true })).toEqual({
-      ok: true,
-      area: "Desk area",
-      note: "",
-      manualDownMbps: null,
+  it("rejects unknown areas and problems, whitespace-only or very short notes, and long ones", () => {
+    expect(validateWifiReportInput({ area: "Roof", issue: "Slow speed" }).ok).toBe(false);
+    expect(validateWifiReportInput({ area: "Pantry", issue: "Haunted" }).ok).toBe(false);
+    expect(validateWifiReportInput({ area: "Desk area", note: "   " }).ok).toBe(false);
+    expect(validateWifiReportInput({ area: "Desk area", note: "ok" }).ok).toBe(false);
+    expect(validateWifiReportInput({ area: "Desk area", note: "x".repeat(301) }).ok).toBe(false);
+  });
+
+  it("an automatic slow report can arrive before you say where you're sitting", () => {
+    expect(validateWifiReportInput({ area: null, note: WIFI_AUTO_NOTE, requireArea: false })).toEqual({
+      ok: true, area: null, issue: null, note: "Auto-reported: download below 30 Mbps",
     });
-    expect(validateWifiReportInput({ area: "Desk area", note: "   ", hasMeasuredSpeed: true }).ok).toBe(false);
-    expect(validateWifiReportInput({ area: "Desk area", note: "ok", hasMeasuredSpeed: true }).ok).toBe(false);
-    expect(validateWifiReportInput({ area: null, note: "Auto-reported: download below 30 Mbps", hasMeasuredSpeed: true, requireArea: false })).toEqual({
-      ok: true,
-      area: null,
-      note: "Auto-reported: download below 30 Mbps",
-      manualDownMbps: null,
-    });
+  });
+});
+
+describe("canMoveWifi", () => {
+  it("acknowledges only new reports, fixes new or acknowledged ones, and never moves older reports", () => {
+    expect(canMoveWifi("new", "ack")).toBe(true);
+    expect(canMoveWifi("ack", "ack")).toBe(false);
+    expect(canMoveWifi("fixed", "ack")).toBe(false);
+    expect(canMoveWifi("new", "fixed")).toBe(true);
+    expect(canMoveWifi("ack", "fixed")).toBe(true);
+    expect(canMoveWifi("fixed", "fixed")).toBe(false);
+    expect(canMoveWifi(null, "ack")).toBe(false);
+    expect(canMoveWifi(undefined, "fixed")).toBe(false);
   });
 });
 

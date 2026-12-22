@@ -272,6 +272,19 @@ CREATE INDEX IF NOT EXISTS hi_messages_to_idx ON hi_messages (to_email, date);
 ALTER TABLE hi_messages ADD COLUMN IF NOT EXISTS replied_at timestamptz;
 CREATE INDEX IF NOT EXISTS hi_messages_from_idx ON hi_messages (from_email, date);
 ALTER TABLE wifi ADD COLUMN IF NOT EXISTS area text;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS email text;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS issue text;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS delay_ms real;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS status text;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS ack_at timestamptz;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS ack_by text;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS fixed_at timestamptz;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS fixed_by text;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS fix_note text;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS follow_up text;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS follow_up_at timestamptz;
+ALTER TABLE wifi ADD COLUMN IF NOT EXISTS follow_up_by text;
+CREATE INDEX IF NOT EXISTS wifi_email_idx ON wifi (email, created_at DESC);
 CREATE TABLE IF NOT EXISTS nudges (
   date text NOT NULL,
   from_email text NOT NULL,
@@ -539,6 +552,18 @@ const wifi = (r: any): WifiRow => ({
   upMbps: r.up_mbps,
   createdAt: r.created_at?.toISOString?.() ?? r.created_at,
   area: r.area ?? null,
+  email: r.email ?? null,
+  issue: r.issue ?? null,
+  delayMs: r.delay_ms ?? null,
+  status: r.status ?? null,
+  ackAt: r.ack_at?.toISOString?.() ?? r.ack_at ?? null,
+  ackBy: r.ack_by ?? null,
+  fixedAt: r.fixed_at?.toISOString?.() ?? r.fixed_at ?? null,
+  fixedBy: r.fixed_by ?? null,
+  fixNote: r.fix_note ?? null,
+  followUp: r.follow_up ?? null,
+  followUpAt: r.follow_up_at?.toISOString?.() ?? r.follow_up_at ?? null,
+  followUpBy: r.follow_up_by ?? null,
 });
 const usageEvent = (r: any): UsageEventRow => ({
   id: r.id,
@@ -1173,22 +1198,44 @@ class PgStore implements Store {
   }
   async addWifi(row: WifiRow) {
     const res = await this.q(
-      `INSERT INTO wifi (id, quality, note, down_mbps, up_mbps, created_at, area)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-      [row.id, row.quality, row.note, row.downMbps, row.upMbps, row.createdAt, row.area ?? null],
+      `INSERT INTO wifi (id, quality, note, down_mbps, up_mbps, created_at, area, email, issue, delay_ms, status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+      [row.id, row.quality, row.note, row.downMbps, row.upMbps, row.createdAt, row.area ?? null, row.email ?? null, row.issue ?? null, row.delayMs ?? null, row.status ?? null],
     );
     return wifi(res.rows[0]);
   }
-  async updateWifi(id: string, patch: { area: string | null; note: string }) {
+  async updateWifi(id: string, email: string, patch: { area: string | null; note: string }) {
     const res = await this.q(
-      `UPDATE wifi SET area = $2, note = $3 WHERE id = $1 RETURNING *`,
-      [id, patch.area, patch.note],
+      `UPDATE wifi SET area = $3, note = $4 WHERE id = $1 AND email = $2 AND status = 'new' RETURNING *`,
+      [id, email, patch.area, patch.note],
     );
     return res.rows[0] ? wifi(res.rows[0]) : null;
   }
   async listWifi(limit: number) {
     const res = await this.q(`SELECT * FROM wifi ORDER BY created_at DESC LIMIT $1`, [limit]);
     return res.rows.map(wifi);
+  }
+  async listWifiByEmail(email: string, limit: number) {
+    const res = await this.q(`SELECT * FROM wifi WHERE email = $1 ORDER BY created_at DESC LIMIT $2`, [email, limit]);
+    return res.rows.map(wifi);
+  }
+  async setWifiStatus(ids: string[], to: "ack" | "fixed", by: string, at: string, note?: string | null) {
+    if (!ids.length) return [];
+    const res = to === "ack"
+      ? await this.q(`UPDATE wifi SET status = 'ack', ack_at = $2, ack_by = $3 WHERE id = ANY($1) AND status = 'new' RETURNING *`, [ids, at, by])
+      : await this.q(
+        `UPDATE wifi SET status = 'fixed', ack_at = COALESCE(ack_at, $2), ack_by = COALESCE(ack_by, $3), fixed_at = $2, fixed_by = $3, fix_note = $4
+         WHERE id = ANY($1) AND status IN ('new', 'ack') RETURNING *`,
+        [ids, at, by, note ?? null],
+      );
+    return res.rows.map(wifi);
+  }
+  async setWifiFollowUp(id: string, text: string, by: string, at: string) {
+    const res = await this.q(
+      `UPDATE wifi SET follow_up = $2, follow_up_by = $3, follow_up_at = $4 WHERE id = $1 AND email IS NOT NULL RETURNING *`,
+      [id, text, by, at],
+    );
+    return res.rows[0] ? wifi(res.rows[0]) : null;
   }
   async addUsageEvents(rows: UsageEventRow[]) {
     if (rows.length === 0) return;

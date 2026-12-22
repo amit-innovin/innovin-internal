@@ -92,7 +92,7 @@ export function InOfficeToday({ days }: { days: DaysView }) {
   const [hiFor, setHiFor] = useState<{ email: string; name: string } | null>(null);
   const inOffice = days.me?.mode === "office";
   // People with emails come only when you can wave; otherwise just their names.
-  const people = inToday.people.length ? inToday.people : inToday.names.map((name) => ({ email: name, name, sayHi: false }));
+  const people = inToday.people.length ? inToday.people : inToday.names.map((n) => ({ email: "", ...n, sayHi: false }));
   if (!people.length) return null;
   const sentToday = Object.keys(days.sent).length;
   return (
@@ -104,7 +104,7 @@ export function InOfficeToday({ days }: { days: DaysView }) {
           const canWave = days.sayHi && inOffice && p.sayHi;
           return (
             <div key={`${p.email}-${i}`} className="m3-card" style={{ flex: "none", width: 120, padding: "14px 10px", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, textAlign: "center" }}>
-              <Avatar name={p.name} size={52} />
+              <Avatar name={p.name} pic={p.pic} size={52} />
               <span style={{ fontSize: 14, fontWeight: 600 }}>{p.name}</span>
               {canWave ? (
                 <button type="button" aria-pressed={!!sent} aria-label={sent ? `${sent} to ${p.name}` : `Wave at ${p.name}`} onClick={() => setHiFor(p)}

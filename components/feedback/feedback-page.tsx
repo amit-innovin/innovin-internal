@@ -7,7 +7,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import { QueryState, initials } from "@/components/m3";
+import { Avatar, QueryState } from "@/components/m3";
 import { WorkspaceLink as Link, useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { useHeldSend } from "@/lib/actions";
 import { todayIST } from "@/lib/time";
@@ -57,6 +57,7 @@ export function FeedbackPage() {
   const [draft, setDraft] = useState<Draft>({ category: "Office", text: "", anonymous: false });
   const [picked, setPicked] = useState(false);
   const name = account.data?.name ? shortName(account.data.name) : "You";
+  const myPic = account.data?.pic ?? null;
 
   const post = useHeldSend<Draft, FeedbackBoard>({
     feature: "feedback",
@@ -67,7 +68,7 @@ export function FeedbackPage() {
     message: (d) => (d.anonymous ? "Posting anonymously…" : "Posting to everyone…"),
     queryKey: ["feedback"],
     // Shows at the top with "Sending…" until the Undo window closes.
-    apply: (data, d) => data && { ...data, items: [{ id: `${SENDING}${Date.now()}`, category: d.category, status: "open", text: d.text.trim(), reply: null, who: d.anonymous ? null : name, // Anonymous: the day only, as the server stores it, so not even the author sees a time.
+    apply: (data, d) => data && { ...data, items: [{ id: `${SENDING}${Date.now()}`, category: d.category, status: "open", text: d.text.trim(), reply: null, who: d.anonymous ? null : name, pic: d.anonymous ? null : myPic, // Anonymous: the day only, as the server stores it, so not even the author sees a time.
       at: d.anonymous ? new Date(`${todayIST()}T00:00:00+05:30`).toISOString() : new Date().toISOString(), dayOnly: d.anonymous, votes: 0, voted: false, mine: true }, ...data.items] },
     // Undo puts the draft back in the composer.
     onUndo: (d) => { setDraft(d); setPicked(true); setComposing(true); },
@@ -110,7 +111,7 @@ export function FeedbackPage() {
     <section className="fb-card fb-composer" aria-label="New feedback" onKeyDown={onKey}>
       {!composing ? (
         <button type="button" className="fb-open" onClick={() => setComposing(true)}>
-          <span className="fb-av" aria-hidden="true" style={{ width: 36, height: 36, background: "#CAE6FF", color: "#001E30" }}>{initials(name)}</span>
+          <Avatar name={name} pic={myPic} size={36} className="fb-av" style={{ background: "#CAE6FF", color: "#001E30" }} />
           <span style={{ flex: 1, color: "#71787E" }}>Say what you&apos;d change…</span>
         </button>
       ) : (
@@ -131,9 +132,10 @@ export function FeedbackPage() {
           <div className="fb-asrow">
             <span className="fb-label" id="fb-as">Post as</span>
             <div role="radiogroup" aria-labelledby="fb-as" className="fb-chips">
-              {([[false, name, initials(name), "#CAE6FF"], [true, "Anonymous", "?", "#E1E3E6"]] as const).map(([anon, label, ini, bg]) => (
+              {([[false, name, "", "#CAE6FF"], [true, "Anonymous", "?", "#E1E3E6"]] as const).map(([anon, label, ini, bg]) => (
                 <button key={label} type="button" role="radio" aria-checked={draft.anonymous === anon} className={`fb-chip fb-as${draft.anonymous === anon ? " sel" : ""}`} onClick={() => setDraft((d) => ({ ...d, anonymous: anon }))}>
-                  <span className="fb-av" aria-hidden="true" style={{ width: 22, height: 22, fontSize: 10, background: bg }}>{ini}</span>{label}
+                  {anon ? <span className="fb-av" aria-hidden="true" style={{ width: 22, height: 22, fontSize: 10, background: bg }}>{ini}</span>
+                    : <Avatar name={name} pic={myPic} size={22} className="fb-av" style={{ fontSize: 10, background: bg }} />}{label}
                 </button>
               ))}
             </div>
@@ -202,7 +204,8 @@ function Item({ item }: { item: FeedbackItem }) {
       </button>
       <div className="fb-body">
         <div className="fb-meta">
-          <span className="fb-av" aria-hidden="true" style={{ width: 32, height: 32, fontSize: 12, background: avatarBg(item.who) }}>{item.who ? initials(item.who) : "?"}</span>
+          {item.who ? <Avatar name={item.who} pic={item.pic} size={32} className="fb-av" style={{ fontSize: 12, background: avatarBg(item.who) }} />
+            : <span className="fb-av" aria-hidden="true" style={{ width: 32, height: 32, fontSize: 12, background: avatarBg(null) }}>?</span>}
           <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14 }}>{item.who ? shortName(item.who) : "Anonymous"}</b><span className="fb-xs fb-when">{item.category} · {when}{item.mine ? " · yours" : ""}</span></span>
           {sending && <span className="fb-pill" style={{ background: "#EBEEF4", color: "#41474D" }}>Sending…</span>}
           <span className="fb-pill" style={{ background: st.bg, color: st.fg }}>{st.label}</span>

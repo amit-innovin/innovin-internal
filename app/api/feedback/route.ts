@@ -5,6 +5,7 @@ import { FEEDBACK_MAX, ME_TOO, REPLY_MAX, boardItems, isCategory, isMine, isStat
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { sendPush } from "@/lib/push";
+import { picsByEmail } from "@/lib/pictures";
 import { id, store } from "@/lib/store";
 import { grievanceIdsFromCookie } from "@/lib/submitter";
 import { todayIST } from "@/lib/time";
@@ -22,9 +23,9 @@ const deviceIds = (req: NextRequest) => grievanceIdsFromCookie(req.cookies.get(F
 export async function GET(req: NextRequest) {
   const user = await requestActor(req);
   if (!user) return denied();
-  const rows = await suggestions();
+  const [rows, employees] = await Promise.all([suggestions(), store.listEmployees()]);
   const reactions = await store.listNoticeReactions(rows.map((n) => n.id));
-  return NextResponse.json({ items: boardItems(rows, reactions, user.email, deviceIds(req)), admin: await isAdmin() });
+  return NextResponse.json({ items: boardItems(rows, reactions, user.email, deviceIds(req), picsByEmail(employees)), admin: await isAdmin() });
 }
 
 // { category, body, anonymous } posts an item. Anonymous stores no author and only the day.

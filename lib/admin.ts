@@ -8,14 +8,15 @@ import type { Role } from "./types";
 
 // Two roles: admin and member. Admin powers come only from a verified Google identity whose
 // directory role is admin — every admin action is attributable and individually revocable.
-export type Actor = { email: string; name: string; role: Role };
+// pic is the stored picture value, read with the role so the shell needs no second lookup.
+export type Actor = { email: string; name: string; role: Role; pic?: string | null };
 
 async function actorFromSession(user: { email: string; name: string } | null): Promise<Actor | null> {
   if (!user) return null;
   const row = await store.getEmployee(user.email);
   // Employees marked as left lose access immediately, even while their session cookie is valid.
   if (row?.leftOn) return null;
-  return { email: user.email, name: user.name, role: row?.role ?? "member" };
+  return { email: user.email, name: user.name, role: row?.role ?? "member", pic: row?.pic ?? null };
 }
 
 // The role is read from the directory on every request (never from the cookie), so a

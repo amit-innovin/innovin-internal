@@ -15,7 +15,8 @@ test.describe("Home", () => {
     expect((await page.request.get("/api/around")).status()).toBe(401);
     await signInEmployee(page, uniqueEmail("around-viewer"), "/");
     const around = await (await page.request.get("/api/around")).json();
-    expect(around.remote).toContain(name);
+    expect(around.remote.map((p: { name: string }) => p.name)).toContain(name);
+    expect(JSON.stringify(around)).not.toContain("@innovinlabs.com");
     expect(Object.keys(around).sort()).toEqual(["leave", "remote", "today"]);
 
     const region = page.getByRole("region", { name: "Who's around today" });

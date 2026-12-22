@@ -14,11 +14,13 @@ import { todayIST } from "./time";
 import { approvedZohoLeaveOn, pendingZohoLeaveOn, zohoAttendance, zohoLeave, zohoTeamLeave, type ZohoLeaveRecord } from "./zoho-people";
 import { syncEmployeeJoinedOn, syncEmployeesWithZoho, zohoYearHolidays } from "./zoho-sync";
 import type { AttendanceRow, AttendanceSource, AwayRow, EmployeeRow } from "./types";
+import type { Pic } from "./picture-choices";
+import { picOf } from "./pictures";
 
 // Anyone not marked in office or remote and not on leave reads as null ("not in office").
 export type TodayState = "office" | "remote" | "leave" | null;
 export type PersonRow = {
-  email: string; name: string; role: "admin" | "member"; schedule: string; officeDays: number[]; exempt: boolean;
+  email: string; name: string; pic: Pic | null; role: "admin" | "member"; schedule: string; officeDays: number[]; exempt: boolean;
   joinedOn: string | null; lastSeenAt: string;
   today: TodayState; markedAt: string | null; checkedOut: boolean; checkinNudged: boolean; source: AttendanceSource | null;
   leaveType: string | null; leaveStatus: "approved" | "pending" | null;
@@ -52,6 +54,7 @@ function personRow(
   return {
     email: e.email,
     name: e.name || e.email.split("@")[0],
+    pic: picOf(e),
     role: e.role,
     exempt: e.officeExempt ?? false,
     schedule: e.officeExempt ? "Fully remote" : scheduleLabel(e.officeDays ?? []),
@@ -273,7 +276,7 @@ export async function teamMonth(month: string, today = todayIST()) {
       }
     }
     const target = officeDayTarget({ joinedOn: e.joinedOn ?? null, officeExempt: e.officeExempt ?? false }, month, zohoHolidays);
-    return { email: e.email, name: e.name || e.email.split("@")[0], role: e.role, exempt: e.officeExempt ?? false, left: !!e.leftOn, marks, times, office, remote, leave, target };
+    return { email: e.email, name: e.name || e.email.split("@")[0], pic: picOf(e), role: e.role, exempt: e.officeExempt ?? false, left: !!e.leftOn, marks, times, office, remote, leave, target };
   });
   return { month, today, days, people };
 }

@@ -3,7 +3,7 @@ import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, BellRing, Cake, CalendarCheck, CalendarDays, ChevronRight, Coffee, Hand, Heart, Lightbulb, Megaphone, MessageSquare, Receipt, Smartphone, Wifi, type LucideIcon } from "lucide-react";
-import { QueryState } from "@/components/m3";
+import { Avatar, QueryState } from "@/components/m3";
 import { Sheet } from "@/components/m3/sheet";
 import { useHeldSend, useInstantAction } from "@/lib/actions";
 import { relativeTime } from "@/lib/format";
@@ -153,7 +153,7 @@ function Wishes({ n }: { n: N }) {
       <div className="nt-wishes">
         {(n.wishes ?? []).map((w, i) => (
           <div key={i} className="nt-wish">
-            <span aria-hidden="true" className="nt-ini" style={{ background: AVATAR[i % AVATAR.length] }}>{w.from.charAt(0).toUpperCase()}</span>
+            <Avatar name={w.from} pic={w.pic} size={36} className="nt-ini" style={{ background: AVATAR[i % AVATAR.length] }} />
             <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}><b style={{ fontSize: 14 }}>{w.from}</b><span className="nt-wish-text">{w.text}</span></span>
           </div>
         ))}

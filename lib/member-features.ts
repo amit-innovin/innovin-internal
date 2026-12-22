@@ -1,6 +1,8 @@
 // Pure rules for the member app's social features: the step league, poll results and
 // celebrations. Server routes read the store and pass rows in.
 import { STEP_GOAL, stepStreak } from "./steps";
+import type { Pic } from "./picture-choices";
+import { picOf } from "./pictures";
 import type { EmployeeRow, StepsRow } from "./types";
 import type { ZohoPerson } from "./zoho-people";
 
@@ -13,7 +15,7 @@ export const weekStart = (today: string) => shift(today, -((day(today).getUTCDay
 // A 10K tick without a count still counts as 10,000 steps, so ticking never ranks below zero.
 const counted = (r: StepsRow) => r.steps ?? (r.hit ? STEP_GOAL : 0);
 
-export type LeagueRow = { email: string; name: string; steps: number; streak: number; me: boolean };
+export type LeagueRow = { email: string; name: string; pic: Pic | null; steps: number; streak: number; me: boolean };
 
 export function stepLeague(employees: EmployeeRow[], rows: StepsRow[], today: string, viewer: string) {
   const from = weekStart(today);
@@ -24,7 +26,7 @@ export function stepLeague(employees: EmployeeRow[], rows: StepsRow[], today: st
     for (const r of rows) if (filter(r) && byEmail.has(r.email)) totals.set(r.email, (totals.get(r.email) ?? 0) + counted(r));
     return [...totals]
       .filter(([, n]) => n > 0)
-      .map(([email, n]) => ({ email, name: firstName(byEmail.get(email)!), steps: n, streak: stepStreak(rows.filter((r) => r.email === email && r.hit).map((r) => r.date), today), me: email === viewer }))
+      .map(([email, n]) => ({ email, name: firstName(byEmail.get(email)!), pic: picOf(byEmail.get(email)), steps: n, streak: stepStreak(rows.filter((r) => r.email === email && r.hit).map((r) => r.date), today), me: email === viewer }))
       .sort((a, b) => b.steps - a.steps || a.name.localeCompare(b.name));
   };
   const week = table((r) => r.date >= from && r.date <= today);

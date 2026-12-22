@@ -236,7 +236,7 @@ export function WifiPage() {
                 className={`awf-row${focusRow?.id === r.id ? " focus" : ""}${on ? " on" : ""}`} onClick={() => setFocus(r.id)}>
                 <span className="awf-row-side">
                   {live && <input type="checkbox" className="awf-check" checked={on} onChange={() => toggle(r.id)} aria-label={`Select ${r.name ?? "report"}, ${when(r.createdAt, today)}`} />}
-                  {r.name ? <Avatar name={r.name} size={34} /> : <span className="awf-anon" aria-hidden="true">?</span>}
+                  {r.name ? <Avatar name={r.name} pic={r.pic} size={34} /> : <span className="awf-anon" aria-hidden="true">?</span>}
                 </span>
                 <span className="awf-row-main">
                   <span className="awf-row-top">
@@ -290,7 +290,7 @@ export function WifiPage() {
         {following && (
           <>
             <div className="awf-fu-head">
-              <Avatar name={following.name ?? "?"} size={40} />
+              <Avatar name={following.name ?? "?"} pic={following.pic} size={40} />
               <span><b className="awf-fu-title">Follow up with {following.name}</b><span className="m3-small" style={{ display: "block" }}>{following.area ?? "Area not given"} · {when(following.createdAt, today)}{following.downMbps != null ? ` · ${sp(following.downMbps)} Mbps` : ""}</span></span>
             </div>
             <div role="group" aria-label="Quick replies" className="awf-chips">
@@ -416,7 +416,7 @@ function TodaysChecks({ today, onFollowUp }: { today: string; onFollowUp: (repor
             const slow = isSlowCheck(c);
             return (
               <li key={c.id} className="awf-check-row">
-                <Avatar name={c.name} size={28} />
+                <Avatar name={c.name} pic={c.pic} size={28} />
                 <span className="awf-grow">
                   <b>{c.name}</b> <span className="m3-small">· {when(c.createdAt, today).replace(/^Today, /, "")}</span>
                   <span className="m3-small" style={{ display: "block" }}>{c.area ?? "Area not given"} · {sp(c.downMbps)} / {sp(c.upMbps)} Mbps{c.delayMs != null ? ` · ${c.delayMs} ms` : ""}</span>

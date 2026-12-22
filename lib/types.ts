@@ -35,7 +35,12 @@ export type EmployeeRow = {
   sayHi?: boolean;
   // Marked as left by an admin (YYYY-MM-DD): no Google Calendar invites, not counted as a reader.
   leftOn?: string | null;
+  // Your picture: "i:<tone>", "a:<emoji>" or "p:<photo id>". Parsed only by lib/picture-choices.ts.
+  pic?: string | null;
 };
+
+// A profile photo. Bytes live in Supabase Storage (key) or, without it, in the row (base64).
+export type PhotoRow = { id: string; email: string; mime: string; size: number; storage: "db" | "supabase"; key: string; createdAt: string };
 
 // An admin's Google refresh token, sealed with AES-256-GCM (lib/calendar-crypto.ts). Never sent to a browser.
 export type CalendarTokenRow = { email: string; ciphertext: string; iv: string; tag: string; kid: string; scope: string; createdAt: string };
@@ -288,6 +293,8 @@ export type AnnouncementRow = {
   // Important: shown once to everyone as a sheet and acknowledged, until pinnedUntil (a date).
   important?: boolean;
   authorName?: string | null;
+  // Set on new announcements so the author's picture can be shown. Never sent to browsers.
+  authorEmail?: string | null;
   pinnedUntil?: string | null;
 };
 
@@ -524,6 +531,13 @@ export interface Store {
   addCheckinNudges(rows: CheckinNudgeRow[]): Promise<CheckinNudgeRow[]>;
   listCheckinNudges(date: string): Promise<CheckinNudgeRow[]>;
   setSayHi(email: string, on: boolean): Promise<boolean>;
+  // Sets your picture and returns the one it replaced, so a replaced photo can be deleted.
+  // ok is false when there's no such employee.
+  setPicture(email: string, pic: string | null): Promise<{ ok: boolean; previous: string | null }>;
+  addPhoto(row: PhotoRow, data: string | null): Promise<void>;
+  getPhoto(id: string): Promise<{ row: PhotoRow; data: string | null } | null>;
+  // Removes the row and returns it, so stored bytes elsewhere can be deleted too.
+  deletePhoto(id: string): Promise<PhotoRow | null>;
   // Adds it only while the sender is under `limit` today and hasn't sent to this person today;
   // null otherwise. Checked and written together, so sends at the same moment can't beat it.
   addHi(row: HiRow, limit: number): Promise<HiRow | null>;

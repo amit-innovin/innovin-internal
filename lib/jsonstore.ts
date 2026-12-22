@@ -21,7 +21,7 @@ import type {
   WifiCheckRow,
   WifiRow,
   WorkspaceProfile,
- AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow } from "./types";
+ AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow, PhotoRow } from "./types";
 
 // Local/dev persistence: a flat JSON file. Used only when DATABASE_URL is unset — never on
 // serverless (see store.ts). DATA_FILE lets tests point at an isolated file.
@@ -55,6 +55,7 @@ type DB = {
   closedDays: ClosedDayRow[];
   claims: ClaimRow[];
   claimFiles: (ClaimFileRow & { data: string | null })[];
+  photos: (PhotoRow & { data: string | null })[];
   devices: DeviceRow[];
   deviceLog: DeviceLogRow[];
   deviceFiles: (DeviceFileRow & { data: string | null })[];
@@ -72,7 +73,7 @@ type DB = {
 // "owner" is the retired top role; such rows (old local data files) are admins now.
 // Rows from before the opt-out flag: a birthday someone chose not to show stays hidden.
 type LegacyEmployee = EmployeeRow & { showBirthday?: boolean };
-const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null });
+const readEmployee = ({ showBirthday, ...e }: LegacyEmployee): EmployeeRow => ({ ...e, hideBirthday: e.hideBirthday ?? (!!e.birthday && showBirthday === false), role: e.role === "admin" || (e.role as string) === "owner" ? "admin" : "member", stepsOffset: e.stepsOffset ?? 0, officeDays: e.officeDays ?? [], officeExempt: e.officeExempt ?? false, birthday: e.birthday ?? null, feedSeenAt: e.feedSeenAt ?? null, stepsLeague: e.stepsLeague ?? false, sayHi: e.sayHi ?? false, leftOn: e.leftOn ?? null, pic: e.pic ?? null });
 // Older Wi-Fi rows predate names and statuses: fill the missing fields with null, as Postgres does.
 const readWifi = (r: WifiRow): WifiRow => ({
   ...r, area: r.area ?? null, email: r.email ?? null, issue: r.issue ?? null, delayMs: r.delayMs ?? null, status: r.status ?? null,
@@ -80,10 +81,10 @@ const readWifi = (r: WifiRow): WifiRow => ({
   followUp: r.followUp ?? null, followUpAt: r.followUpAt ?? null, followUpBy: r.followUpBy ?? null,
   reply: r.reply ?? null, replyNote: r.replyNote ?? null, replyAt: r.replyAt ?? null, reopenedAt: r.reopenedAt ?? null,
 });
-const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, pinnedUntil: a.pinnedUntil ?? null });
+const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, authorEmail: a.authorEmail ?? null, pinnedUntil: a.pinnedUntil ?? null });
 // Older rows have no menu fields: read them with the same defaults Postgres gives.
 const snackRow = (s: SnackItem): SnackItem => ({ ...s, price: s.price ?? null, section: s.section ?? null, veg: s.veg ?? true, emoji: s.emoji ?? null, minQty: s.minQty ?? null, offOn: s.offOn ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], wifiChecks: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], claims: [], claimFiles: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], wifiChecks: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], claims: [], claimFiles: [], photos: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -594,6 +595,24 @@ export const jsonStore: Store = {
     const left = new Set(db.employees.filter((e) => e.leftOn).map((e) => e.email));
     return Object.fromEntries(ids.map((id) => [id, db.announcementAcks.filter((a) => a.announcementId === id && !left.has(a.email)).length]));
   }),
+  setPicture: (email, pic) =>
+    mutate((db) => {
+      const row = db.employees.find((e) => e.email === email);
+      if (!row) return { result: { ok: false as boolean, previous: null as string | null }, changed: false };
+      const previous = row.pic ?? null;
+      row.pic = pic;
+      return { result: { ok: true as boolean, previous }, changed: true };
+    }),
+  addPhoto: (row, data) => mutate((db) => { db.photos.push({ ...row, data }); return { result: undefined, changed: true }; }),
+  getPhoto: (id) => query((db) => { const f = db.photos.find((x) => x.id === id); if (!f) return null; const { data, ...row } = f; return { row, data }; }),
+  deletePhoto: (id) =>
+    mutate((db) => {
+      const f = db.photos.find((x) => x.id === id);
+      if (!f) return { result: null, changed: false };
+      db.photos = db.photos.filter((x) => x.id !== id);
+      const { data: _data, ...row } = f;
+      return { result: row, changed: true };
+    }),
   setSayHi: (email, on) =>
     mutate((db) => {
       const row = db.employees.find((e) => e.email === email);

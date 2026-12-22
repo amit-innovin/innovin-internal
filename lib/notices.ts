@@ -1,3 +1,4 @@
+import type { Pic } from "./picture-choices";
 import { store } from "./store";
 import type { NoticeRow } from "./types";
 
@@ -8,15 +9,16 @@ export const feedNotices = (limit: number) => store.listNotices(limit, { kinds: 
 
 // ❤️ Love, 💡 Brilliant, 😂 Haha on the Feed. 👍 stays valid so older reactions still count.
 export const NOTICE_REACTIONS = ["❤️", "💡", "😂", "👍"] as const;
-// teamOf maps an author to their team (Zoho department). The team is worked out here, before the
-// author's email is dropped, and an anonymous note never gets one.
-export async function noticeBoard(email: string, teamOf: (authorEmail: string) => string | null = () => null) {
+// teamOf maps an author to their team (Zoho department) and picOf to their picture. Both are worked
+// out here, before the author's email is dropped, and an anonymous note never gets either.
+export async function noticeBoard(email: string, teamOf: (authorEmail: string) => string | null = () => null, picOf: (authorEmail: string) => Pic | null = () => null) {
   // Private wishes are left out at the store, so they never reach the Feed or crowd real posts out of this window.
   const rows = await feedNotices(100);
   const reactions = await store.listNoticeReactions(rows.map(n => n.id));
   return rows.map(({ authorEmail, project: _project, ...row }) => ({
     ...row,
     team: !row.anonymous && authorEmail ? teamOf(authorEmail) : null,
+    authorPic: !row.anonymous && authorEmail ? picOf(authorEmail) : null,
     // Whether the viewer wrote it. The author's email itself never leaves the server.
     mine: !!authorEmail && authorEmail === email,
     reactions: NOTICE_REACTIONS.map(emoji => ({

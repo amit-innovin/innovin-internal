@@ -2,12 +2,12 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Avatar } from "@/components/m3";
 import { useHeldSend } from "@/lib/actions";
 import { readError, send } from "@/lib/fetcher";
 import type { Steps } from "@/lib/queries";
 import { fmt } from "./ring";
 
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
 function useLeague() {
   const qc = useQueryClient();
@@ -61,7 +61,7 @@ export function League({ data }: { data: Steps }) {
           return (
             <li key={r.email} className={r.me ? "st-row st-me" : "st-row"}>
               <span className="st-rank" style={i === 0 ? { color: "#B8860B" } : undefined}>{i + 1}</span>
-              <span className="st-init" aria-hidden="true">{initials(r.name)}</span>
+              <Avatar name={r.name} pic={r.pic} size={34} className="st-init" />
               <span className="st-rowmain">
                 <span className="st-rowtop"><span style={{ fontWeight: r.me ? 700 : 500 }}>{r.me ? `${r.name} (you)` : r.name}</span><span className="st-rowsteps">{fmt(r.steps)}</span></span>
                 <span className="st-track" aria-hidden="true"><span style={{ width: `${(100 * r.steps) / top}%`, background: r.me ? "#2E7D4F" : "#9CCAE8" }} /></span>

@@ -4,6 +4,7 @@
 import { mayExist } from "./calendar";
 import { needsApproval } from "./leave";
 import { feedNotices } from "./notices";
+import { picOf } from "./pictures";
 import { store } from "./store";
 import { todayIST } from "./time";
 
@@ -70,6 +71,6 @@ export async function openReports() {
 }
 
 // Shell props for a signed-in member: the Admin app button shows when role is admin.
-export async function shellProps(actor: { name: string; email: string; role: "admin" | "member" }) {
-  return { name: actor.name || actor.email, isAdmin: actor.role === "admin" };
+export async function shellProps(actor: { name: string; email: string; role: "admin" | "member"; pic?: string | null }) {
+  return { name: actor.name || actor.email, isAdmin: actor.role === "admin", pic: picOf(actor) };
 }

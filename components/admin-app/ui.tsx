@@ -50,7 +50,7 @@ export function PageHead({ title, sub, eyebrow = "Admin", action }: { title: str
       </div>
       {action && <div className="td-checkin-lg">{action}</div>}
       <div className="td-title-end td-phone-only" style={{ gap: 8, flexShrink: 0 }}>
-        {actor.name && <AdminAccountMenu name={actor.name} email={actor.email} size={36} />}
+        {actor.name && <AdminAccountMenu name={actor.name} email={actor.email} pic={actor.pic} size={36} />}
       </div>
     </header>
   );

@@ -4,6 +4,7 @@ import { currentActor, isAdmin } from "@/lib/admin";
 import { todayIST, validDate } from "@/lib/time";
 import { sendPush } from "@/lib/push";
 import { id, store } from "@/lib/store";
+import type { AnnouncementRow } from "@/lib/types";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 
@@ -16,13 +17,16 @@ export async function GET(req:NextRequest) {
   if (!actor) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
   const id=req.nextUrl.searchParams.get("announcement");
   if(id&&id.length>180)return NextResponse.json({error:"Invalid announcement"},{status:400});
-  if(id){const row=await store.getAnnouncement(id);return NextResponse.json(row?[row]:[]);}
-  const rows = await store.listAnnouncements(50);
+  if(id){const row=await store.getAnnouncement(id);return NextResponse.json(row?[noEmail(row)]:[]);}
+  const rows = (await store.listAnnouncements(50)).map(noEmail);
   if (actor.role !== "admin") return NextResponse.json(rows);
   // Admins see how many people acknowledged each important announcement: a count, never names.
   const seen = await store.countAnnouncementAcks(rows.filter((r) => r.important).map((r) => r.id));
   return NextResponse.json(rows.map((r) => (r.important ? { ...r, seen: seen[r.id] ?? 0 } : r)));
 }
+
+// The author's email is kept only to show their picture on the Feed; it never leaves the server.
+const noEmail = ({ authorEmail: _email, ...row }: AnnouncementRow) => row;
 
 async function publish(input: { title: string; body: string; tag: string; pinnedUntil: string }) {
   const actor = await currentActor();
@@ -34,11 +38,12 @@ async function publish(input: { title: string; body: string; tag: string; pinned
     createdAt: new Date().toISOString(),
     important: true,
     authorName: actor?.name || null,
+    authorEmail: actor?.email ?? null,
     pinnedUntil: input.pinnedUntil || null,
   });
   // Best-effort: a push that fails must not fail the post.
   await sendPush({ title: input.title, body: input.body.slice(0, 120), href: boardHref(announcement.id), tag: "announcement" }).catch(() => {});
-  return announcement;
+  return noEmail(announcement);
 }
 
 // The admin app's JSON variant: { title, body, pinnedUntil? } publishes; { action: "delete", id } removes.

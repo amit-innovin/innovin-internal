@@ -3,7 +3,9 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
+import { Avatar } from "@/components/m3";
 import type { FeedPost } from "@/lib/feed";
+import type { Pic } from "@/lib/picture-choices";
 import { readError, send } from "@/lib/fetcher";
 import { useReact } from "@/lib/queries";
 import { useFeedRsvp, useFeedVote } from "./actions";
@@ -32,6 +34,9 @@ export const when = (iso: string) => {
 };
 // "Mon 14 Dec, 5:30 pm": when an event starts.
 export const startsLine = (iso: string) => `${ist(iso, { weekday: "short", day: "numeric", month: "short" }).replace(",", "")}, ${ist(iso, { hour: "numeric", minute: "2-digit" })}`;
+// A post's named author's picture: none for events and anonymous posts.
+export const authorPicOf = (p: FeedPost): Pic | null => (p.type === "event" ? null : p.type === "kudos" ? p.fromPic : p.authorPic);
+
 export const initials = (name: string | null | undefined) => {
   const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
   return words.length ? words.slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") : "?";
@@ -126,9 +131,11 @@ export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSP
   const [report, setReport] = useState<ReportState>("idle");
   const canReport = "reactions" in item && !item.mine;
   let ini = "?", who = "", meta = "", title = "", body = "", action: ReactNode = null, line = "";
+  // The author's picture, for posts with a named author (never events or anonymous posts).
+  let pic: Pic | null = null;
   switch (item.type) {
     case "announcement":
-      ini = initials(item.authorName ?? "Admin"); who = `${item.authorName ?? "Admin"} · Admin`; meta = when(item.at); title = item.title; body = item.body;
+      ini = initials(item.authorName ?? "Admin"); pic = item.authorPic; who = `${item.authorName ?? "Admin"} · Admin`; meta = when(item.at); title = item.title; body = item.body;
       line = `For everyone${item.important && item.pinnedUntil ? ` · pinned until ${when(`${item.pinnedUntil}T12:00:00+05:30`)}` : ""}`;
       break;
     case "event":
@@ -143,17 +150,17 @@ export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSP
       );
       break;
     case "poll":
-      ini = initials(item.authorName); who = item.authorName ?? "Someone"; title = item.question; action = <PollOptions post={item} />;
+      ini = initials(item.authorName); pic = item.authorPic; who = item.authorName ?? "Someone"; title = item.question; action = <PollOptions post={item} />;
       break;
     case "kudos":
-      ini = initials(item.fromName); who = item.fromName ?? "Someone"; title = `Kudos to ${item.toName ?? "someone"}`; body = item.body; action = <Appreciate post={item} />;
+      ini = initials(item.fromName); pic = item.fromPic; who = item.fromName ?? "Someone"; title = `Kudos to ${item.toName ?? "someone"}`; body = item.body; action = <Appreciate post={item} />;
       break;
     case "quote":
-      ini = initials(item.authorName); who = item.authorName ?? "Anonymous"; title = item.title || `“${item.body}”`; body = item.title ? item.body : "";
+      ini = initials(item.authorName); pic = item.authorPic; who = item.authorName ?? "Anonymous"; title = item.title || `“${item.body}”`; body = item.title ? item.body : "";
       line = item.attribution ? `— ${item.attribution}` : ""; action = <Appreciate post={item} />;
       break;
     case "feedback":
-      ini = item.authorName ? initials(item.authorName) : "?"; who = item.authorName ?? "Anonymous"; title = item.title; body = item.body; action = <Appreciate post={item} />;
+      ini = item.authorName ? initials(item.authorName) : "?"; pic = item.authorPic; who = item.authorName ?? "Anonymous"; title = item.title; body = item.body; action = <Appreciate post={item} />;
       break;
   }
   if (item.type !== "announcement" && item.type !== "event") meta = `${item.team ? `${item.team} · ` : ""}${when(item.at)}`;
@@ -167,7 +174,7 @@ export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSP
         {canReport && report !== "done" && <ReportMenu state={report} setState={setReport} />}
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-        <span className="fd-ini" aria-hidden="true">{ini}</span>
+        {pic ? <Avatar name={who} pic={pic} size={36} className="fd-ini" /> : <span className="fd-ini" aria-hidden="true">{ini}</span>}
         <span style={{ fontSize: 14, fontWeight: 600, minWidth: 0, overflowWrap: "anywhere" }}>{who}{meta && <span className="fd-xs" style={{ display: "block", fontWeight: 500 }}>{meta}</span>}</span>
       </div>
       {title && <h2 className="fd-card-title">{title}</h2>}

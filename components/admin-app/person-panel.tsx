@@ -130,7 +130,7 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
       <div className="m3a-panel-body">
       {/* Header */}
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
-        <Avatar name={person.name} size={48} />
+        <Avatar name={person.name} pic={person.pic} size={48} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <h2 id="pp-h" style={{ margin: 0, fontSize: 22, lineHeight: "28px", fontWeight: 700 }}>{person.name}</h2>

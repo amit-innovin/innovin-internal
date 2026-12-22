@@ -67,7 +67,7 @@ function OfficeDays({
                     <th scope="row" className="m3a-sticky" style={{ background: bg, padding: 0, textAlign: "left" }}>
                       <button type="button" aria-current={on ? "true" : undefined} onClick={() => onPick(p.email)}
                         style={{ border: 0, background: "transparent", width: "100%", minHeight: 50, padding: "6px 10px 6px 20px", fontFamily: "inherit", fontSize: 14, fontWeight: 600, color: "var(--m3-on-surface)", textAlign: "left", whiteSpace: "nowrap", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
-                        <span aria-hidden="true"><Avatar name={p.name} size={26} /></span>
+                        <span aria-hidden="true"><Avatar name={p.name} pic={p.pic} size={26} /></span>
                         <span style={{ flex: 1 }}>{p.name}</span>
                         <span aria-hidden="true" className="m3-small" style={{ fontWeight: 600, background: "#EEF3F8", color: "#181C20", padding: "2px 7px", borderRadius: 8 }}>{progress}</span>
                         <ChevronRight size={14} aria-hidden="true" style={{ opacity: on ? 1 : 0.35, flex: "none" }} />

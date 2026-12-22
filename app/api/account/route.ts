@@ -3,25 +3,13 @@ import { requestActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON } from "@/lib/http";
 import { store } from "@/lib/store";
-import { zohoPeople } from "@/lib/zoho-people";
+import { accountView as view } from "@/lib/account-view";
 
 export const dynamic = "force-dynamic";
 const signIn = () => NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
 const MMDD = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const validDayMonth = (v: string) => MMDD.test(v) && !Number.isNaN(Date.parse(`2024-${v}T00:00:00Z`)) && new Date(`2024-${v}T00:00:00Z`).toISOString().slice(5, 10) === v;
 
-async function view(email: string, role: "admin" | "member") {
-  const [me, zoho] = await Promise.all([store.getEmployee(email), zohoPeople()]);
-  // Zoho People's date wins; an admin-entered one is the fallback. Day and month only.
-  const fromZoho = zoho.get(email.toLowerCase())?.birthday ?? null;
-  const birthday = fromZoho ?? me?.birthday ?? null;
-  return {
-    email, name: me?.name ?? email, role,
-    birthday, birthdaySource: fromZoho ? "zoho" as const : birthday ? "admin" as const : null,
-    hideBirthday: me?.hideBirthday ?? false,
-    officeDays: me?.officeDays ?? [], sayHi: me?.sayHi ?? false,
-  };
-}
 
 export async function GET(req: NextRequest) {
   const actor = await requestActor(req);

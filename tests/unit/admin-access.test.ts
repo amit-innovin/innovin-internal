@@ -52,7 +52,7 @@ describe("page guards", () => {
     const { requireAdmin } = await import("@/lib/admin");
     signIn(admin);
     getEmployee.mockResolvedValue(row(admin.email, "admin"));
-    await expect(requireAdmin()).resolves.toEqual({ ...admin, role: "admin" });
+    await expect(requireAdmin()).resolves.toEqual({ ...admin, role: "admin", pic: null });
   });
 
   it("requireAdmin sends a signed-out visitor to sign-in, remembering the page", async () => {

@@ -32,44 +32,48 @@ export function usePush() {
       .catch(() => setState("unsupported"));
   }, []);
 
-  async function enable() {
+  // Both return whether it worked; failures show their own error toast, success is the caller's to say.
+  async function enable(): Promise<boolean> {
     setBusy(true);
     try {
       const config = await getJSON<{ enabled: boolean; publicKey: string | null }>("/api/push", "push settings");
-      if (!config) return;
-      if (!config.enabled || !config.publicKey) return toast.error("Push isn't set up yet.");
+      if (!config) return false;
+      if (!config.enabled || !config.publicKey) { toast.error("Push isn't set up yet."); return false; }
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
+        // Blocked shows the board's explanation in place; a dismissed prompt just leaves it off.
         setState(permission === "denied" ? "denied" : "off");
-        return toast.error("Notifications are blocked in your browser settings.");
+        return false;
       }
       const reg = await navigator.serviceWorker.register("/sw.js");
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(config.publicKey) });
       const res = await send("/api/push", { method: "POST", json: sub.toJSON() });
-      if (!res.ok) return toast.error("Couldn't turn on notifications.");
+      if (!res.ok) { toast.error("Couldn't turn on notifications."); return false; }
       setState("on");
-      toast.success("Notifications on for this device");
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't turn on notifications.");
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
-  async function disable() {
+  async function disable(): Promise<boolean> {
     setBusy(true);
     try {
       const reg = await navigator.serviceWorker.getRegistration();
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {
         const res = await send("/api/push", { method: "DELETE", json: { endpoint: sub.endpoint } });
-        if (!res.ok) return toast.error("Couldn't turn off notifications. Try again.");
+        if (!res.ok) { toast.error("Couldn't turn off notifications. Try again."); return false; }
         await sub.unsubscribe();
       }
       setState("off");
-      toast.success("Notifications off for this device");
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Couldn't turn off notifications. Try again.");
+      return false;
     } finally {
       setBusy(false);
     }

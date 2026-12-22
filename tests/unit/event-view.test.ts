@@ -22,8 +22,8 @@ describe("event view", () => {
     expect(v.mine).toBe(true);
     expect(v.going).toBe(2);
     expect(v.me).toBe("Amit J.");
-    expect(v.faces).toEqual(["Amit J.", "Priya R."]);
-    expect(v.people).toEqual({ going: [{ name: "Amit J.", me: true }, { name: "Priya R." }], notGoing: [{ name: "Dev" }], noAnswer: [{ name: "Hema R." }] });
+    expect(v.faces).toEqual([{ name: "Amit J.", pic: null, me: true }, { name: "Priya R.", pic: null }]);
+    expect(v.people).toEqual({ going: [{ name: "Amit J.", pic: null, me: true }, { name: "Priya R.", pic: null }], notGoing: [{ name: "Dev", pic: null }], noAnswer: [{ name: "Hema R.", pic: null }] });
     expect(v.postedBy).toBe("Hema R.");
     expect(JSON.stringify(v)).not.toContain("@innovinlabs.com");
   });
@@ -31,7 +31,7 @@ describe("event view", () => {
   it("keeps one answer per person, the latest", () => {
     const [v] = eventViews({ ...base, detail: true, rsvps: [rsvp("dev@innovinlabs.com", true, "a", "2026-12-11T00:00:00.000Z"), rsvp("dev@innovinlabs.com", false, "b", "2026-12-12T00:00:00.000Z")] });
     expect(v.going).toBe(0);
-    expect(v.people?.notGoing).toEqual([{ name: "Dev" }]);
+    expect(v.people?.notGoing).toEqual([{ name: "Dev", pic: null }]);
   });
 
   it("sends people lists only for a single event, and manage only to admins before it starts", () => {

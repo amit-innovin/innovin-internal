@@ -1,3 +1,5 @@
+import type { Pic } from "./picture-choices";
+import { picOf } from "./pictures";
 import { store } from "./store";
 import type { WifiCheckRow, WifiReply, WifiRow, WifiStatus } from "./types";
 
@@ -23,15 +25,16 @@ export const myWifiView = (rows: WifiRow[]): MyWifiReport[] => rows.map((r) => (
 
 // Admins: every report with who sent it. Older reports carry no name and stay that way.
 export type AdminWifiReport = Omit<MyWifiReport, "ackBy" | "fixedBy" | "followUpBy"> & {
-  email: string | null; name: string | null; ackBy: string | null; fixedBy: string | null; followUpBy: string | null;
+  email: string | null; name: string | null; pic: Pic | null; ackBy: string | null; fixedBy: string | null; followUpBy: string | null;
 };
 export async function adminWifiView(rows: WifiRow[]): Promise<AdminWifiReport[]> {
-  const names = new Map((await store.listEmployees()).map((e) => [e.email.toLowerCase(), e.name]));
+  const people = new Map((await store.listEmployees()).map((e) => [e.email.toLowerCase(), e]));
   return rows.map((r) => ({
     ...myWifiView([r])[0],
     ackBy: r.ackBy ?? null, fixedBy: r.fixedBy ?? null, followUpBy: r.followUpBy ?? null,
     email: r.email ?? null,
-    name: r.email ? names.get(r.email.toLowerCase()) ?? r.email : null,
+    name: r.email ? people.get(r.email.toLowerCase())?.name ?? r.email : null,
+    pic: r.email ? picOf(people.get(r.email.toLowerCase())) : null,
   }));
 }
 
@@ -42,8 +45,8 @@ export const myCheckView = (c: WifiCheckRow): MyWifiCheck => ({
 });
 
 // Admins: today's checks with who ran them.
-export type AdminWifiCheck = MyWifiCheck & { email: string; name: string };
+export type AdminWifiCheck = MyWifiCheck & { email: string; name: string; pic: Pic | null };
 export async function adminCheckView(rows: WifiCheckRow[]): Promise<AdminWifiCheck[]> {
-  const names = new Map((await store.listEmployees()).map((e) => [e.email.toLowerCase(), e.name]));
-  return rows.map((c) => ({ ...myCheckView(c), email: c.email, name: names.get(c.email.toLowerCase()) ?? c.email }));
+  const people = new Map((await store.listEmployees()).map((e) => [e.email.toLowerCase(), e]));
+  return rows.map((c) => ({ ...myCheckView(c), email: c.email, name: people.get(c.email.toLowerCase())?.name ?? c.email, pic: picOf(people.get(c.email.toLowerCase())) }));
 }

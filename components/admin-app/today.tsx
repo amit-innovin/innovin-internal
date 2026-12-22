@@ -82,7 +82,7 @@ function RosterList({ people }: { people: PersonRow[] }) {
             : `${p.monthOfficeDays}d`;
         return (
           <Link key={p.email} href={`/admin/people?person=${encodeURIComponent(p.email)}`} className="m3a-roster-row">
-            <Avatar name={p.name} size={40} />
+            <Avatar name={p.name} pic={p.pic} size={40} />
             <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                 <span style={{ fontWeight: 600 }}>{p.name}</span>

@@ -148,7 +148,7 @@ export function FeedbackView({ wide, go }: { wide: boolean; go: (href: string, p
               return (
                 <li key={i.id}>
                   <button type="button" className="asu-row asu-frow" aria-current={wide && sel?.id === i.id ? "true" : undefined} onClick={() => { setClosed(false); go(href(i.id), !wide); }}>
-                    {i.who ? <Avatar name={i.who} size={36} /> : <span className="asu-anon-av" aria-hidden="true">?</span>}
+                    {i.who ? <Avatar name={i.who} pic={i.pic} size={36} /> : <span className="asu-anon-av" aria-hidden="true">?</span>}
                     <span className="asu-frow-main">
                       <span className="m3-small"><b>{i.who ?? "Anonymous"}</b> · {i.category} · {ago(i.at)}</span>
                       <span className="asu-snip">{i.text}</span>
@@ -197,7 +197,7 @@ function FeedbackDetail(p: {
         </div>
       )}
       <div className="asu-head">
-        {item.who ? <Avatar name={item.who} size={40} /> : <span className="asu-anon-av asu-anon-lg" aria-hidden="true">?</span>}
+        {item.who ? <Avatar name={item.who} pic={item.pic} size={40} /> : <span className="asu-anon-av asu-anon-lg" aria-hidden="true">?</span>}
         <span className="asu-who">
           <b>{item.who ?? "Anonymous"}</b>
           <span className="m3-small">{item.category} · {ago(item.at)}{item.who ? "" : " · no author stored"}</span>

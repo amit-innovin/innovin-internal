@@ -14,6 +14,26 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       await resetData();
     });
 
+    it("sets a picture, returns the one it replaced, and keeps it across sign-ins", async () => {
+      await store.upsertEmployee(employee({ email: "pic@innovinlabs.com" }));
+      expect((await store.getEmployee("pic@innovinlabs.com"))?.pic ?? null).toBeNull();
+      expect(await store.setPicture("pic@innovinlabs.com", "a:🦊")).toEqual({ ok: true, previous: null });
+      expect(await store.setPicture("pic@innovinlabs.com", "i:3")).toEqual({ ok: true, previous: "a:🦊" });
+      await store.upsertEmployee(employee({ email: "pic@innovinlabs.com", name: "Renamed" }));
+      expect((await store.getEmployee("pic@innovinlabs.com"))?.pic).toBe("i:3");
+      expect((await store.listEmployees()).find((e) => e.email === "pic@innovinlabs.com")?.pic).toBe("i:3");
+      expect(await store.setPicture("nobody@innovinlabs.com", "i:1")).toEqual({ ok: false, previous: null });
+    });
+
+    it("stores, reads and deletes a photo", async () => {
+      const row = { id: "0b5a7c1e-1111-4222-8333-444455556666", email: "pic@innovinlabs.com", mime: "image/webp", size: 3, storage: "db" as const, key: "", createdAt: iso() };
+      await store.addPhoto(row, "AAAA");
+      expect(await store.getPhoto(row.id)).toEqual({ row, data: "AAAA" });
+      expect(await store.deletePhoto(row.id)).toEqual(row);
+      expect(await store.getPhoto(row.id)).toBeNull();
+      expect(await store.deletePhoto(row.id)).toBeNull();
+    });
+
     it("does not add RSVP to a cancelled or deleted event even through a stale caller",async()=>{
       const e=await store.addEvent({id:uid(),title:"Cancelled",body:"",category:"social",startsAt:iso(86400000),location:"",createdBy:"owner",createdAt:iso()});
       await store.updateEvent(e.id,e.createdAt,{...e,cancelledAt:iso(1000)},iso(1000));

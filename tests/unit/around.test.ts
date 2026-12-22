@@ -24,11 +24,11 @@ describe("groupAround", () => {
   });
 
   it("lists remote and approved leave by first name, never you or anyone who has left", () => {
-    expect(result).toEqual({ remote: ["Ravi"], leave: ["Neha", "Zoe"] });
+    expect(result).toEqual({ remote: [{ name: "Ravi", pic: null }], leave: [{ name: "Neha", pic: null }, { name: "Zoe", pic: null }] });
   });
   it("keeps office people out (Home's In office list has them) and a mark beats leave", () => {
-    expect(result.remote).not.toContain("Asha");
-    expect(result.leave).not.toContain("Ravi");
+    expect(result.remote.map((p) => p.name)).not.toContain("Asha");
+    expect(result.leave.map((p) => p.name)).not.toContain("Ravi");
   });
   it("never shows a pending request, a leave type, a reason or anyone not marked", () => {
     const text = JSON.stringify(result);

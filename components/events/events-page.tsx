@@ -6,13 +6,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { QueryState } from "@/components/m3";
+import { Avatar, QueryState } from "@/components/m3";
 import { WorkspaceLink as Link, useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { byDay, clashWith, daysFrom, eventEnd, istDay, lengthLabel, overlaps, weekStart } from "@/lib/event-rules";
 import { eventListKey, useEventList, type EventView } from "@/lib/queries";
 import { todayIST } from "@/lib/time";
 import { useAnswer } from "./actions";
-import { CATEGORY, catOf, dayTitle, faceBg, initials, timeLabel } from "./event-ui";
+import { CATEGORY, catOf, dayTitle, faceBg, timeLabel } from "./event-ui";
 
 type When = "upcoming" | "past";
 const FILTERS = ["all", "mine", ...Object.keys(CATEGORY)] as const;
@@ -112,7 +112,7 @@ function Row({ e, past, goingTo, onAnswer }: { e: EventView; past: boolean; goin
         {!cancelled && !past && (
           <div className="ev-answerrow">
             <span className="ev-faces" aria-label={e.going ? `${e.going} going` : "Nobody's said yes yet"}>
-              {e.faces.map((f, i) => <span key={f} className="ev-face" style={{ background: faceBg(f), marginLeft: i ? -6 : 0 }} aria-hidden="true">{initials(f)}</span>)}
+              {e.faces.map((f, i) => <Avatar key={`${f.name}-${i}`} name={f.name} pic={f.pic} size={26} className="ev-face" style={{ background: faceBg(f.name), marginLeft: i ? -6 : 0 }} />)}
               {more > 0 && <span className="ev-xs" style={{ marginLeft: 6, fontWeight: 700 }}>+{more}</span>}
               {e.going === 0 && <span className="ev-xs">Be the first</span>}
             </span>

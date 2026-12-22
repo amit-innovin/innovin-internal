@@ -1,6 +1,7 @@
 // Birthday and anniversary wishes: a kudos sent from today's celebration card. They are private:
 // only the person (as one grouped notification per occasion and day) and the sender see them.
 // Pure, so the server, the notifications feed and the tests agree.
+import type { Pic } from "./picture-choices";
 import type { NoticeRow, Occasion } from "./types";
 
 export const OCCASIONS: readonly Occasion[] = ["birthday", "anniversary"];
@@ -31,7 +32,7 @@ export type WishGroup = {
   at: string;
   title: string;
   body: string;
-  wishes: { from: string; text: string }[];
+  wishes: { from: string; pic: Pic | null; text: string }[];
 };
 
 const first = (name: string | null | undefined) => (name || "Someone").trim().split(/\s+/)[0] || "Someone";
@@ -43,7 +44,7 @@ function title(occasion: Occasion, names: string[]): string {
 
 // The viewer's wishes, one group per occasion and day, newest group first. Senders are counted
 // once each (the server already refuses repeats; this keeps older data tidy too).
-export function groupWishes(rows: NoticeRow[], viewer: string, since: string): WishGroup[] {
+export function groupWishes(rows: NoticeRow[], viewer: string, since: string, picOf: (email: string | null) => Pic | null = () => null): WishGroup[] {
   const me = viewer.toLowerCase();
   const groups = new Map<string, { occasion: Occasion; day: string; items: NoticeRow[] }>();
   for (const n of rows) {
@@ -71,7 +72,7 @@ export function groupWishes(rows: NoticeRow[], viewer: string, since: string): W
       at: newestFirst[0].createdAt,
       title: title(g.occasion, newestFirst.map((n) => first(n.authorName))),
       body: newestFirst[0].body.slice(0, 80),
-      wishes: newestFirst.map((n) => ({ from: n.authorName || "Someone", text: n.body })),
+      wishes: newestFirst.map((n) => ({ from: n.authorName || "Someone", pic: picOf(n.authorEmail), text: n.body })),
     };
   }).sort((a, b) => b.at.localeCompare(a.at));
 }

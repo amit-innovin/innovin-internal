@@ -2,6 +2,7 @@
 // anonymously. Everyone can add "Me too"; admins mark an item Planned or Done and can reply.
 // Pure, so the API, notifications and tests agree. Items are notices of kind "suggestion"
 // (no table of their own), and "Me too" is a notice reaction with its own emoji.
+import type { Pic } from "./picture-choices";
 import type { FeedbackCategory, FeedbackStatus, NoticeReaction, NoticeRow } from "./types";
 
 // The order the composer offers them in.
@@ -24,6 +25,8 @@ export type FeedbackItem = {
   reply: string | null;
   // The author's name, or null when it was posted anonymously.
   who: string | null;
+  // Their picture; null when anonymous (it could point back at them) or not chosen.
+  pic: Pic | null;
   at: string;
   // Anonymous items carry only the day they were posted, so show a day, not a time.
   dayOnly: boolean;
@@ -37,7 +40,7 @@ export type FeedbackItem = {
 export const isMine = (n: Pick<NoticeRow, "id" | "authorEmail">, viewer: string, deviceIds: readonly string[]) =>
   (!!n.authorEmail && n.authorEmail.toLowerCase() === viewer.toLowerCase()) || deviceIds.includes(n.id);
 
-export function boardItems(rows: NoticeRow[], reactions: NoticeReaction[], viewer: string, deviceIds: readonly string[]): FeedbackItem[] {
+export function boardItems(rows: NoticeRow[], reactions: NoticeReaction[], viewer: string, deviceIds: readonly string[], picOf: (email: string | null) => Pic | null = () => null): FeedbackItem[] {
   const me = viewer.toLowerCase();
   return rows.filter((n) => n.kind === "suggestion").map((n) => {
     const votes = reactions.filter((r) => r.noticeId === n.id && r.emoji === ME_TOO);
@@ -48,6 +51,7 @@ export function boardItems(rows: NoticeRow[], reactions: NoticeReaction[], viewe
       text: n.body,
       reply: n.reply ?? null,
       who: n.anonymous ? null : n.authorName || "Someone",
+      pic: n.anonymous ? null : picOf(n.authorEmail),
       at: n.createdAt,
       dayOnly: n.anonymous,
       votes: votes.length,

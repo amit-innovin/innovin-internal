@@ -1,20 +1,23 @@
 // What a signed-in person sees of an event (owner decision, 10 Dec: Going / Not going / No answer
 // lists with names, visible to everyone; this is the exception to admin-only headcounts). Never an
 // email: people are names, and "you" is a flag.
+import type { Pic } from "./picture-choices";
+import { picOf } from "./pictures";
 import type { EmployeeRow, EventRow, RsvpRow } from "./types";
 
-export type EventPerson = { name: string; me?: true };
+export type EventPerson = { name: string; pic: Pic | null; me?: true };
 export type EventAnswer = "yes" | "no" | null;
 export type EventView = Omit<EventRow, "createdBy"> & {
   endsAt: string | null;
   postedBy: string;
   // Your own short name, as the lists show it (so an answer can move you between them at once).
   me: string;
+  mePic: Pic | null;
   answer: EventAnswer;
   mine: boolean;
   going: number;
   // The first few people going, for the faces on a list row.
-  faces: string[];
+  faces: EventPerson[];
   canManage: boolean;
   inCalendar: boolean;
   // Only on a single event's page.
@@ -46,7 +49,8 @@ export function eventViews(input: {
   const viewer = input.viewer.toLowerCase();
   const byEmail = new Map(input.employees.map((e) => [e.email.toLowerCase(), e]));
   const nameOf = (email: string) => shortName(byEmail.get(email.toLowerCase())?.name, email);
-  const person = (email: string): EventPerson => (email.toLowerCase() === viewer ? { name: nameOf(email), me: true } : { name: nameOf(email) });
+  const picFor = (email: string) => picOf(byEmail.get(email.toLowerCase()));
+  const person = (email: string): EventPerson => (email.toLowerCase() === viewer ? { name: nameOf(email), pic: picFor(email), me: true } : { name: nameOf(email), pic: picFor(email) });
   const byName = (a: EventPerson, b: EventPerson) => Number(!!b.me) - Number(!!a.me) || a.name.localeCompare(b.name);
 
   return input.events.map(({ createdBy, ...e }) => {
@@ -71,10 +75,11 @@ export function eventViews(input: {
       endsAt: e.endsAt ?? null,
       postedBy: poster ? shortName(poster.name, poster.email) : "the People team",
       me: nameOf(viewer),
+      mePic: picFor(viewer),
       answer,
       mine: answer === "yes",
       going,
-      faces: [...goingEmails].sort((a, b) => Number(b === viewer) - Number(a === viewer)).slice(0, 3).map(nameOf),
+      faces: [...goingEmails].sort((a, b) => Number(b === viewer) - Number(a === viewer)).slice(0, 3).map(person),
       canManage: input.admin && !e.cancelledAt && Date.parse(e.startsAt) > input.now,
       inCalendar: input.inCalendar.has(e.id),
     };

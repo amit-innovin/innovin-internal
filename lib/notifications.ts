@@ -8,7 +8,8 @@ import { hiReplyTitle, hiTitle, INVITES } from "./hi";
 import { currentRound } from "./snacks-rules";
 import { store } from "./store";
 import { todayIST } from "./time";
-import { groupWishes } from "./wishes";
+import { groupWishes, type WishGroup } from "./wishes";
+import { picsByEmail } from "./pictures";
 import { feedbackUpdates } from "./feedback";
 
 // "11:00", "3:30", "4 PM", as the app says times elsewhere.
@@ -29,7 +30,7 @@ export type Notification = {
   // Say hi invites you received: answer inline. yes/no once answered.
   hi?: { id: string; invite: boolean; reply: "yes" | "no" | null; from: string };
   // Birthday or anniversary wishes for you, grouped: read them right here (they're never on the Feed).
-  wishes?: { from: string; text: string }[];
+  wishes?: WishGroup["wishes"];
   title: string;
   body: string;
   at: string;
@@ -196,7 +197,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
         reply: from ? await replyTo(from, "thanks") : undefined,
       });
     }
-    for (const g of groupWishes(notices, email, since)) {
+    for (const g of groupWishes(notices, email, since, picsByEmail(employees))) {
       const n = g.wishes.length;
       items.push({ id: g.id, kind: "wish", title: g.title, body: g.body, at: g.at, href: "/notifications", wishes: g.wishes, detail: `${n === 1 ? "One person" : `${n} people`} wished you. Each new wish joins this one row.` });
     }

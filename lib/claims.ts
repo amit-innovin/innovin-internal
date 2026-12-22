@@ -1,4 +1,5 @@
 import type { ClaimRow, ClaimStatus } from "./types";
+import { matchesType } from "./image-check";
 
 // Reimbursement rules. Amounts are whole paise; the date and time spent are entered in IST.
 // Any admin approves or rejects (never their own claim) and marks it paid; money moves outside
@@ -49,13 +50,6 @@ export function parseUpload(raw: unknown): { mime: string; bytes: Buffer; name: 
   return { mime, bytes, name };
 }
 
-function matchesType(b: Buffer, mime: string) {
-  if (mime === "application/pdf") return b.subarray(0, 5).toString("latin1") === "%PDF-";
-  if (mime === "image/jpeg") return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-  if (mime === "image/png") return b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-  if (mime === "image/webp") return b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP";
-  return false;
-}
 
 const istDay = (iso: string) => new Date(Date.parse(iso) + 5.5 * 3_600_000).toISOString().slice(0, 10);
 

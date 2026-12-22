@@ -8,6 +8,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { Building2, CalendarDays, Ellipsis, ExternalLink, LogOut, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Users, Wifi, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
+import type { Pic } from "@/lib/picture-choices";
 import { InhouseMark } from "@/components/m3/icons";
 import { Sheet } from "@/components/m3/sheet";
 import { readError, send } from "@/lib/fetcher";
@@ -39,11 +40,11 @@ async function signOut() {
   window.location.assign("/");
 }
 
-const ShellActorContext = createContext<{ name: string; email: string }>({ name: "", email: "" });
+const ShellActorContext = createContext<{ name: string; email: string; pic: Pic | null }>({ name: "", email: "", pic: null });
 export const useAdminActor = () => useContext(ShellActorContext);
 
 // Matches Member App's AccountButton in top bar & mobile page headers.
-export function AdminAccountMenu({ name, email, size = 40 }: { name: string; email: string; size?: number }) {
+export function AdminAccountMenu({ name, email, pic = null, size = 40 }: { name: string; email: string; pic?: Pic | null; size?: number }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -60,7 +61,7 @@ export function AdminAccountMenu({ name, email, size = 40 }: { name: string; ema
   return (
     <div ref={box} style={{ position: "relative" }}>
       <button type="button" className="m3-avatar-btn" aria-haspopup="menu" aria-expanded={open} aria-label="Admin account menu" onClick={() => setOpen((o) => !o)}>
-        <Avatar name={name} size={size} />
+        <Avatar name={name} pic={pic} size={size} />
       </button>
       {open && (
         <div className="m3-menu m3-menu-down" role="menu" aria-label="Account" style={{ right: 0 }}>
@@ -76,7 +77,7 @@ export function AdminAccountMenu({ name, email, size = 40 }: { name: string; ema
   );
 }
 
-export function AdminShell({ name, email, children }: { name: string; email: string; children: ReactNode }) {
+export function AdminShell({ name, email, pic = null, children }: { name: string; email: string; pic?: Pic | null; children: ReactNode }) {
   const pathname = usePathname();
   const active = activePage(pathname);
   const [more, setMore] = useState(false);
@@ -94,7 +95,7 @@ export function AdminShell({ name, email, children }: { name: string; email: str
 
   return (
     <MeContext.Provider value={email}>
-      <ShellActorContext.Provider value={{ name, email }}>
+      <ShellActorContext.Provider value={{ name, email, pic }}>
         <div className="m3 m3-app m3a">
             <header className="m3-top">
               <Link href="/admin" className="m3-wordmark" aria-label="inhouse admin, Today">
@@ -119,7 +120,7 @@ export function AdminShell({ name, email, children }: { name: string; email: str
                 <a href="/" className="m3-btn m3-btn-outlined m3a-member-btn" aria-label="Member app" title="Member app" style={{ height: 38, padding: "0 14px", fontSize: 13 }}>
                   <ExternalLink size={16} strokeWidth={1.9} aria-hidden="true" /><span className="m3a-member-label">Member app</span>
                 </a>
-                <AdminAccountMenu name={name} email={email} />
+                <AdminAccountMenu name={name} email={email} pic={pic} />
               </div>
             </header>
 

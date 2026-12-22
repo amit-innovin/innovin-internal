@@ -2,7 +2,8 @@
 // Tappable things are buttons (filled, tonal, outlined, text) or rows with a chevron; cards and chips only inform.
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { ChevronRight } from "lucide-react";
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, ReactNode } from "react";
+import { avatarOf, TONES, type Pic } from "@/lib/picture-choices";
 import { cn } from "@/lib/utils";
 
 export type Variant = "filled" | "tonal" | "outlined" | "text";
@@ -27,8 +28,23 @@ export function IconCircle({ tone, children }: { tone: IconTone; children: React
 
 export const initials = (name: string) => name.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "?";
 
-export function Avatar({ name, size = 40 }: { name: string; size?: number }) {
-  return <span className="m3-avatar" aria-hidden="true" style={{ width: size, height: size, fontSize: Math.max(11, Math.round(size / 2.8)) }}>{initials(name)}</span>;
+// A person's circle: their photo, avatar emoji, or initials in their colour. No picture (null) is
+// initials in the default colours, which a className may restyle (e.g. the Feed's white circles).
+export function Avatar({ name, pic, size = 40, className, style }: { name: string; pic?: Pic | null; size?: number; className?: string; style?: CSSProperties }) {
+  const box: CSSProperties = { width: size, height: size, fontSize: Math.max(10, Math.round(size / 2.8)), ...style };
+  if (pic?.kind === "photo") {
+    return (
+      <span className={cn("m3-avatar", className)} aria-hidden="true" style={{ ...box, overflow: "hidden", background: "#E3E7EE" }}>
+        <img src={pic.url} alt="" loading="lazy" decoding="async" width={size} height={size} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      </span>
+    );
+  }
+  if (pic?.kind === "avatar") {
+    const a = avatarOf(pic.emoji);
+    return <span className={cn("m3-avatar", className)} aria-hidden="true" style={{ ...box, background: a?.bg, fontSize: Math.round(size * 0.55), lineHeight: 1 }}>{pic.emoji}</span>;
+  }
+  const tone = pic?.kind === "initials" ? TONES[pic.tone] : null;
+  return <span className={cn("m3-avatar", className)} aria-hidden="true" style={{ ...box, ...(tone && { background: tone.bg, color: tone.fg }) }}>{initials(name)}</span>;
 }
 
 // A list row: a link when it goes somewhere, a button when it does something, plain otherwise.

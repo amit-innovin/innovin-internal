@@ -4,6 +4,7 @@ import { officeCheck, officeLocation } from "./geo";
 import { type Closed, holidaysFor, isWorkingDay, nonWorkingReason } from "./leave";
 import { countOfficeDays, fixableFrom, monthBounds, officeDaysSummary, officeDayTarget, weekdayIndex } from "./office-days";
 import { sentLabel } from "./hi";
+import { picOf } from "./pictures";
 import { isPlanned, plannedOn } from "./plan";
 import { attendanceLocation, isCheckedOut } from "./presence";
 import { id, store } from "./store";
@@ -93,7 +94,7 @@ export async function daysView(email: string, month: string) {
   const inOffice = todayRows.filter((r) => dayMode(r) === "office");
   // Names of others in (never you). Emails and Say hi flags only go to someone who can wave:
   // opted in and checked in at the office themselves.
-  const inToday = inOffice.filter((r) => r.email !== email).map((r) => firstName(byEmail.get(r.email)?.name ?? "", r.email));
+  const inToday = inOffice.filter((r) => r.email !== email).map((r) => ({ name: firstName(byEmail.get(r.email)?.name ?? "", r.email), pic: picOf(byEmail.get(r.email)) }));
   const canWave = !!me?.sayHi && dayMode(todayRows.find((r) => r.email === email)) === "office";
   // Say hi: who's in (and whether they take waves), and what you've sent today.
   const sentToday = me?.sayHi ? await store.listHiFrom(today, email) : [];
@@ -116,7 +117,7 @@ export async function daysView(email: string, month: string) {
     days,
     around: {
       // First names, never a headcount (welfare: no "N in today" pressure).
-      inToday: { names: inToday, people: canWave ? inOffice.filter((r) => r.email !== email).map((r) => ({ email: r.email, name: firstName(byEmail.get(r.email)?.name ?? "", r.email), sayHi: !!byEmail.get(r.email)?.sayHi })) : [] },
+      inToday: { names: inToday, people: canWave ? inOffice.filter((r) => r.email !== email).map((r) => ({ email: r.email, name: firstName(byEmail.get(r.email)?.name ?? "", r.email), pic: picOf(byEmail.get(r.email)), sayHi: !!byEmail.get(r.email)?.sayHi })) : [] },
     },
   };
 }

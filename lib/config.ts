@@ -57,6 +57,8 @@ export const LIMITS = {
   wifiProbeUser: { max: 30, windowMs: 10 * MIN },
   // Saved Wi-Fi checks and their area, per person.
   wifiCheckUser: { max: 30, windowMs: 60 * MIN },
+  // Changing your picture, per person: each photo upload is up to 300 KB.
+  pictureUser: { max: 30, windowMs: 60 * MIN },
   snackImageSearch: { max: 60, windowMs: MIN },
 } as const;
 

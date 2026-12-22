@@ -3,6 +3,7 @@ import { MOCK_URL } from "./mock-url";
 import { MAIN_URL } from "../playwright.config";
 import { futureWorkday, futureWorkdayBeforeWorkday } from "./dates";
 import { LEGACY_WFH, LEGACY_WFH_CANCEL } from "./legacy-wfh";
+import { dataUrl, jpeg, webp } from "./images";
 
 // HTTP-level verification of validation, auth, privacy, idempotency and abuse limits.
 const FUTURE = futureWorkday();
@@ -1362,3 +1363,79 @@ test.describe("Admin app (Stage 8a)", () => {
     expect(snacks.shelf.every((s: { votes?: number }) => s.votes === undefined)).toBe(true);
   });
 });
+
+// Your picture: shown to everyone signed in, never with an email, never on anonymous things.
+test.describe("Your picture", () => {
+  const pic = (ctx: APIRequestContext, data: object) => ctx.post("/api/account/picture", { data });
+
+  test("needs sign-in, and the photo route serves only signed-in staff", async () => {
+    const anon = await request.newContext({ baseURL: MAIN_URL, extraHTTPHeaders: { "x-forwarded-for": ip() } });
+    expect((await pic(anon, { kind: "initials", tone: 1 })).status()).toBe(401);
+    expect((await anon.get("/api/photo?id=0b5a7c1e-1111-4222-8333-444455556666")).status()).toBe(401);
+  });
+
+  test("refuses anything but the offered choices and a clean square photo", async () => {
+    const me = await signedIn(email());
+    for (const bad of [
+      { kind: "initials", tone: 6 }, { kind: "initials", tone: "1" }, { kind: "avatar", emoji: "💩" }, { kind: "nope" },
+      { kind: "photo", dataUrl: dataUrl("image/png", webp(512, 512)) },
+      { kind: "photo", dataUrl: dataUrl("image/jpeg", webp(512, 512)) },
+      { kind: "photo", dataUrl: dataUrl("image/jpeg", jpeg(512, 512, true)) },
+      { kind: "photo", dataUrl: dataUrl("image/webp", webp(512, 400)) },
+      { kind: "photo", dataUrl: dataUrl("image/webp", webp(2048, 2048)) },
+      { kind: "photo", dataUrl: dataUrl("image/jpeg", Buffer.concat([jpeg(512, 512), Buffer.alloc(320_000)])) },
+    ]) expect((await pic(me, bad)).status(), JSON.stringify(bad).slice(0, 80)).toBe(400);
+    expect((await me.get("/api/account")).ok()).toBe(true);
+    expect((await (await me.get("/api/account")).json()).pic).toBeNull();
+  });
+
+  test("an avatar or initials shows on your account and next to your named posts, never on anonymous ones", async () => {
+    const me = await signedIn(email(), "Picky Person");
+    const res = await pic(me, { kind: "avatar", emoji: "🦊" });
+    expect(res.status()).toBe(200);
+    expect((await res.json()).pic).toEqual({ kind: "avatar", emoji: "🦊" });
+    const named = `Named ${Date.now()}`, hidden = `Hidden ${Date.now()}`;
+    expect((await me.post("/api/feedback", { data: { category: "Office", body: named, anonymous: false } })).ok()).toBe(true);
+    expect((await me.post("/api/feedback", { data: { category: "Office", body: hidden, anonymous: true } })).ok()).toBe(true);
+    const other = await signedIn(email());
+    const board = await (await other.get("/api/feedback")).json();
+    const find = (text: string) => board.items.find((i: { text: string }) => i.text === text);
+    expect(find(named).pic).toEqual({ kind: "avatar", emoji: "🦊" });
+    expect(find(hidden).pic).toBeNull();
+    expect(find(hidden).who).toBeNull();
+    expect(JSON.stringify(board)).not.toContain("@innovinlabs.com");
+    expect((await pic(me, { kind: "initials", tone: 5 })).status()).toBe(200);
+    expect((await (await me.get("/api/account")).json()).pic).toEqual({ kind: "initials", tone: 5 });
+  });
+
+  test("a photo is served privately to colleagues, and a replaced one is gone", async () => {
+    const me = await signedIn(email());
+    const res = await pic(me, { kind: "photo", dataUrl: dataUrl("image/webp", webp(512, 512)) });
+    expect(res.status()).toBe(200);
+    const { pic: photo } = await res.json();
+    expect(photo).toMatchObject({ kind: "photo" });
+    expect(photo.url).toMatch(/^\/api\/photo\?id=[0-9a-f-]{36}$/);
+    const other = await signedIn(email());
+    const got = await other.get(photo.url);
+    expect(got.status()).toBe(200);
+    expect(got.headers()["content-type"]).toBe("image/webp");
+    expect(got.headers()["x-content-type-options"]).toBe("nosniff");
+    expect(got.headers()["content-security-policy"]).toContain("object-src 'none'");
+    expect(got.headers()["cache-control"]).toContain("private");
+    expect((await pic(me, { kind: "avatar", emoji: "🐼" })).status()).toBe(200);
+    expect((await other.get(photo.url)).status()).toBe(404);
+    expect((await other.get("/api/photo?id=../../etc/passwd")).status()).toBe(404);
+  });
+
+  test("name-only lists carry pictures but still no emails", async () => {
+    const me = await signedIn(email());
+    expect((await pic(me, { kind: "avatar", emoji: "🐙" })).status()).toBe(200);
+    // (/api/feed is left out: its kudos recipient picker lists colleagues by email on purpose.)
+    for (const path of ["/api/around", "/api/events", "/api/feedback"]) {
+      const body = await (await me.get(path)).text();
+      // Test accounts are named after their email, so look for an email field rather than the text.
+      expect(body, path).not.toMatch(/"(email|authorEmail|toEmail)":/);
+    }
+  });
+});
+

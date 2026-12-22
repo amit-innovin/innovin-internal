@@ -28,6 +28,7 @@ import type {
   AttendanceChangeRow,
   ClosedDayRow,
   ClaimFileRow,
+  PhotoRow,
   ClaimPatch,
   ClaimRow,
   ClaimStatus,
@@ -240,6 +241,18 @@ ALTER TABLE employees ADD COLUMN IF NOT EXISTS feed_seen_at timestamptz;
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS steps_league boolean NOT NULL DEFAULT false;
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS say_hi boolean NOT NULL DEFAULT false;
 ALTER TABLE employees ADD COLUMN IF NOT EXISTS left_on text;
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS pic text;
+ALTER TABLE announcements ADD COLUMN IF NOT EXISTS author_email text;
+CREATE TABLE IF NOT EXISTS photos (
+  id text PRIMARY KEY,
+  email text NOT NULL,
+  mime text NOT NULL,
+  size int NOT NULL,
+  storage text NOT NULL,
+  key text NOT NULL DEFAULT '',
+  data text,
+  created_at timestamptz NOT NULL
+);
 -- Google Calendar: each admin's sealed refresh token, and the invite behind each app event.
 CREATE TABLE IF NOT EXISTS calendar_tokens (
   email text PRIMARY KEY,
@@ -528,6 +541,7 @@ const deviceRow = (r: any): DeviceRow => ({ id: r.id, kind: r.kind, name: r.name
 const deviceLogRow = (r: any): DeviceLogRow => ({ id: r.id, deviceId: r.device_id, email: r.email, action: r.action, note: r.note, at: isoOf(r.at) });
 const deviceFileRow = (r: any): DeviceFileRow => ({ id: r.id, deviceId: r.device_id, logId: r.log_id, name: r.name, mime: r.mime, size: r.size, storage: r.storage, key: r.key, createdAt: isoOf(r.created_at) });
 const claimRow = (r: any): ClaimRow => ({ id: r.id, email: r.email, category: r.category, purpose: r.purpose, amountPaise: Number(r.amount_paise), spentAt: isoOf(r.spent_at), status: r.status, decidedBy: r.decided_by, decidedAt: r.decided_at ? isoOf(r.decided_at) : null, reason: r.reason, paidBy: r.paid_by, paidAt: r.paid_at ? isoOf(r.paid_at) : null, paidRef: r.paid_ref, createdAt: isoOf(r.created_at), updatedAt: isoOf(r.updated_at) });
+const photo = (r: any): PhotoRow => ({ id: r.id, email: r.email, mime: r.mime, size: r.size, storage: r.storage, key: r.key, createdAt: isoOf(r.created_at) });
 const claimFileRow = (r: any): ClaimFileRow => ({ id: r.id, claimId: r.claim_id, kind: r.kind, name: r.name, mime: r.mime, size: r.size, storage: r.storage, key: r.key, createdAt: isoOf(r.created_at) });
 const CLAIM_COLUMNS: Record<keyof ClaimPatch, string> = { status: "status", decidedBy: "decided_by", decidedAt: "decided_at", reason: "reason", paidBy: "paid_by", paidAt: "paid_at", paidRef: "paid_ref" };
 const DEVICE_COLUMNS: Record<keyof DevicePatch, string> = { name: "name", model: "model", serial: "serial", team: "team", ownerEmail: "owner_email", ownerAccepted: "owner_accepted", status: "status", note: "note" };
@@ -612,6 +626,7 @@ const announcement = (r: any): AnnouncementRow => ({
   createdAt: r.created_at?.toISOString?.() ?? r.created_at,
   important: r.important ?? false,
   authorName: r.author_name ?? null,
+  authorEmail: r.author_email ?? null,
   pinnedUntil: r.pinned_until ?? null,
 });
 // "owner" is the retired top role; such rows are admins now.
@@ -636,6 +651,7 @@ const employee = (r: any): EmployeeRow => ({
   stepsLeague: r.steps_league ?? false,
   sayHi: r.say_hi ?? false,
   leftOn: r.left_on ?? null,
+  pic: r.pic ?? null,
 });
 const pushSubscription = (r: any): PushSubscriptionRow => ({
   sessionRef: r.session_ref ?? null,
@@ -1321,8 +1337,8 @@ class PgStore implements Store {
   }
   async addAnnouncement(row: AnnouncementRow) {
     const res = await this.q(
-      `INSERT INTO announcements (id, title, body, tag, created_at, important, author_name, pinned_until) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [row.id, row.title, row.body, row.tag, row.createdAt, row.important ?? false, row.authorName ?? null, row.pinnedUntil ?? null],
+      `INSERT INTO announcements (id, title, body, tag, created_at, important, author_name, pinned_until, author_email) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [row.id, row.title, row.body, row.tag, row.createdAt, row.important ?? false, row.authorName ?? null, row.pinnedUntil ?? null, row.authorEmail ?? null],
     );
     return announcement(res.rows[0]);
   }
@@ -1346,6 +1362,25 @@ class PgStore implements Store {
     const res = await this.q(`SELECT a.announcement_id, count(*)::int AS n FROM announcement_acks a LEFT JOIN employees e ON e.email = a.email
        WHERE a.announcement_id = ANY($1) AND e.left_on IS NULL GROUP BY a.announcement_id`, [ids]);
     return Object.fromEntries(ids.map((id) => [id, res.rows.find((r: any) => r.announcement_id === id)?.n ?? 0]));
+  }
+  async setPicture(email: string, pic: string | null) {
+    // The old value is read under the row lock, so two changes at once each see the one they replaced.
+    const res = await this.q(
+      `UPDATE employees e SET pic = $2 FROM (SELECT email, pic FROM employees WHERE email = $1 FOR UPDATE) old
+       WHERE e.email = old.email RETURNING old.pic AS previous`, [email, pic]);
+    return res.rows[0] ? { ok: true, previous: (res.rows[0].previous as string | null) ?? null } : { ok: false, previous: null };
+  }
+  async addPhoto(f: PhotoRow, data: string | null) {
+    await this.q(`INSERT INTO photos (id, email, mime, size, storage, key, data, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, [f.id, f.email, f.mime, f.size, f.storage, f.key, data, f.createdAt]);
+  }
+  async getPhoto(id: string) {
+    const res = await this.q(`SELECT * FROM photos WHERE id = $1`, [id]);
+    const r = res.rows[0];
+    return r ? { row: photo(r), data: (r.data as string | null) ?? null } : null;
+  }
+  async deletePhoto(id: string) {
+    const res = await this.q(`DELETE FROM photos WHERE id = $1 RETURNING id, email, mime, size, storage, key, created_at`, [id]);
+    return res.rows[0] ? photo(res.rows[0]) : null;
   }
   async setSayHi(email: string, on: boolean) {
     const res = await this.q(`UPDATE employees SET say_hi = $2 WHERE email = $1`, [email, on]);

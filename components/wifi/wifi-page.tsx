@@ -11,6 +11,7 @@ import { ArrowLeft, LoaderCircle, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import { useCheckIn } from "@/components/home/check-in";
 import { Avatar, Button } from "@/components/m3";
+import { useMyPic } from "@/components/m3/my-pic";
 import { Sheet } from "@/components/m3/sheet";
 import { useHeldSend } from "@/lib/actions";
 import { readError, send } from "@/lib/fetcher";
@@ -104,10 +105,11 @@ function Chips({ label, options, value, onPick, invalid }: { label: string; opti
 
 // Who the report goes out as. Read-only: admins see it came from you.
 function Sender({ name }: { name: string }) {
+  const pic = useMyPic();
   return (
     <div className="wf-sender">
       <span className="m3-small wf-strong">Sender</span>
-      <span className="wf-sender-who"><Avatar name={name} size={28} /><b>{name}</b></span>
+      <span className="wf-sender-who"><Avatar name={name} pic={pic} size={28} /><b>{name}</b></span>
     </div>
   );
 }

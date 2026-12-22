@@ -50,7 +50,7 @@ export function LeavesTab({ people, onPick }: { people: PersonRow[]; onPick: (em
                 const name = person?.name ?? r.email;
                 return (
                   <li key={r.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", flexWrap: "wrap" }}>
-                    <Avatar name={name} size={40} />
+                    <Avatar name={name} pic={person?.pic} size={40} />
                     <div style={{ flex: "1 1 220px", minWidth: 0 }}>
                       <div style={{ fontWeight: 600 }}>{name} · {r.leaveType?.toUpperCase() ?? "Leave"}</div>
                       <div className="m3-small">
@@ -69,7 +69,7 @@ export function LeavesTab({ people, onPick }: { people: PersonRow[]; onPick: (em
               })}
               {zohoPending.map((r) => (
                 <li key={`zp-${r.email}-${r.id}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", flexWrap: "wrap" }}>
-                  <Avatar name={r.name} size={40} />
+                  <Avatar name={r.name} pic={byEmail.get(r.email)?.pic} size={40} />
                   <div style={{ flex: "1 1 220px", minWidth: 0 }}>
                     <div style={{ fontWeight: 600 }}>{r.name} · {r.type}</div>
                     <div className="m3-small">
@@ -107,7 +107,7 @@ export function LeavesTab({ people, onPick }: { people: PersonRow[]; onPick: (em
             return (
               <button key={p.email} type="button" className="m3a-roster-row"
                 onClick={() => onPick(p.email)}>
-                <Avatar name={p.name} size={40} />
+                <Avatar name={p.name} pic={byEmail.get(p.email)?.pic} size={40} />
                 <div style={{ flex: "1 1 180px", minWidth: 0 }}>
                   <div style={{ fontWeight: 600 }}>{p.name}</div>
                   <div className="m3-small">

@@ -8,6 +8,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bell, CalendarDays, CircleHelp, Coffee, ExternalLink, LayoutGrid, LogOut, Newspaper, Settings, Sun, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
+import { MyPicProvider, useMyPic } from "@/components/m3/my-pic";
+import type { Pic } from "@/lib/picture-choices";
 import { InhouseMark } from "@/components/m3/icons";
 import { readError, send } from "@/lib/fetcher";
 import { clearSpeakUpDraft } from "@/lib/speak-up";
@@ -33,6 +35,7 @@ export function AccountButton({ name, isAdmin = false, size = 40, align = "right
   const [signingOut, setSigningOut] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const pic = useMyPic();
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
@@ -45,7 +48,7 @@ export function AccountButton({ name, isAdmin = false, size = 40, align = "right
   return (
     <div ref={box} style={{ position: "relative" }}>
       <button type="button" className="m3-avatar-btn" aria-haspopup="menu" aria-expanded={open} aria-label="Account menu" onClick={() => setOpen((o) => !o)}>
-        <Avatar name={name} size={size} />
+        <Avatar name={name} pic={pic} size={size} />
       </button>
       {open && (
         <div className="m3-menu m3-menu-down" role="menu" aria-label="Account" style={align === "right" ? { right: 0 } : { left: 0 }}>
@@ -75,7 +78,7 @@ export function NotificationsBell({ className = "m3-icon-btn" }: { className?: s
 // The app frame (design: "Today", no sidebar). From 768px: a top bar with the wordmark, the five
 // destinations as a floating tab bar in the middle, and the Admin app switch (for admins), bell and avatar on the right. Phones:
 // the Material bottom bar with the same five. Pure CSS switches between them (app/m3.css).
-export function AppShell({ name, isAdmin, children }: { name: string; isAdmin: boolean; children: ReactNode }) {
+export function AppShell({ name, isAdmin, pic = null, children }: { name: string; isAdmin: boolean; pic?: Pic | null; children: ReactNode }) {
   const pathname = usePathname();
   const feed = useFeed();
   const fresh = feed.data?.newIds.length ?? 0;
@@ -85,6 +88,7 @@ export function AppShell({ name, isAdmin, children }: { name: string; isAdmin: b
   const label = (id: NavIcon, text: string) => (badge(id) ? `${text}, ${badge(id)} new` : text);
 
   return (
+    <MyPicProvider pic={pic}>
     <div className="m3-app">
       <header className="m3 m3-top">
         <Link href="/" className="m3-wordmark" aria-label="inhouse, Today"><InhouseMark size={28} />inhouse</Link>
@@ -127,5 +131,6 @@ export function AppShell({ name, isAdmin, children }: { name: string; isAdmin: b
         })}
       </nav>
     </div>
+    </MyPicProvider>
   );
 }

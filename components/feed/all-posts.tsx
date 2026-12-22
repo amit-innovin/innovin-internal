@@ -4,7 +4,8 @@ import { Check, ChevronRight } from "lucide-react";
 import { Sheet } from "@/components/m3/sheet";
 import type { FeedPost } from "@/lib/feed";
 import { FEED_FILTERS, matchesFilter, matchesTeam, myPostLine, type FeedFilter } from "@/lib/feed-rules";
-import { KIND, initials, when } from "./post-card";
+import { Avatar } from "@/components/m3";
+import { KIND, authorPicOf, initials, when } from "./post-card";
 
 const KIND_WORD: Record<FeedPost["type"], string> = { announcement: "Announcement", event: "Event", poll: "Poll", kudos: "Kudos", quote: "Quote", feedback: "Feedback" };
 
@@ -103,7 +104,8 @@ export function AllPosts({ posts, teams, newIds, filter, team, wide, selectedId,
           const k = KIND[p.type];
           return (
             <button key={p.id} type="button" className="fd-lrow" aria-current={selectedId === p.id ? "true" : undefined} onClick={() => open(p.id)} style={{ borderTopColor: i ? undefined : "transparent" }}>
-              <span aria-hidden="true" className="fd-ini" style={{ background: k.bg, color: k.color }}>{p.type === "event" ? "E" : initials(who ?? (p.type === "announcement" ? "Admin" : null))}</span>
+              {authorPicOf(p) ? <Avatar name={who ?? ""} pic={authorPicOf(p)} size={36} className="fd-ini" />
+                : <span aria-hidden="true" className="fd-ini" style={{ background: k.bg, color: k.color }}>{p.type === "event" ? "E" : initials(who ?? (p.type === "announcement" ? "Admin" : null))}</span>}
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, overflowWrap: "anywhere" }}>{title}<span className="fd-xs" style={{ display: "block", fontWeight: 500 }}>{sub}</span></span>
               {newIds.has(p.id) && !opened.has(p.id) && <span className="fd-dot" role="img" aria-label="new" />}
               {wide && <ChevronRight size={18} aria-hidden="true" className="fd-chev" />}

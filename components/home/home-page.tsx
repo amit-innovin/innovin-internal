@@ -466,10 +466,10 @@ function AroundList({ tab }: { tab: Exclude<AroundTab, "office"> }) {
   if (!names.length) return <span className="m3-small">{tab === "remote" ? "Nobody is working remotely yet." : "Nobody is on leave today."}</span>;
   return (
     <div className="td-people" role="list" aria-label={tab === "remote" ? "Working remotely" : "On leave"}>
-      {names.map((name, i) => (
-        <span key={`${name}-${i}`} className="td-person" role="listitem">
-          <Avatar name={name} size={52} />
-          {name}
+      {names.map((p, i) => (
+        <span key={`${p.name}-${i}`} className="td-person" role="listitem">
+          <Avatar name={p.name} pic={p.pic} size={52} />
+          {p.name}
           <span className="m3-small" style={{ fontSize: 12, fontWeight: 500 }}>{tab === "remote" ? "Remote" : "On leave"}</span>
         </span>
       ))}
@@ -485,7 +485,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
   const checkedIn = !!days.me;
   const inOffice = days.me?.mode === "office";
   const { inToday } = days.around;
-  const people = inToday.people.length ? inToday.people : inToday.names.map((name) => ({ email: name, name, sayHi: false }));
+  const people = inToday.people.length ? inToday.people : inToday.names.map((n) => ({ email: "", ...n, sayHi: false }));
   const sentToday = Object.keys(days.sent).length;
   return (
     <Section title="Who's around" label="Who's around today" end={<Link href="/people" className="m3-btn m3-btn-text">See everyone</Link>}>
@@ -502,7 +502,7 @@ function InTheOffice({ days, snacks }: { days: DaysView; snacks?: Snacks }) {
               const canWave = days.sayHi && inOffice && p.sayHi;
               return (
                 <span key={`${p.email}-${i}`} className="td-person">
-                  <Avatar name={p.name} size={52} />
+                  <Avatar name={p.name} pic={p.pic} size={52} />
                   {p.name}
                   {canWave ? (
                     <button type="button" aria-pressed={!!sent} aria-label={sent ? `${sent} to ${p.name}` : `Wave at ${p.name}`} onClick={() => setHiFor(p)}

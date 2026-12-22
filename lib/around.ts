@@ -2,11 +2,15 @@
 // Names only: never a leave type or reason, a check-in time, a headcount, or anyone not yet
 // marked (that list is the admins'). You aren't listed, and nor is anyone who has left.
 // Leave shows only once it's approved (in Zoho or here), so a pending request stays private.
+import type { Pic } from "./picture-choices";
+import { picOf } from "./pictures";
 import { attendanceLocation } from "./presence";
 import type { AttendanceRow, AwayRow, EmployeeRow } from "./types";
 import { approvedZohoLeaveOn, type ZohoLeaveRecord } from "./zoho-people";
 
-export type Around = { remote: string[]; leave: string[] };
+// A name and picture only: never an email.
+export type NamedPic = { name: string; pic: Pic | null };
+export type Around = { remote: NamedPic[]; leave: NamedPic[] };
 
 // First names, with a last initial when two people share one.
 export function shortNames(names: string[]): string[] {
@@ -27,28 +31,29 @@ export function groupAround(input: {
   const viewer = input.viewer.toLowerCase();
   const people = input.employees
     .filter((e) => !e.leftOn && e.email.toLowerCase() !== viewer)
-    .map((e) => ({ email: e.email, name: e.name?.trim() || e.email.split("@")[0] }))
+    .map((e) => ({ email: e.email, name: e.name?.trim() || e.email.split("@")[0], pic: picOf(e) }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const remote: string[] = [];
-  const leave: string[] = [];
+  const remote: typeof people = [];
+  const leave: typeof people = [];
   for (const p of people) {
     const row = input.attendance.find((r) => r.email.toLowerCase() === p.email.toLowerCase() && r.date === input.today);
     const mode = row ? attendanceLocation(row) : null;
     if (mode === "office") continue; // Home's "In office" list already has them.
-    if (mode === "remote") remote.push(p.name);
+    if (mode === "remote") remote.push(p);
     else if (
       approvedZohoLeaveOn(input.zoho.get(p.email), input.today) ||
       input.away.some((a) => a.email.toLowerCase() === p.email.toLowerCase() && a.type === "leave" && a.status === "approved" && input.today >= a.startDate && input.today <= a.endDate)
-    ) leave.push(p.name);
+    ) leave.push(p);
   }
-  return { remote: shortNames(remote), leave: shortNames(leave) };
+  const named = (list: typeof people): NamedPic[] => { const short = shortNames(list.map((p) => p.name)); return list.map((p, i) => ({ name: short[i], pic: p.pic })); };
+  return { remote: named(remote), leave: named(leave) };
 }
 
 // Members' People directory: everyone still here (you included), with their team, today's
 // status and usual office days. The same limits as above: no counts, leave types, times or
 // pending requests. Someone who hasn't marked today simply has no status.
 export type Today = "office" | "remote" | "leave" | null;
-export type DirectoryPerson = { email: string; name: string; team: string | null; today: Today; officeDays: number[]; me: boolean };
+export type DirectoryPerson = { email: string; name: string; pic: Pic | null; team: string | null; today: Today; officeDays: number[]; me: boolean };
 
 export function todayOf(email: string, input: { today: string; attendance: AttendanceRow[]; away: AwayRow[]; zoho: Map<string, ZohoLeaveRecord[]> }): Today {
   const key = email.toLowerCase();
@@ -75,6 +80,7 @@ export function directory(input: {
     .map((e) => ({
       email: e.email,
       name: e.name?.trim() || e.email.split("@")[0],
+      pic: picOf(e),
       team: input.teams.get(e.email.toLowerCase()) ?? null,
       today: todayOf(e.email, input),
       officeDays: e.officeExempt ? [] : [...(e.officeDays ?? [])].sort((a, b) => a - b),

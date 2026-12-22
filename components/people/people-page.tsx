@@ -30,7 +30,7 @@ function Person({ p }: { p: DirectoryPerson }) {
   const usual = p.officeDays.length ? `Usually ${scheduleLabel(p.officeDays).replaceAll(" + ", ", ")}` : null;
   return (
     <li className="m3-card" aria-label={p.name} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px" }}>
-      <Avatar name={p.name} size={44} />
+      <Avatar name={p.name} pic={p.pic} size={44} />
       <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
         <b style={{ fontSize: 15 }}>{p.name}{p.me && <span className="m3-small" style={{ fontWeight: 500 }}> · You</span>}</b>
         <span className="m3-small">{[p.team, usual].filter(Boolean).join(" · ") || " "}</span>

@@ -44,7 +44,7 @@ test.describe("Navigation", () => {
     // The admin app opens on Today, greeting like member Home.
     await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     await page.goto("/account");
-    await page.getByRole("link", { name: "Help" }).filter({ visible: true }).first().click();
+    await page.getByRole("link", { name: /^How inhouse works/ }).filter({ visible: true }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Is Speak up really anonymous?" })).toBeVisible();
   });

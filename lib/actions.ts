@@ -1,7 +1,8 @@
 "use client";
 // The two ways a tap writes. Instant (it only affects you): the change shows and saves at once,
 // and Undo writes the reversal. Held (it reaches someone else): nothing is sent until the Undo
-// toast runs out, so Undo never pings anyone. Claims never get either.
+// toast runs out, so Undo never pings anyone. An admin's claim decision never gets either (it is
+// final); withdrawing your own claim is held.
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { showUndoToast } from "@/components/m3/undo-toast";

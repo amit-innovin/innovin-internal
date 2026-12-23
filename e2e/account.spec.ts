@@ -108,6 +108,21 @@ test.describe("Account", () => {
     expect((await page.request.get(pic.url)).status()).toBe(404);
   });
 
+  test("Take a photo opens the phone's camera on touch screens only, and goes to the crop", async ({ page }, info) => {
+    await signInEmployee(page, uniqueEmail("account-camera"), "/account");
+    await page.getByRole("button", { name: "Change your photo or avatar" }).click();
+    const sheet = page.getByRole("dialog", { name: "Your picture" });
+    const take = sheet.getByRole("button", { name: "📷 Take a photo" });
+    if (info.project.name !== "mobile") return void (await expect(take).toBeHidden());
+    await expect(take).toBeVisible();
+    // The file input asks for the front camera, so no camera permission is needed.
+    await expect(page.getByLabel("Take a photo")).toHaveAttribute("capture", "user");
+    const chooser = page.waitForEvent("filechooser");
+    await take.click();
+    await (await chooser).setFiles({ name: "selfie.png", mimeType: "image/png", buffer: png(480, 640) });
+    await expect(page.getByRole("dialog", { name: "Move and zoom" })).toContainText("Your photo480 × 640");
+  });
+
   test("a file that isn't a photo is refused before anything uploads", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("account-notphoto"), "/account");
     await page.getByRole("button", { name: "Change your photo or avatar" }).click();

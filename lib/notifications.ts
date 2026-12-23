@@ -11,10 +11,11 @@ import { todayIST } from "./time";
 import { groupWishes, type WishGroup } from "./wishes";
 import { picsByEmail } from "./pictures";
 import { feedbackUpdates } from "./feedback";
+import { holderOf, logByDevice, openReminder } from "./devices";
 
 // "11:00", "3:30", "4 PM", as the app says times elsewhere.
 const clock = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); const h12 = h % 12 || 12; return m === 0 && h >= 12 ? `${h12} PM` : `${h12}:${String(m).padStart(2, "0")}`; };
-import type { GrievanceRow } from "./types";
+import type { DeviceLogRow, GrievanceRow } from "./types";
 
 // The notification feed is derived, not stored: there is no notifications table, just a read of
 // what already happened plus a per-viewer "last seen" marker for the unread count. That keeps
@@ -117,11 +118,27 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
     }
   }
 
-  // A company device you've been made the owner of, until you accept it.
-  for (const d of devices) {
-    if (d.kind !== "company" || d.ownerAccepted || d.ownerEmail?.toLowerCase() !== opts.email?.toLowerCase()) continue;
+  // Devices: one you've been made the owner of (until you accept it), and one you have that an
+  // admin asked you to return (until you return it or someone takes it over). An admin's reminder
+  // brings the owner line back as new: its id carries the reminder's time.
+  const me = opts.email?.toLowerCase();
+  const company = devices.filter((d) => d.kind === "company");
+  const devLog = me && company.length ? logByDevice(await store.listDeviceLog(company.map((d) => d.id), 2000)) : new Map<string, DeviceLogRow[]>();
+  for (const d of company) {
+    const log = devLog.get(d.id) ?? [];
+    const asked = holderOf(log)?.email.toLowerCase() === me ? openReminder(log, "return") : null;
+    if (asked && asked >= since) {
+      items.push({
+        id: `dev-${d.id}-return-${asked}`, kind: "device", title: `Please return ${d.name}`, body: "An admin asked you to return it", at: asked, href: `/devices?device=${d.id}`,
+        detail: "An admin asked you to return it. Return it in the app with four condition photos when it's back on the shelf.",
+        facts: [{ k: "Device", v: [d.name, d.model].filter(Boolean).join(" · ") }], go: "Open device",
+      });
+    }
+    if (d.ownerAccepted || d.ownerEmail?.toLowerCase() !== me) continue;
+    const nudged = openReminder(log, "accept");
+    const at = nudged && nudged > d.updatedAt ? nudged : d.updatedAt;
     items.push({
-      id: `dev-${d.id}-${d.updatedAt}`, kind: "device", title: `You're the owner of ${d.name}`, body: "Accept it with 4 condition photos", at: d.updatedAt, href: "/devices",
+      id: `dev-${d.id}-${at}`, kind: "device", title: `You're the owner of ${d.name}`, body: "Accept it with 4 condition photos", at, href: `/devices?device=${d.id}`,
       detail: "An admin made you the owner. It counts as yours once you accept it with four condition photos: front, back, screen and sides, and one extra.",
       facts: [{ k: "Device", v: [d.name, d.model].filter(Boolean).join(" · ") }, ...(d.serial ? [{ k: "Serial", v: d.serial }] : [])],
       go: "Open device",

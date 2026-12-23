@@ -10,6 +10,7 @@ import { BROWSE_ENTRIES, search } from "@/lib/browse-search";
 import { paceVerdict, plannedCount } from "@/lib/pace";
 import { WIFI_STATUS_LABEL } from "@/lib/wifi-rules";
 import { isUnread, useClaims, useDays, useDevices, useDirectory, useNotifications, useMyWifi, useSteps } from "@/lib/queries";
+import { MEMBER_LABEL } from "@/lib/claims";
 import { BrowseIcon, type IconName } from "./icons";
 
 // Browse: everything without a tab of its own, each with a live line, and a search over all of it.
@@ -17,7 +18,6 @@ import { BrowseIcon, type IconName } from "./icons";
 type Tile = { href: string; title: string; icon: IconName; bg: string; line: string; badge?: number; live?: boolean; card?: string; fg?: string; dark?: boolean };
 
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function names(list: string[]) {
   if (list.length === 1) return `${list[0]} is in today`;
@@ -36,7 +36,7 @@ function useAroundTiles(): Tile[] {
 
   const inToday = (dir.data?.people ?? []).filter((p) => !p.me && p.today === "office").map((p) => p.name.split(/\s+/)[0]!);
   const unread = (notes.data?.items ?? []).filter((n) => n.kind !== "grievance" && isUnread(n, notes.data!.lastSeen));
-  const claim = claims.data?.claims[0];
+  const claim = claims.data?.claims.find((c) => c.status !== "withdrawn"); // withdrawn claims leave the list
   const toAccept = devices.data?.company.find((d) => d.me.mustAccept);
   const mine = devices.data?.company.find((d) => d.me.holder || d.me.owner) ?? devices.data?.personal[0];
   const report = wifi.data?.[0];
@@ -46,7 +46,7 @@ function useAroundTiles(): Tile[] {
   return [
     { href: "/people", title: "People", icon: "people", bg: "#CAE6FF", line: inToday.length ? names(inToday) : "Who's in, remote or on leave today", live: inToday.length > 0 },
     { href: "/notifications", title: "Notifications", icon: "notifications", bg: "#EBDCFF", line: unread.length ? `${unread[0]!.title}${unread.length > 1 ? ` · ${unread.length - 1} more` : ""}` : "You're all caught up", badge: unread.length || undefined },
-    { href: "/claims", title: "Reimbursements", icon: "claims", bg: "#CDEBD6", line: claim ? `${rupees(claim.amountPaise)} · ${cap(claim.status)}` : "Claim back what you spent for work" },
+    { href: "/claims", title: "Reimbursements", icon: "claims", bg: "#CDEBD6", line: claim ? `${rupees(claim.amountPaise)} · ${MEMBER_LABEL[claim.status]}` : "Claim back what you spent for work" },
     toAccept
       ? { href: "/devices", title: "Devices", icon: "devices", bg: "#FFDDB0", card: "#FFF7EC", fg: "#4A2800", line: `${toAccept.name} is waiting for you to accept`, badge: 1 }
       : { href: "/devices", title: "Devices", icon: "devices", bg: "#FFDDB0", line: mine ? `Your ${mine.name}` : "Company devices and who has them" },

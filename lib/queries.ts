@@ -518,6 +518,8 @@ export function useClaimAction() {
     onSuccess: (data) => client.setQueryData(["claims"], data),
   });
 }
-export type AdminClaim = Claim & { name: string };
+export type AdminClaim = Claim & { name: string; pic: Pic | null };
 export const useAdminClaims = () => useQuery({ queryKey: ["admin", "claims"], queryFn: () => fetchJSON<AdminClaim[]>("/api/admin/claims") });
-export const useAdminClaimAction = () => useAdminWrite<{ action: "approve" | "reject" | "paid"; id: string; reason?: string; paidRef?: string }, { message: string }>("/api/admin/claims", "POST", [["admin", "claims"], ["claims"]]);
+export type AdminClaimInput = { action: "approve" | "reject" | "paid"; id: string; reason?: string; paidRef?: string } | { action: "approve" | "paid"; ids: string[]; paidRef?: string };
+export type AdminClaimResult = { message: string; done?: number; skipped?: { id: string; why: string }[] };
+export const useAdminClaimAction = () => useAdminWrite<AdminClaimInput, AdminClaimResult>("/api/admin/claims", "POST", [["admin", "claims"], ["claims"]]);

@@ -13,7 +13,7 @@ import { InhouseMark } from "@/components/m3/icons";
 import { Sheet } from "@/components/m3/sheet";
 import { readError, send } from "@/lib/fetcher";
 import { clearSpeakUpDraft } from "@/lib/speak-up";
-import { useAllAway, useAllGrievances, useReported, useWifiReports } from "@/lib/queries";
+import { useAdminClaims, useAllAway, useAllGrievances, useReported, useWifiReports } from "@/lib/queries";
 import { MeContext } from "./ui";
 
 type Page = { id: string; label: string; tabLabel?: string; href: string; icon: LucideIcon; sub?: string };
@@ -90,7 +90,11 @@ export function AdminShell({ name, email, pic = null, children }: { name: string
   const pendingLeaves = away.data?.filter((a) => a.type === "leave" && a.status === "pending").length ?? 0;
   const wifi = useWifiReports();
   const wifiNew = wifi.data?.filter((w) => w.status === "new").length ?? 0;
-  const badge = (id: string) => (id === "speak" ? speakWaiting : id === "people" ? pendingLeaves : id === "wifi" ? wifiNew : 0);
+  // Claims to decide: your own are another admin's, so they never count here.
+  const claims = useAdminClaims();
+  const claimsToReview = claims.data?.filter((c) => c.status === "submitted" && c.email.toLowerCase() !== email.toLowerCase()).length ?? 0;
+  const moreNew = wifiNew + claimsToReview;
+  const badge = (id: string) => (id === "speak" ? speakWaiting : id === "people" ? pendingLeaves : id === "wifi" ? wifiNew : id === "claims" ? claimsToReview : 0);
   const labelWithBadge = (id: string, text: string) => (badge(id) > 0 ? `${text}, ${badge(id)} pending` : text);
 
   return (
@@ -141,9 +145,9 @@ export function AdminShell({ name, email, pic = null, children }: { name: string
                 );
               })}
               <button type="button" className="m3-tab" aria-haspopup="dialog" aria-expanded={more} aria-current={active && MORE.includes(active) ? "page" : undefined} onClick={() => setMore(true)}
-                aria-label={wifiNew > 0 ? `More, ${wifiNew} new Wi-Fi ${wifiNew === 1 ? "report" : "reports"}` : undefined}
+                aria-label={moreNew > 0 ? `More, ${[wifiNew && `${wifiNew} new Wi-Fi ${wifiNew === 1 ? "report" : "reports"}`, claimsToReview && `${claimsToReview} ${claimsToReview === 1 ? "claim" : "claims"} to review`].filter(Boolean).join(", ")}` : undefined}
                 style={{ border: 0, background: "transparent", padding: 0, cursor: "pointer", fontFamily: "inherit" }}>
-                <span className="m3-ind" style={{ position: "relative" }}><Ellipsis size={23} strokeWidth={1.9} aria-hidden="true" />{wifiNew > 0 && <span className="m3-dot-badge" aria-hidden="true" style={{ top: -2, right: 8 }}>{wifiNew > 9 ? "9+" : wifiNew}</span>}</span>
+                <span className="m3-ind" style={{ position: "relative" }}><Ellipsis size={23} strokeWidth={1.9} aria-hidden="true" />{moreNew > 0 && <span className="m3-dot-badge" aria-hidden="true" style={{ top: -2, right: 8 }}>{moreNew > 9 ? "9+" : moreNew}</span>}</span>
                 More
               </button>
             </nav>

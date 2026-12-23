@@ -84,7 +84,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
     if (c.updatedAt < since || (c.status !== "approved" && c.status !== "rejected" && c.status !== "paid")) continue;
     const amount = `₹${(c.amountPaise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
     items.push({
-      id: `claim-${c.id}-${c.status}`, kind: "claim", title: `Your ${amount} claim was ${c.status === "paid" ? "paid" : c.status}`, body: c.status === "rejected" ? c.reason : c.purpose, at: c.updatedAt, href: "/claims",
+      id: `claim-${c.id}-${c.status}`, kind: "claim", title: `Your ${amount} claim was ${c.status === "paid" ? "paid" : c.status}`, body: c.status === "rejected" ? c.reason : c.purpose, at: c.updatedAt, href: `/claims?claim=${encodeURIComponent(c.id)}`,
       detail: c.status === "approved" ? "Approved by an admin. It will be paid with the next payout." : c.status === "paid" ? "Paid. Nothing more to do." : `An admin turned it down: ${quoted(c.reason)}`,
       facts: [{ k: "Claim", v: `${c.purpose} · ${amount}` }, { k: "Status", v: cap(c.status) }, ...(c.status === "approved" ? [{ k: "Next", v: "Paid with the next payout" }] : [])],
       go: "Open claim",

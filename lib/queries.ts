@@ -492,10 +492,23 @@ export function useDeviceAction() {
     onSuccess: (data) => { client.setQueryData(["devices"], data); void client.invalidateQueries({ queryKey: ["notifications"] }); },
   });
 }
-export type AdminDevice = DeviceView & { serial: string; createdAt: string };
+export type AdminDevice = DeviceView & {
+  serial: string; createdAt: string;
+  askedAt: string | null; lastReturn: { name: string; at: string } | null;
+  remindedToday: { return: boolean; accept: boolean };
+};
+// Admin › Devices writes. Owner, status, check-in and reminders are held 5 s with Undo
+// (components/admin-app/devices.tsx); field edits save on their own as you type.
+export type AdminDeviceInput =
+  | { action: "add"; name: string; model?: string; serial?: string; team?: string; ownerEmail?: string }
+  | { action: "edit"; id: string; name?: string; model?: string; serial?: string; team?: string }
+  | { action: "set-owner"; id: string; ownerEmail: string }
+  | { action: "status"; id: string; status: AdminDevice["status"]; note?: string }
+  | { action: "return"; id: string; note?: string }
+  | { action: "remind"; id: string; what: "return" | "accept" };
 export type AdminDevices = { devices: AdminDevice[]; people: { email: string; name: string }[] };
 export const useAdminDevices = () => useQuery({ queryKey: ["admin", "devices"], queryFn: () => fetchJSON<AdminDevices>("/api/admin/devices") });
-export const useAdminDeviceAction = () => useAdminWrite<Record<string, unknown>>("/api/admin/devices", "POST", [["admin", "devices"], ["devices"]]);
+export const useAdminDeviceAction = () => useAdminWrite<AdminDeviceInput>("/api/admin/devices", "POST", [["admin", "devices"], ["devices"]]);
 
 // Reimbursements: your claims, and every claim for admins.
 export type ClaimFile = { id: string; kind: "bill" | "proof"; name: string; mime: string; size: number };

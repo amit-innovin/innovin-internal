@@ -10,6 +10,7 @@ import {
   logByDevice,
   MAX_DEVICE_PHOTO_BYTES,
   REQUIRED_DEVICE_PHOTOS,
+  slotFileName,
 } from "@/lib/devices";
 import { deviceNames } from "@/lib/device-names";
 import { enforce } from "@/lib/guard";
@@ -52,7 +53,6 @@ type ParsedBody = {
   name: string;
   model: string;
   agree: boolean;
-  reportProblem: boolean;
   photos: File[];
 };
 
@@ -69,7 +69,6 @@ async function parseRequest(req: NextRequest): Promise<ParsedBody | null> {
       name: str(form.get("name")).trim(),
       model: str(form.get("model")).trim(),
       agree: form.get("agree") === "true",
-      reportProblem: form.get("reportProblem") === "true",
       photos,
     };
   }
@@ -82,13 +81,12 @@ async function parseRequest(req: NextRequest): Promise<ParsedBody | null> {
     name: str(body.name).trim(),
     model: str(body.model).trim(),
     agree: body.agree === true,
-    reportProblem: body.reportProblem === true,
     photos: [],
   };
 }
 
 function validatePhotos(photos: File[]): string | null {
-  if (photos.length < REQUIRED_DEVICE_PHOTOS) return `Upload at least ${REQUIRED_DEVICE_PHOTOS} photos of the device`;
+  if (photos.length !== REQUIRED_DEVICE_PHOTOS) return `Add the ${REQUIRED_DEVICE_PHOTOS} photos of the device`;
   for (const f of photos) {
     if (!ALLOWED_DEVICE_PHOTO_MIMES.has(f.type)) return "Upload JPG, PNG, WebP, or HEIC photos";
     if (f.size > MAX_DEVICE_PHOTO_BYTES) return "Each photo must be 5 MB or smaller";
@@ -96,11 +94,12 @@ function validatePhotos(photos: File[]): string | null {
   return null;
 }
 
+// Photos arrive in slot order (Front, Back, Screen / sides, Extra) and are saved under those names.
 async function savePhotos(deviceId: string, logId: string, photos: File[]) {
   await Promise.all(
     photos.map(async (f, i) => {
       const bytes = Buffer.from(await f.arrayBuffer());
-      await saveDeviceFile({ deviceId, logId, name: f.name || `photo-${i + 1}.jpg`, mime: f.type, bytes });
+      await saveDeviceFile({ deviceId, logId, name: slotFileName(i), mime: f.type, bytes });
     }),
   );
 }
@@ -113,7 +112,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(await view(actor.email));
 }
 
-// Company actions (take | return | accept | report) require at least 4 condition photos.
+// Company actions (take | return | accept | report) take exactly 4 condition photos, one per slot.
 // Personal actions: add-personal | remove-personal.
 export async function POST(req: NextRequest) {
   const actor = await requestActor(req);
@@ -122,7 +121,7 @@ export async function POST(req: NextRequest) {
   if (limited) return limited;
   const parsed = await parseRequest(req);
   if (!parsed) return badRequest();
-  const { action, note, reportProblem, photos } = parsed;
+  const { action, note, photos } = parsed;
   const me = actor.email.toLowerCase();
 
   if (action === "add-personal") {
@@ -149,7 +148,7 @@ export async function POST(req: NextRequest) {
 
   const photoErr = validatePhotos(photos);
   if (photoErr) return badRequest(photoErr);
-  if ((action === "report" || reportProblem) && (!note || note.length > 200)) {
+  if (action === "report" && (!note || note.length > 200)) {
     return badRequest("Say what's wrong (200 characters at most)");
   }
   if (note.length > 200) return badRequest("Note is too long (200 characters at most)");
@@ -160,11 +159,11 @@ export async function POST(req: NextRequest) {
   if (action === "take") {
     if (!canTake(device)) return conflict(device.status === "lost" ? "This device is marked lost" : "This device is retired");
     if (holder?.email.toLowerCase() === me) return conflict("You already have it");
-    const takeNote = [holder ? `From ${holder.email}` : "", note].filter(Boolean).join(" · ");
-    primaryLog = await log(device.id, actor.email, "taken", takeNote, now);
+    // A handover (who had it before) is read from the log, so the note stays the taker's own words.
+    primaryLog = await log(device.id, actor.email, "taken", note, now);
   } else if (action === "return") {
     if (!holder) return conflict("Nobody has it signed out");
-    if (holder.email.toLowerCase() !== me && !(owner && device.ownerAccepted)) return NextResponse.json({ error: "Only the person who has it, or its owner, can return it" }, { status: 403 });
+    if (holder.email.toLowerCase() !== me) return NextResponse.json({ error: "Only the person who has it can return it" }, { status: 403 });
     primaryLog = await log(device.id, actor.email, "returned", note, now);
   } else if (action === "report") {
     await store.updateDevice(device.id, { status: "damaged" }, now);
@@ -177,11 +176,6 @@ export async function POST(req: NextRequest) {
   } else return badRequest("Unknown action");
 
   await savePhotos(device.id, primaryLog.id, photos);
-
-  if (action !== "report" && reportProblem) {
-    await store.updateDevice(device.id, { status: "damaged" }, now);
-    await log(device.id, actor.email, "reported", note, new Date(Date.parse(now) + 1).toISOString());
-  }
 
   return NextResponse.json(await view(actor.email));
 }

@@ -86,7 +86,8 @@ export type DeviceRow = {
   createdBy: string; createdAt: string; updatedAt: string;
 };
 export type DevicePatch = Partial<Pick<DeviceRow, "name" | "model" | "serial" | "team" | "ownerEmail" | "ownerAccepted" | "status" | "note">>;
-export type DeviceLogAction = "added" | "owner-set" | "owner-accepted" | "taken" | "returned" | "reported" | "status";
+// "reminded": an admin asked someone to return it (note "return") or to accept it (note "accept").
+export type DeviceLogAction = "added" | "owner-set" | "owner-accepted" | "taken" | "returned" | "reported" | "status" | "reminded";
 export type DeviceLogRow = { id: string; deviceId: string; email: string; action: DeviceLogAction; note: string; at: string };
 export type DeviceFileRow = { id: string; deviceId: string; logId: string; name: string; mime: string; size: number; storage: "db" | "supabase"; key: string; createdAt: string };
 

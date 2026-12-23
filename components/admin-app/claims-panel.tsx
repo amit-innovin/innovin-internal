@@ -78,7 +78,7 @@ export function ClaimPanel({ c, pos, total, repeat, month, onPrev, onNext, onClo
           </div>
           <BillPreview c={c} label={`Bill for ${rupees(c.amountPaise)}`} zoom={zoom} height={isPhoto ? 300 : undefined} onToggleZoom={isPhoto ? () => setZoom(zoom > 1 ? 1 : 2) : undefined} />
         </div>
-        <span className="cl-actions"><FileLinks files={c.files} small look="clip" /><span className="m3-small">Opens in a new tab, owner or admin only</span></span>
+        <span className="cl-actions"><FileLinks files={c.files} small look="arrow" /><span className="m3-small">Opens in a new tab, owner or admin only</span></span>
 
         {month && month.n > 0 && <div className="cl-month"><span aria-hidden="true">👤</span><span>{first(c.name)} in {month.label}: {rupees(month.total)} across {month.n} claim{month.n === 1 ? "" : "s"}{month.paid ? ` · ${rupees(month.paid)} paid` : ""}</span></div>}
 

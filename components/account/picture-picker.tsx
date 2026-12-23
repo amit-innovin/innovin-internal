@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import { X } from "lucide-react";
 import { initials } from "@/components/m3";
 import { Sheet } from "@/components/m3/sheet";
 import { AVATARS, TONES, type Pic } from "@/lib/picture-choices";
 
 // "Your picture" (boards AccountDesktop/AccountPhone): choose a photo, an avatar or your initials.
-// No "Take a photo" tile (owner decision): on phones the photo picker already offers the camera.
+// "Take a photo" shows on touch screens only: it opens the phone's own camera through the file input
+// (`capture`), so no camera permission is asked and the `camera=()` policy stays. No webcam on desktop.
 export type PictureChoice = { kind: "initials"; tone: number } | { kind: "avatar"; emoji: string } | { kind: "photo"; dataUrl: string; kb: number };
 
 const OUT = 512; // saved size, px
@@ -135,6 +136,7 @@ export function PicturePicker({ name, pic, defaultTone, onPick, onClose }: { nam
   const [error, setError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   useEffect(() => () => { if (src) URL.revokeObjectURL(src.url); }, [src]);
 
   function load(file: File | undefined) {
@@ -147,6 +149,8 @@ export function PicturePicker({ name, pic, defaultTone, onPick, onClose }: { nam
     img.onerror = () => { URL.revokeObjectURL(url); setError("Couldn't read that photo. Try a JPEG or PNG."); };
     img.src = url;
   }
+  // Both inputs (camera and files) feed the same checks; clearing the value lets the same photo be picked again.
+  const picked = (e: ChangeEvent<HTMLInputElement>) => { load(e.target.files?.[0]); e.target.value = ""; };
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); load(e.dataTransfer.files[0]); };
   const tone = pic?.kind === "initials" ? pic.tone : pic ? -1 : defaultTone;
 
@@ -164,11 +168,15 @@ export function PicturePicker({ name, pic, defaultTone, onPick, onClose }: { nam
               </span>
               <button type="button" className="ac-close ac-wide-only" onClick={onClose} aria-label="Close" title="Close (Esc)"><X size={18} aria-hidden="true" /></button>
             </div>
-            <button type="button" className={`ac-choose${over ? " over" : ""}`} onClick={() => input.current?.click()}
-              onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
-              🖼 Choose a photo<span className="m3-small ac-wide-only">or drop one here</span>
-            </button>
-            <input ref={input} type="file" accept="image/*" hidden aria-label="Choose a photo" onChange={(e) => { load(e.target.files?.[0]); e.target.value = ""; }} />
+            <div className="ac-picks">
+              <button type="button" className="ac-choose ac-camera" onClick={() => camera.current?.click()}>📷 Take a photo</button>
+              <button type="button" className={`ac-choose${over ? " over" : ""}`} onClick={() => input.current?.click()}
+                onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
+                🖼 Choose a photo<span className="m3-small ac-wide-only">or drop one here</span>
+              </button>
+            </div>
+            <input ref={camera} type="file" accept="image/*" capture="user" hidden aria-label="Take a photo" onChange={picked} />
+            <input ref={input} type="file" accept="image/*" hidden aria-label="Choose a photo" onChange={picked} />
             {error && <p className="ac-error" role="alert">{error}</p>}
             <b className="ac-label">Or pick an avatar</b>
             <div className="ac-avatars">

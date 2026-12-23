@@ -43,13 +43,13 @@ export function Timeline({ c, big }: { c: Claim; big?: boolean }) {
 }
 
 // "Bill" and "Payment proof" links (open in a new tab; owner or admin only, checked by the route),
-// worded as each board draws them: "Bill" on phone cards, "Bill ↗" on desktop, "📎 Bill" for admins.
-export function FileLinks({ files, small, look = "plain" }: { files: ClaimFile[]; small?: boolean; look?: "plain" | "arrow" | "clip" }) {
+// "Bill" on phone cards, "Bill ↗" on the desktop pane and in the admin panel.
+export function FileLinks({ files, small, look = "plain" }: { files: ClaimFile[]; small?: boolean; look?: "plain" | "arrow" }) {
   return (
     <>
       {files.map((f) => (
         <a key={f.id} href={fileUrl(f)} target="_blank" rel="noreferrer" className="m3-btn m3-btn-tonal" style={small ? { height: 32, padding: "0 12px", fontSize: 13 } : undefined}>
-          {look === "clip" && <span aria-hidden="true">📎</span>}{f.kind === "bill" ? "Bill" : "Payment proof"}{look === "arrow" && <span aria-hidden="true">↗</span>}
+          {f.kind === "bill" ? "Bill" : "Payment proof"}{look === "arrow" && <span aria-hidden="true">↗</span>}
         </a>
       ))}
     </>

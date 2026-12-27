@@ -27,7 +27,7 @@ import type { DeviceLogRow, GrievanceRow } from "./types";
 
 export type Notification = {
   id: string;
-  kind: "announcement" | "event" | "away" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device" | "claim" | "wish" | "feedback" | "wifi";
+  kind: "announcement" | "event" | "away" | "fix" | "grievance" | "kudos" | "tea" | "hi" | "checkin" | "device" | "claim" | "wish" | "feedback" | "wifi";
   // Say hi invites you received: answer inline. yes/no once answered.
   hi?: { id: string; invite: boolean; reply: "yes" | "no" | null; from: string };
   // Birthday or anniversary wishes for you, grouped: read them right here (they're never on the Feed).
@@ -68,7 +68,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   // The bell is for things meant for you. New announcements and events are for everyone and
   // already count on the Feed badge, so they aren't repeated here; an event you said you'd go
   // to that then changes or is cancelled is yours, so that one rings (as its push does).
-  const [events, going, away, employees, devices, claims, wifi] = await Promise.all([
+  const [events, going, away, employees, devices, claims, wifi, fixes] = await Promise.all([
     opts.email ? store.listEvents(new Date(opts.now).toISOString(), 500) : Promise.resolve([]),
     opts.email ? store.myRsvpEventIds(accountRef(`rsvp:${opts.email}`), opts.email) : Promise.resolve([] as string[]),
     opts.email ? store.listAwayByEmail(opts.email, 20) : Promise.resolve([]),
@@ -76,6 +76,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
     opts.email ? store.listDevices() : Promise.resolve([]),
     opts.email ? store.listClaims(opts.email) : Promise.resolve([]),
     opts.email ? store.listWifiByEmail(opts.email, 30) : Promise.resolve([]),
+    opts.email ? store.listFixRequests({ email: opts.email }) : Promise.resolve([]),
   ]);
 
   const items: Notification[] = [];
@@ -174,8 +175,22 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
       body: `${fmtShortDate(`${r.startDate}T00:00:00`)}${r.decidedBy ? ` · by ${r.decidedBy}` : ""}`,
       at: r.decidedAt,
       href: leaveHref(),
-      detail: r.status === "approved" ? "It shows on your Days calendar." : "It was turned down. Your Days calendar is unchanged.",
+      detail: r.status === "approved" ? "It shows on your Days calendar." : r.decisionNote ? `It was turned down: ${quoted(r.decisionNote)}` : "It was turned down. Your Days calendar is unchanged.",
       facts: [{ k: r.type === "wfh" ? "Work from home" : "Leave", v: fmtShortDate(`${r.startDate}T00:00:00`) }, { k: "Status", v: cap(r.status) }, ...(r.decidedBy ? [{ k: "Decided by", v: r.decidedBy }] : [])],
+      go: "Open Days",
+    });
+  }
+
+  // Your requests to fix a past day, once an admin approved or declined them.
+  for (const f of fixes) {
+    if ((f.status !== "approved" && f.status !== "declined") || !f.decidedAt || f.decidedAt < since) continue;
+    const day = fmtShortDate(`${f.date}T00:00:00`);
+    const to = f.to === "office" ? "Office" : "Remote";
+    items.push({
+      id: `fix-${f.id}-${f.status}`, kind: "fix", title: `Your fix for ${day} was ${f.status}`, body: f.status === "declined" ? f.note : `Now ${to}`, at: f.decidedAt,
+      href: `/days?month=${f.date.slice(0, 7)}&day=${f.date}`,
+      detail: f.status === "approved" ? `${day} is now ${to}${f.to === "office" ? " and counts toward your office days" : ""}.` : `An admin declined it: ${quoted(f.note)}. You can ask again from Days.`,
+      facts: [{ k: "Day", v: day }, { k: "Asked for", v: to }, { k: "Status", v: cap(f.status) }],
       go: "Open Days",
     });
   }

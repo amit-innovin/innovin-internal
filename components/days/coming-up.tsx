@@ -2,21 +2,23 @@ import type { DaysView } from "@/lib/days";
 import { comingUp } from "@/lib/plan";
 import { dayNumber, weekdayShort } from "./format";
 
-// Your next planned days. Only yours: no faces or names (owner ruling: no groupism).
-export function ComingUp({ view }: { view: DaysView }) {
-  const days = comingUp(view);
+const monthShort = (date: string) => new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+
+// Your next planned days, this month and next. Only yours: no faces or names (owner ruling).
+export function ComingUp({ views, today }: { views: DaysView[]; today: string }) {
+  const days = views.flatMap((v) => comingUp(v, 6)).filter((d, i, all) => all.findIndex((x) => x.date === d.date) === i).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 6);
   return (
-    <section aria-labelledby="days-coming" className="td-sec">
-      <div className="td-sech"><h2 id="days-coming">Coming up</h2></div>
+    <section aria-labelledby="dy-coming" className="td-sec">
+      <div className="td-sech"><h2 id="dy-coming">Coming up</h2><span className="m3-small">Only you see this</span></div>
       {days.length === 0 ? (
-        <p className="m3-small" style={{ margin: "0 4px" }}>Nothing planned yet.</p>
+        <div className="m3-card"><p className="m3-small" style={{ margin: 0 }}>Nothing planned yet. Tap a date above.</p></div>
       ) : (
-        <ul className="td-coming">
+        <ul className="dy-coming">
           {days.map((d) => (
-            <li key={d.date} className="m3-card">
-              <span className="m3-small" style={{ fontWeight: 600 }}>{weekdayShort(d.date)}</span>
-              <span style={{ fontSize: 28, lineHeight: "32px", fontWeight: 600 }}>{dayNumber(d.date)}</span>
-              <span className="m3-small">{d.usual ? "Your usual day" : "Added by you"}</span>
+            <li key={d.date}>
+              <span className="m3-small" style={{ fontWeight: 700 }}>{weekdayShort(d.date)}{d.date.slice(0, 7) !== today.slice(0, 7) ? ` · ${monthShort(d.date)}` : ""}</span>
+              <b>{dayNumber(d.date)}</b>
+              <span className="m3-small">{d.usual ? "Usual day" : "Added by you"}</span>
             </li>
           ))}
         </ul>

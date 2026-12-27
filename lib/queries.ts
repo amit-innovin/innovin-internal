@@ -100,6 +100,25 @@ export function usePlanDay() {
   });
 }
 
+// Days › Request a fix: ask an admin to change a past day, or withdraw the ask. Both return the month.
+export type FixReason = import("@/lib/types").FixReason;
+function useFixWrite<T>(method: "POST" | "DELETE") {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: T) => {
+      const res = await send("/api/days/fix", { method, json: input });
+      if (!res.ok) throw new Error(await readError(res));
+      return (await res.json()) as DaysView;
+    },
+    onSuccess: (view) => {
+      client.setQueryData(queryKeys.days(view.month), view);
+      return client.invalidateQueries({ queryKey: queryKeys.days() });
+    },
+  });
+}
+export const useRequestFix = () => useFixWrite<{ date: string; to: "office" | "remote"; reason: FixReason }>("POST");
+export const useWithdrawFix = () => useFixWrite<{ id: string }>("DELETE");
+
 export type ClosedDay = { date: string; reason: string; createdBy: string; createdAt: string };
 export function useClosedDays() {
   return useQuery({ queryKey: ["closed-days"], queryFn: () => fetchJSON<ClosedDay[]>("/api/admin/closed-days") });
@@ -136,7 +155,7 @@ export function useWorkspace() {
 
 // ---- leave (read-only here; apply in Zoho People) ----
 export type LeaveBalances = { signedIn: boolean; applyUrl?: string; ledger?: { type: "cl" | "sl" | "el" | "fl"; entitled: number; used: number; pending: number; remaining: number }[]; source?: "zoho-snapshot" | "app-only"; asOf?: string | null; zoho?: import("./zoho-people").ZohoLeaveResult };
-export type MyLeaveRequest = { id: string; type: "leave" | "wfh"; leaveType: string | null; halfDay: boolean; days: number; startDate: string; endDate: string; status: "pending" | "approved" | "rejected" | "cancelled" };
+export type MyLeaveRequest = { id: string; type: "leave" | "wfh"; leaveType: string | null; halfDay: boolean; days: number; startDate: string; endDate: string; status: "pending" | "approved" | "rejected" | "cancelled"; reason?: string; decisionNote?: string };
 
 export function useLeaveBalances() {
   return useQuery({ queryKey: ["leave"], queryFn: () => fetchJSON<LeaveBalances>("/api/leave") });
@@ -439,7 +458,12 @@ export const useSetGrievance = () => useAdminWrite<{ id: string; status?: Grieva
 // One person: exempt from the 8 days, admin or member, birthday, left, joining date, steps offset or office days.
 export const useSetPerson = () => useAdminWrite<{ email: string; left?: boolean; officeExempt?: boolean; role?: "admin" | "member"; birthday?: string | null; hideBirthday?: boolean; joinedOn?: string | null; stepsOffset?: number; officeDays?: number[] }>("/api/people", "PATCH", [["admin"], queryKeys.days()]);
 export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none"; checkInTime?: string }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
-export const useDecideAway = () => useAdminWrite<{ id: string; status: "approved" | "rejected" | "cancelled" }>("/api/away", "PATCH", [["admin"], ["leave"], ["away"], queryKeys.days()]);
+export const useDecideAway = () => useAdminWrite<{ id: string; status: "approved" | "rejected" | "cancelled"; note?: string }>("/api/away", "PATCH", [["admin"], ["leave"], ["away"], queryKeys.days()]);
+// Admin › Review: the leave and fix queues with context, and deciding a fix.
+export type { ReviewData, ReviewFix, ReviewLeave, ReviewZohoLeave } from "@/lib/review";
+export const useAdminReview = () => useQuery({ queryKey: ["admin", "review"], queryFn: () => fetchJSON<import("@/lib/review").ReviewData>("/api/admin/review") });
+export const useReviewCounts = () => useQuery({ queryKey: ["admin", "review-counts"], queryFn: () => fetchJSON<{ fixes: number }>("/api/admin/review?counts=1") });
+export const useDecideFix = () => useAdminWrite<{ id: string; action: "approve" | "decline"; note?: string }>("/api/admin/fixes", "POST", [["admin"], queryKeys.days()]);
 export const useSetLeaveBalance = () => useAdminWrite<{ email: string; available: Partial<Record<"cl" | "sl" | "el" | "fl", number>>; reconciledRequestIds?: string[] }>("/api/leave", "PATCH", [["admin"], ["leave"], queryKeys.days()]);
 
 export type ReportedPost = { id: string; kind: string; title: string; body: string; image: string | null; authorName: string | null; createdAt: string; reports: number };

@@ -136,7 +136,7 @@ export async function personMonth(email: string, month: string) {
   const today = todayIST();
   const year = Number(month.slice(0, 4));
   const { first, last } = monthBounds(month);
-  const [emp, closed, yearClosed, rows, away, changes, overrides, stepsRows, balances, zoho, zohoHolidays, zohoAtt] = await Promise.all([
+  const [emp, closed, yearClosed, rows, away, changes, overrides, stepsRows, balances, zoho, zohoHolidays, zohoAtt, fixRows] = await Promise.all([
     store.getEmployee(email),
     closedMap(first, last),
     closedMap(`${year}-01-01`, `${year}-12-31`),
@@ -149,6 +149,7 @@ export async function personMonth(email: string, month: string) {
     zohoLeave(email, year),
     zohoYearHolidays(year),
     zohoAttendance(email, first, today < last ? today : last),
+    store.listFixRequests({ email, status: "pending" }),
   ]);
   const officeDays = emp?.officeDays ?? [];
   const holidays = holidaysFor(year, zohoHolidays);
@@ -208,6 +209,8 @@ export async function personMonth(email: string, month: string) {
       : null,
     zohoProfile: zohoProfile ?? null,
     zohoAttendance: zohoAtt.entries.map(({ date, status, checkIn }) => ({ date, status, checkIn })),
+    // Their requests to fix a past day, waiting in Admin › Review.
+    fixes: fixRows.map(({ id, date, to, reason }) => ({ id, date, to, reason })),
     days,
     summary: { office: officeCount, remote: remoteCount, leave: leaveCount, planned: plannedCount, target },
     changes,

@@ -1,6 +1,7 @@
 "use client";
 // Admin › People › Leaves & balances: pending leave approvals first, then all employee balances
 // (CL / SL / EL / FL + Earned eligibility + Zoho sync state) and recent leave history.
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CheckCircle2, ChevronRight, Palmtree, Search } from "lucide-react";
 import { Avatar } from "@/components/m3";
@@ -41,6 +42,7 @@ export function LeavesTab({ people, onPick }: { people: PersonRow[]; onPick: (em
           <h2 style={{ color: pending.length + zohoPending.length ? "var(--m3-tertiary)" : "var(--m3-on-surface)" }}>
             Pending approvals {pending.length + zohoPending.length > 0 && `· ${pending.length + zohoPending.length}`}
           </h2>
+          {pending.length > 0 && <Link href="/admin/review?q=leave&from=people" className="m3-btn m3-btn-tonal" style={{ height: 36 }}>Review one by one ›</Link>}
         </div>
         {pending.length > 0 || zohoPending.length > 0 ? (
           <div className="m3a-card m3a-flush">

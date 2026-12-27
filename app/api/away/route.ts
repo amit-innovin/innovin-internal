@@ -170,7 +170,10 @@ export async function PATCH(req: NextRequest) {
   // Attribute the decision when the admin is a verified identity; break-glass PIN sessions
   // have nobody to attribute it to.
   const decidedBy = actor?.role === "admin" ? actor.name || actor.email : null;
-  const updated = await store.setAwayStatus(rid, status, decidedBy, new Date().toISOString(), "pending");
+  // A rejection can carry a short reason the person sees (Admin Review's "Reject…").
+  const note = status === "rejected" ? str(body?.note).trim() : "";
+  if (note.length > 200) return badRequest("Keep the reason under 200 characters");
+  const updated = await store.setAwayStatus(rid, status, decidedBy, new Date().toISOString(), "pending", note);
   if (!updated) return NextResponse.json({ error: "This request changed. Refresh and try again." }, { status: 409 });
 
   // Tell just that person's devices. Best-effort — the decision is already saved.

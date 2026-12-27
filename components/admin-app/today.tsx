@@ -10,7 +10,7 @@ import { useAdminActor } from "./shell";
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
 import {
-  BellRing, Building2, CalendarOff, CalendarX, CheckCircle2, ChevronRight, Clock, Coffee,
+  CalendarClock, BellRing, Building2, CalendarOff, CalendarX, CheckCircle2, ChevronRight, Clock, Coffee,
   Cookie, Flag, Laptop, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Wifi, type LucideIcon,
 } from "lucide-react";
 import { Avatar } from "@/components/m3";
@@ -23,6 +23,7 @@ type Need = { id: string; title: string; href: string; urgent: boolean; icon: Lu
 const KIND: Record<AdminData["needsYou"][number]["kind"], [LucideIcon, [string, string]]> = {
   speak: [ShieldCheck, ["#D3E5F5", "#0C1D29"]],
   leave: [Palmtree, ["#EBDCFF", "#20142F"]],
+  fix: [CalendarClock, ["#FFDDB0", "#4A2800"]],
   reported: [Flag, ["#FFDAD6", "#410002"]],
   announcement: [Megaphone, ["#FFDDB0", "#4A2800"]],
   wifi: [Wifi, ["#E5E8EE", "#41474D"]],
@@ -210,7 +211,7 @@ export function TodayPage() {
       <section aria-label="Needs you" className="td-sec">
         <div className="td-sech">
           <h2 style={{ color: "var(--m3-tertiary)" }}>Needs you</h2>
-          <Link href="/admin/people?tab=leaves" className="m3-btn m3-btn-text" style={{ height: 34, padding: "0 10px" }}>Leaves &amp; directory</Link>
+          <Link href="/admin/review?from=today" className="m3-btn m3-btn-text" style={{ height: 34, padding: "0 10px" }}>Review one by one ›</Link>
         </div>
         {needs.length ? (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>

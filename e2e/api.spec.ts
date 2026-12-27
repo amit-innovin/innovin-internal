@@ -1440,3 +1440,70 @@ test.describe("Your picture", () => {
   });
 });
 
+
+test.describe("Days › Request a fix and Admin › Review", () => {
+  type Day = { date: string; working: boolean; mode: string | null; leave: string | null; closed: string | null; fixable: boolean; fix: { id: string; status: string } | null };
+  const days = async (ctx: APIRequestContext, month?: string) => (await (await ctx.get(month ? `/api/days?month=${month}` : "/api/days")).json()) as { today: string; month: string; days: Day[] };
+  const before = (month: string) => { const [y, m] = month.split("-").map(Number); const d = new Date(Date.UTC(y, m - 2, 1)); return d.toISOString().slice(0, 7); };
+  const missing = async (ctx: APIRequestContext) => {
+    const now = await days(ctx);
+    for (const m of [now.month, before(now.month)]) {
+      const d = [...(m === now.month ? now : await days(ctx, m)).days].reverse().find((x) => x.fixable && x.working && !x.mode && !x.leave && !x.closed);
+      if (d) return d.date;
+    }
+    throw new Error("no fixable day");
+  };
+
+  test("a member asks only about their own past days in the window, once per day", async () => {
+    const ctx = await signedIn(email());
+    const now = await days(ctx);
+    const date = await missing(ctx);
+    const old = (await days(ctx, before(before(now.month)))).days.find((d) => d.working && !d.fixable)!;
+    const cases: [object, number][] = [
+      [{ date: now.today, to: "office", reason: "forgot" }, 400],
+      [{ date: FUTURE, to: "office", reason: "forgot" }, 400],
+      [{ date: old.date, to: "office", reason: "forgot" }, 400],
+      [{ date, to: "elsewhere", reason: "forgot" }, 400],
+      [{ date, to: "office", reason: "because" }, 400],
+    ];
+    for (const [data, status] of cases) expect((await ctx.post("/api/days/fix", { data })).status(), JSON.stringify(data)).toBe(status);
+    expect((await ctx.post("/api/days/fix", { data: { date, to: "office", reason: "forgot" } })).status()).toBe(201);
+    expect((await ctx.post("/api/days/fix", { data: { date, to: "remote", reason: "forgot" } })).status()).toBe(409);
+    // Someone else can't withdraw it; the owner can, once.
+    const fix = (await days(ctx, date.slice(0, 7))).days.find((d) => d.date === date)!.fix!;
+    const other = await signedIn(email());
+    expect((await other.delete("/api/days/fix", { data: { id: fix.id } })).status()).toBe(404);
+    expect((await ctx.delete("/api/days/fix", { data: { id: fix.id } })).status()).toBe(200);
+    expect((await ctx.delete("/api/days/fix", { data: { id: fix.id } })).status()).toBe(404);
+  });
+
+  test("only admins decide, a decline needs a note, and a fix is decided once", async () => {
+    const ctx = await signedIn(email());
+    const date = await missing(ctx);
+    expect((await ctx.post("/api/days/fix", { data: { date, to: "office", reason: "forgot" } })).status()).toBe(201);
+    const fix = (await days(ctx, date.slice(0, 7))).days.find((d) => d.date === date)!.fix!;
+    expect((await ctx.post("/api/admin/fixes", { data: { id: fix.id, action: "approve" } })).status()).toBe(401);
+    expect((await ctx.get("/api/admin/review")).status()).toBe(401);
+    const adm = await admin();
+    const queues = await (await adm.get("/api/admin/review")).json();
+    expect(queues.fixes.some((f: { id: string }) => f.id === fix.id)).toBe(true);
+    expect((await (await adm.get("/api/admin/review?counts=1")).json()).fixes).toBeGreaterThan(0);
+    expect((await adm.post("/api/admin/fixes", { data: { id: fix.id, action: "decline", note: "" } })).status()).toBe(400);
+    expect((await adm.post("/api/admin/fixes", { data: { id: fix.id, action: "decline", note: "x".repeat(201) } })).status()).toBe(400);
+    expect((await adm.post("/api/admin/fixes", { data: { id: fix.id, action: "approve" } })).status()).toBe(200);
+    expect((await adm.post("/api/admin/fixes", { data: { id: fix.id, action: "decline", note: "late" } })).status()).toBe(409);
+    expect((await ctx.delete("/api/days/fix", { data: { id: fix.id } })).status()).toBe(409);
+    expect((await days(ctx, date.slice(0, 7))).days.find((d) => d.date === date)!.mode).toBe("office");
+  });
+
+  test("an admin's leave rejection reason is capped and reaches the member", async () => {
+    const ctx = await signedIn(email());
+    const day = futureWorkday(4);
+    const leave = await (await ctx.post("/api/away", { data: { type: "leave", leaveType: "cl", startDate: day, endDate: day, halfDay: false, reason: "" } })).json();
+    const adm = await admin();
+    expect((await adm.patch("/api/away", { data: { id: leave.id, status: "rejected", note: "x".repeat(201) } })).status()).toBe(400);
+    expect((await adm.patch("/api/away", { data: { id: leave.id, status: "rejected", note: "Release week" } })).status()).toBe(200);
+    const mine = await (await ctx.get("/api/away?scope=mine")).json();
+    expect(mine.find((r: { id: string }) => r.id === leave.id).decisionNote).toBe("Release week");
+  });
+});

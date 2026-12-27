@@ -33,7 +33,7 @@ export async function daysView(email: string, month: string) {
   const closed = await closedMap(first < today ? first : today, last > today ? last : today);
   const monthYear = Number(month.slice(0, 4));
   const todayYear = Number(today.slice(0, 4));
-  const [me, rows, leave, todayRows, employees, overrides, todayOverride, zoho, todayZoho, zHolidays, todayZHolidays] = await Promise.all([
+  const [me, rows, leave, todayRows, employees, overrides, todayOverride, zoho, todayZoho, zHolidays, todayZHolidays, fixes, changes] = await Promise.all([
     store.getEmployee(email),
     store.listAttendanceRange(email, first, last),
     store.listAwayByEmail(email, 200),
@@ -45,6 +45,8 @@ export async function daysView(email: string, month: string) {
     zohoLeave(email, todayYear),
     zohoYearHolidays(monthYear),
     todayYear === monthYear ? Promise.resolve<Record<string, string>>({}) : zohoYearHolidays(todayYear),
+    store.listFixRequests({ email }),
+    store.listAttendanceChanges(email, 400),
   ]);
   const effTodayHolidays = todayYear === monthYear ? zHolidays : todayZHolidays;
   const officeDays = me?.officeDays ?? [];
@@ -52,6 +54,10 @@ export async function daysView(email: string, month: string) {
   const from = fixableFrom(today);
   const { joinedOn } = await syncEmployeeJoinedOn(me, zoho.data?.employee);
 
+  const fixOn = (date: string) => {
+    const f = fixes.find((x) => x.date === date && x.status !== "withdrawn");
+    return f ? { id: f.id, to: f.to, reason: f.reason, status: f.status, note: f.note, at: f.decidedAt ?? f.createdAt } : null;
+  };
   const localLeaveOn = (date: string) => leave.find((row) => row.type === "leave" && (row.status === "pending" || row.status === "approved") && date >= row.startDate && date <= row.endDate);
   const leaveStatus = (date: string, result: typeof zoho) =>
     approvedZohoLeaveOn(result.data?.approved, date)
@@ -84,6 +90,10 @@ export async function daysView(email: string, month: string) {
       added: planned && !officeDays.includes(weekdayIndex(date)),
       leave,
       fixable: date < today && date >= from,
+      // Your latest request to fix this day (pending, or how an admin decided it; withdrawn ones drop out).
+      fix: fixOn(date),
+      // When an admin last changed this day, for "Fixed by an admin on 21 Nov".
+      fixedAt: changes.find((c) => c.date === date && c.kind === "admin")?.at ?? null,
     };
   });
 

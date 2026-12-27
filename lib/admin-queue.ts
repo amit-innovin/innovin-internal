@@ -1,6 +1,7 @@
 // "Needs you" for admins: the first thing on the admin app's Today (prototype: docs/design/m3/M3AdminApp.dc.html).
-// Leave approvals are deliberately absent — Zoho People decides leave. People behind on their
-// office days and the snack order are added by the page from data it already has.
+// In-app leave requests and members' fix requests link to Admin › Review; leave applied in Zoho
+// People is decided there. People behind on their office days and the snack order are added by
+// the page from data it already has.
 import { mayExist } from "./calendar";
 import { needsApproval } from "./leave";
 import { feedNotices } from "./notices";
@@ -8,21 +9,24 @@ import { picOf } from "./pictures";
 import { store } from "./store";
 import { todayIST } from "./time";
 
-export type NeedsYou = { id: string; kind: "speak" | "reported" | "leave" | "announcement" | "wifi" | "invite"; title: string; sub: string; href: string; urgent: boolean };
+export type NeedsYou = { id: string; kind: "speak" | "reported" | "leave" | "fix" | "announcement" | "wifi" | "invite"; title: string; sub: string; href: string; urgent: boolean };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export async function needsYou(): Promise<NeedsYou[]> {
   const today = todayIST();
-  const [grievances, wifi, reports, notices, everyone, announcements, invites, tokens, pendingAway] = await Promise.all([
+  const [grievances, wifi, reports, notices, everyone, announcements, invites, tokens, pendingAway, fixes] = await Promise.all([
     store.listGrievances(), store.listWifi(200), store.countNoticeReports(), feedNotices(500), store.listEmployees(), store.listAnnouncements(50), store.listEventInvites(), store.listCalendarTokens(), store.listPendingAway(),
+    store.listFixRequests({ status: "pending" }),
   ]);
   const employees = everyone.filter((e) => !e.leftOn);
   const items: NeedsYou[] = [];
   const open = grievances.filter((g) => g.status === "open");
   if (open.length) items.push({ id: "speak", kind: "speak", urgent: open.some((g) => g.urgent), href: "/admin/speak-up", title: plural(open.length, "new Speak up message", "new Speak up messages"), sub: "" });
   const leaves = pendingAway.filter(needsApproval);
-  if (leaves.length) items.push({ id: "leaves", kind: "leave", urgent: false, href: "/admin/people?tab=leaves", title: plural(leaves.length, "leave request waiting approval", "leave requests waiting approval"), sub: "" });
+  if (leaves.length) items.push({ id: "leaves", kind: "leave", urgent: false, href: "/admin/review?q=leave&from=today", title: plural(leaves.length, "leave request waiting approval", "leave requests waiting approval"), sub: "" });
+  // Members' requests to fix a past day (Days › Request a fix), decided in Review.
+  if (fixes.length) items.push({ id: "fixes", kind: "fix", urgent: false, href: "/admin/review?q=fix&from=today", title: plural(fixes.length, "attendance fix request", "attendance fix requests"), sub: "" });
   // Reported Feed posts waiting for a look.
   const activeNoticeIds = new Set(notices.map((n) => n.id));
   const reported = Object.keys(reports).filter((id) => activeNoticeIds.has(id)).length;

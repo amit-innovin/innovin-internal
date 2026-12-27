@@ -13,7 +13,7 @@ import { InhouseMark } from "@/components/m3/icons";
 import { Sheet } from "@/components/m3/sheet";
 import { readError, send } from "@/lib/fetcher";
 import { clearSpeakUpDraft } from "@/lib/speak-up";
-import { useAdminClaims, useAllAway, useAllGrievances, useReported, useWifiReports } from "@/lib/queries";
+import { useAdminClaims, useAllAway, useAllGrievances, useReported, useReviewCounts, useWifiReports } from "@/lib/queries";
 import { MeContext } from "./ui";
 
 type Page = { id: string; label: string; tabLabel?: string; href: string; icon: LucideIcon; sub?: string };
@@ -87,14 +87,17 @@ export function AdminShell({ name, email, pic = null, children }: { name: string
   const reported = useReported();
   const away = useAllAway();
   const speakWaiting = (grievances.data?.filter((g) => g.status !== "resolved").length ?? 0) + (reported.data?.length ?? 0);
+  // People: in-app leave waiting approval plus members' requests to fix a day (board: AdminReview).
+  const fixes = useReviewCounts();
   const pendingLeaves = away.data?.filter((a) => a.type === "leave" && a.status === "pending").length ?? 0;
+  const peopleWaiting = pendingLeaves + (fixes.data?.fixes ?? 0);
   const wifi = useWifiReports();
   const wifiNew = wifi.data?.filter((w) => w.status === "new").length ?? 0;
   // Claims to decide: your own are another admin's, so they never count here.
   const claims = useAdminClaims();
   const claimsToReview = claims.data?.filter((c) => c.status === "submitted" && c.email.toLowerCase() !== email.toLowerCase()).length ?? 0;
   const moreNew = wifiNew + claimsToReview;
-  const badge = (id: string) => (id === "speak" ? speakWaiting : id === "people" ? pendingLeaves : id === "wifi" ? wifiNew : id === "claims" ? claimsToReview : 0);
+  const badge = (id: string) => (id === "speak" ? speakWaiting : id === "people" ? peopleWaiting : id === "wifi" ? wifiNew : id === "claims" ? claimsToReview : 0);
   const labelWithBadge = (id: string, text: string) => (badge(id) > 0 ? `${text}, ${badge(id)} pending` : text);
 
   return (

@@ -53,7 +53,7 @@ describe("office days", () => {
   });
 
   it("members can fix their own last 7 days, never today's future or anything older", () => {
-    expect(fixableFrom("2026-11-09")).toBe("2026-11-02");
+    expect(fixableFrom("2026-11-09")).toBe("2026-10-09");
     expect(monthBounds("2026-11")).toEqual({ first: "2026-11-01", last: "2026-11-30" });
     expect(monthBounds("2026-02")).toEqual({ first: "2026-02-01", last: "2026-02-28" });
   });

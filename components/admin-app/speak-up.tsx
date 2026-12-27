@@ -4,6 +4,7 @@
 // From 1100 px it is the board's list + detail; on phones the list opens one item at a time.
 // Status, notes and Keep are held sends (5 s Undo, nothing reaches anyone until it runs out), and
 // none of them record usage: the timing of an answer could point back at the sender.
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Flag, Lock, ShieldCheck } from "lucide-react";
@@ -48,7 +49,8 @@ export function SpeakUpPage() {
     <div className="asu">
       {!focused && (
         <>
-          <PageHead title="Speak up" eyebrow="Admin · Anonymous Inbox" sub="Urgent messages and reported Feed posts come first." action={views} />
+          <PageHead title="Speak up" eyebrow="Admin · Anonymous Inbox" sub="Urgent messages and reported Feed posts come first."
+            action={<span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}>{views}<Link href="/admin/review?q=speak&from=speak" className="m3-btn m3-btn-tonal" style={{ height: 40 }}>Review one by one ›</Link></span>} />
           <div className="asu-views-phone">{views}</div>
         </>
       )}

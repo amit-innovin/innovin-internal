@@ -27,6 +27,7 @@ const KIND: Record<N["kind"], { icon: LucideIcon; bg: string; color: string; gro
   claim: { icon: Receipt, bg: "#CDEBD6", color: "#0B3D1F", group: "updates", label: "Reimbursement" },
   announcement: { icon: Megaphone, bg: "#CAE6FF", color: "#001E30", group: "updates", label: "Announcement" },
   away: { icon: CalendarCheck, bg: "#CDEBD6", color: "#0B3D1F", group: "updates", label: "Leave" },
+  fix: { icon: CalendarCheck, bg: "#FFDDB0", color: "#4A2800", group: "updates", label: "Days" },
   grievance: { icon: MessageSquare, bg: "#DFE3E8", color: "#181C20", group: "updates", label: "Speak up" },
   feedback: { icon: Lightbulb, bg: "#EBDCFF", color: "#20142F", group: "updates", label: "Feedback" },
   wifi: { icon: Wifi, bg: "#CAE6FF", color: "#001E30", group: "updates", label: "Office Wi-Fi" },

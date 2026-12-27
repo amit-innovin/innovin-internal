@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Download } from "lucide-react";
@@ -144,6 +145,7 @@ export function ClaimsAdmin() {
           {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
         </select>
         <a href={`/api/admin/claims?format=csv&month=${month}`} className="m3-btn m3-btn-outlined" style={{ height: 40 }}><Download size={16} aria-hidden="true" />Export CSV</a>
+        <Link href="/admin/review?q=claims&from=claims" className="m3-btn m3-btn-tonal" style={{ height: 40 }}>Review one by one ›</Link>
       </span>
     } />
   );

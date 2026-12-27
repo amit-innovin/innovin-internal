@@ -3,6 +3,7 @@
 // Exposes everything each employee sees: live status & mode, month calendar + Fix a day with check-in time,
 // daily check-in log, CL/SL/EL/FL balances + Zoho snapshot update + leave requests,
 // joining date, usual office days, 10K steps & offset, access switches, and birthday.
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Footprints, Palmtree, X } from "lucide-react";
 import { Avatar } from "@/components/m3";
@@ -143,6 +144,14 @@ export function PersonPanel({ person, month, onClose }: { person: PersonRow; mon
         </div>
         <button type="button" onClick={onClose} aria-label={`Close ${person.name}`} style={{ flex: "none", width: 44, height: 44, borderRadius: 22, border: 0, background: "transparent", color: "#41474D", display: "grid", placeItems: "center", padding: 0, cursor: "pointer" }}><X size={22} strokeWidth={2} aria-hidden="true" /></button>
       </div>
+
+      {/* Pending requests to fix a day, decided in Review (board: AdminPeople / AdminReview) */}
+      {(detail.data?.fixes ?? []).map((f) => (
+        <div key={f.id} className="m3a-subcard" style={{ display: "flex", alignItems: "center", gap: 10, background: "#FFDDB0", color: "#4A2800" }}>
+          <span style={{ flex: 1, minWidth: 0, fontSize: 14, lineHeight: "20px" }}><b>Asked to fix {dayLabel(f.date)}</b> · change to {f.to === "office" ? "Office" : "Remote"}</span>
+          <Link href={`/admin/review?q=fix&id=${encodeURIComponent(f.id)}&from=people`} className="m3-btn" style={{ height: 34, padding: "0 12px", fontSize: 13, background: "rgba(255,255,255,.6)", color: "#4A2800" }}>Review ›</Link>
+        </div>
+      ))}
 
       {/* Live today status banner */}
       <div className="m3a-subcard" style={{ display: "flex", flexDirection: "column", gap: 6, background: person.today === "office" ? "#F0F8F3" : person.today === "remote" ? "#F0F6FC" : person.today === "leave" ? "#F7F3FC" : "#F8FAFD" }}>

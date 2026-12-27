@@ -4,8 +4,9 @@ import { type Closed, type HolidayMap, isWorkingDay, leaveWorkingDays, NO_CLOSED
 import type { AttendanceRow, EmployeeRow } from "./types";
 
 export const OFFICE_DAY_TARGET = 8;
-// Members can fix their own days this far back; anything older needs an admin.
-export const SELF_FIX_DAYS = 7;
+// Members can ask an admin to fix a day this far back (owner decision, 27 Dec 2026); anything
+// older an admin fixes directly.
+export const SELF_FIX_DAYS = 31;
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const parse = (iso: string) => new Date(`${iso}T00:00:00Z`);

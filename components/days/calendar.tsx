@@ -1,127 +1,114 @@
 "use client";
-import { useWorkspaceReplace } from "@/components/m3/workspace-link";
-import type { CSSProperties } from "react";
+import { useRef, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { StatusChip } from "@/components/m3";
 import type { DaysView } from "@/lib/days";
-import { displayBalances } from "@/lib/leave";
-import { paceVerdict, plannedCount } from "@/lib/pace";
-import { addMonths, PLAN_MONTHS_AHEAD } from "@/lib/plan";
-import { useLeaveBalances } from "@/lib/queries";
-import { dayNumber, LEAVE_NAMES, longDay, monthName, monthTitle } from "./format";
+import { monthTitle, longDay } from "./format";
 
 export type Day = DaysView["days"][number];
-// Tapping a date plans a day in or applies for leave (owner ruling): today offers leave only, and
-// past dates do nothing. A missed day is fixed by an admin.
-export type DayAction = "plan" | "today";
 
-export function actionFor(view: DaysView, day: Day): DayAction | null {
-  if (!day.working || day.leave) return null;
-  if (day.date > view.today) return "plan";
-  if (day.date === view.today) return view.me ? null : "today";
-  return null;
+// What a tap on a date does (boards DaysPhone / DaysDesktop): a future working day is planned or
+// skipped straight away; past days, today, leave and closed days open the day panel; weekends
+// and holidays do nothing.
+export type Tap = "plan" | "open" | null;
+export function tapFor(view: DaysView, day: Day): Tap {
+  if (day.date > view.today && day.working && !day.closed && !day.leave) return "plan";
+  if (!day.working && !day.closed && !day.leave && !day.mode) return null;
+  return "open";
 }
 
-const ACTION_TEXT: Record<DayAction, string> = { plan: "Tap to plan or apply for leave", today: "Tap to check in remotely or apply for leave" };
+export const isMissing = (view: DaysView, day: Day) => day.date < view.today && day.working && !day.closed && !day.leave && !day.mode;
 
-function stateText(day: Day) {
-  if (day.mode === "office") return "done";
-  if (day.mode === "remote") return "remote";
-  if (day.leave === "approved") return "leave";
-  if (day.leave === "pending") return "leave requested";
-  if (day.closed) return `office closed: ${day.closed}`;
-  if (day.planned) return "planned";
-  return day.off;
+type Look = { tone: string; label: string };
+function look(view: DaysView, day: Day): Look {
+  const today = day.date === view.today;
+  if (day.mode === "office") return { tone: "office", label: today ? "Office · today" : "Office" };
+  if (day.mode === "remote") return { tone: "remote", label: "Remote" };
+  if (day.leave === "approved") return { tone: "leave", label: "Leave" };
+  if (day.leave === "pending") return { tone: "leave-pending", label: "Leave · pending" };
+  if (day.closed) return { tone: "closed", label: day.closed };
+  if (day.planned) return { tone: "planned", label: day.added ? "Planned" : "Usual day" };
+  if (isMissing(view, day)) return { tone: "missing", label: "Not marked" };
+  if (today) return { tone: "today", label: "Mark today" };
+  if (!day.working) return { tone: "off", label: day.off ?? "" };
+  return { tone: day.date > view.today ? "future" : "plain", label: "" };
 }
 
-function cellStyle(day: Day, today: boolean): CSSProperties {
-  const base: CSSProperties = { outline: today ? "2px solid var(--m3-on-surface)" : "none", outlineOffset: 2 };
-  if (day.mode === "office") return { ...base, background: "var(--m3-primary)", color: "var(--m3-on-primary)", fontWeight: 600 };
-  if (day.mode === "remote") return { ...base, background: "#D3E5F5", color: "#0C1D29", border: "1.5px solid #6BA2C8", fontWeight: 600 };
-  if (day.leave === "approved") return { ...base, background: "#EBDCFF", color: "#20142F", fontWeight: 600 };
-  if (day.leave === "pending") return { ...base, border: "1.5px dashed #65587B", color: "#65587B", fontWeight: 600 };
-  if (day.closed) return { ...base, background: "#E5E8EE", border: "1px dashed #9AA0A6", color: "#5D6369", fontWeight: 500 };
-  if (day.planned) return { ...base, border: "1.5px solid var(--m3-primary)", color: "var(--m3-primary)", fontWeight: 700 };
-  if (!day.working) return { ...base, color: "#6B7177" };
-  return base;
-}
+const stateWords = (view: DaysView, day: Day) => {
+  if (day.mode) return day.mode === "office" ? "office" : "remote";
+  if (day.leave) return day.leave === "approved" ? "leave" : "leave pending";
+  if (day.closed) return `office closed, ${day.closed}`;
+  if (day.planned) return "planned, tap to skip";
+  if (isMissing(view, day)) return "nothing marked";
+  if (day.date > view.today && day.working) return "tap to plan";
+  return day.off ?? "";
+};
 
-const LEGEND: [string, CSSProperties][] = [
-  ["Done", { background: "var(--m3-primary)" }],
-  ["Remote", { background: "#D3E5F5", border: "1.5px solid #6BA2C8" }],
-  ["Planned", { border: "1.5px solid var(--m3-primary)" }],
-  ["Leave", { background: "#EBDCFF" }],
-];
-// Shown only in a month that has an office-closed day, so the grey dashed date isn't a mystery.
-const CLOSED_SWATCH: [string, CSSProperties] = ["Closed", { background: "#E5E8EE", border: "1px dashed #9AA0A6" }];
+const LEGEND: [string, string][] = [["Office", "office"], ["Remote", "remote"], ["Planned", "planned"], ["Leave", "leave"], ["Not marked", "missing"], ["Fix asked", "fix"]];
+const HEADS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
-const PACE_TONE = { success: "success", warn: "warn", neutral: "neutral" } as const;
-
-export function Calendar({ view, onPick }: { view: DaysView; onPick: (day: Day, action: DayAction) => void }) {
-  const replace = useWorkspaceReplace();
-  const balances = useLeaveBalances();
+export function Calendar({ view, selected, canPrev, canNext, onMonth, onToday, onTap }: {
+  view: DaysView; selected: string | null; canPrev: boolean; canNext: boolean;
+  onMonth: (by: number) => void; onToday: () => void; onTap: (day: Day) => void;
+}) {
   const { month, today } = view;
-  const go = (by: number) => replace(`/days?month=${addMonths(month, by)}`, { scroll: false });
   const offset = (new Date(`${month}-01T00:00:00Z`).getUTCDay() + 6) % 7;
-  const pace = paceVerdict({ done: view.summary.done, planned: plannedCount(view), target: view.summary.target, month });
-  const bal = displayBalances(balances.data);
-  const ledger = bal.rows.filter((l) => l.type in LEAVE_NAMES);
-  const extraBalances = (balances.data?.zoho?.data?.extraBalances ?? []).filter((e) => e.remaining !== null);
-  const checkedAt = bal.at;
-  const source = bal.source;
+  const current = month === today.slice(0, 7);
+  const past = month < today.slice(0, 7);
+  // Swipe left or right on the grid (phones) changes the month.
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const down = (e: PointerEvent) => { if (e.pointerType !== "mouse") start.current = { x: e.clientX, y: e.clientY }; };
+  const up = (e: PointerEvent) => {
+    const s = start.current;
+    start.current = null;
+    if (!s) return;
+    const dx = e.clientX - s.x, dy = e.clientY - s.y;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (dx < 0 && canNext) onMonth(1);
+      if (dx > 0 && canPrev) onMonth(-1);
+    }
+  };
+  const legend = [...LEGEND, ...(view.days.some((d) => d.closed) ? [["Closed", "closed"] as [string, string]] : [])];
 
   return (
-    <section aria-labelledby="days-month" className="m3-card td-cal-card">
-      <div className="td-cal-head">
-        <div className="td-cal-nav">
-          <button type="button" className="m3-btn m3-btn-text" style={{ width: 40, padding: 0 }} aria-label="Previous month" disabled={month <= view.fixableFrom.slice(0, 7)} onClick={() => go(-1)}><ChevronLeft size={20} aria-hidden="true" /></button>
-          <h2 id="days-month" className="m3-title" style={{ flex: 1, textAlign: "center", fontSize: 18 }}>{month.slice(0, 4) === today.slice(0, 4) ? monthName(month) : monthTitle(month)}</h2>
-          <button type="button" className="m3-btn m3-btn-text" style={{ width: 40, padding: 0 }} aria-label="Next month" disabled={month >= addMonths(today.slice(0, 7), PLAN_MONTHS_AHEAD)} onClick={() => go(1)}><ChevronRight size={20} aria-hidden="true" /></button>
-        </div>
-        <div className="td-cal-pace"><StatusChip tone={PACE_TONE[pace.tone]}>{pace.short}</StatusChip></div>
+    <section aria-labelledby="dy-month" className="m3-card dy-cal">
+      <div className="dy-cal-head">
+        <button type="button" className="dy-mnav dy-phone-only" aria-label="Previous month" disabled={!canPrev} onClick={() => onMonth(-1)}><ChevronLeft size={22} aria-hidden="true" /></button>
+        <h2 id="dy-month">{monthTitle(month)}</h2>
+        {!current && <button type="button" className="m3-btn m3-btn-outlined dy-today-btn" onClick={onToday}>Today</button>}
+        <button type="button" className="dy-mnav dy-wide-only" aria-label="Previous month" title="Previous month (←)" disabled={!canPrev} onClick={() => onMonth(-1)}><ChevronLeft size={22} aria-hidden="true" /></button>
+        <button type="button" className="dy-mnav" aria-label="Next month" title="Next month (→)" disabled={!canNext} onClick={() => onMonth(1)}><ChevronRight size={22} aria-hidden="true" /></button>
       </div>
-      {balances.isError ? (
-        <p role="alert" className="m3-small" style={{ margin: "0 4px", color: "var(--m3-error)" }}>Couldn&apos;t load leave balances.</p>
-      ) : ledger.length > 0 && (
-        <div role="group" aria-label="Leave left" style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", background: "#F6F8FC", borderRadius: 14, padding: "10px 12px" }}>
-          <span className="m3-small" style={{ fontWeight: 600, color: "var(--m3-on-surface)" }}>Leave left</span>
-          {ledger.map((l) => (
-            <span key={l.type} style={{ height: 28, padding: "0 10px", borderRadius: 8, background: "#FFFFFF", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}>
-              {LEAVE_NAMES[l.type]} <b style={{ fontVariantNumeric: "tabular-nums", color: l.type === "fl" ? "#8A5300" : "var(--m3-primary)" }}>{l.remaining ?? "—"}</b>
-            </span>
-          ))}
-          {extraBalances.map((l) => (
-            <span key={l.id} style={{ height: 28, padding: "0 10px", borderRadius: 8, background: "#FFFFFF", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 4 }}>
-              {l.code ?? l.name} <b style={{ fontVariantNumeric: "tabular-nums", color: "var(--m3-primary)" }}>{l.remaining}</b>
-            </span>
-          ))}
-          <span className="m3-small" style={{ flexBasis: "100%" }}>{source}{checkedAt ? ` · ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(checkedAt))}` : ""}</span>
-        </div>
-      )}
-      <div role="group" aria-label={`Your days in ${monthTitle(month)}`} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", rowGap: 6, textAlign: "center" }}>
-        {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i} aria-hidden="true" style={{ fontSize: 12, fontWeight: 600, color: "var(--m3-on-surface-variant)" }}>{d}</span>)}
+      <div className="dy-grid" role="group" aria-label={`Your days in ${monthTitle(month)}`} onPointerDown={down} onPointerUp={up} onPointerCancel={() => { start.current = null; }}>
+        {HEADS.map((h, i) => <span key={h} aria-hidden="true" className="dy-head" data-weekend={i > 4 || undefined}><span className="dy-wide-only">{h}</span><span className="dy-phone-only">{h[0]}</span></span>)}
         {Array.from({ length: offset }, (_, i) => <span key={`pad-${i}`} aria-hidden="true" />)}
         {view.days.map((day) => {
+          const l = look(view, day);
+          const tap = tapFor(view, day);
           const isToday = day.date === today;
-          const action = actionFor(view, day);
-          const state = stateText(day);
-          const label = `${longDay(day.date)}${isToday ? ", today" : ""}${state ? `, ${state}` : ""}`;
+          const fixAsked = day.fix?.status === "pending";
+          const hover = tap === "plan" ? (day.planned ? "Skip" : "+ Plan") : "";
+          const aria = `${longDay(day.date)}${isToday ? ", today" : ""}${stateWords(view, day) ? `, ${stateWords(view, day)}` : ""}${fixAsked ? ", fix asked" : ""}`;
           return (
-            <div key={day.date} className="td-cal-slot">
-              {action ? (
-                <button type="button" className="td-cal-cell" aria-label={`${label}. ${ACTION_TEXT[action]}`} aria-current={isToday ? "date" : undefined} style={{ ...cellStyle(day, isToday), cursor: "pointer" }} onClick={() => onPick(day, action)}>{dayNumber(day.date)}</button>
-              ) : (
-                <span className="td-cal-cell" style={cellStyle(day, isToday)} aria-current={isToday ? "date" : undefined}><span aria-hidden="true">{dayNumber(day.date)}</span><span className="sr-only">{label}</span></span>
-              )}
-            </div>
+            <span key={day.date} className="dy-slot">
+              <button type="button" className="dy-cell" data-tone={l.tone} data-today={isToday || undefined} data-hover={hover ? "" : undefined}
+                aria-label={aria} aria-pressed={tap === "open" ? selected === day.date : tap === "plan" ? day.planned : undefined}
+                data-selected={selected === day.date || undefined} disabled={!tap} onClick={() => tap && onTap(day)}>
+                <span className="dy-n">{Number(day.date.slice(8))}</span>
+                <span className="dy-lb" aria-hidden="true">{l.label}</span>
+                {hover && <span className="dy-hv" aria-hidden="true">{hover}</span>}
+                {fixAsked && <span className="dy-dot" aria-hidden="true" title="Fix asked" />}
+              </button>
+            </span>
           );
         })}
       </div>
-      <div data-legend="" aria-hidden="true" style={{ display: "flex", flexWrap: "wrap", gap: 14, padding: "0 4px", fontSize: 12, color: "var(--m3-on-surface-variant)" }}>
-        {[...LEGEND, ...(view.days.some((d) => d.closed) ? [CLOSED_SWATCH] : [])].map(([name, swatch]) => (
-          <span key={name} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 12, height: 12, borderRadius: 6, boxSizing: "border-box", ...swatch }} />{name}</span>
-        ))}
+      <div className="dy-legend" aria-hidden="true">
+        {legend.map(([name, tone]) => <span key={name}><i data-tone={tone} />{name}</span>)}
       </div>
+      <span className="m3-small dy-hint">
+        {past ? "Tap a day to see how it counted or ask for a fix." : current ? "Tap a future date to plan it, a past one to see how it counted." : "Tap a date to plan it."}
+        <span className="dy-wide-only"> <kbd>←</kbd> <kbd>→</kbd> change month.</span>
+      </span>
     </section>
   );
 }

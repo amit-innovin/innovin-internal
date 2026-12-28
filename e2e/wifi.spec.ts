@@ -1,5 +1,5 @@
 import type { Browser, Page } from "@playwright/test";
-import { ADMIN_EMAIL, expect, test, uniqueEmail, signInEmployee, signInOffice } from "./fixtures";
+import { ADMIN_EMAIL, expect, isMobile, test, uniqueEmail, signInEmployee, signInOffice } from "./fixtures";
 
 // Office Wi-Fi (canvas: WifiDesktop, WifiPhone, AdminWifi). The e2e server measures against our own
 // payload (SPEEDTEST_PROVIDER=self). Reports carry who sent them, and move New → Acknowledged → Fixed.
@@ -20,17 +20,43 @@ async function myReports(page: Page) {
 }
 
 test.describe("Office Wi-Fi", () => {
-  test("Today's Wi-Fi card starts the check straight away and cleans the URL", async ({ page }) => {
-    await signInEmployee(page, uniqueEmail("wifi-home"), "/");
-    await page.getByRole("link", { name: "Check now" }).click();
+  test("?check=1 starts the check straight away and cleans the URL", async ({ page }) => {
+    await signInEmployee(page, uniqueEmail("wifi-auto"), "/wifi?check=1");
     await expect(page).toHaveURL(/\/wifi$/);
     await expect(page.getByRole("status").filter({ hasText: /^Testing (download|upload|delay)…$/ })).toBeVisible();
     await expect(page.getByText("While you wait: catch the packets")).toBeVisible();
     await expect(page.getByRole("region", { name: "Result" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Check again" })).toBeVisible();
-    // Home's card shows that result (kept on this device).
+  });
+
+  test("Home's Wi-Fi card: phones check right there and say where they sit; desktop opens Wi-Fi", async ({ page }) => {
+    await signInOffice(page, uniqueEmail("wifi-home"));
     await page.goto("/");
-    await expect(page.getByRole("status", { name: /^Last check \d[\d,]* Mbps, (slow|good), / })).toBeVisible();
+    if (!isMobile(page)) {
+      await page.getByRole("link", { name: /^Office Wi-Fi/ }).click();
+      await expect(page).toHaveURL(/\/wifi$/);
+      return;
+    }
+    const status = page.getByRole("status").filter({ hasText: /^(No check yet|Testing…|(Good|Slow) · )/ });
+    await expect(status).toHaveText("No check yet");
+    await page.getByRole("button", { name: "Check now" }).click();
+    await expect(status).toHaveText("Testing…");
+    // Saved at the office, so it asks where you're sitting.
+    const ask = page.getByRole("dialog", { name: "Where are you sitting?" });
+    await expect(ask).toBeVisible({ timeout: 30_000 });
+    await expect(status).toHaveText(/^(Good|Slow) · \d{1,2}:\d{2}/);
+    const patched = page.waitForResponse((r) => r.url().endsWith("/api/wifi/checks") && r.request().method() === "PATCH");
+    await ask.getByRole("button", { name: "Pantry" }).click();
+    expect((await patched).ok()).toBe(true);
+    await ask.getByRole("button", { name: "Done" }).click();
+    await expect(ask).toBeHidden();
+    // The next check remembers the area.
+    await page.getByRole("button", { name: "Check again" }).click();
+    await expect(ask).toBeVisible({ timeout: 30_000 });
+    await expect(ask.getByRole("button", { name: "Pantry" })).toHaveAttribute("aria-pressed", "true");
+    await ask.getByRole("button", { name: "Done" }).click();
+    await page.goto("/wifi");
+    await expect(page.getByRole("region", { name: "Your checks" }).getByRole("listitem", { name: /· Pantry$/ })).toHaveCount(2);
   });
 
   test("not checked in: you get the numbers, but reports wait for an office check-in", async ({ page }) => {

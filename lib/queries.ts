@@ -6,6 +6,7 @@ import type { AreaToday, Patterns } from "./wifi-checks";
 import { fetchJSON, readError, send } from "@/lib/fetcher";
 import type { EventView } from "@/lib/event-view";
 import { live } from "@/lib/live";
+import { useHeldSend } from "@/lib/actions";
 import type { PeopleDirectory, WhoIsAround } from "@/lib/around-data";
 import type { DaysView } from "@/lib/days";
 import type { Notification } from "@/lib/notifications";
@@ -57,8 +58,8 @@ export function useDirectory() {
 }
 
 // ---- office days ----
-export function useDays(month?: string) {
-  return useQuery({ queryKey: queryKeys.days(month ?? "current"), queryFn: () => fetchJSON<DaysView>(month ? `/api/days?month=${month}` : "/api/days") });
+export function useDays(month?: string, enabled = true) {
+  return useQuery({ queryKey: queryKeys.days(month ?? "current"), queryFn: () => fetchJSON<DaysView>(month ? `/api/days?month=${month}` : "/api/days"), enabled });
 }
 
 // The server refuses an office mark it can't verify; `code` says why so the screen can ask
@@ -118,6 +119,19 @@ function useFixWrite<T>(method: "POST" | "DELETE") {
 }
 export const useRequestFix = () => useFixWrite<{ date: string; to: "office" | "remote"; reason: FixReason }>("POST");
 export const useWithdrawFix = () => useFixWrite<{ id: string }>("DELETE");
+
+// Home › In the office: one-tap Wave. Held (it reaches someone else): nothing goes until the Undo
+// toast runs out, and the face shows "Waved" meanwhile.
+export function useWave() {
+  return useHeldSend<{ email: string; name: string }, DaysView>({
+    feature: "today",
+    key: (v) => `hi:wave:${v.email}`,
+    request: (v) => ({ url: "/api/hi", method: "POST", json: { to: v.email, kind: "wave" } }),
+    message: (v) => `Waving at ${v.name}…`,
+    queryKey: queryKeys.days("current"),
+    apply: (d, v) => (d ? { ...d, sent: { ...d.sent, [v.email]: "Waved" } } : d),
+  });
+}
 
 export type ClosedDay = { date: string; reason: string; createdBy: string; createdAt: string };
 export function useClosedDays() {

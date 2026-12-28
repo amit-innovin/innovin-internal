@@ -1,5 +1,5 @@
-import type { Browser } from "@playwright/test";
-import { expect, test, uniqueEmail, signInEmployee, signInOffice } from "./fixtures";
+import type { Browser, Page } from "@playwright/test";
+import { expect, isMobile, test, uniqueEmail, signInOffice } from "./fixtures";
 
 // Say hi (prototype: docs/design/m3/Prototype.dc.html, "Say hi to {name}"): opt-in waves and
 // invites between people checked in at the office.
@@ -11,22 +11,47 @@ async function colleague(browser: Browser, prefix: string) {
   return { page, name: prefix.replace(/^./, (c) => c.toUpperCase()), close: () => context.close() };
 }
 
+// Where a person's Wave button is: the Who's around sheet on phones, the faces grid on desktop.
+async function waveButtons(page: Page) {
+  if (isMobile(page)) {
+    await page.getByRole("button", { name: "See who's around and wave" }).click();
+    return page.getByRole("dialog", { name: "Who's around" });
+  }
+  return page.getByRole("region", { name: /^In the office/ });
+}
+
 test.describe("Say hi", () => {
-  test("invite someone for chai; they say yes and you see it", async ({ page, browser }) => {
+  test("wave from Home: held 5 s with Undo, then it reaches them", async ({ page, browser }) => {
+    const them = await colleague(browser, `hw${Date.now().toString(36)}`);
+    const mePrefix = `hv${Date.now().toString(36)}`;
+    await signInOffice(page, uniqueEmail(mePrefix));
+    await page.request.post("/api/hi/setting", { data: { on: true } });
+    await page.goto("/");
+    const where = await waveButtons(page);
+    await where.getByRole("button", { name: `Wave at ${them.name}` }).click();
+    const toast = page.locator("[data-sonner-toast]").filter({ hasText: `Waving at ${them.name}…` });
+    await toast.getByRole("button", { name: "Undo" }).click();
+    await expect(where.getByRole("button", { name: `Wave at ${them.name}` })).toBeEnabled();
+
+    const sent = page.waitForResponse((r) => r.url().endsWith("/api/hi") && r.request().method() === "POST", { timeout: 10_000 });
+    await where.getByRole("button", { name: `Wave at ${them.name}` }).click();
+    expect((await sent).ok()).toBe(true);
+    await expect(where.getByRole("button", { name: new RegExp(`Waved ${them.name}|${them.name}: Waved`) })).toBeDisabled();
+
+    await them.page.goto("/notifications");
+    const me = mePrefix.replace(/^./, (c) => c.toUpperCase());
+    await expect(them.page.locator(".nt-row").filter({ hasText: me })).toBeVisible();
+    await them.close();
+  });
+
+  test("an invite for chai; they say yes from the bell and you see it", async ({ page, browser }) => {
     const them = await colleague(browser, `hb${Date.now().toString(36)}`);
     const mePrefix = `ha${Date.now().toString(36)}`;
     await signInOffice(page, uniqueEmail(mePrefix));
     await page.request.post("/api/hi/setting", { data: { on: true } });
-    await page.goto("/");
-    const inOffice = page.getByRole("region", { name: "Who's around today" });
-    await inOffice.getByRole("button", { name: `Wave at ${them.name}` }).click();
-    const sheet = page.getByRole("dialog", { name: `Say hi to ${them.name}` });
-    await expect(sheet.getByRole("button", { name: /^Pick something to send$/ })).toBeDisabled();
-    await sheet.getByRole("button", { name: "Chai break?" }).click();
-    await expect(sheet.getByRole("button", { name: "Send Chai break" })).toBeDisabled();
-    await sheet.getByRole("button", { name: "Now" }).click();
-    await sheet.getByRole("button", { name: "Send Chai break" }).click();
-    await expect(inOffice.getByRole("button", { name: `Chai now to ${them.name}` })).toBeEnabled();
+    // Invites start on People's profile sheet once it's rebuilt; until then the API sends one.
+    const theirEmail = (await (await them.page.request.get("/api/account")).json()).email as string;
+    expect((await page.request.post("/api/hi", { data: { to: theirEmail, kind: "chai", time: "now" } })).ok()).toBe(true);
 
     await them.page.goto("/notifications");
     const me = mePrefix.replace(/^./, (c) => c.toUpperCase());
@@ -46,11 +71,11 @@ test.describe("Say hi", () => {
     const them = await colleague(browser, `hc${Date.now().toString(36)}`);
     await signInOffice(page, uniqueEmail("hi-off"));
     await page.goto("/");
-    const inOffice = page.getByRole("region", { name: "Who's around today" });
-    await expect(inOffice).toContainText("Say hi is off. Turn it on to wave at people and get invites.");
-    await expect(inOffice.getByRole("button", { name: `Wave at ${them.name}` })).toHaveCount(0);
-    await inOffice.getByRole("button", { name: "Turn on" }).click();
-    await expect(inOffice.getByRole("button", { name: `Wave at ${them.name}` })).toBeVisible();
+    const where = await waveButtons(page);
+    await expect(where).toContainText("Say hi is off. Turn it on to wave at people.");
+    await expect(where.getByRole("button", { name: `Wave at ${them.name}` })).toHaveCount(0);
+    await where.getByRole("button", { name: "Turn on" }).click();
+    await expect(where.getByRole("button", { name: `Wave at ${them.name}` })).toBeVisible();
     await them.close();
   });
 });

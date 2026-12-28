@@ -70,8 +70,10 @@ test.describe("Navigation", () => {
   test("Home reflects a day already marked", async ({ page }) => {
     await signInOffice(page);
     await page.goto("/");
-    await expect(page.getByText(/^In office · \d{1,2}:\d{2}/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Check in", exact: true })).toHaveCount(0);
+    await expect(page.getByText("In the office today", { exact: true })).toBeVisible();
+    // No times on Home: they stay in Admin.
+    await expect(page.locator("main")).not.toContainText(/In the office today\s*·\s*\d/);
+    await expect(page.getByRole("button", { name: "Mark attendance" })).toHaveCount(0);
   });
 
   test("unknown pages show the branded 404 with a way home", async ({ page }) => {

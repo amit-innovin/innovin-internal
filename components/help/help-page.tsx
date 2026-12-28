@@ -1,4 +1,5 @@
 "use client";
+import { HI_PER_DAY } from "@/lib/hi";
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
 import { useState } from "react";
 import { ArrowLeft, ChevronDown } from "lucide-react";
@@ -10,7 +11,7 @@ type FaqItem = {
 
 // Help (canvas: M3Help): today's answers, one open at a time.
 const FAQ: FaqItem[] = [
-  { q: "How do I check in?", a: "Tap Check in on Today when you start work. Near the office, it checks you into the office automatically; away from the office or without location access, you can Check in remotely and switch to At the office if you come in later." },
+  { q: "How do I check in?", a: "Near the office, Today checks you in automatically. Otherwise tap Mark attendance on Today and choose In the office (it checks your location) or Working remotely. If you come in later, tap Change to switch to the office." },
   {
     q: "How do I install Inhouse on Mac, iPhone or Android?",
     a: [
@@ -24,7 +25,7 @@ const FAQ: FaqItem[] = [
   { q: "Is Speak up really anonymous?", a: "Yes. Admins see the topic and your message. They don’t see your name, email or device, and the date shows only the day. Replies show under My reports, on the device you sent it from." },
   { q: "Who sees what I post in the Feed?", a: "Everyone at innovin, with your name. Posts show straight away. If something feels wrong, use Report on the post; for anything anonymous, use Speak up." },
   { q: "How do tea and snacks work?", a: "Once you’ve checked in, answer the tea rounds and pick a snack before the order goes in. Admins set the times. Nobody sees who picked what." },
-  { q: "What is Say hi?", a: "It’s off until you turn it on in Account › Notification settings. Then you can wave at people in the office today, or ask them for chai, lunch or a walk. Up to 3 a day, and only between people who have it on." },
+  { q: "What is Say hi?", a: `It’s off until you turn it on in Account › Notification settings. Then you can wave at people in the office today from Today. Up to ${HI_PER_DAY} a day, and only between people who have it on.` },
   { q: "How do events work?", a: "Admins post events in the Feed. Tap I’m going so they can plan. Events can also arrive as Google Calendar invites." },
   { q: "What does the Wi-Fi check do?", a: "It measures download, upload and delay where you are. If it’s slow while you’re checked in, it reports itself and you can add where you’re sitting. Reports carry your name so admins can follow up, and you can see how far each one has got." },
   { q: "What do notifications show?", a: "Turn them on in Account › Notification settings. Updates about you only say “Open the app to check your updates”, and Speak up never sends one." },

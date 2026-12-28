@@ -42,7 +42,7 @@ export const initials = (name: string | null | undefined) => {
   return words.length ? words.slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") : "?";
 };
 
-function Appreciate({ post }: { post: Extract<FeedPost, { reactions: unknown }> }) {
+export function Appreciate({ post }: { post: Extract<FeedPost, { reactions: unknown }> }) {
   const react = useReact();
   const mine = post.reactions.find((r) => r.emoji === APPRECIATE)?.mine ?? false;
   return <button type="button" className={`fd-btn ${mine ? "fd-btn-on fd-pop" : "fd-btn-filled"}`} aria-pressed={mine} disabled={react.isPending} style={{ alignSelf: "flex-start" }}

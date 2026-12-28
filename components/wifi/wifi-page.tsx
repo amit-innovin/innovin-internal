@@ -17,7 +17,7 @@ import { useHeldSend } from "@/lib/actions";
 import { readError, send } from "@/lib/fetcher";
 import { useAccount, useDays, useMyWifi, useWifiChecks, type AreaToday, type MyWifiCheck, type MyWifiReport } from "@/lib/queries";
 import type { WifiReply } from "@/lib/types";
-import { measureDownload } from "@/lib/speedtest";
+import { runSpeedCheck } from "@/lib/speedtest";
 import { isSlowCheck } from "@/lib/wifi-checks";
 import { readLastArea, saveLastArea, saveLastCheck, useLastCheck } from "@/lib/wifi-last";
 import {
@@ -33,26 +33,6 @@ type Result = { down: number; up: number | null; delayMs: number | null };
 type Saved = { status: "idle" } | { status: "sending" } | { status: "sent"; id: string; area: string | null; report: MyWifiReport | null; repeat: boolean } | { status: "error"; message: string };
 type Reply = { r: MyWifiReport; reply: WifiReply; note: string };
 type Draft = { area: string | null; issue: string | null; note: string; withResult: boolean };
-
-async function measureUpload(): Promise<number> {
-  const payload = new Uint8Array(1_500_000);
-  const start = performance.now();
-  const res = await fetch("/api/wifi/upload", { method: "POST", body: payload, headers: { "Content-Type": "application/octet-stream" }, signal: AbortSignal.timeout(15_000) });
-  if (!res.ok) throw new Error("upload failed");
-  const seconds = (performance.now() - start) / 1000;
-  return Math.round(((payload.length * 8) / seconds / 1_000_000) * 10) / 10;
-}
-
-async function measureDelay(): Promise<number> {
-  const times: number[] = [];
-  for (let i = 0; i < 5; i++) {
-    const start = performance.now();
-    const res = await fetch(`/api/wifi/ping?${i}-${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(5_000) });
-    if (!res.ok) throw new Error("ping failed");
-    times.push(performance.now() - start);
-  }
-  return Math.round(times.sort((a, b) => a - b)[2]);
-}
 
 const fmt = (n: number | null) => (n == null ? "—" : n < 10 ? n.toFixed(1) : String(Math.round(n)));
 // "Today, 4:10 pm" or "Wed 9 Dec, 4:10 pm" in office time.
@@ -347,19 +327,12 @@ export function WifiPage() {
     const alive = () => mounted.current && runId.current === id;
     setError(""); setCaught(0); setResult(null); setSaved({ status: "idle" }); setPhase("down");
     const begin = performance.now();
-    const down = await measureDownload();
+    const measured = await runSpeedCheck((p) => { if (alive()) setPhase(p); });
     if (!alive()) return;
-    if (!("mbps" in down)) { setError(down.error); setPhase("error"); return; }
-    setPhase("up");
-    const up = await measureUpload().catch(() => null);
-    if (!alive()) return;
-    setPhase("delay");
-    const delayMs = await measureDelay().catch(() => null);
+    if ("error" in measured) { setError(measured.error); setPhase("error"); return; }
     const wait = MIN_MS - (performance.now() - begin);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     if (!alive()) return;
-    if (up === null && delayMs === null) { setError("Couldn't measure upload or delay. Check your connection and try again."); setPhase("error"); return; }
-    const measured = { down: down.mbps, up, delayMs };
     setResult(measured);
     saveLastCheck({ ...measured, down: capMeasuredMbps(measured.down) });
     setPhase("done");

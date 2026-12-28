@@ -8,15 +8,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Search as SearchIcon } from "lucide-react";
 import { QueryState } from "@/components/m3";
 import { useCheckIn } from "@/components/home/check-in";
-import { useInstantAction } from "@/lib/actions";
 import { useDays, useSnacks, useTea, type Snacks, type SnackRow, type Tea } from "@/lib/queries";
 import { DealSheet } from "./deal-sheet";
+import { useSnackPick } from "./use-pick";
 import { Ideas } from "./ideas";
 import { countdown, FilterChips, MenuHead, MenuRow, MenuSection, menuSections, NO_FILTERS, useNow, type Filters, type SectionKey } from "./menu";
 import { Jumper, PickBar, PickCard, Rail, type Jump } from "./pick-bar";
 import { clock, TeaStrip } from "./tea";
-
-type PickVars = { id: string; action: "pick" | "unpick"; backup?: string | null; name: string; prev: { mine: string | null; backup: string | null; name: string | null } };
 
 function Gate() {
   const c = useCheckIn();
@@ -33,21 +31,6 @@ function Gate() {
       </span>
     </section>
   );
-}
-
-// Moves today's pick in the cached view, so the row, bar and deal counts change at once.
-function applyPick(d: Snacks | undefined, v: PickVars): Snacks | undefined {
-  if (!d) return d;
-  const next = v.action === "pick" ? v.id : null;
-  const old = d.today.mine;
-  const shelf = d.shelf.map((x) => {
-    if (!x.min) return x;
-    let joined = x.joined ?? 0;
-    if (x.id === old) joined -= 1;
-    if (x.id === next) joined += 1;
-    return { ...x, joined: Math.max(0, joined) };
-  });
-  return { ...d, shelf, today: { ...d.today, mine: next, backup: next ? v.backup ?? null : null } };
 }
 
 type Search = { q: string; setQ: (q: string) => void; open: boolean; setOpen: (open: boolean) => void };
@@ -120,16 +103,7 @@ function Menu({ snacks, checkedIn, tea, search, refetch }: { snacks: Snacks; che
   const expired = today.open && countdown(today, now).tone === "closed";
   useEffect(() => { if (expired) void refetch(); }, [expired, refetch]);
 
-  const pick = useInstantAction<PickVars, Snacks>({
-    feature: "snacks",
-    queryKey: ["snacks"],
-    request: (v) => ({ url: "/api/snacks", method: "PATCH", json: { id: v.id, action: v.action, ...(v.backup ? { backup: v.backup } : {}) } }),
-    apply: applyPick,
-    reverse: (v) => v.prev.mine
-      ? { id: v.prev.mine, action: "pick", backup: v.prev.backup, name: v.prev.name ?? "", prev: { mine: null, backup: null, name: null } }
-      : { id: v.id, action: "unpick", name: v.name, prev: { mine: null, backup: null, name: null } },
-    message: (v) => v.action === "unpick" ? "Removed your pick" : v.backup ? `Joined ${v.name}` : v.prev.mine ? `Switched to ${v.name}` : `Picked ${v.name}`,
-  });
+  const pick = useSnackPick();
   const prev = { mine: today.mine, backup: today.backup, name: mine?.name ?? null };
   const choose = (x: SnackRow) => {
     if (!canPick) return;

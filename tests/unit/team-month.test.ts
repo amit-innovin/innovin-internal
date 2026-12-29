@@ -26,15 +26,25 @@ beforeEach(async () => {
 });
 
 describe("teamMonth", () => {
-  it("lists working days as columns, closed days included and marked", async () => {
+  it("lists every day of the month, with why the office is closed on the days it is", async () => {
     await store.addClosedDay({ date: "2026-11-27", reason: "Maintenance", createdBy: "a@innovinlabs.com", createdAt: "" });
     const t = await teamMonth("2026-11", "2026-11-19");
-    const dates = t.days.map((d) => d.date);
-    expect(dates).toContain("2026-11-02"); // Monday
-    expect(dates).not.toContain("2026-11-01"); // Sunday
-    expect(dates).not.toContain("2026-11-14"); // 2nd Saturday: never a working day
-    expect(t.days.find((d) => d.date === "2026-11-27")).toEqual({ date: "2026-11-27", closed: true, future: true });
+    expect(t.days).toHaveLength(30);
+    expect(t.days.find((d) => d.date === "2026-11-02")).toEqual({ date: "2026-11-02", closed: null, future: false }); // Monday
+    expect(t.days.find((d) => d.date === "2026-11-01")?.closed).toBe("Sunday");
+    expect(t.days.find((d) => d.date === "2026-11-14")?.closed).toBe("2nd Saturday");
+    expect(t.days.find((d) => d.date === "2026-11-27")).toEqual({ date: "2026-11-27", closed: "Office closed: Maintenance", future: true });
     expect(t.days.find((d) => d.date === "2026-11-19")).toMatchObject({ future: false });
+  });
+
+  it("carries each person's pending fix requests on their day, and how many wait in all", async () => {
+    await person("a@innovinlabs.com", "Anita Rao");
+    await store.addFixRequest({ id: "f1", email: "a@innovinlabs.com", date: "2026-11-05", from: null, to: "office", reason: "forgot", status: "pending", note: "", decidedBy: null, decidedAt: null, createdAt: "2026-11-06T04:00:00.000Z" });
+    await store.addFixRequest({ id: "f2", email: "a@innovinlabs.com", date: "2026-10-30", from: null, to: "remote", reason: "forgot", status: "pending", note: "", decidedBy: null, decidedAt: null, createdAt: "2026-10-31T04:00:00.000Z" });
+    const t = await teamMonth("2026-11", "2026-11-19");
+    const anita = t.people.find((p) => p.email === "a@innovinlabs.com")!;
+    expect(anita.fixes).toEqual({ "2026-11-05": { id: "f1", from: null, to: "office", reason: "forgot", createdAt: "2026-11-06T04:00:00.000Z" } });
+    expect(t.fixesWaiting).toBe(2);
   });
 
   it("marks each person's office, remote and leave days with counts and times, and nothing after today", async () => {

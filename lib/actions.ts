@@ -65,10 +65,10 @@ export function useInstantAction<V, D>(o: {
   message: (v: V) => string;
   // Other caches showing the same thing, refetched once the write settles (e.g. the Feed).
   also?: QueryKey[];
-}): (v: V) => void {
+}): (v: V) => Promise<boolean> {
   const qc = useQueryClient();
 
-  async function run(v: V, offerUndo: boolean) {
+  async function run(v: V, offerUndo: boolean): Promise<boolean> {
     await qc.cancelQueries({ queryKey: o.queryKey });
     const snapshot = qc.getQueryData<D>(o.queryKey);
     qc.setQueryData<D>(o.queryKey, (d) => o.apply(d, v));
@@ -92,10 +92,12 @@ export function useInstantAction<V, D>(o: {
       track("mutation_error", { feature: o.feature });
     }
     for (const queryKey of [o.queryKey, ...(o.also ?? [])]) void qc.invalidateQueries({ queryKey });
+    return res.ok;
   }
 
   // Every call stands alone: no shared pending flag, so one row never disables another.
-  return (v: V) => { void run(v, true); };
+  // It resolves to whether the write went through (for a "Saved ✓").
+  return (v: V) => run(v, true);
 }
 
 export function useHeldSend<V, D = unknown>(o: {

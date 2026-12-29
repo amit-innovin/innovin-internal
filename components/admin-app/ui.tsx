@@ -44,7 +44,7 @@ export function PageHead({ title, sub, eyebrow = "Admin", action }: { title: str
   return (
     <header className="td-title" style={{ alignItems: "flex-start" }}>
       <div className="td-title-text">
-        <span className="td-eyebrow">{eyebrow}</span>
+        {eyebrow && <span className="td-eyebrow">{eyebrow}</span>}
         <h1 className="m3a-h1">{title}</h1>
         {sub && <span className="m3-body" style={{ fontSize: 14, lineHeight: "20px", color: "var(--m3-on-surface-variant)", marginTop: 2 }}>{sub}</span>}
       </div>

@@ -49,9 +49,17 @@ test.describe("Say hi", () => {
     const mePrefix = `ha${Date.now().toString(36)}`;
     await signInOffice(page, uniqueEmail(mePrefix));
     await page.request.post("/api/hi/setting", { data: { on: true } });
-    // Invites start on People's profile sheet once it's rebuilt; until then the API sends one.
+    // Invites start on People: open them, pick Chai break? and Now, then Send (held 5 s with Undo).
     const theirEmail = (await (await them.page.request.get("/api/account")).json()).email as string;
-    expect((await page.request.post("/api/hi", { data: { to: theirEmail, kind: "chai", time: "now" } })).ok()).toBe(true);
+    await page.goto(`/people?person=${encodeURIComponent(theirEmail)}`);
+    const profile = page.getByRole("region", { name: "Say hi" }).filter({ visible: true });
+    await profile.getByRole("radiogroup", { name: "What to send" }).getByRole("radio", { name: /Chai break/ }).click();
+    await profile.getByRole("radio", { name: "Now", exact: true }).click();
+    const invited = page.waitForResponse((r) => r.url().endsWith("/api/hi") && r.request().method() === "POST", { timeout: 10_000 });
+    await profile.getByRole("button", { name: "Send chai break invite" }).click();
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: `Inviting ${them.name} to chai break now…` })).toBeVisible();
+    expect((await invited).ok()).toBe(true);
+    await expect(page.getByText(/Sent today/).filter({ visible: true })).toBeVisible();
 
     await them.page.goto("/notifications");
     const me = mePrefix.replace(/^./, (c) => c.toUpperCase());

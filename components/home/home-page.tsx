@@ -4,6 +4,7 @@
 // two columns (7 : 5) — attendance, Up next and From the team on the left; Pinned, In the office, the
 // snack and the Feedback / Speak up tiles on the right. From 768px the desktop shell's behaviour
 // applies: tiles link to their pages instead of opening sheets.
+import { useMinWidth } from "@/components/m3/use-min-width";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronRight, CircleHelp, ThumbsUp } from "lucide-react";
@@ -21,18 +22,6 @@ import { timeOfDayIST } from "@/lib/pace";
 import { useDays, useFeed, useSnacks, useTea } from "@/lib/queries";
 
 const longDate = (date: string) => new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
-
-function useMinWidth(px: number) {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const q = window.matchMedia(`(min-width: ${px}px)`);
-    const set = () => setOn(q.matches);
-    set();
-    q.addEventListener("change", set);
-    return () => q.removeEventListener("change", set);
-  }, [px]);
-  return on;
-}
 
 // Who's in changes through the day: refresh while the page is in view, so arrivals show up.
 function useRefreshWhileVisible(refetch: () => unknown, ms: number) {

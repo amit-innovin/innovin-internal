@@ -1,4 +1,6 @@
 "use client";
+import { sentLabel } from "@/lib/hi";
+import type { HiKind } from "@/lib/types";
 import type { Pic } from "@/lib/picture-choices";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AdminWifiCheck, AdminWifiReport, MyWifiCheck, MyWifiReport } from "./wifi-view";
@@ -120,17 +122,24 @@ function useFixWrite<T>(method: "POST" | "DELETE") {
 export const useRequestFix = () => useFixWrite<{ date: string; to: "office" | "remote"; reason: FixReason }>("POST");
 export const useWithdrawFix = () => useFixWrite<{ id: string }>("DELETE");
 
-// Home › In the office: one-tap Wave. Held (it reaches someone else): nothing goes until the Undo
-// toast runs out, and the face shows "Waved" meanwhile.
-export function useWave() {
-  return useHeldSend<{ email: string; name: string }, DaysView>({
+// Say hi (Home's Wave, People's profile): held, because it reaches someone else. Nothing goes until
+// the Undo toast runs out; meanwhile the person shows what you sent and today's count drops.
+export type HiSend = { email: string; name: string; kind: HiKind; time?: string; text: string };
+export function useSayHi() {
+  return useHeldSend<HiSend, DaysView>({
     feature: "today",
-    key: (v) => `hi:wave:${v.email}`,
-    request: (v) => ({ url: "/api/hi", method: "POST", json: { to: v.email, kind: "wave" } }),
-    message: (v) => `Waving at ${v.name}…`,
+    key: (v) => `hi:${v.kind}:${v.email}`,
+    request: (v) => ({ url: "/api/hi", method: "POST", json: { to: v.email, kind: v.kind, ...(v.time ? { time: v.time } : {}) } }),
+    message: (v) => v.text,
     queryKey: queryKeys.days("current"),
-    apply: (d, v) => (d ? { ...d, sent: { ...d.sent, [v.email]: "Waved" } } : d),
+    apply: (d, v) => (d ? { ...d, sent: { ...d.sent, [v.email]: sentLabel({ kind: v.kind, atTime: v.time ?? null }) }, hiLeft: Math.max(0, d.hiLeft - 1) } : d),
   });
+}
+
+// Home › In the office and People's rows: one-tap Wave.
+export function useWave() {
+  const send = useSayHi();
+  return (v: { email: string; name: string }) => send({ ...v, kind: "wave", text: `Waving at ${v.name}…` });
 }
 
 export type ClosedDay = { date: string; reason: string; createdBy: string; createdAt: string };
@@ -471,13 +480,10 @@ export const useNudgeCheckin = () => useAdminWrite<Record<string, never>, NudgeC
 export const useSetGrievance = () => useAdminWrite<{ id: string; status?: Grievance["status"]; reply?: string | null }>("/api/grievances", "PATCH", [["admin", "grievances"]]);
 // One person: exempt from the 8 days, admin or member, birthday, left, joining date, steps offset or office days.
 export const useSetPerson = () => useAdminWrite<{ email: string; left?: boolean; officeExempt?: boolean; role?: "admin" | "member"; birthday?: string | null; hideBirthday?: boolean; joinedOn?: string | null; stepsOffset?: number; officeDays?: number[] }>("/api/people", "PATCH", [["admin"], queryKeys.days()]);
-export const useFixDay = () => useAdminWrite<{ email: string; date: string; mode: "office" | "remote" | "none"; checkInTime?: string }>("/api/admin/days", "POST", [["admin"], queryKeys.days()]);
-export const useDecideAway = () => useAdminWrite<{ id: string; status: "approved" | "rejected" | "cancelled"; note?: string }>("/api/away", "PATCH", [["admin"], ["leave"], ["away"], queryKeys.days()]);
 // Admin › Review: the leave and fix queues with context, and deciding a fix.
 export type { ReviewData, ReviewFix, ReviewLeave, ReviewZohoLeave } from "@/lib/review";
 export const useAdminReview = () => useQuery({ queryKey: ["admin", "review"], queryFn: () => fetchJSON<import("@/lib/review").ReviewData>("/api/admin/review") });
 export const useReviewCounts = () => useQuery({ queryKey: ["admin", "review-counts"], queryFn: () => fetchJSON<{ fixes: number }>("/api/admin/review?counts=1") });
-export const useDecideFix = () => useAdminWrite<{ id: string; action: "approve" | "decline"; note?: string }>("/api/admin/fixes", "POST", [["admin"], queryKeys.days()]);
 export const useSetLeaveBalance = () => useAdminWrite<{ email: string; available: Partial<Record<"cl" | "sl" | "el" | "fl", number>>; reconciledRequestIds?: string[] }>("/api/leave", "PATCH", [["admin"], ["leave"], queryKeys.days()]);
 
 export type ReportedPost = { id: string; kind: string; title: string; body: string; image: string | null; authorName: string | null; createdAt: string; reports: number };

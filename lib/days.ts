@@ -1,5 +1,6 @@
 // What Home and Days show about office days, and the one write behind "I'm in the office".
 // Server-only: reads the store. The rules themselves are pure and live in lib/office-days.ts.
+import { HI_PER_DAY } from "./hi";
 import { officeCheck, officeLocation } from "./geo";
 import { type Closed, holidaysFor, isWorkingDay, nonWorkingReason } from "./leave";
 import { countOfficeDays, fixableFrom, monthBounds, officeDaysSummary, officeDayTarget, weekdayIndex } from "./office-days";
@@ -123,6 +124,8 @@ export async function daysView(email: string, month: string) {
     // Your usual days plus single dates planned in or out ahead of time.
     sayHi: !!me?.sayHi,
     sent: Object.fromEntries(sentToday.map((h) => [h.to, sentLabel(h)])),
+    // How many more you can send today (waves and invites share the daily cap).
+    hiLeft: Math.max(0, HI_PER_DAY - sentToday.length),
     isOfficeDayToday: plannedOn({ date: today, officeDays, override: todayOverride[0]?.planned, working: isWorkingDay(today, closed, effTodayHolidays), leave: !!todayLeave }),
     days,
     around: {

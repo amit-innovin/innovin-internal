@@ -63,7 +63,7 @@ test.describe("Home", () => {
       await expect(region.getByRole("listitem").first()).toBeVisible();
       await region.getByRole("link", { name: "Everyone ›" }).click();
       await expect(page).toHaveURL(/\/people$/);
-      await expect(page.getByRole("list", { name: "People" }).getByRole("listitem", { name: new RegExp(`^${name}$`) })).toContainText("Remote");
+      await expect(page.getByRole("region", { name: "People" }).getByRole("button", { name: `${name}, remote`, exact: true })).toBeVisible();
     }
   });
 

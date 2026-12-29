@@ -53,7 +53,20 @@ export function groupAround(input: {
 // status and usual office days. The same limits as above: no counts, leave types, times or
 // pending requests. Someone who hasn't marked today simply has no status.
 export type Today = "office" | "remote" | "leave" | null;
-export type DirectoryPerson = { email: string; name: string; pic: Pic | null; team: string | null; today: Today; officeDays: number[]; me: boolean };
+// The profile adds a birthday (day and month only, "MM-DD"; null when hidden or unknown), whole years
+// at Innovin (never the date) and, only for a viewer who can say hi (opted in and in the office
+// today), whether each person takes waves.
+export type DirectoryPerson = {
+  email: string; name: string; pic: Pic | null; team: string | null; today: Today; officeDays: number[]; me: boolean;
+  birthday: string | null; birthdayHidden: boolean; years: number | null; sayHi?: boolean;
+};
+
+// Whole years since joining, on `today` (both ISO dates).
+export function yearsSince(joinedOn: string | null | undefined, today: string): number | null {
+  if (!joinedOn || !/^\d{4}-\d{2}-\d{2}$/.test(joinedOn) || joinedOn > today) return null;
+  const years = Number(today.slice(0, 4)) - Number(joinedOn.slice(0, 4));
+  return today.slice(5) >= joinedOn.slice(5) ? years : years - 1;
+}
 
 export function todayOf(email: string, input: { today: string; attendance: AttendanceRow[]; away: AwayRow[]; zoho: Map<string, ZohoLeaveRecord[]> }): Today {
   const key = email.toLowerCase();
@@ -72,19 +85,32 @@ export function directory(input: {
   attendance: AttendanceRow[];
   away: AwayRow[];
   zoho: Map<string, ZohoLeaveRecord[]>;
-  teams: Map<string, string | null>;
+  people: Map<string, { team: string | null; birthday: string | null }>;
 }): DirectoryPerson[] {
   const viewer = input.viewer.toLowerCase();
+  const me = input.employees.find((e) => e.email.toLowerCase() === viewer);
+  const canSayHi = !!me?.sayHi && todayOf(viewer, input) === "office";
   return input.employees
     .filter((e) => !e.leftOn)
-    .map((e) => ({
-      email: e.email,
-      name: e.name?.trim() || e.email.split("@")[0],
-      pic: picOf(e),
-      team: input.teams.get(e.email.toLowerCase()) ?? null,
-      today: todayOf(e.email, input),
-      officeDays: e.officeExempt ? [] : [...(e.officeDays ?? [])].sort((a, b) => a - b),
-      me: e.email.toLowerCase() === viewer,
-    }))
+    .map((e) => {
+      const key = e.email.toLowerCase();
+      const z = input.people.get(key);
+      // Zoho's birthday first, an admin-entered one as the fallback (as the Feed does).
+      const day = z?.birthday ?? e.birthday ?? null;
+      const known = !!day && /^\d{2}-\d{2}$/.test(day);
+      return {
+        email: e.email,
+        name: e.name?.trim() || e.email.split("@")[0],
+        pic: picOf(e),
+        team: z?.team ?? null,
+        today: todayOf(e.email, input),
+        officeDays: e.officeExempt ? [] : [...(e.officeDays ?? [])].sort((a, b) => a - b),
+        me: key === viewer,
+        birthday: known && !e.hideBirthday ? day : null,
+        birthdayHidden: !!e.hideBirthday,
+        years: yearsSince(e.joinedOn, input.today),
+        ...(canSayHi && key !== viewer ? { sayHi: !!e.sayHi } : {}),
+      };
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 }

@@ -211,7 +211,7 @@ describe("Calendar invites when Google misbehaves", () => {
     await store.setLeftOn(gone, "2026-11-18");
     for (const who of [A, B, gone]) await store.ackAnnouncement("an1", who);
     // M is the only active person who hasn't seen it.
-    expect((await needsYou()).map((n) => n.title)).toContain("Water off · seen by 2 of 3");
+    expect((await needsYou()).map((n) => n.title)).toContain("“Water off” · seen by 2 of 3");
   });
 
   it("the admin overview counts only people still here", async () => {

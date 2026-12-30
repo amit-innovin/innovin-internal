@@ -7,7 +7,7 @@ import type { AdminWifiCheck, AdminWifiReport, MyWifiCheck, MyWifiReport } from 
 import type { AreaToday, Patterns } from "./wifi-checks";
 import { fetchJSON, readError, send } from "@/lib/fetcher";
 import type { EventView } from "@/lib/event-view";
-import { live } from "@/lib/live";
+import { LIVE_MS, live } from "@/lib/live";
 import { useHeldSend } from "@/lib/actions";
 import type { PeopleDirectory, WhoIsAround } from "@/lib/around-data";
 import type { DaysView } from "@/lib/days";
@@ -450,8 +450,9 @@ export const useEventList = (when: "upcoming" | "past") =>
 
 // ---- admin ----
 export type { AdminOverview, PersonMonth, PersonRow, TeamMonth } from "@/lib/admin-view";
-export type AdminData = import("@/lib/admin-view").AdminOverview & { needsYou: import("@/lib/admin-queue").NeedsYou[] };
-export const useAdminOverview = () => useQuery({ queryKey: ["admin", "overview"], queryFn: () => fetchJSON<AdminData>("/api/admin/overview") });
+export type AdminData = import("@/lib/admin-view").AdminOverview & { needsYou: import("@/lib/admin-queue").NeedsYou[]; snoozed: string[] };
+// isLive: polled (Admin Today), so arrivals and new items show without a reload.
+export const useAdminOverview = (isLive = false) => useQuery({ queryKey: ["admin", "overview"], queryFn: () => fetchJSON<AdminData>("/api/admin/overview"), ...(isLive ? live(LIVE_MS.adminQueue) : {}) });
 export const useTeamMonth = (month: string) => useQuery({ queryKey: ["admin", "team", month], queryFn: () => fetchJSON<import("@/lib/admin-view").TeamMonth>(`/api/admin/team?month=${month}`) });
 export const useAdminPerson = (email: string | null, month: string) =>
   useQuery({ queryKey: ["admin", "person", email, month], enabled: !!email, queryFn: () => fetchJSON<import("@/lib/admin-view").PersonMonth>(`/api/admin/person?email=${encodeURIComponent(email ?? "")}&month=${month}`) });

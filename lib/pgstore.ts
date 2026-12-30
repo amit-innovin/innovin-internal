@@ -46,7 +46,7 @@ import type {
   SnackItem,
   SnackPatch,
   BookRow,
-  CheckinNudgeRow,
+  CheckinNudgeRow, SnoozeRow,
   ReadingRow,
 } from "./types";
 
@@ -514,6 +514,12 @@ CREATE TABLE IF NOT EXISTS checkin_nudges (
   nudged_by text NOT NULL,
   at timestamptz NOT NULL,
   PRIMARY KEY (date, email)
+);
+CREATE TABLE IF NOT EXISTS snoozes (
+  email text NOT NULL,
+  item_id text NOT NULL,
+  until timestamptz NOT NULL,
+  PRIMARY KEY (email, item_id)
 );
 CREATE INDEX IF NOT EXISTS events_starts_idx ON events (starts_at);
 CREATE INDEX IF NOT EXISTS event_rsvps_ref_idx ON event_rsvps (submitter_ref);`;
@@ -1476,6 +1482,21 @@ class PgStore implements Store {
   async listCheckinNudges(date: string) {
     const res = await this.q(`SELECT * FROM checkin_nudges WHERE date = $1 ORDER BY email`, [date]);
     return res.rows.map(checkinNudge);
+  }
+  async setSnooze(row: SnoozeRow, now: string) {
+    await this.q(`DELETE FROM snoozes WHERE email = $1 AND until <= $2`, [row.email, now]);
+    await this.q(
+      `INSERT INTO snoozes (email, item_id, until) VALUES ($1, $2, $3)
+       ON CONFLICT (email, item_id) DO UPDATE SET until = EXCLUDED.until`,
+      [row.email, row.itemId, row.until],
+    );
+  }
+  async clearSnooze(email: string, itemId: string) {
+    await this.q(`DELETE FROM snoozes WHERE email = $1 AND item_id = $2`, [email, itemId]);
+  }
+  async listSnoozes(email: string, now: string) {
+    const res = await this.q(`SELECT * FROM snoozes WHERE email = $1 AND until > $2 ORDER BY item_id`, [email, now]);
+    return res.rows.map((r: any) => ({ email: r.email as string, itemId: r.item_id as string, until: new Date(r.until).toISOString() }));
   }
   async setFeedSeenAt(email: string, at: string) {
     await this.q(`UPDATE employees SET feed_seen_at = $2 WHERE email = $1 AND (feed_seen_at IS NULL OR feed_seen_at < $2)`, [email, at]);

@@ -34,12 +34,12 @@ export function PublishPage() {
   );
 }
 
-function Confirm({ text, onKeep, onDelete, busy }: { text: string; onKeep: () => void; onDelete: () => void; busy: boolean }) {
+function Confirm({ text, onKeep, onDelete, busy, label = "Confirm delete", keep = "Keep", go = "Delete" }: { text: string; onKeep: () => void; onDelete: () => void; busy: boolean; label?: string; keep?: string; go?: string }) {
   return (
-    <div role="group" aria-label="Confirm delete" style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: "#FFDAD6", color: "#410002", borderRadius: 16, padding: "10px 12px" }}>
+    <div role="group" aria-label={label} style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", background: "#FFDAD6", color: "#410002", borderRadius: 16, padding: "10px 12px" }}>
       <span style={{ flex: 1, minWidth: 160, fontSize: 14 }}>{text}</span>
-      <button type="button" className="m3-btn m3-btn-text" style={{ color: "#410002" }} onClick={onKeep}>Keep</button>
-      <button type="button" className="m3-btn m3a-btn-danger" disabled={busy} onClick={onDelete}>Delete</button>
+      <button type="button" className="m3-btn m3-btn-text" style={{ color: "#410002" }} onClick={onKeep}>{keep}</button>
+      <button type="button" className="m3-btn m3a-btn-danger" disabled={busy} onClick={onDelete}>{go}</button>
     </div>
   );
 }
@@ -197,6 +197,7 @@ function Events() {
   const [invite, setInvite] = useState(true);
   const [f, setF] = useState({ title: "", date: "", time: "", end: "", place: "", cat: "social", body: "" });
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState("");
   const editing = editingId ? (list.data ?? []).find((e) => e.id === editingId) ?? null : null;
   const [confirm, setConfirm] = useState("");
   const dateBad = !!f.date && f.date < today;
@@ -267,13 +268,16 @@ function Events() {
                     {!e.cancelledAt && e.invite === "orphaned" && <span className="m3-small">Google invite can&apos;t be changed from here</span>}
                   </div>
                 </div>
-                {confirm !== e.id ? (
+                {cancelling === e.id ? (
+                  <Confirm label="Confirm cancel" keep="Keep event" go="Cancel event" busy={cancel.isPending} onKeep={() => setCancelling("")}
+                    text={e.going ? `Cancel it? ${e.going === 1 ? "The 1 person" : `All ${e.going} people`} going will be told straight away.` : "Cancel it? It stays on Events, marked cancelled."}
+                    onDelete={() => cancel.mutate({ id: e.id, expectedUpdatedAt: e.updatedAt ?? e.createdAt }, { onSuccess: (r) => { setCancelling(""); snack((r as { invite?: string | null } | null)?.invite === "stale" ? `${e.title} cancelled. Google invite didn't cancel; use Send again.` : `${e.title} cancelled`); }, onError: (err) => snack(err.message) })} />
+                ) : confirm !== e.id ? (
                   <div style={{ display: "flex", gap: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
                     {(e.invite === "stale" || (!e.cancelledAt && e.invite === "failed" && connected)) && <button type="button" className="m3-btn m3-btn-tonal" aria-label={`Send invite for ${e.title} again`} disabled={resend.isPending}
                       onClick={() => resend.mutate({ id: e.id }, { onSuccess: () => snack(e.cancelledAt ? "Cancellation sent to Google" : "Google Calendar updated"), onError: (err) => snack(err.message) })}>Send again</button>}
                     {!e.cancelledAt && e.canManage && <button type="button" className="m3-btn m3-btn-outlined" aria-label={`Edit ${e.title}`} onClick={() => setEditingId(e.id)}>Edit</button>}
-                    {!e.cancelledAt && e.canManage && <button type="button" className="m3-btn m3-btn-outlined" aria-label={`Cancel ${e.title}`} disabled={cancel.isPending}
-                      onClick={() => cancel.mutate({ id: e.id, expectedUpdatedAt: e.updatedAt ?? e.createdAt }, { onSuccess: (r) => snack((r as { invite?: string | null } | null)?.invite === "stale" ? `${e.title} cancelled. Google invite didn't cancel; use Send again.` : `${e.title} cancelled`), onError: (err) => snack(err.message) })}>Cancel event</button>}
+                    {!e.cancelledAt && e.canManage && <button type="button" className="m3-btn m3-btn-outlined" aria-label={`Cancel ${e.title}`} onClick={() => { setConfirm(""); setCancelling(e.id); }}>Cancel event</button>}
                     {e.invite !== "orphaned" && <button type="button" className="m3-btn m3-btn-text" aria-label={`Delete ${e.title}`} onClick={() => setConfirm(e.id)}>Delete</button>}
                   </div>
                 ) : <Confirm text="Delete it? It disappears without a notification. Cancel tells people." busy={del.isPending} onKeep={() => setConfirm("")}

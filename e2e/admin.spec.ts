@@ -37,10 +37,13 @@ test.describe("Admin: closed days and today", () => {
 
   test("today names who's in office, remote, and on leave with live counts", async ({ page }) => {
     await signInEmployee(page, ADMIN_EMAIL, "/admin");
-    const today = page.getByRole("region", { name: "Today in the office" });
-    await expect(today).toContainText("In office");
-    await expect(today).toContainText("Remote");
-    await expect(today).toContainText("On leave");
-    await expect(page.getByRole("region", { name: "Attendance summary" })).toBeVisible();
+    const today = page.getByRole("region", { name: "Team today" });
+    for (const name of [/^All \d+$/, /^In office \d+$/, /^Remote \d+$/, /^On leave \d+$/, /^Not in \d+$/]) {
+      await expect(today.getByRole("button", { name })).toBeVisible();
+    }
+    // Where people are, never when they checked in.
+    await today.getByRole("button", { name: /^All/ }).click();
+    await expect(today.getByRole("listitem").first()).toBeVisible();
+    await expect(today.getByRole("list")).not.toContainText(/\d{1,2}:\d{2}|checked out/i);
   });
 });

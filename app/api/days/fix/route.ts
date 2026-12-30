@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const signIn = () => NextResponse.json({ error: "Sign in with your Innovin Google account" }, { status: 401 });
 
-// Asks an admin to fix one of your own past days: { date, to: "office" | "remote", reason }.
+// Asks an admin to fix one of your own past days, or to mark you in the office today: { date, to: "office" | "remote", reason }.
 // What is recorded comes from the server, never the client.
 export async function POST(req: NextRequest) {
   const session = await requestActor(req);

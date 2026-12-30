@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { HELP, helpIdFromHash, helpShown, parseTopic, topicLabel } from "@/lib/help";
 import { installWay } from "@/lib/install";
 import { HI_PER_DAY } from "@/lib/hi";
+import { OFFICE_DAY_TARGET } from "@/lib/office-days";
+import { RETENTION_DAYS } from "@/lib/usage";
 
 describe("help answers", () => {
   it("has unique ids, a known topic, and a link label wherever there is a link", () => {
@@ -15,11 +17,12 @@ describe("help answers", () => {
     expect(HELP.find((f) => f.id === "say-hi")?.a).toContain(`Up to ${HI_PER_DAY} a day`);
     const all = HELP.map((f) => f.a).join(" ");
     expect(all).not.toMatch(/pops up again|edited/);
-    expect(HELP.some((f) => f.id === "measure")).toBe(false);
+    expect(HELP.find((f) => f.id === "measure")?.a).toContain(`${RETENTION_DAYS} days`);
+    expect(HELP.find((f) => f.id === "office-days")?.a).toMatch(new RegExp(`^${OFFICE_DAY_TARGET} a month`));
   });
   it("filters by topic and by search text, case ignored", () => {
     expect(helpShown(HELP, "all", "")).toHaveLength(HELP.length);
-    expect(helpShown(HELP, "privacy", "").map((f) => f.id)).toEqual(["notifications"]);
+    expect(helpShown(HELP, "privacy", "").map((f) => f.id)).toEqual(["location", "measure", "notifications"]);
     expect(helpShown(HELP, "all", "  ZOHO ").map((f) => f.id)).toEqual(["leave"]);
     expect(helpShown(HELP, "people", "zoho")).toEqual([]);
   });

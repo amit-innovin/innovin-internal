@@ -36,7 +36,7 @@ export function Pinned({ days, wide }: { days: DaysView; wide: boolean }) {
   );
 }
 
-// ---- Office days: "4 of 8", this week Mon–Fri, and the pace line ----
+// ---- Office days: "4 of 8" done (planned days are named beside it, never added in), this week Mon–Fri, and the pace line ----
 
 function OfficeDays({ days }: { days: DaysView }) {
   const plan = useInstantAction<{ date: string; planned: boolean }, DaysView>({
@@ -49,14 +49,13 @@ function OfficeDays({ days }: { days: DaysView }) {
   const target = days.summary.target;
   const done = days.summary.done;
   const planned = plannedCount(days);
-  const count = done + planned;
-  const toGo = target ? Math.max(0, target - count) : 0;
-  const pace = !target ? "No office days needed this month" : done >= target ? "Done for this month" : toGo === 0 ? "On track this month" : `Tap a day to plan · ${toGo} to go`;
+  const toGo = target ? Math.max(0, target - done - planned) : 0;
+  const pace = !target ? "No office days needed this month" : done >= target ? "Done for this month" : planned === 0 ? `Tap a day to plan · ${toGo} to go` : toGo === 0 ? `${planned} planned · on track` : `${planned} planned · plan ${toGo} more`;
   return (
     <div className="hm-card hm-pin-wide hm-office">
       <Link href="/days" className="hm-office-n">
         <span className="hm-pin-label" style={{ color: "var(--m3-tertiary)" }}>Office days</span>
-        <span className="hm-big">{target ? count : done}{target ? <span className="hm-unit"> of {target}</span> : null}</span>
+        <span className="hm-big">{done}{target ? <span className="hm-unit"> of {target}</span> : null}</span>
       </Link>
       <span className="hm-office-week">
         <span className="hm-week" role="group" aria-label="This week">

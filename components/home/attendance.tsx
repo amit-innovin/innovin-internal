@@ -1,7 +1,7 @@
 "use client";
 // Home's attendance card (TodayPhone / TodayDesktop): not marked → mark it (office runs the location
 // check, remote is one tap); marked → office or remote today, Change, and "Wrong day? Request a fix".
-// No check-in times on Home (owner decision, 27 Dec 2026); they stay saved and show in Admin.
+// No check-in times on Home or in Admin (owner decisions, 27 and 30 Dec 2026).
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,7 +9,8 @@ import { LoaderCircle } from "lucide-react";
 import { Sheet } from "@/components/m3/sheet";
 import { showUndoToast } from "@/components/m3/undo-toast";
 import { REASONS, type FixInput } from "@/components/days/day-panel";
-import { useCheckIn } from "@/components/home/check-in";
+import { AskAdmin } from "@/components/home/ask-admin";
+import { remoteText, useCheckIn } from "@/components/home/check-in";
 import { useHeldSend } from "@/lib/actions";
 import type { DaysView } from "@/lib/days";
 import { fixTarget, recentFixDays } from "@/lib/home";
@@ -45,7 +46,7 @@ export function Attendance({ days, prev, wide }: { days: DaysView; prev?: DaysVi
   const change = () => {
     if (!me) return;
     if (me.mode === "office") {
-      check.switchToRemote(() => showUndoToast({ text: "Changed to remote today", onUndo: () => void check.checkIn() }));
+      check.switchToRemote((dropped) => showUndoToast({ text: remoteText(dropped), onUndo: () => void check.checkIn() }));
     } else {
       void check.checkIn();
     }
@@ -114,11 +115,12 @@ export function Attendance({ days, prev, wide }: { days: DaysView; prev?: DaysVi
   );
 }
 
-function Problem({ problem }: { problem: { title: string; body: string } }) {
+function Problem({ problem }: { problem: { title: string; body: string; canAsk: boolean } }) {
   return (
     <div role="alert" className="hm-problem">
       <b>{problem.title}</b>
       <span>{problem.body}</span>
+      {problem.canAsk && <AskAdmin className="hm-btn hm-btn-outlined hm-ask" />}
     </div>
   );
 }

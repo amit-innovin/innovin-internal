@@ -1,4 +1,5 @@
 "use client";
+import { AskAdmin } from "@/components/home/ask-admin";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Building2, House, LoaderCircle, X } from "lucide-react";
 import { useCheckIn } from "@/components/home/check-in";
@@ -8,7 +9,7 @@ import { useLeaveBalances } from "@/lib/queries";
 import { isMissing, type Day } from "./calendar";
 import { fullDay, shortDay } from "./format";
 
-export const REASONS: [FixReason, string][] = [["forgot", "Forgot to mark"], ["wrong-place", "Marked the wrong place"], ["phone-off", "Phone was off"], ["other", "Other"]];
+export const REASONS: [FixReason, string][] = [["forgot", "Forgot to mark"], ["wrong-place", "Marked the wrong place"], ["phone-off", "Phone was off"], ["location", "Location didn't work"], ["other", "Other"]];
 const reasonLabel = (r: string) => REASONS.find(([k]) => k === r)?.[1] ?? "Other";
 const modeWord = (m: string) => (m === "office" ? "Office" : "Remote");
 // "21 Nov" from an ISO timestamp, in India time.
@@ -124,7 +125,7 @@ export function DayPanel({ view, day, fixing, setFixing, onFix, onWithdraw, onCl
           {checkIn.step === "checking" ? (
             <div role="status" className="dy-box dy-checking"><LoaderCircle size={20} className="m3-spin" aria-hidden="true" />Checking your office location…</div>
           ) : checkIn.problem && (
-            <div role="alert" className="dy-box dy-problem"><b>{checkIn.problem.title}</b><span>{checkIn.problem.body}</span></div>
+            <div role="alert" className="dy-box dy-problem"><b>{checkIn.problem.title}</b><span>{checkIn.problem.body}</span>{checkIn.problem.canAsk && !pending && <AskAdmin className="m3-btn m3-btn-outlined dy-start" />}</div>
           )}
           {checkIn.step !== "closed" && (
             <>

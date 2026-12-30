@@ -1,7 +1,7 @@
-// Fixing a past day: the rules for asking (pure) and the one admin write behind both
+// Fixing a day: the rules for asking (pure) and the one admin write behind both
 // "Fix a day" (Admin People) and "Approve fix" (Admin Review). Server-only: the write reads and
 // changes the store.
-import { closedMap, dayMode } from "./days";
+import { closedMap, dayMode, leftOffice } from "./days";
 import { isWorkingDay } from "./leave";
 import { fixableFrom } from "./office-days";
 import { id, store } from "./store";
@@ -10,12 +10,13 @@ import type { DayMode, FixReason } from "./types";
 import { approvedZohoLeaveOn, pendingZohoLeaveOn, zohoLeave } from "./zoho-people";
 import { zohoYearHolidays } from "./zoho-sync";
 
-export const FIX_REASONS: Record<FixReason, string> = { forgot: "Forgot to mark", "wrong-place": "Marked the wrong place", "phone-off": "Phone was off", other: "Other" };
+export const FIX_REASONS: Record<FixReason, string> = { forgot: "Forgot to mark", "wrong-place": "Marked the wrong place", "phone-off": "Phone was off", location: "Location didn't work", other: "Other" };
 export const FIX_NOTE_MAX = 200;
 
 // null when fine, else the message shown to the person.
 export function fixProblem(i: { date: string; today: string; to: DayMode; recorded: DayMode | null }): string | null {
-  if (i.date === i.today) return "Mark today instead";
+  // Today is yours to mark, except "In the office" when your phone can't show where you are.
+  if (i.date === i.today && i.to !== "office") return "Mark today instead";
   if (i.date > i.today) return "You can't fix a day that hasn't happened yet";
   if (i.date < fixableFrom(i.today)) return "That day is too long ago to fix here. Ask an admin.";
   if (i.to === i.recorded) return "That's already what's recorded";
@@ -54,6 +55,7 @@ export async function applyDayFix(i: { email: string; date: string; mode: DayMod
   const inIso = i.checkInTime ? istIso(date, i.checkInTime) : now;
   if (mode === null) await store.clearDay(email, date);
   else await store.markDay({ id: id(), email, date, checkInAt: inIso, checkOutAt: null, checkedOut: false, lat: null, lng: null, accuracyM: null, declaredMode: mode, source: "admin" });
+  if (mode !== "office" && date === todayIST()) await leftOffice(email);
   if (before !== mode || !!i.checkInTime) await store.addAttendanceChange({ id: id(), email, date, from: before, to: mode, by: i.by, kind: "admin", at: now });
   return { ok: true };
 }

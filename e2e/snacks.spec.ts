@@ -58,9 +58,10 @@ test.describe("Tea & snacks", () => {
       await expect(row(page, item).getByRole("button", { name: new RegExp(`Pick ${item}`) })).toHaveAttribute("aria-disabled", "true");
 
       // Came in after all: checking in at the office from the gate unlocks picking.
-      await context.grantPermissions(["geolocation"]);
+      // (Arriving can also switch the day by itself first, so the tap may find the gate already gone.)
       await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241, accuracy: 20 });
-      await gate.getByRole("button", { name: "I’m in the office" }).click();
+      await context.grantPermissions(["geolocation"]);
+      await gate.getByRole("button", { name: "I’m in the office" }).click({ timeout: 3_000 }).catch(() => {});
       await expect(gate).toHaveCount(0);
       const pick = row(page, item).getByRole("button", { name: new RegExp(`Pick ${item}`) });
       await expect(pick).not.toHaveAttribute("aria-disabled", "true");

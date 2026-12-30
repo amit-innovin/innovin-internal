@@ -47,9 +47,9 @@ test.describe("Help", () => {
     await expect(page.getByText("No answer for “zzqx” yet.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Ask in Feedback", exact: true })).toHaveAttribute("href", "/feedback");
     await expect(page.getByRole("link", { name: /^Still stuck\?/ })).toHaveAttribute("href", "/feedback");
-    // Nothing promised that isn't built: no "edited" announcements, no measuring answer.
+    // Nothing promised that isn't built: no "edited" announcements.
     await search.fill("");
-    await expect(page.getByText(/pops up again|What does inhouse measure/)).toHaveCount(0);
+    await expect(page.getByText(/pops up again/)).toHaveCount(0);
   });
 
   test("Copy link copies a link that opens its answer", async ({ page, context, browserName }) => {
@@ -92,7 +92,7 @@ test.describe("Sign in", () => {
   test("errors show once, plainly, and keep where you were going", async ({ page }) => {
     const errors: [string, string][] = [
       ["failed", "That didn’t work. Use your @innovinlabs.com Google account."],
-      ["busy", "Too many tries. Wait a minute and try again."],
+      ["busy", "Too many tries. Wait a few minutes and try again."],
       ["left", "This account no longer has access."],
       ["unavailable", "Sign-in isn’t working right now. Try again in a minute."],
     ];

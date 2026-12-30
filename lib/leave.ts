@@ -51,10 +51,23 @@ const HOLIDAYS: Record<number, Record<string, string>> = {
   },
 };
 
+// 2027's calendar isn't declared here yet and normally comes from Zoho People. If Zoho sends none,
+// these fixed dates from the company's yearly list still count; the moving festivals don't, and
+// Admin › Office says so.
+const FIXED_ONLY: Record<number, Record<string, string>> = {
+  2027: {
+    "2027-01-26": "Republic Day",
+    "2027-05-01": "May Day",
+    "2027-08-15": "Independence Day",
+    "2027-10-02": "Gandhi Jayanthi",
+    "2027-12-25": "Christmas",
+  },
+};
+
 export type HolidayMap = Record<string, string>;
 
 export const holidaysFor = (year: number, extra: HolidayMap = {}): HolidayMap =>
-  Object.keys(extra).length ? { ...(HOLIDAYS[year] ?? {}), ...extra } : (HOLIDAYS[year] ?? {});
+  Object.keys(extra).length ? { ...(HOLIDAYS[year] ?? {}), ...extra } : (HOLIDAYS[year] ?? FIXED_ONLY[year] ?? {});
 
 // Dates an admin has marked the office closed, with the reason. Loaded from the store by callers
 // and passed in, so these rules stay pure. A closed date is not a working day anywhere.

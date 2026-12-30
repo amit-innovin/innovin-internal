@@ -7,6 +7,7 @@ import { inOfficeToday, snackSchedule, snackTimes } from "@/lib/snack-times";
 import { pickCounts, pickOpen, popularToday, settleOrder, type Settled, SNACK_ORDER_KEY, SNACK_SECTIONS } from "@/lib/snacks-rules";
 import type { SnackItem, SnackPatch, SnackPick, SnackSection } from "@/lib/types";
 import { keyedRef } from "@/lib/submitter";
+import { orderedAtToday, pickRef } from "@/lib/today-orders";
 import { todayIST } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -15,18 +16,6 @@ const signIn = () => NextResponse.json({ error: "Sign in with your Innovin Googl
 // Votes are kept against a keyed hash of the voter, never the email: one vote each, and nobody,
 // admins included, can see who wants what. Suggestions store no author at all.
 const voterRef = (email: string) => keyedRef("snackvote", email);
-// Today's pick uses a keyed ref (server secret), so picks can't be matched to people by hashing emails.
-const pickRef = (email: string) => keyedRef("snackpick", email);
-
-const istDay = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
-// When today's order went in: an admin pressed "Mark ordered" (kept as a setting, so it works
-// with nothing picked), or marked a shelf item bought on today's date (office time). Null if not yet.
-async function orderedAtToday(items: { orderedAt: string | null }[], today: string) {
-  const placed = await store.getSetting<{ date: string; at: string }>(SNACK_ORDER_KEY);
-  const times = [placed?.date === today ? placed.at : null, ...items.map((i) => i.orderedAt)].filter((t): t is string => !!t && istDay(t) === today);
-  return times.sort().at(-1) ?? null;
-}
-
 // The admin's menu fields, from a POST (new shelf item) or an "edit". Only the fields sent are
 // returned; a string is an error message.
 function menuFields(body: Body): SnackPatch | string {
@@ -186,7 +175,8 @@ export async function PATCH(req: NextRequest) {
   if (!item || item.status === "dismissed") return NextResponse.json({ error: "That snack is no longer listed" }, { status: 404 });
   if (action === "pick" || action === "unpick") {
     const today = todayIST();
-    if (!(await inOfficeToday(session.email, today))) return NextResponse.json({ error: "Snacks are for people in the office today. Check in at the office first.", code: "not-in-office" }, { status: 403 });
+    // Picking needs an office check-in; taking your pick back never does.
+    if (action === "pick" && !(await inOfficeToday(session.email, today))) return NextResponse.json({ error: "Snacks are for people in the office today. Check in at the office first.", code: "not-in-office" }, { status: 403 });
     const items = await store.listSnacks();
     if (!pickOpen(new Date(), await snackTimes(), !!(await orderedAtToday(items.filter((i) => i.status === "shelf"), today)))) return NextResponse.json({ error: "Today's order is in. Picks open again tomorrow.", code: "closed" }, { status: 409 });
     const listed = (i: SnackItem | undefined) => !!i && i.status === "shelf" && !offToday(i, today);

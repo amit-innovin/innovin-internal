@@ -38,7 +38,8 @@ export async function POST(req: NextRequest) {
 
   const result = await markDay({ email: session.email, date, mode: body.mode === "none" ? null : body.mode, lat, lng, accuracyM });
   if (!result.ok) return NextResponse.json({ error: result.error, code: result.code, distanceM: result.distanceM }, { status: result.status });
-  return NextResponse.json(await daysView(session.email, date.slice(0, 7)));
+  // `dropped`: tea or a snack pick taken off today's order because you're no longer in.
+  return NextResponse.json({ ...(await daysView(session.email, date.slice(0, 7))), ...(result.dropped ? { dropped: result.dropped } : {}) });
 }
 
 // Sets the caller's regular office weekdays: { officeDays: number[] }, Monday = 0.

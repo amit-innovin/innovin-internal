@@ -41,7 +41,8 @@ export async function POST(req: NextRequest) {
   const body = await readJSON(req);
   if (!body || (body.round !== "am" && body.round !== "pm") || !(typeof body.going === "boolean" || body.going === null)) return badRequest("Say which round, and yes or skip");
   const date = todayIST();
-  if (!(await inOfficeToday(session.email, date))) return NextResponse.json({ error: "Tea is for people in the office today. Check in at the office first.", code: "not-in-office" }, { status: 403 });
+  // Asking for tea needs an office check-in; saying no or taking the answer back never does.
+  if (body.going === true && !(await inOfficeToday(session.email, date))) return NextResponse.json({ error: "Tea is for people in the office today. Check in at the office first.", code: "not-in-office" }, { status: 403 });
   const round = currentRound(new Date(), await snackTimes());
   if (!round || round.id !== body.round) return NextResponse.json({ error: "That tea round isn't the current one", code: "wrong-round" }, { status: 409 });
   if (!round.open) return NextResponse.json({ error: `Answers for the ${round.at} round closed at ${round.closesAt}`, code: "closed" }, { status: 409 });

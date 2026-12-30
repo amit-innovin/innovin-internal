@@ -142,11 +142,27 @@ test.describe("Admin › Today", () => {
     }, { timeout: 15_000 }).toBe(false);
   });
 
+  test("a day off: nobody is reminded to check in", async ({ page }) => {
+    await signInEmployee(page, ADMIN_EMAIL, "/admin");
+    const { today, dayOff } = await (await page.request.get("/api/admin/overview")).json() as { today: string; dayOff: string | null };
+    test.skip(!!dayOff, "already a day off");
+    expect((await page.request.post("/api/admin/closed-days", { data: { date: today, reason: "Power cut" } })).ok()).toBe(true);
+    try {
+      await page.reload();
+      const team = page.getByRole("region", { name: "Team today" });
+      await expect(team).toContainText("No reminders today: Office closed: Power cut.");
+      await expect(team.getByRole("button", { name: /^Nudge/ })).toHaveCount(0);
+    } finally {
+      await page.request.delete("/api/admin/closed-days", { data: { date: today } });
+    }
+  });
+
   test("Team today: filters in the address; nudge one person with Undo", async ({ page, browser }) => {
     test.setTimeout(90_000);
     const m = await member(browser, "today-nudge", "/");
     try {
       await signInEmployee(page, ADMIN_EMAIL, "/admin");
+      test.skip(!!((await (await page.request.get("/api/admin/overview")).json()) as { dayOff: string | null }).dayOff, "no reminders on a day off");
       const team = page.getByRole("region", { name: "Team today" });
       await team.getByRole("button", { name: /^Not in \d+$/ }).click();
       await expect(page).toHaveURL(/\/admin\?show=out$/);

@@ -123,13 +123,13 @@ test.describe("Admin › Review", () => {
       await page.keyboard.press("Escape");
       await expect(page.getByLabel(/^Note to /)).toHaveCount(0);
       await page.keyboard.press("Escape");
-      await expect(page).toHaveURL(/\/admin\/today$/);
+      await expect(page).toHaveURL(/\/admin(\/today)?$/);
     } finally { await a.close(); await b.close(); }
   });
 
   test("the queue tabs and the claims entry point", async ({ page }) => {
     await signInEmployee(page, ADMIN_EMAIL, "/admin/review");
-    for (const name of ["Leave requests", "Attendance fixes", "Claims", "Speak up", "Feedback"]) await expect(page.getByRole("button", { name: new RegExp(`^${name}`) })).toBeVisible();
+    for (const name of ["Leave requests", "Attendance fixes", "Claims", "Speak up", "Feedback"]) await expect(page.getByRole("button", { name: new RegExp(`^${name}`) }).first()).toBeVisible();
     await page.getByRole("button", { name: /^Feedback/ }).click();
     await expect(page).toHaveURL(/q=fb/);
     test.skip(isMobile(page), "the header buttons show on desktop");

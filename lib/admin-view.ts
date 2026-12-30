@@ -100,6 +100,8 @@ export async function adminOverview() {
     zohoYearHolidays(Number(today.slice(0, 4))),
     syncEmployeesWithZoho(rawEmployees),
   ]);
+  // Why today isn't a working day, or null. Nobody is reminded to check in, or to order snacks, then.
+  const dayOff = nonWorkingReason(today, await closedMap(today, today), zohoHolidays);
   const round = currentRound(new Date(), times) ?? { id: "pm" as const, at: times.pmAt, closesAt: times.pmClose, open: false, next: null };
   const teaGoing = tea.filter((t) => t.round === round.id && t.going);
   const stepsByEmail = new Map<string, { date: string; hit: boolean; steps: number | null }[]>();
@@ -121,7 +123,7 @@ export async function adminOverview() {
   };
   const names = new Map(employees.map((e) => [e.email, (e.name || e.email).split(" ")[0]]));
   return {
-    today, month, total: active.length, counts,
+    today, month, dayOff, total: active.length, counts,
     tea: { round: round.id, at: round.at, closesAt: round.closesAt, count: teaGoing.length, names: teaGoing.map((t) => names.get(t.email) ?? t.email.split("@")[0]) },
     people,
   };

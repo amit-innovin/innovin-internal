@@ -57,4 +57,52 @@ describe("markDay remote & check-out", () => {
     expect(status.me).toMatchObject({ checkedIn: false, checkedOut: true, location: "remote" });
     expect(status.me).not.toHaveProperty("checkOutAt");
   });
+
+  it("keeps the office answer, never the position", async () => {
+    const { markDay } = await import("@/lib/days");
+    const { store } = await import("@/lib/store");
+    const { todayIST } = await import("@/lib/time");
+    expect(await markDay({ email: "pos@innovinlabs.com", date: todayIST(), mode: "office", lat: 12.9352, lng: 77.6241, accuracyM: 20 })).toEqual({ ok: true });
+    expect(await store.getAttendance("pos@innovinlabs.com", todayIST())).toMatchObject({ declaredMode: "office", lat: null, lng: null, accuracyM: null });
+  });
+
+  it("going remote takes open tea and snack orders back, and stays remote on every device", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-09T06:30:00Z") }); // Wed 12:00 IST
+    try {
+      const { daysView, markDay } = await import("@/lib/days");
+      const { store } = await import("@/lib/store");
+      const { pickRef } = await import("@/lib/today-orders");
+      const email = "leaver@innovinlabs.com", date = "2026-12-09";
+      const go = (mode: "office" | "remote") => markDay({ email, date, mode, lat: null, lng: null, accuracyM: null });
+      const order = async () => {
+        await store.setTeaAnswer(date, "pm", email, true);
+        await store.setSnackPick(date, pickRef(email), "samosa");
+      };
+      const left = async () => ({ tea: (await store.listTeaAnswers(date)).length, picks: (await store.listSnackPicks(date)).length });
+      await go("remote");
+      expect((await daysView(email, "2026-12")).canAutoCheckInToday).toBe(true); // started remote: arriving still marks you in
+      await go("office");
+      await order();
+      expect(await go("remote")).toEqual({ ok: true, dropped: { tea: true, snack: true } });
+      expect(await left()).toEqual({ tea: 0, picks: 0 });
+      expect((await daysView(email, "2026-12")).canAutoCheckInToday).toBe(false);
+
+      // Once the round has closed and the order is in, it stands.
+      await go("office");
+      await order();
+      vi.setSystemTime(new Date("2026-12-09T10:05:00Z")); // 15:35 IST
+      expect(await go("remote")).toEqual({ ok: true });
+      expect(await left()).toEqual({ tea: 1, picks: 1 });
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("marking yourself in withdraws an ask to be marked in today", async () => {
+    const { markDay } = await import("@/lib/days");
+    const { store } = await import("@/lib/store");
+    const { todayIST } = await import("@/lib/time");
+    const email = "asked@innovinlabs.com", date = todayIST();
+    await store.addFixRequest({ id: "ask-1", email, date, from: null, to: "office", reason: "location", status: "pending", note: "", decidedBy: null, decidedAt: null, createdAt: new Date().toISOString() });
+    await markDay({ email, date, mode: "office", lat: null, lng: null, accuracyM: null });
+    expect((await store.getFixRequest("ask-1"))?.status).toBe("withdrawn");
+  });
 });

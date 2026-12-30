@@ -26,7 +26,9 @@ test.describe("Sign-in and API guards", () => {
     await request.get(`${MOCK_URL}/as?email=outside@gmail.com&name=Outside`);
     try {
       await page.goto("/api/auth/google?next=/");
-      await expect(page).toHaveURL(/auth=failed/);
+      // The page shows why, then tidies the reason out of the address.
+      await expect(page).toHaveURL(/\/sign-in/);
+      await expect(page.getByText("That didn’t work. Use your @innovinlabs.com Google account.")).toBeVisible();
       expect((await (await page.request.get("/api/auth/me")).json()).signedIn).toBe(false);
     } finally { await request.get(`${MOCK_URL}/as?reset=1`); }
   });

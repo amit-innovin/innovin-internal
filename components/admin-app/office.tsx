@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { useEffect, useRef, useState } from "react";
 import { CalendarOff, Coffee } from "lucide-react";
-import { useAddClosedDay, useClosedDays, useRemoveClosedDay, useSetSnackTimes, useSnackTimes, useTea, type SnackTimes } from "@/lib/queries";
+import { useAddClosedDay, useClosedDays, useHolidays, useRemoveClosedDay, useSetSnackTimes, useSnackTimes, useTea, type SnackTimes } from "@/lib/queries";
 import { SnackShelf } from "./snack-shelf";
 import { Loading, PageHead, Tabs, dayLabel, fmtTime, todayIST, useSnack } from "./ui";
 
@@ -74,7 +74,29 @@ function ClosedDays() {
           </div>
         )}
       </section>
+      <Holidays />
     </div>
+  );
+}
+
+// The public holidays Days and leave already count, so an admin can spot a missing one.
+function Holidays() {
+  const q = useHolidays();
+  return (
+    <section aria-labelledby="hol-h" className="m3a-half m3a-card">
+      <h2 id="hol-h" className="m3-title">Holidays</h2>
+      {q.isError ? <p role="alert" className="m3a-alert">{q.error.message}</p> : q.isPending ? <p className="m3-small" style={{ margin: 0 }}>Loading…</p> : q.data.map((y) => (
+        <div key={y.year} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <b>{y.year}</b>
+          {!y.fromZoho && <p role="status" className="m3a-alert" style={{ margin: 0 }}>Zoho People hasn&apos;t sent the {y.year} holidays. Only the days below count; add any others as closed days.</p>}
+          {y.days.length ? (
+            <ul className="m3-body" style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 4 }}>
+              {y.days.map((d) => <li key={d.date}>{dayLabel(d.date)} · {d.name}</li>)}
+            </ul>
+          ) : <span className="m3-small">No holidays left this year.</span>}
+        </div>
+      ))}
+    </section>
   );
 }
 

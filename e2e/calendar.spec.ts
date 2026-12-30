@@ -108,6 +108,11 @@ test.describe("Google Calendar invites", () => {
     await postEvent(page, title);
     await expect(page.getByText("Posted. Invites sent")).toBeVisible();
     await page.getByRole("button", { name: `Cancel ${title}` }).click();
+    // Nothing goes out on the first tap.
+    const ask = page.getByRole("group", { name: "Confirm cancel" });
+    await expect(ask).toBeVisible();
+    expect((await callsFor(page, title)).some((c) => c.op === "delete")).toBe(false);
+    await ask.getByRole("button", { name: "Cancel event" }).click();
     await expect.poll(async () => (await callsFor(page, title)).find((c) => c.op === "delete")?.sendUpdates).toBe("all");
   });
 

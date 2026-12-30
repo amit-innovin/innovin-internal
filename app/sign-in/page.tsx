@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Sign in · Inhouse" };
 
 const AUTH_ERRORS: Record<string, string> = {
   failed: "That didn’t work. Use your @innovinlabs.com Google account.",
-  busy: "Too many tries. Wait a minute and try again.",
+  busy: "Too many tries. Wait a few minutes and try again.",
   left: "This account no longer has access.",
   unavailable: "Sign-in isn’t working right now. Try again in a minute.",
 };

@@ -19,9 +19,9 @@ export const parseTopic = (v: string | null): HelpFilter => (HELP_TOPICS.some((t
 
 export const HELP: HelpAnswer[] = [
   { id: "attendance", topic: "days", q: "How do I mark attendance?", href: "/", go: "Open Today",
-    a: "Tap Mark attendance on Today and choose In the office (it checks your location once) or Remote. Near the office, Today can mark you in by itself. That’s it: there’s nothing to do when you leave. Marked a day wrong or forgot one? Use Request a fix on Days: pick the day, In the office or Remote, and add a reason. An admin approves it." },
+    a: "Tap Mark attendance on Today and choose In the office (it checks your location) or Remote. Near the office, Today can mark you in by itself. Location not working? Ask an admin to mark you in. That’s it: there’s nothing to do when you leave. Marked a day wrong or forgot one? Use Request a fix on Days: pick the day, In the office or Remote, and add a reason. An admin approves it." },
   { id: "office-days", topic: "days", q: "How many office days do I need?", href: "/days", go: "Open Days",
-    a: "Each month has a target worked out from its working days, usually 8. Days shows done, planned and needed as a bar; tap a date to plan it. Leave and days the office is closed don’t count against you." },
+    a: "8 a month, unless an admin has exempted you. If you join partway through a month, that month’s target is smaller. Leave, holidays and closed days don’t lower it, so plan around them. Days shows done, planned and needed as a bar; tap a date to plan it." },
   { id: "leave", topic: "days", q: "How do I apply for leave?", href: "/days", go: "Open Days",
     a: "In Zoho People, where your approver decides. Days has an Apply for leave in Zoho People button that opens it, and shows your approved and pending leave on the calendar. Balances stay in Zoho." },
   { id: "snacks", topic: "office", q: "How do tea and snacks work?", href: "/snacks", go: "Open Tea & snacks",
@@ -33,9 +33,13 @@ export const HELP: HelpAnswer[] = [
   { id: "events", topic: "office", q: "How do events work?", href: "/feed/events", go: "Open Events",
     a: "Admins post events in the Feed, and Events shows them all by day. Tap I’m going so they can plan. Everyone can see who’s going, who isn’t, and who hasn’t answered." },
   { id: "announcements", topic: "office", q: "Why did an announcement pop up?", href: "/feed", go: "Open Feed",
-    a: "Only announcements an admin marks Important pop up, once, when you open the app. The rest wait in the Feed." },
+    a: "Every announcement from an admin pops up once when you open the app, so nobody misses it. After you tap Got it, it stays in the Feed." },
   { id: "wifi", topic: "office", q: "What does the Wi-Fi check do?", href: "/wifi", go: "Open Wi-Fi",
     a: "It measures download, upload and delay where you are. If it’s under 30 Mbps while you’re marked in the office, it reports itself; you can add where you’re sitting, or report a problem without testing. Checks and reports are saved with your name so admins can follow up. Your reports show their status on Office Wi-Fi: New, then Acknowledged when an admin picks it up, then Fixed with a note on what they did." },
+  { id: "location", topic: "privacy", q: "When does inhouse check my location?", href: "/", go: "Open Today",
+    a: "Only if you allow it, and only while inhouse is open. Until you’re marked in the office, it checks whether you’ve arrived so it can mark you in, even if you started the day Remote. It stops once you’re in, or if you change from the office to Remote. What’s saved is that you were at the office, never your position. You can turn location off in your browser or phone settings." },
+  { id: "measure", topic: "privacy", q: "What does inhouse measure?",
+    a: "Which pages are opened, how fast they load, and when an action fails or is undone, so we can fix what’s slow or confusing. It’s kept under a code instead of your name and deleted after 180 days. Speak up is never included." },
   { id: "notifications", topic: "privacy", q: "What do notifications show?", href: "/account", go: "Open Account",
     a: "Turn them on in Account. Updates about you only say “Open the app to check your updates”, and Speak up never sends one." },
 ];

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Search as SearchIcon } from "lucide-react";
 import { QueryState } from "@/components/m3";
+import { AskAdmin } from "@/components/home/ask-admin";
 import { useCheckIn } from "@/components/home/check-in";
 import { useDays, useSnacks, useTea, type Snacks, type SnackRow, type Tea } from "@/lib/queries";
 import { DealSheet } from "./deal-sheet";
@@ -23,10 +24,11 @@ function Gate({ remote }: { remote: boolean }) {
       <span className="sn-gate-pin sn-desk-only" aria-hidden="true">📍</span>
       <span className="sn-gate-text">
         <b id="sn-gate-h">Check in at the office to pick</b>
-        <span>{c.problem ? c.problem.body : remote ? "You’re remote today. Tea and snacks are for people in the office; came in after all? Check in." : "You can browse the menu; picking and tea are for people in the office today."}</span>
+        <span>{c.step === "outside" ? `${c.problem?.title}. Tea and snacks are for people in the office today.` : c.problem ? c.problem.body : remote ? "You’re remote today. Tea and snacks are for people in the office; came in after all? Check in." : "You can browse the menu; picking and tea are for people in the office today."}</span>
       </span>
       <span className="sn-gate-acts">
         <button type="button" className="sn-btn sn-gate-office" disabled={c.busy} onClick={() => void c.checkIn()}>{c.busy ? "Checking…" : remote ? "I’m in the office" : "In the office"}</button>
+        {c.problem?.canAsk && <AskAdmin className="sn-btn sn-gate-remote" />}
       </span>
     </section>
   );

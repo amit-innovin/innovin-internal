@@ -69,6 +69,8 @@ test.describe("Admin app", () => {
     await expect(todayCard).toContainText(name);
     await expect(todayCard).toContainText(remoteName);
 
+    // On a day off nobody is reminded, so there is no Nudge.
+    if (((await (await page.request.get("/api/admin/overview")).json()) as { dayOff: string | null }).dayOff) return;
     const lateCtx = await browser.newContext();
     const latePage = await lateCtx.newPage();
     const lateEmail = uniqueEmail("nudge-target");

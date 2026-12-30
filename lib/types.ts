@@ -57,7 +57,7 @@ export type DayMode = "office" | "remote";
 
 // A member's request that an admin fix a past day's attendance. One pending request per person and day;
 // once decided it never changes, and the day can be asked about again.
-export type FixReason = "forgot" | "wrong-place" | "phone-off" | "other";
+export type FixReason = "forgot" | "wrong-place" | "phone-off" | "location" | "other";
 export type FixStatus = "pending" | "approved" | "declined" | "withdrawn";
 export type FixRequestRow = { id: string; email: string; date: string; from: DayMode | null; to: DayMode;
   reason: FixReason; status: FixStatus; note: string; decidedBy: string | null; decidedAt: string | null; createdAt: string };
@@ -105,7 +105,8 @@ export type AttendanceChangeRow = {
   from: DayMode | null;
   to: DayMode | null;
   by: string;
-  kind: "late" | "admin";
+  // "self": they changed today from the office to remote themselves.
+  kind: "late" | "admin" | "self";
   at: string;
 };
 

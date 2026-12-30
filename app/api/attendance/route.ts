@@ -6,6 +6,7 @@ import { requestActor } from "@/lib/admin";
 import { isAllowedEmail } from "@/lib/config";
 import { EMAIL_COOKIE, longLivedCookie } from "@/lib/cookies";
 import { closedMap } from "@/lib/days";
+import { locationTag } from "@/lib/geo";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON } from "@/lib/http";
 import { holidaysFor, isWorkingDay, nonWorkingReason, workingDaysInMonth } from "@/lib/leave";
@@ -108,9 +109,7 @@ export async function POST(req: NextRequest) {
   if (action !== "in" && action !== "out") return badRequest("Invalid attendance action");
 
   // Optional browser geolocation — present on check-in when the employee shared it.
-  let lat = num(body.lat);
-  let lng = num(body.lng);
-  let accuracyM = num(body.accuracyM);
+  const lat = num(body.lat), lng = num(body.lng), accuracyM = num(body.accuracyM);
   if ((lat === null) !== (lng === null)) return badRequest("Invalid coordinates");
   if (lat != null && (Math.abs(lat) > 90 || Math.abs(lng!) > 180 || (accuracyM != null && accuracyM < 0))) {
     return badRequest("Invalid coordinates");
@@ -125,7 +124,9 @@ export async function POST(req: NextRequest) {
     row = await store.checkOut(email, date, null);
   } else {
     // Idempotent while checked in; after checkout the same day-row reopens.
-    row = day && !isCheckedOut(day) ? day : await store.checkIn({ id: id(), email, date, checkInAt: now, checkOutAt: null, checkedOut: false, lat, lng, accuracyM });
+    // Only the office/remote answer is kept, never the position it came from.
+    const tag = locationTag(lat, lng);
+    row = day && !isCheckedOut(day) ? day : await store.checkIn({ id: id(), email, date, checkInAt: now, checkOutAt: null, checkedOut: false, lat: null, lng: null, accuracyM: null, declaredMode: tag === "unknown" ? null : tag });
   }
 
   const res = NextResponse.json(row);

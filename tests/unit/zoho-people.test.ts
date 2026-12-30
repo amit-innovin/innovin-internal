@@ -263,7 +263,9 @@ it("discovers Zoho holidays (v3 + v2 fallback), keeps restricted separate, and r
   expect(hol2027.state).toBe("ready");
   expect(hol2027.holidays).toEqual({ "2027-09-14": "Onam", "2027-09-15": "Onam" });
   expect(hol2027.restricted).toEqual({ "2027-08-20": "Varalakshmi Vratam" });
-  expect(holidaysFor(2027)).toEqual({});
+  // Without Zoho only the fixed dates count; Zoho's list replaces them.
+  expect(holidaysFor(2027)["2027-01-26"]).toBe("Republic Day");
+  expect(isWorkingDay("2027-01-26")).toBe(false);
   expect(holidaysFor(2027, hol2027.holidays)).toEqual({ "2027-09-14": "Onam", "2027-09-15": "Onam" });
   expect(isWorkingDay("2027-09-14", undefined, hol2027.holidays)).toBe(false);
   expect(nonWorkingReason("2027-09-15", undefined, hol2027.holidays)).toBe("Onam");

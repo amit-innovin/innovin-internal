@@ -4,8 +4,11 @@ import { fixProblem } from "@/lib/fixes";
 const today = "2026-12-10";
 
 describe("fixProblem", () => {
-  it("sends today to marking", () => {
-    expect(fixProblem({ date: "2026-12-10", today, to: "office", recorded: null })).toBe("Mark today instead");
+  it("sends today to marking, except asking to be marked in the office", () => {
+    expect(fixProblem({ date: "2026-12-10", today, to: "remote", recorded: null })).toBe("Mark today instead");
+    expect(fixProblem({ date: "2026-12-10", today, to: "office", recorded: null })).toBeNull();
+    expect(fixProblem({ date: "2026-12-10", today, to: "office", recorded: "remote" })).toBeNull();
+    expect(fixProblem({ date: "2026-12-10", today, to: "office", recorded: "office" })).toBe("That's already what's recorded");
   });
   it("refuses a day that hasn't happened", () => {
     expect(fixProblem({ date: "2026-12-11", today, to: "office", recorded: null })).toBe("You can't fix a day that hasn't happened yet");

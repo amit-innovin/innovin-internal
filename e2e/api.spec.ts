@@ -1,8 +1,11 @@
 import { expect, request, test, type APIRequestContext } from "@playwright/test";
 import { MOCK_URL } from "./mock-url";
 import { MAIN_URL } from "../playwright.config";
+import { nonWorkingReason } from "../lib/leave";
+import { todayIST } from "../lib/time";
 import { futureWorkday, futureWorkdayBeforeWorkday } from "./dates";
 import { LEGACY_WFH, LEGACY_WFH_CANCEL } from "./legacy-wfh";
+import { HI_PER_DAY } from "../lib/hi";
 import { dataUrl, jpeg, webp } from "./images";
 
 // HTTP-level verification of validation, auth, privacy, idempotency and abuse limits.
@@ -505,9 +508,12 @@ test.describe("API: behaviour", () => {
   });
 
   test("an approved leave can be cancelled only by its owner, and the days come back", async () => {
+    // Balances are for this year, so late in December book a day that is still in it.
+    const year = todayIST().slice(0, 4);
+    const day = FUTURE.startsWith(year) ? FUTURE : `${year}-12-${Array.from({ length: 31 }, (_, i) => String(31 - i)).find((d) => !nonWorkingReason(`${year}-12-${d.padStart(2, "0")}`))}`;
     const who = `cancel.${Date.now().toString(36)}@innovinlabs.com`;
     const ctx = await signedIn(who, "Cancel Person");
-    const req = await (await ctx.post("/api/away", { data: { type: "leave", leaveType: "cl", startDate: FUTURE, endDate: FUTURE } })).json();
+    const req = await (await ctx.post("/api/away", { data: { type: "leave", leaveType: "cl", startDate: day, endDate: day } })).json();
     const cl = async () => (await (await ctx.get("/api/leave")).json()).ledger.find((l: { type: string }) => l.type === "cl");
     const adm = await admin();
     expect((await adm.patch("/api/away", { data: { id: req.id, status: "approved" } })).status()).toBe(200);
@@ -623,7 +629,7 @@ test.describe("API: behaviour", () => {
     expect(bad.headers().location).toBe("/admin?tab=publish&done=invalid-event#events");
 
     const posted = await adm.post("/api/events", {
-      form: { title, category: "sports", startsAt: "2026-12-25T17:00", location: "Common area", body: "details" },
+      form: { title, category: "sports", startsAt: `${FUTURE}T17:00`, location: "Common area", body: "details" },
       maxRedirects: 0,
     });
     expect(posted.headers().location).toBe("/admin?tab=publish&done=event-posted#events");
@@ -632,7 +638,7 @@ test.describe("API: behaviour", () => {
     const ev = list.find((e: { title: string }) => e.title === title);
     expect(ev).toMatchObject({ title, category: "sports", location: "Common area", mine: false, answer: null, going: 0, endsAt: null });
     expect(ev.people).toBeUndefined(); // names come with a single event
-    expect(ev.startsAt).toBe("2026-12-25T11:30:00.000Z"); // 17:00 IST
+    expect(ev.startsAt).toBe(`${FUTURE}T11:30:00.000Z`); // 17:00 IST
     noRef(ev);
     expect(JSON.stringify(ev)).not.toContain("createdBy");
 
@@ -1207,8 +1213,8 @@ test.describe("Speak up and Feed reports (Stage 6)", () => {
 });
 
 test.describe("Say hi (Stage 7)", () => {
-  const person = async (opts: { on?: boolean; office?: boolean } = {}) => {
-    const ctx = await signedIn(email());
+  const person = async (opts: { on?: boolean; office?: boolean; name?: string } = {}) => {
+    const ctx = await signedIn(email(), opts.name);
     if (opts.office !== false) expect((await ctx.post("/api/days", { data: { mode: "office", lat: 12.9352, lng: 77.6241, accuracyM: 20 } })).status()).toBe(200);
     if (opts.on !== false) expect((await ctx.post("/api/hi/setting", { data: { on: true } })).status()).toBe(200);
     const me = (await (await ctx.get("/api/account")).json()).email as string;
@@ -1216,7 +1222,7 @@ test.describe("Say hi (Stage 7)", () => {
   };
   const hi = (from: APIRequestContext, to: string, kind: string, time?: string) => from.post("/api/hi", { data: { to, kind, time } });
 
-  test("waves need both people opted in and in the office, and stop at 3 a day", async () => {
+  test("waves need both people opted in and in the office, and stop at 10 a day", async () => {
     const a = await person(), b = await person(), c = await person(), d = await person();
     const off = await person({ on: false }), remote = await person({ office: false });
     expect((await hi(a.ctx, off.email, "wave")).status()).toBe(403);
@@ -1226,8 +1232,10 @@ test.describe("Say hi (Stage 7)", () => {
     expect((await hi(a.ctx, b.email, "chai")).status()).toBe(400); // an invite needs a time
     expect((await hi(a.ctx, b.email, "lunch", "23:00")).status()).toBe(400); // 9:00–19:00 only
     for (const to of [b, c, d]) expect((await hi(a.ctx, to.email, "wave")).status()).toBe(200);
-    const fourth = await hi(a.ctx, b.email, "five");
-    expect(fourth.status()).toBe(409);
+    for (let i = 3; i < HI_PER_DAY; i++) expect((await hi(a.ctx, b.email, "five")).status()).toBe(200);
+    const over = await hi(a.ctx, b.email, "five");
+    expect(over.status()).toBe(409);
+    expect(await over.json()).toMatchObject({ code: "limit" });
     const view = await (await a.ctx.get("/api/days")).json();
     expect(view.sayHi).toBe(true);
     expect(Object.keys(view.sent).sort()).toEqual([b.email, c.email, d.email].sort());
@@ -1248,12 +1256,10 @@ test.describe("Say hi (Stage 7)", () => {
     expect((await c.ctx.post("/api/hi/reply", { data: { id: wave.id, reply: "yes" } })).status()).toBe(409);
   });
 
-  test("one hi per person a day, invites only for later today, and replies count as unread", async () => {
+  test("the same person can get more than one hi, invites only for later today, and replies count as unread", async () => {
     const a = await person(), b = await person();
     expect((await hi(a.ctx, b.email, "wave")).status()).toBe(200);
-    const again = await hi(a.ctx, b.email, "thanks");
-    expect(again.status()).toBe(409);
-    expect(await again.json()).toMatchObject({ code: "already" });
+    expect((await hi(a.ctx, b.email, "thanks")).status()).toBe(200);
     const c = await person();
     const istNow = new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(11, 16);
     if (istNow > "09:00") expect((await hi(a.ctx, c.email, "lunch", "09:00")).status()).toBe(400); // already past today
@@ -1266,7 +1272,8 @@ test.describe("Say hi (Stage 7)", () => {
   });
 
   test("who's in, with emails, only reaches people who can wave", async () => {
-    const a = await person();
+    // A real name, so an email in the answer can only be a leak, not a display name.
+    const a = await person({ name: "Asha Rao" });
     const lurker = await person({ on: false });
     const remote = await person({ office: false });
     for (const viewer of [lurker, remote]) {
@@ -1456,13 +1463,43 @@ test.describe("Days › Request a fix and Admin › Review", () => {
     throw new Error("no fixable day");
   };
 
+  test("location not working: ask to be marked in today, an admin approves, and tea opens up", async () => {
+    const ctx = await signedIn(email());
+    const now = await days(ctx);
+    const today = now.days.find((d) => d.date === now.today)!;
+    test.skip(!today.working || !!today.closed, "today isn't a working day");
+    expect((await ctx.post("/api/days/fix", { data: { date: now.today, to: "office", reason: "location" } })).status()).toBe(201);
+    const fix = (await days(ctx)).days.find((d) => d.date === now.today)!.fix!;
+    expect(fix.status).toBe("pending");
+    expect((await (await admin()).post("/api/admin/fixes", { data: { id: fix.id, action: "approve" } })).status()).toBe(200);
+    const view = await (await ctx.get("/api/days")).json();
+    expect(view.me).toMatchObject({ mode: "office" });
+  });
+
+  test("taking tea or a pick back works without an office check-in; asking for one doesn't", async () => {
+    const ctx = await signedIn(email());
+    const adm = await admin();
+    const item = (await (await adm.post("/api/snacks", { data: { name: `Untake ${Date.now().toString(36)}`, shelf: true } })).json()).shelf.find((x: { name: string }) => x.name.startsWith("Untake"));
+    expect((await ctx.patch("/api/snacks", { data: { id: item.id, action: "pick" } })).status()).toBe(403);
+    expect((await ctx.patch("/api/snacks", { data: { id: item.id, action: "unpick" } })).status()).not.toBe(403);
+    expect((await ctx.post("/api/tea", { data: { round: "pm", going: true } })).status()).toBe(403);
+    expect((await ctx.post("/api/tea", { data: { round: "pm", going: null } })).status()).not.toBe(403);
+  });
+
+  test("the holidays in use are for admins", async () => {
+    expect((await (await signedIn(email())).get("/api/admin/holidays")).status()).toBe(401);
+    const years = await (await (await admin()).get("/api/admin/holidays")).json();
+    expect(years).toHaveLength(2);
+    expect(years[0]).toMatchObject({ year: Number(todayIST().slice(0, 4)), fromZoho: false });
+  });
+
   test("a member asks only about their own past days in the window, once per day", async () => {
     const ctx = await signedIn(email());
     const now = await days(ctx);
     const date = await missing(ctx);
     const old = (await days(ctx, before(before(now.month)))).days.find((d) => d.working && !d.fixable)!;
     const cases: [object, number][] = [
-      [{ date: now.today, to: "office", reason: "forgot" }, 400],
+      [{ date: now.today, to: "remote", reason: "forgot" }, 400],
       [{ date: FUTURE, to: "office", reason: "forgot" }, 400],
       [{ date: old.date, to: "office", reason: "forgot" }, 400],
       [{ date, to: "elsewhere", reason: "forgot" }, 400],

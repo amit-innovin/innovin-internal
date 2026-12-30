@@ -87,6 +87,16 @@ test.describe("Home", () => {
     await expect(card(page)).toContainText("Remote today");
     await page.reload();
     await expect(card(page)).toContainText("Remote today");
+
+    // Closing the app and opening it again, here or on another device, doesn't flip it back.
+    const again = await context.newPage();
+    await again.goto("/");
+    await again.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
+    await again.reload();
+    await expect(card(again)).toContainText("Remote today");
+    await again.waitForTimeout(2_500);
+    await expect(card(again)).toContainText("Remote today");
+    expect((await (await again.request.get("/api/days")).json()).me.mode).toBe("remote");
   });
 
   test("away from the office: says how far, and remote is one tap", async ({ page, context }) => {
@@ -128,6 +138,11 @@ test.describe("Home", () => {
     await workingToday(page);
     if (isMobile(page)) await card(page).getByRole("button", { name: "Mark attendance" }).click();
     await expect(page.getByText("Location is off for inhouse")).toBeVisible();
+    // At the office all the same: an admin can mark them in. It waits 5 s with Undo.
+    await page.getByRole("button", { name: "Ask an admin to mark me in" }).filter({ visible: true }).click();
+    await expect(page.getByText("Asked an admin to mark you in.").filter({ visible: true })).toBeVisible();
+    await toast(page, "Sending to admin…").getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("button", { name: "Ask an admin to mark me in" }).filter({ visible: true })).toBeVisible();
     await page.getByRole("button", { name: isMobile(page) ? /Working remotely/ : "Remote" }).filter({ visible: true }).first().click();
     await expect(card(page)).toContainText("Remote today");
   });
@@ -189,6 +204,9 @@ test.describe("Home", () => {
     const label = (await free.getAttribute("aria-label"))!.split(":")[0];
     await free.click();
     await expect(week.getByRole("button", { name: `${label}: planned, tap to skip` })).toBeVisible();
+    // A planned day is named beside the count, never added to it.
+    await expect(page.getByRole("link", { name: /^Office days 0 ?of \d/ })).toBeVisible();
+    await expect(page.getByText(/^1 planned · /)).toBeVisible();
     await toast(page, /^Planned /).getByRole("button", { name: "Undo" }).click();
     await expect(week.getByRole("button", { name: `${label}: tap to plan` })).toBeVisible();
   });

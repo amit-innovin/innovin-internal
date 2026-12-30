@@ -85,7 +85,7 @@ function pageCards(snacks: Snacks | undefined, devices: AdminDevices | undefined
           title: `${d.name} needs ${d.missing} more ${d.missing === 1 ? "pick" : "picks"} by ${hm(snacks.today.orderAt)}`,
           sub: `Group deal · ${d.joined ?? 0} of ${d.min} · ${picks} ${picks === 1 ? "pick" : "picks"} in total`, local: { snack: "deal" } });
       }
-    } else {
+    } else if (picks > 0) {
       cards.push({ id: "order", kind: "snack", urgent: true, href: "/admin/office?tab=shelf", since: null,
         title: `Place today’s snack order · ${picks} ${picks === 1 ? "pick" : "picks"}`, sub: `Picks closed at ${hm(snacks.today.orderAt)}`, local: { snack: "order" } });
     }
@@ -203,7 +203,7 @@ export function TodayPage() {
   const cards = useMemo(() => {
     if (!data) return [];
     const snoozed = new Set(data.snoozed ?? []);
-    const all: Card[] = [...data.needsYou, ...pageCards(snacks.data, devices.data).filter((c) => !snoozed.has(c.id))];
+    const all: Card[] = [...data.needsYou, ...pageCards(data.dayOff ? undefined : snacks.data, devices.data).filter((c) => !snoozed.has(c.id))];
     return sortNeeds(all).filter((c) => !gone.has(c.id));
   }, [data, snacks.data, devices.data, gone]);
 
@@ -327,7 +327,7 @@ const SHOW_LABEL: Record<RosterShow, string> = { all: "All", office: "In office"
 
 function detail(p: PersonRow, nudgedNow: boolean) {
   if (p.today === "office" || p.today === "remote") {
-    return `${p.today === "office" ? "Office" : "Remote"}${p.markedAt ? ` · ${timeAMPM(p.markedAt)}` : ""}${p.checkedOut ? " · checked out" : ""}`;
+    return p.today === "office" ? "Office" : "Remote"; // No check-in times in the app, admins included (owner decision, 30 Dec 2026).
   }
   if (p.today === "leave") return `${p.leaveType ? p.leaveType.toUpperCase() : "Leave"} · ${p.leaveStatus === "pending" ? "Pending" : "Approved"}`;
   const usual = p.schedule === "Not set" ? "Schedule not set" : p.exempt ? p.schedule : `Usually ${p.schedule}`;
@@ -381,7 +381,7 @@ function TeamToday({ data, nudged, run }: { data: AdminData; nudged: Set<string>
                   <span className="at-person-text"><b>{p.name}</b><span>{detail(p, nudgedNow)}</span></span>
                   <span className="at-month">{p.exempt ? "Exempt" : p.monthTarget !== null ? `${p.monthOfficeDays} of ${p.monthTarget}` : `${p.monthOfficeDays} d`}</span>
                 </Link>
-                {state === "out" && (
+                {state === "out" && !data.dayOff && (
                   <button type="button" className="at-btn at-btn-nudge" aria-pressed={done} disabled={done}
                     onClick={() => run({ op: "nudge", card, email: p.email, first: firstName(p.name) })} aria-label={done ? `${p.name} nudged` : `Nudge ${p.name}`}>
                     {done ? "Nudged" : "Nudge"}
@@ -392,7 +392,8 @@ function TeamToday({ data, nudged, run }: { data: AdminData; nudged: Set<string>
           })}
           {list.length === 0 && <li className="at-empty m3-small">No one here right now.</li>}
         </ul>
-        {(show === "all" || show === "out") && counts.out > 0 && (
+        {data.dayOff && <span className="m3-small">No reminders today: {data.dayOff}.</span>}
+        {!data.dayOff && (show === "all" || show === "out") && counts.out > 0 && (
           waiting.length > 0 && !allNudged
             ? <button type="button" className="at-btn at-btn-fill at-nudge-all" onClick={() => run({ op: "nudge", card: "nudge:all", n: waiting.length })}>Nudge all not in ({waiting.length})</button>
             : <span className="at-btn at-btn-muted at-nudge-all">Everyone not in was nudged</span>

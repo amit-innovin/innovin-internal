@@ -71,6 +71,9 @@ export class MarkDayError extends Error {
 }
 export type MarkDayInput = { mode: "office" | "remote" | "out" | "none"; date?: string; lat?: number; lng?: number; accuracyM?: number };
 
+// Tea or a snack pick taken off today's order because you're no longer in the office.
+export type Dropped = { tea: boolean; snack: boolean };
+
 export function useMarkDay() {
   const client = useQueryClient();
   return useMutation({
@@ -80,10 +83,10 @@ export function useMarkDay() {
         const body = await res.clone().json().catch(() => null);
         throw new MarkDayError(await readError(res), body?.code, body?.distanceM);
       }
-      return (await res.json()) as DaysView;
+      return (await res.json()) as DaysView & { dropped?: Dropped };
     },
     // Every screen that shows days (Home, Days, any month, notifications, and Admin views) refetches.
-    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: queryKeys.days() }), client.invalidateQueries({ queryKey: ["notifications"] }), client.invalidateQueries({ queryKey: ["admin"] })]),
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: queryKeys.days() }), client.invalidateQueries({ queryKey: ["notifications"] }), client.invalidateQueries({ queryKey: ["admin"] }), client.invalidateQueries({ queryKey: ["tea"] }), client.invalidateQueries({ queryKey: ["snacks"] })]),
   });
 }
 
@@ -153,9 +156,15 @@ function useClosedDayWrite(method: "POST" | "DELETE") {
       const res = await send("/api/admin/closed-days", { method, json: input });
       if (!res.ok) throw new Error(await readError(res));
     },
-    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ["closed-days"] }), client.invalidateQueries({ queryKey: queryKeys.days() })]),
+    onSuccess: async () => {
+      // A first load still in flight would otherwise answer with the list from before this change.
+      await client.cancelQueries({ queryKey: ["closed-days"] });
+      return Promise.all([client.invalidateQueries({ queryKey: ["closed-days"] }), client.invalidateQueries({ queryKey: queryKeys.days() })]);
+    },
   });
 }
+export type HolidayYear = { year: number; fromZoho: boolean; days: { date: string; name: string }[] };
+export const useHolidays = () => useQuery({ queryKey: ["admin", "holidays"], queryFn: () => fetchJSON<HolidayYear[]>("/api/admin/holidays") });
 export const useAddClosedDay = () => useClosedDayWrite("POST");
 export const useRemoveClosedDay = () => useClosedDayWrite("DELETE");
 

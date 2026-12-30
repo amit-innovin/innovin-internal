@@ -5,7 +5,7 @@ import { showUndoToast } from "@/components/m3/undo-toast";
 import type { DaysView } from "@/lib/days";
 import { distanceM } from "@/lib/geo";
 import { locationFailure } from "@/lib/locate";
-import { MarkDayError, useDays, useMarkDay } from "@/lib/queries";
+import { MarkDayError, useDays, useMarkDay, type Dropped } from "@/lib/queries";
 
 export type CheckInStep = "idle" | "checking" | "success" | "remote" | "outside" | "blocked" | "no-fix" | "closed" | "manual";
 const PROBLEMS: CheckInStep[] = ["outside", "blocked", "no-fix", "closed"];
@@ -13,12 +13,16 @@ const km = (m: number) => (m >= 1000 ? `${(m / 1000).toFixed(1)} km` : `${m} m`)
 
 const skipKey = (today: string) => `inhouse:auto-checkin-skip:${today}`;
 const readSkipped = (today: string) => {
-  try { return sessionStorage.getItem(skipKey(today)) === "1"; } catch { return false; }
+  try { return localStorage.getItem(skipKey(today)) === "1"; } catch { return false; }
 };
+// Kept in localStorage so it lasts the day, not just until the app is closed. The server also
+// remembers a change to remote (canAutoCheckInToday), which covers your other devices.
 const writeSkipped = (today: string, skip: boolean) => {
   try {
-    if (skip) sessionStorage.setItem(skipKey(today), "1");
-    else sessionStorage.removeItem(skipKey(today));
+    const old = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k) => k?.startsWith(skipKey("")) && k !== skipKey(today));
+    for (const k of old) localStorage.removeItem(k!);
+    if (skip) localStorage.setItem(skipKey(today), "1");
+    else localStorage.removeItem(skipKey(today));
   } catch { /* ignore private-browsing storage restrictions */ }
 };
 
@@ -43,16 +47,21 @@ export type CheckInController = {
   step: CheckInStep;
   distance: number | null;
   autoCheckedIn: boolean;
-  problem: { title: string; body: string } | null;
+  // canAsk: location is what's in the way, so an admin can mark them in instead.
+  problem: { title: string; body: string; canAsk: boolean } | null;
   canRemote: boolean;
   busy: boolean;
   checkIn: () => Promise<void>;
   checkInRemote: () => void;
   // Change today from office to remote. Automatic check-in stays off for the rest of the day, so
   // being near the office doesn't switch you straight back.
-  switchToRemote: (onDone?: () => void) => void;
+  switchToRemote: (onDone?: (dropped?: Dropped) => void) => void;
   dismiss: () => void;
 };
+
+// "Changed to remote today", plus anything taken off today's order because of it.
+export const remoteText = (d?: Dropped) =>
+  !d ? "Changed to remote today" : `Changed to remote today. Your ${d.tea && d.snack ? "tea and snack were" : d.tea ? "tea was" : "snack was"} taken off today's order`;
 
 const CheckInContext = createContext<CheckInController | null>(null);
 
@@ -84,11 +93,8 @@ function useCheckInEngine(enabled = true): CheckInController {
 
   const fail = useCallback((error: unknown, silent = false) => {
     checkingRef.current = false;
-    if (canUpgradeRemote(daysRef.current)) {
-      setStep("idle");
-      if (!silent) toast.error(error instanceof Error ? error.message : "That didn't work. Please try again.");
-      return;
-    }
+    // Trying to switch a remote day by itself fails quietly; a tap says why, like any other check-in.
+    if (silent && canUpgradeRemote(daysRef.current)) return setStep("idle");
     if (error instanceof MarkDayError && error.code === "outside") {
       setDistance(error.distanceM ?? null);
       return setStep("outside");
@@ -126,14 +132,11 @@ function useCheckInEngine(enabled = true): CheckInController {
       coords = (await position()).coords;
     } catch (error) {
       checkingRef.current = false;
-      if (upgrading) {
-        setStep("idle");
-        if (trigger === "manual") {
-          toast.error(locationFailure(error) === "blocked" ? "Turn on location permission to confirm you're at the office" : "Couldn't confirm your location");
-        }
-        return;
-      }
-      setStep(locationFailure(error));
+      if (upgrading && trigger === "auto") return setStep("idle");
+      const why = locationFailure(error);
+      // The message may already be on screen, so a tap that changes nothing still answers.
+      if (trigger === "manual") toast.error(why === "blocked" ? "Location is still off for inhouse" : "Couldn't confirm your location");
+      setStep(why);
       return;
     }
 
@@ -149,11 +152,7 @@ function useCheckInEngine(enabled = true): CheckInController {
       const d = Math.round(distanceM(coords.latitude, coords.longitude, latest.office.lat, latest.office.lng));
       if (d > latest.office.radiusM) {
         checkingRef.current = false;
-        if (stillUpgrading) {
-          setStep("idle");
-          if (trigger === "manual") toast.error(`You're about ${km(d)} from the office`);
-          return;
-        }
+        if (stillUpgrading && trigger === "auto") return setStep("idle");
         setDistance(d);
         setStep("outside");
         return;
@@ -290,11 +289,11 @@ function useCheckInEngine(enabled = true): CheckInController {
     markRef.current.mutate({ mode: "remote" }, { onSuccess: () => settle("remote", 1100), onError: (e) => fail(e) });
   }, [fail, settle]);
 
-  const switchToRemote = useCallback((onDone?: () => void) => {
+  const switchToRemote = useCallback((onDone?: (dropped?: Dropped) => void) => {
     const today = daysRef.current?.today;
     if (today) writeSkipped(today, true);
     setAutoCheckedIn(false);
-    markRef.current.mutate({ mode: "remote" }, { onSuccess: () => onDone?.(), onError: (e) => toast.error(e.message) });
+    markRef.current.mutate({ mode: "remote" }, { onSuccess: (r) => onDone?.(r.dropped), onError: (e) => toast.error(e.message) });
   }, []);
 
   switchRef.current = () => switchToRemote();
@@ -309,12 +308,13 @@ function useCheckInEngine(enabled = true): CheckInController {
           ? "The office is closed today"
           : "Location is off for inhouse",
     body: step === "outside"
-      ? "Office check-in happens automatically near the office. Working remotely today? Check in manually below."
+      ? "Working remotely today? Choose Remote. If you're at the office, try again or ask an admin to mark you in."
       : step === "no-fix"
-        ? "Indoors GPS was unavailable. Try checking office location again, or check in remotely below."
+        ? "GPS can be weak indoors. Try again, or ask an admin to mark you in."
         : step === "closed"
           ? "Check-in is off for today."
-          : "Turn on location permission for automatic office check-in, or check in remotely manually.",
+          : "Allow location for inhouse in your browser or phone settings, then tap In the office again. Can't turn it on? Ask an admin to mark you in.",
+    canAsk: step !== "closed",
   };
 
   return {

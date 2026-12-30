@@ -9,6 +9,7 @@ import { picOf } from "./pictures";
 import { isPlanned, plannedOn } from "./plan";
 import { attendanceLocation, isCheckedOut } from "./presence";
 import { id, store } from "./store";
+import { type DroppedOrders, dropOpenOrders } from "./today-orders";
 import { todayIST } from "./time";
 import { approvedZohoLeaveOn, pendingZohoLeaveOn, zohoLeave } from "./zoho-people";
 import { syncEmployeeJoinedOn, zohoYearHolidays } from "./zoho-sync";
@@ -112,13 +113,15 @@ export async function daysView(email: string, month: string) {
 
   const myMode = mine ? dayMode(mine) : null;
   const todayLeave = leaveStatus(today, todayZoho);
+  // Changing today from office to remote is a choice: being near the office mustn't undo it, on any device.
+  const choseRemote = myMode === "remote" && changes.some((c) => c.date === today && c.kind === "self" && c.to === "remote");
   return {
     today,
     month,
     fixableFrom: from,
     officeDays,
     office: officeLocation(),
-    canAutoCheckInToday: isWorkingDay(today, closed, effTodayHolidays) && !closed.has(today) && !todayLeave,
+    canAutoCheckInToday: isWorkingDay(today, closed, effTodayHolidays) && !closed.has(today) && !todayLeave && !choseRemote,
     summary: officeDaysSummary({ done, target, month, today, closed, holidays: zHolidays }),
     me: mine && myMode ? { mode: myMode, source: mine.source ?? null, at: mine.checkInAt, ...(mine.officeAt ? { officeAt: mine.officeAt } : {}), checkedOut: isCheckedOut(mine) } : null,
     // Your usual days plus single dates planned in or out ahead of time.
@@ -137,10 +140,16 @@ export async function daysView(email: string, month: string) {
 export type DaysView = Awaited<ReturnType<typeof daysView>>;
 
 export type MarkResult =
-  | { ok: true }
+  | { ok: true; dropped?: DroppedOrders }
   | { ok: false; status: 403 | 409 | 422 | 428; code: "locked" | "future" | "closed" | "outside" | "location-needed" | "not-checked-in" | "already-checked-out"; error: string; distanceM?: number };
 
-// One tap, today only: office is verified by location; remote records work-from-home;
+// Orders to mention only when something was actually taken off.
+export async function leftOffice(email: string): Promise<{ dropped?: DroppedOrders }> {
+  const dropped = await dropOpenOrders(email);
+  return dropped.tea || dropped.snack ? { dropped } : {};
+}
+
+// One tap, today only: office is verified by location (the position is checked, never stored); remote records work-from-home;
 // out checks out an active check-in. Past days are fixed by an admin.
 export async function markDay(input: { email: string; date: string; mode: DayMode | "out" | null; lat: number | null; lng: number | null; accuracyM: number | null }): Promise<MarkResult> {
   const today = todayIST();
@@ -152,7 +161,7 @@ export async function markDay(input: { email: string; date: string; mode: DayMod
   if (input.date === today) {
     if (input.mode === null) {
       await store.clearDay(input.email, today);
-      return { ok: true };
+      return { ok: true, ...(await leftOffice(input.email)) };
     }
     if (input.mode === "out") {
       const existing = await store.getAttendance(input.email, today);
@@ -162,9 +171,9 @@ export async function markDay(input: { email: string; date: string; mode: DayMod
       return { ok: true };
     }
     let source: AttendanceRow["source"] = "self";
-    let position = { lat: null as number | null, lng: null as number | null, accuracyM: null as number | null };
     let checkInAt = now;
     let officeAt: string | null = null;
+    const existing = await store.getAttendance(input.email, today);
     if (input.mode === "office") {
       const check = officeCheck({ lat: input.lat, lng: input.lng });
       if (!check.ok) {
@@ -173,16 +182,21 @@ export async function markDay(input: { email: string; date: string; mode: DayMod
           : { ok: false, status: 428, code: "location-needed", error: "Share your location once so we can check you're at the office" };
       }
       source = check.source;
-      if (check.source === "location") position = { lat: input.lat, lng: input.lng, accuracyM: input.accuracyM };
       // Preserve morning remote start time when the member later arrives at the office.
-      const existing = await store.getAttendance(input.email, today);
       if (existing && dayMode(existing) === "remote" && !isCheckedOut(existing)) {
         checkInAt = existing.checkInAt;
         officeAt = now;
       }
     }
-    await store.markDay({ id: id(), email: input.email, date: today, checkInAt, checkOutAt: null, checkedOut: false, officeAt, ...position, declaredMode: input.mode, source });
-    return { ok: true };
+    await store.markDay({ id: id(), email: input.email, date: today, checkInAt, checkOutAt: null, checkedOut: false, officeAt, lat: null, lng: null, accuracyM: null, declaredMode: input.mode, source });
+    if (input.mode === "office") {
+      // In by themselves after all: an ask to be marked in today has nothing left to do.
+      const asked = (await store.listFixRequests({ email: input.email })).find((f) => f.date === today && f.status === "pending");
+      if (asked) await store.decideFixRequest(asked.id, "pending", { status: "withdrawn", note: "", decidedBy: null, decidedAt: now });
+      return { ok: true };
+    }
+    if (dayMode(existing) === "office") await store.addAttendanceChange({ id: id(), email: input.email, date: today, from: "office", to: "remote", by: input.email, kind: "self", at: now });
+    return { ok: true, ...(await leftOffice(input.email)) };
   }
 
   // Members mark today only. Past days are fixed by an admin (owner ruling), with the change logged.

@@ -34,7 +34,7 @@ export function locationTag(lat: number | null | undefined, lng: number | null |
 }
 
 // Can "I'm in the office" be believed? The device must share a position inside the geofence,
-// read once when the person taps Check in (never tracked). The office network is not proof:
+// checked against the office and then dropped: positions are never stored. The office network is not proof:
 // the owner ruled it out as unreliable. If no office is configured (local development) there
 // is nothing to check against, and the mark is recorded as self-declared.
 export type OfficeCheck =

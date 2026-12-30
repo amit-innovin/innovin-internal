@@ -14,7 +14,7 @@ import { nonWorkingReason } from "@/lib/leave";
 import { useAdminPerson, useSetLeaveBalance, useSetPerson, type PersonMonth, type PersonRow } from "@/lib/queries";
 import { DayFixer, FixRequestBox, SavedNote, useSaved } from "./day-fixer";
 import { useLeaveDecision, usePersonDayFix, usePersonFixDecision, type Mode } from "./people-writes";
-import { Switch, dayLabel, hhmmIST, timeAMPM, todayIST, useMe } from "./ui";
+import { Switch, dayLabel, hhmmIST, todayIST, useMe } from "./ui";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const LEAVE_NAMES: Record<string, string> = { cl: "Casual", sl: "Sick", el: "Earned", fl: "Flexible" };
@@ -54,6 +54,7 @@ export function PersonPanel({ person, month, onClose, fixDate, onFixDate, nav }:
   const steps = data?.steps;
   const monthName = MONTH_NAMES[Number(month.slice(5)) - 1];
   const zohoMeta = [data?.zohoProfile?.employeeCode, data?.zohoProfile?.designation, data?.zohoProfile?.department].filter(Boolean).join(" · ");
+  const edits = (data?.changes ?? []).filter((c) => c.kind !== "self");
   const zohoByDate = new Map((data?.zohoAttendance ?? []).map((z) => [z.date, zohoWord(z.status, z.checkIn)]));
 
   // Switches and fields change here at once; the server catches up (and a failure puts them back).
@@ -205,7 +206,7 @@ export function PersonPanel({ person, month, onClose, fixDate, onFixDate, nav }:
               const n = Number(c.d.date.slice(8));
               const planned = c.kind === "future" && c.d.planned;
               const word = c.kind === "future" ? (planned ? "planned office day" : "nothing marked") : c.kind === "closed" ? (c.closed ?? "Office closed") : modeWord(c.kind === "none" ? null : c.kind);
-              const tip = `${dayLabel(c.d.date)}: ${word}${c.ask ? " · fix requested" : ""}${c.differs ? " · Zoho differs" : ""}${c.d.checkInAt && (c.kind === "office" || c.kind === "remote") ? ` · ${timeAMPM(c.d.checkInAt)}` : ""}`;
+              const tip = `${dayLabel(c.d.date)}: ${word}${c.ask ? " · fix requested" : ""}${c.differs ? " · Zoho differs" : ""}`;
               const attrs = { "data-k": c.kind, "data-planned": planned || undefined, "data-open": fixDate === c.d.date || undefined, "data-ask": !!c.ask || undefined, "data-today": c.d.date === today || undefined, title: tip };
               const inner = <>{n}{c.differs && <span className="ap-zdot" aria-hidden="true" />}</>;
               return c.kind === "future"
@@ -243,15 +244,14 @@ export function PersonPanel({ person, month, onClose, fixDate, onFixDate, nav }:
             return (
               <div key={d.date} className="ap-log-row">
                 <b>{dayLabel(d.date)} · {modeWord(d.mode)}</b>
-                {d.checkInAt && <span className="ap-xs ap-log-time">{timeAMPM(d.checkInAt)}{d.checkedOut ? " · Checked out" : ""}</span>}
                 <span className="ap-tag" style={{ background: src[1], color: src[2] }}>{src[0]}</span>
               </div>
             );
           }) : <span className="ap-xs">No days marked in {monthName}.</span>}
-          {!!data?.changes.length && (
+          {!!edits.length && (
             <div className="ap-sub-part">
               <span className="ap-lbl">Admin edits</span>
-              {data.changes.slice(0, 5).map((c) => <span key={c.id} className="ap-xs">• {dayLabel(c.date)} → {modeWord(c.to)} · {c.by.split("@")[0]}</span>)}
+              {edits.slice(0, 5).map((c) => <span key={c.id} className="ap-xs">• {dayLabel(c.date)} → {modeWord(c.to)} · {c.by.split("@")[0]}</span>)}
             </div>
           )}
           {data && (zList.length ? (

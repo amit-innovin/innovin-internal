@@ -1,165 +1,168 @@
 "use client";
-// Admin › People › Leaves & balances: pending leave approvals first, then all employee balances
-// (CL / SL / EL / FL + Earned eligibility + Zoho sync state) and recent leave history.
+// Admin › People › Leaves & balances (board: AdminPeople). Pending approvals first, with select and
+// Approve all; each decision is held 5 s with Undo (a reject can carry a reason the person sees).
+// Then everyone's balances, and recent decisions.
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CheckCircle2, ChevronRight, Palmtree, Search } from "lucide-react";
 import { Avatar } from "@/components/m3";
+import { waitingDays } from "@/lib/admin-people";
 import { displayBalances } from "@/lib/leave";
-import { useAllAway, useDecideAway, useLeaveOverview, type PersonRow } from "@/lib/queries";
-import { Loading, dayLabel, useSnack } from "./ui";
+import { useAllAway, useLeaveOverview, type AwayRequest, type PersonRow } from "@/lib/queries";
+import { useLeaveDecision } from "./people-writes";
+import { Loading, dayLabel, useMe } from "./ui";
 
-const LEAVE_SHORT: Record<string, string> = { cl: "CL", sl: "SL", el: "EL", fl: "FL" };
+const first = (name: string) => name.split(" ")[0];
+const range = (a: string, b: string) => (a === b ? dayLabel(a) : `${dayLabel(a)} – ${dayLabel(b)}`);
+const joined = (iso: string) => dayLabel(iso, { day: "numeric", month: "short", year: "numeric" });
 
-export function LeavesTab({ people, onPick }: { people: PersonRow[]; onPick: (email: string) => void }) {
+export function LeavesTab({ people, selected, onPick }: { people: PersonRow[]; selected: string | null; onPick: (email: string) => void }) {
   const overview = useLeaveOverview();
   const away = useAllAway();
-  const decide = useDecideAway();
-  const snack = useSnack();
+  const me = useMe().toLowerCase();
   const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const decide = useLeaveDecision<AwayRequest[]>(["admin", "away"], (d, v) =>
+    d?.map((r) => (r.id === v.id ? { ...r, status: v.status, decisionNote: v.note ?? "", decidedBy: me, decidedAt: new Date().toISOString() } : r)));
 
   const byEmail = useMemo(() => new Map(people.map((p) => [p.email, p])), [people]);
-  const pending = (away.data ?? []).filter((a) => a.type === "leave" && a.status === "pending");
-  const history = (away.data ?? []).filter((a) => a.type === "leave" && a.status !== "pending").slice(0, 15);
+  const nameOf = (email: string) => byEmail.get(email)?.name ?? email.split("@")[0];
+  const leaves = (away.data ?? []).filter((a) => a.type === "leave");
+  const pending = leaves.filter((a) => a.status === "pending");
+  const history = leaves.filter((a) => a.status !== "pending").slice(0, 15);
+  const zohoPending = (overview.data?.people ?? []).flatMap((p) => (p.summary.zoho?.data?.pending ?? []).map((row) => ({ email: p.email, name: p.name, ...row })));
+  const sel = pending.filter((r) => picked.has(r.id));
+  const total = pending.length + zohoPending.length;
+  const now = Date.now();
 
-  if (!overview.data) return <Loading what="leave balances" error={overview.error} onRetry={() => overview.refetch()} />;
+  const approve = (r: AwayRequest) => decide({ id: r.id, status: "approved", text: `Approving ${first(nameOf(r.email))}’s leave… they’re told when this closes` });
+  const reject = (r: AwayRequest) => {
+    const why = note.trim();
+    setRejecting(null); setNote("");
+    decide({ id: r.id, status: "rejected", note: why || undefined, text: `Rejecting ${first(nameOf(r.email))}’s leave${why ? " with your reason" : ""}… they’re told when this closes` });
+  };
+  const approveAll = () => { for (const r of sel) approve(r); setPicked(new Set()); };
+
+  if (!overview.data && !away.data) return <Loading what="leave" error={overview.error ?? away.error} onRetry={() => { overview.refetch(); away.refetch(); }} />;
 
   const needle = q.trim().toLowerCase();
-  const filteredPeople = overview.data.people.filter((p) => {
-    const meta = byEmail.get(p.email);
-    if (meta?.left) return false;
-    return !needle || p.name.toLowerCase().includes(needle) || p.email.includes(needle);
-  });
-  const zohoPending = overview.data.people.flatMap((p) =>
-    (p.summary.zoho?.data?.pending ?? []).map((row) => ({ email: p.email, name: p.name, ...row })),
-  );
+  const balances = (overview.data?.people ?? []).filter((p) => !byEmail.get(p.email)?.left && (!needle || p.name.toLowerCase().includes(needle) || p.email.includes(needle)));
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-      {/* Priority 1: Pending leave requests */}
-      <section aria-label="Pending leave requests" className="td-sec">
-        <div className="td-sech">
-          <h2 style={{ color: pending.length + zohoPending.length ? "var(--m3-tertiary)" : "var(--m3-on-surface)" }}>
-            Pending approvals {pending.length + zohoPending.length > 0 && `· ${pending.length + zohoPending.length}`}
-          </h2>
-          {pending.length > 0 && <Link href="/admin/review?q=leave&from=people" className="m3-btn m3-btn-tonal" style={{ height: 36 }}>Review one by one ›</Link>}
+    <div className="ap-leaves">
+      <section aria-labelledby="ap-pend-h" className="ap-lsec">
+        <div className="ap-lsec-head">
+          <h2 id="ap-pend-h" style={{ color: total ? "#65587B" : undefined }}>Pending approvals{total ? ` · ${total}` : ""}</h2>
+          {pending.length > 0 && (
+            <>
+              <button type="button" className="ap-link" onClick={() => setPicked(sel.length === pending.length ? new Set() : new Set(pending.map((r) => r.id)))}>{sel.length === pending.length ? "Select none" : "Select all"}</button>
+              <Link href="/admin/review?q=leave&from=people" className="ap-btn" data-tone="dark">Review one by one ›</Link>
+            </>
+          )}
         </div>
-        {pending.length > 0 || zohoPending.length > 0 ? (
-          <div className="m3a-card m3a-flush">
-            <ul className="m3a-list">
-              {pending.map((r) => {
-                const person = byEmail.get(r.email);
-                const name = person?.name ?? r.email;
-                return (
-                  <li key={r.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", flexWrap: "wrap" }}>
-                    <Avatar name={name} pic={person?.pic} size={40} />
-                    <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-                      <div style={{ fontWeight: 600 }}>{name} · {r.leaveType?.toUpperCase() ?? "Leave"}</div>
-                      <div className="m3-small">
-                        {r.startDate === r.endDate ? dayLabel(r.startDate) : `${dayLabel(r.startDate)} – ${dayLabel(r.endDate)}`} · {r.halfDay ? "Half day" : `${r.days} day${r.days === 1 ? "" : "s"}`}
-                      </div>
-                      {r.reason && <div className="m3-small" style={{ color: "var(--m3-on-surface)" }}>“{r.reason}”</div>}
-                    </div>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <button type="button" className="m3-btn m3-btn-filled" style={{ height: 36, padding: "0 14px" }} disabled={decide.isPending}
-                        onClick={() => decide.mutate({ id: r.id, status: "approved" }, { onSuccess: () => snack(`Approved ${name}'s leave`), onError: (e) => snack(e.message) })}>Approve</button>
-                      <button type="button" className="m3-btn m3-btn-outlined" style={{ height: 36, padding: "0 14px" }} disabled={decide.isPending}
-                        onClick={() => decide.mutate({ id: r.id, status: "rejected" }, { onSuccess: () => snack(`Rejected ${name}'s leave`), onError: (e) => snack(e.message) })}>Reject</button>
-                    </div>
-                  </li>
-                );
-              })}
-              {zohoPending.map((r) => (
-                <li key={`zp-${r.email}-${r.id}`} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 18px", flexWrap: "wrap" }}>
-                  <Avatar name={r.name} pic={byEmail.get(r.email)?.pic} size={40} />
-                  <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-                    <div style={{ fontWeight: 600 }}>{r.name} · {r.type}</div>
-                    <div className="m3-small">
-                      {r.from === r.to ? dayLabel(r.from) : `${dayLabel(r.from)} – ${dayLabel(r.to)}`} · {r.days} day{r.days === 1 ? "" : "s"} · Decides in Zoho People
-                    </div>
+        {sel.length > 0 && (
+          <div className="ap-bulk" role="group" aria-label="Selected leave requests">
+            <b>{sel.length} selected</b>
+            <button type="button" className="ap-btn" data-tone="bulk-ghost" onClick={() => setPicked(new Set())}>Clear</button>
+            <button type="button" className="ap-btn" data-tone="bulk" onClick={approveAll}>Approve all</button>
+          </div>
+        )}
+        {total > 0 ? (
+          <div className="ap-card ap-list">
+            {pending.map((r) => {
+              const name = nameOf(r.email);
+              const on = picked.has(r.id);
+              const wait = waitingDays(r.createdAt, now);
+              return (
+                <div key={r.id} className="ap-lrow-wrap">
+                  <div className="ap-lrow">
+                    <button type="button" role="checkbox" aria-checked={on} aria-label={`${on ? "Unselect" : "Select"} ${name}`} className="ap-check"
+                      onClick={() => setPicked((s) => { const n = new Set(s); if (on) n.delete(r.id); else n.add(r.id); return n; })}>{on ? "✓" : ""}</button>
+                    <Avatar name={name} pic={byEmail.get(r.email)?.pic} size={40} />
+                    <span className="ap-lrow-text">
+                      <b>{name} · {(r.leaveType ?? "Leave").toUpperCase()}</b>
+                      <span className="ap-xs">{range(r.startDate, r.endDate)} · {r.halfDay ? "Half day" : `${r.days} day${r.days === 1 ? "" : "s"}`}</span>
+                      {r.reason && <span className="ap-xs" style={{ color: "#181C20" }}>“{r.reason}”</span>}
+                    </span>
+                    <span className="ap-xs ap-wait" data-late={wait.late || undefined}>{wait.text}</span>
+                    <span className="ap-acts">
+                      <button type="button" className="ap-btn" data-tone="primary" onClick={() => approve(r)}>Approve</button>
+                      <button type="button" className="ap-btn" data-tone="decline" onClick={() => { setRejecting(r.id); setNote(""); }}>Reject…</button>
+                    </span>
                   </div>
-                  <span className="m3a-tag" style={{ background: "#FFDDB0", color: "#4A2800" }}>Zoho pending</span>
-                </li>
-              ))}
-            </ul>
+                  {rejecting === r.id && (
+                    <div className="ap-acts ap-rej">
+                      <input className="ap-field" style={{ flex: 1 }} value={note} maxLength={200} autoFocus aria-label="Reason (optional)" placeholder={`Reason ${first(name)} sees (optional)`}
+                        onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") reject(r); }} />
+                      <button type="button" className="ap-btn" data-tone="danger" onClick={() => reject(r)}>Reject</button>
+                      <button type="button" className="ap-btn" data-tone="ghost" onClick={() => setRejecting(null)}>Cancel</button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            {zohoPending.map((r) => (
+              <div key={`zp-${r.email}-${r.id}`} className="ap-lrow ap-lrow-zoho">
+                <Avatar name={r.name} pic={byEmail.get(r.email)?.pic} size={40} />
+                <span className="ap-lrow-text">
+                  <b>{r.name} · {r.type}</b>
+                  <span className="ap-xs">{range(r.from, r.to)} · {r.days} day{r.days === 1 ? "" : "s"} · Decides in Zoho People</span>
+                </span>
+                <span className="ap-tag" style={{ background: "#FFDDB0", color: "#4A2800" }}>Zoho pending</span>
+              </div>
+            ))}
           </div>
         ) : (
-          <div className="td-card" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <span className="m3-icon m3-tone-success" aria-hidden="true"><CheckCircle2 size={20} /></span>
-            <span className="td-grow"><b>No pending leave requests</b><span className="m3-small">Requests from Zoho People sync automatically; in-app requests appear here.</span></span>
+          <div className="ap-card ap-none">
+            <span className="ap-none-tick" aria-hidden="true">✓</span>
+            <span><b>No pending leave requests</b><span className="ap-xs" style={{ display: "block" }}>Requests from Zoho People sync automatically; in-app requests appear here.</span></span>
           </div>
         )}
       </section>
 
-      {/* Priority 2: Team Leave Balances */}
-      <section aria-label="Employee leave balances" className="td-sec">
-        <div className="td-sech" style={{ flexWrap: "wrap" }}>
-          <h2>Team balances · {overview.data.year}</h2>
-          <div style={{ position: "relative", minWidth: 220, flex: "0 1 280px" }}>
-            <label htmlFor="lv-q" className="vh">Search leave balances</label>
-            <Search size={18} aria-hidden="true" color="#41474D" style={{ position: "absolute", left: 12, top: 11 }} />
-            <input id="lv-q" type="search" className="m3a-field" style={{ height: 40, paddingLeft: 38, borderRadius: 20 }} placeholder="Search employee" value={q} onChange={(e) => setQ(e.target.value)} />
-          </div>
+      <section aria-labelledby="ap-bal-h" className="ap-lsec">
+        <div className="ap-lsec-head">
+          <h2 id="ap-bal-h">Team balances · {overview.data?.year ?? new Date().getFullYear()}</h2>
+          <input type="search" className="ap-field ap-lsearch" aria-label="Search leave balances" placeholder="Search employee" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <div className="m3a-card m3a-flush">
-          {filteredPeople.map((p) => {
+        <div className="ap-card ap-list">
+          {!overview.data ? <Loading what="leave balances" error={overview.error} onRetry={() => overview.refetch()} /> : balances.map((p) => {
             const bal = displayBalances(p.summary);
             const extra = (p.summary.zoho?.data?.extraBalances ?? []).filter((e) => e.remaining !== null);
-            const effectiveJoined = p.joinedOn ?? p.zohoProfile?.joinedOn ?? null;
+            const joinedOn = p.joinedOn ?? p.zohoProfile?.joinedOn ?? null;
             return (
-              <button key={p.email} type="button" className="m3a-roster-row"
-                onClick={() => onPick(p.email)}>
-                <Avatar name={p.name} pic={byEmail.get(p.email)?.pic} size={40} />
-                <div style={{ flex: "1 1 180px", minWidth: 0 }}>
-                  <div style={{ fontWeight: 600 }}>{p.name}</div>
-                  <div className="m3-small">
-                    {effectiveJoined ? `Joined ${dayLabel(effectiveJoined)}` : "Joining date missing"} · {bal.source}
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                  {bal.rows.map((l) => (
-                    <span key={l.type} className="m3a-tag" style={{ background: "#F1F4FA", color: "#181C20" }}>
-                      {LEAVE_SHORT[l.type] ?? l.type.toUpperCase()}: <b style={{ marginLeft: 3 }}>{l.remaining ?? "—"}</b>
-                    </span>
-                  ))}
-                  {extra.map((l) => (
-                    <span key={l.id} className="m3a-tag" style={{ background: "#F1F4FA", color: "#181C20" }}>
-                      {l.code ?? l.name}: <b style={{ marginLeft: 3 }}>{l.remaining}</b>
-                    </span>
-                  ))}
-                </div>
-                <ChevronRight size={18} color="var(--m3-on-surface-variant)" aria-hidden="true" style={{ flex: "none" }} />
+              <button key={p.email} type="button" className="ap-brow" aria-current={selected === p.email || undefined} onClick={() => onPick(p.email)}>
+                <Avatar name={p.name} pic={byEmail.get(p.email)?.pic} size={36} />
+                <span className="ap-lrow-text">
+                  <b>{p.name}</b>
+                  <span className="ap-xs" style={{ color: joinedOn ? undefined : "#8A4A00" }}>{joinedOn ? `Joined ${joined(joinedOn)}` : "Joining date missing"} · {bal.fromZoho ? "Zoho snapshot" : "App requests"}</span>
+                </span>
+                <span className="ap-btags">
+                  {bal.rows.map((l) => <span key={l.type} className="ap-tag ap-tag-bal">{l.type.toUpperCase()}: <b>{l.remaining ?? "—"}</b></span>)}
+                  {extra.map((l) => <span key={l.id} className="ap-tag ap-tag-bal">{l.code ?? l.name}: <b>{l.remaining}</b></span>)}
+                </span>
+                <span aria-hidden="true" style={{ color: "#41474D" }}>›</span>
               </button>
             );
           })}
-          {filteredPeople.length === 0 && (
-            <div style={{ padding: "18px 20px", display: "flex", alignItems: "center", gap: 10, color: "var(--m3-on-surface-variant)" }}>
-              <Palmtree size={18} aria-hidden="true" />
-              <span className="m3-body">No matching employees.</span>
-            </div>
-          )}
+          {overview.data && balances.length === 0 && <p className="ap-empty">No matching employees.</p>}
         </div>
       </section>
 
-      {/* Priority 3: Recent Decisions */}
       {history.length > 0 && (
-        <section aria-label="Recent leave history" className="td-sec">
-          <div className="td-sech"><h2>Recent leave decisions</h2></div>
-          <div className="m3a-card m3a-flush">
-            <ul className="m3a-list">
-              {history.map((r) => {
-                const name = byEmail.get(r.email)?.name ?? r.email;
-                return (
-                  <li key={r.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 18px", flexWrap: "wrap" }}>
-                    <div style={{ flex: 1, minWidth: 180 }}>
-                      <div style={{ fontWeight: 600 }}>{name} · {r.leaveType?.toUpperCase() ?? "Leave"} ({r.days}d)</div>
-                      <div className="m3-small">{r.startDate === r.endDate ? dayLabel(r.startDate) : `${dayLabel(r.startDate)} – ${dayLabel(r.endDate)}`}{r.decidedBy ? ` · Decided by ${r.decidedBy}` : ""}</div>
-                    </div>
-                    <span className="m3a-tag" style={r.status === "approved" ? { background: "#CDEBD6", color: "#0B3D1F" } : { background: "#EBEEF4", color: "#41474D" }}>{r.status}</span>
-                  </li>
-                );
-              })}
-            </ul>
+        <section aria-labelledby="ap-hist-h" className="ap-lsec">
+          <h2 id="ap-hist-h" className="ap-lsec-title">Recent leave decisions</h2>
+          <div className="ap-card ap-list">
+            {history.map((r) => (
+              <div key={r.id} className="ap-lrow">
+                <span className="ap-lrow-text">
+                  <b>{nameOf(r.email)} · {(r.leaveType ?? "Leave").toUpperCase()} ({r.halfDay ? "half day" : `${r.days} day${r.days === 1 ? "" : "s"}`})</b>
+                  <span className="ap-xs">{range(r.startDate, r.endDate)}{r.decidedBy ? ` · Decided by ${nameOf(r.decidedBy)}` : ""}{r.decisionNote ? ` · “${r.decisionNote}”` : ""}</span>
+                </span>
+                <span className="ap-tag" style={r.status === "approved" ? { background: "#CDEBD6", color: "#0B3D1F" } : { background: "#EBEEF4", color: "#41474D" }}>{r.status}</span>
+              </div>
+            ))}
           </div>
         </section>
       )}

@@ -1,7 +1,7 @@
 // What the admin area shows: today across the office & remote, leave balances/requests,
 // and full attendance + employee details (all gated behind isAdmin()).
 import { closedMap, dayMode } from "./days";
-import { holidaysFor, isWorkingDay, NO_CLOSED } from "./leave";
+import { holidaysFor, isWorkingDay, nonWorkingReason } from "./leave";
 import { summarize } from "./leave-data";
 import { countOfficeDays, monthBounds, officeDayTarget, scheduleLabel } from "./office-days";
 import { isPlanned } from "./plan";
@@ -13,7 +13,7 @@ import { store } from "./store";
 import { todayIST } from "./time";
 import { approvedZohoLeaveOn, pendingZohoLeaveOn, zohoAttendance, zohoLeave, zohoTeamLeave, type ZohoLeaveRecord } from "./zoho-people";
 import { syncEmployeeJoinedOn, syncEmployeesWithZoho, zohoYearHolidays } from "./zoho-sync";
-import type { AttendanceRow, AttendanceSource, AwayRow, EmployeeRow } from "./types";
+import type { AttendanceRow, AttendanceSource, AwayRow, DayMode, EmployeeRow } from "./types";
 import type { Pic } from "./picture-choices";
 import { picOf } from "./pictures";
 
@@ -149,7 +149,7 @@ export async function personMonth(email: string, month: string) {
     zohoLeave(email, year),
     zohoYearHolidays(year),
     zohoAttendance(email, first, today < last ? today : last),
-    store.listFixRequests({ email, status: "pending" }),
+    store.listFixRequests({ email }),
   ]);
   const officeDays = emp?.officeDays ?? [];
   const holidays = holidaysFor(year, zohoHolidays);
@@ -209,8 +209,9 @@ export async function personMonth(email: string, month: string) {
       : null,
     zohoProfile: zohoProfile ?? null,
     zohoAttendance: zohoAtt.entries.map(({ date, status, checkIn }) => ({ date, status, checkIn })),
-    // Their requests to fix a past day, waiting in Admin › Review.
-    fixes: fixRows.map(({ id, date, to, reason }) => ({ id, date, to, reason })),
+    // Their requests to fix a past day, waiting in Admin › Review, and the days an approved one changed.
+    fixes: fixRows.filter((f) => f.status === "pending").map(({ id, date, from, to, reason, createdAt }) => ({ id, date, from, to, reason, createdAt })),
+    approvedFixes: fixRows.filter((f) => f.status === "approved" && f.date >= first && f.date <= last).map((f) => f.date),
     days,
     summary: { office: officeCount, remote: remoteCount, leave: leaveCount, planned: plannedCount, target },
     changes,
@@ -235,17 +236,17 @@ export async function personMonth(email: string, month: string) {
 }
 export type PersonMonth = Awaited<ReturnType<typeof personMonth>>;
 
-// The People grid: everyone's month across office, remote, leave and closed days, plus check-in times, statuses and totals.
+// The People grid: everyone's month, every day of it (closed days carry why), across office, remote
+// and leave, plus check-in times (for Undo), each person's pending fix requests, and totals.
 export async function teamMonth(month: string, today = todayIST()) {
   const { first, last } = monthBounds(month);
   const year = Number(month.slice(0, 4));
-  const [closed, rawEmployees, zohoHolidays] = await Promise.all([closedMap(first, last), store.listEmployees(), zohoYearHolidays(year)]);
+  const [closed, rawEmployees, zohoHolidays, fixRows] = await Promise.all([closedMap(first, last), store.listEmployees(), zohoYearHolidays(year), store.listFixRequests({ status: "pending" })]);
   const { employees } = await syncEmployeesWithZoho(rawEmployees);
-  const days: { date: string; closed: boolean; future: boolean }[] = [];
+  const days: { date: string; closed: string | null; future: boolean }[] = [];
   for (let d = 1; d <= Number(last.slice(8)); d++) {
     const date = `${month}-${String(d).padStart(2, "0")}`;
-    const isClosed = closed.has(date);
-    if (isClosed || isWorkingDay(date, NO_CLOSED, zohoHolidays)) days.push({ date, closed: isClosed, future: date > today });
+    days.push({ date, closed: nonWorkingReason(date, closed, zohoHolidays), future: date > today });
   }
   // Each person's own attendance and leave (all of it: a capped "newest N" list would drop old months).
   const [rows, allAway, zoho] = await Promise.all([
@@ -262,6 +263,8 @@ export async function teamMonth(month: string, today = todayIST()) {
   const people = employees.map((e, i) => {
     const marks: Record<string, "office" | "remote" | "leave"> = {};
     const times: Record<string, { checkInAt: string; checkedOut: boolean; source: AttendanceSource | null }> = {};
+    const fixes: Record<string, { id: string; from: DayMode | null; to: DayMode; reason: string; createdAt: string }> = {};
+    for (const f of fixRows) if (f.email === e.email && f.date >= first && f.date <= last) fixes[f.date] = { id: f.id, from: f.from, to: f.to, reason: f.reason, createdAt: f.createdAt };
     const empAway = awayByEmail.get(e.email) ?? [];
     let office = 0, remote = 0, leave = 0;
     for (const { date, closed: shut, future } of days) {
@@ -279,8 +282,9 @@ export async function teamMonth(month: string, today = todayIST()) {
       }
     }
     const target = officeDayTarget({ joinedOn: e.joinedOn ?? null, officeExempt: e.officeExempt ?? false }, month, zohoHolidays);
-    return { email: e.email, name: e.name || e.email.split("@")[0], pic: picOf(e), role: e.role, exempt: e.officeExempt ?? false, left: !!e.leftOn, marks, times, office, remote, leave, target };
+    return { email: e.email, name: e.name || e.email.split("@")[0], pic: picOf(e), role: e.role, exempt: e.officeExempt ?? false, left: !!e.leftOn, marks, times, fixes, office, remote, leave, target };
   });
-  return { month, today, days, people };
+  // Every pending fix request, any month: the "N fix requests waiting ›" link opens Review's queue.
+  return { month, today, days, people, fixesWaiting: fixRows.length };
 }
 export type TeamMonth = Awaited<ReturnType<typeof teamMonth>>;

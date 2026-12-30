@@ -1,105 +1,163 @@
 "use client";
-// Admin › People: team attendance grid + full employee directory + Leaves & balances tab.
-// Selecting any employee opens PersonPanel with every attendance, check-in/out, leave, and profile control.
+// Admin › People (board: AdminPeople). Attendance & directory: search, filter chips with counts,
+// and the month grid. Tap a day to fix it (a popover; a bottom sheet on a phone); pending fix
+// requests ring their day. Picking someone opens their panel (full screen below 1120px).
+// The Leaves & balances view lives in leaves-tab.tsx.
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useWorkspaceReplace } from "@/components/m3/workspace-link";
-import { useMemo, useState } from "react";
-import { Building2, ChevronLeft, ChevronRight, Laptop, Palmtree, Search, Users } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Avatar } from "@/components/m3";
+import { Sheet } from "@/components/m3/sheet";
+import { useWorkspaceReplace } from "@/components/m3/workspace-link";
+import { dayKind, modeWord, progressTag, MONTH_NAMES, type DayKind } from "@/lib/admin-people";
 import { useAdminOverview, useTeamMonth, type PersonRow, type TeamMonth } from "@/lib/queries";
+import { DayFixer, useSaved } from "./day-fixer";
+import { isTyping, useInboxKeys, useWide } from "./inbox";
 import { LeavesTab } from "./leaves-tab";
 import { PersonPanel } from "./person-panel";
-import { Chips, Loading, PageHead, Tabs, dayLabel, timeAMPM, todayIST } from "./ui";
+import { useTeamDayFix, useTeamFixDecision, type Mode } from "./people-writes";
+import { Loading, PageHead, dayLabel, hhmmIST, todayIST } from "./ui";
 
 type Tab = "attendance" | "leaves";
 type Filter = "all" | "office" | "remote" | "leave" | "exempt" | "admin" | "left";
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const FILTERS: [Filter, string][] = [["all", "Everyone"], ["office", "In office"], ["remote", "Remote"], ["leave", "On leave"], ["exempt", "Exempt"], ["admin", "Admins"], ["left", "Left"]];
 const shiftMonth = (month: string, by: number) => { const d = new Date(`${month}-01T00:00:00Z`); d.setUTCMonth(d.getUTCMonth() + by); return d.toISOString().slice(0, 7); };
-const MARK: Record<"office" | "remote" | "leave" | "closed" | "out", [string, string, string]> = {
-  office: ["#006493", "0", "In office"],
-  remote: ["#D3E5F5", "1px solid #6BA2C8", "Remote"],
-  leave: ["#EBDCFF", "1px solid #7D5BA6", "On leave"],
-  closed: ["transparent", "1px dashed #71787E", "Office closed"],
-  out: ["transparent", "1px solid #C1C7CE", "Not in"],
-};
+const first = (name: string) => name.split(" ")[0];
+type TeamPerson = TeamMonth["people"][number];
 
-function OfficeDays({
-  team, people, selected, onPick, month, onMonth,
-}: {
-  team: TeamMonth | undefined; people: TeamMonth["people"]; selected: string | null; onPick: (email: string) => void; month: string; onMonth: (m: string) => void;
+// Cell look per kind (board: MARK). Future days stay empty.
+const DOT: Record<DayKind, [string, string]> = {
+  office: ["#006493", "0"], remote: ["#D3E5F5", "1px solid #6BA2C8"], leave: ["#EBDCFF", "1px solid #7D5BA6"],
+  closed: ["transparent", "1px dashed #71787E"], none: ["transparent", "1px solid #C1C7CE"], future: ["transparent", "0"],
+};
+const LEGEND: [string, string, string, string][] = [
+  ["Office", "#006493", "0", "none"], ["Remote", "#D3E5F5", "1px solid #6BA2C8", "none"], ["Leave", "#EBDCFF", "1px solid #7D5BA6", "none"],
+  ["Closed", "transparent", "1px dashed #71787E", "none"], ["Not marked", "transparent", "1px solid #C1C7CE", "none"], ["Fix requested", "transparent", "1px solid #C1C7CE", "0 0 0 2px #E7A33E"],
+];
+
+type Pop = { email: string; date: string; left: number; top: number; above: boolean };
+
+function Grid({ team, people, month, thisMonth, selected, onPick, onMonth, pop, setPop, wide }: {
+  team: TeamMonth; people: TeamPerson[]; month: string; thisMonth: string; selected: string | null;
+  onPick: (email: string | null) => void; onMonth: (m: string) => void; pop: Pop | null; setPop: (p: Pop | null) => void; wide: boolean;
 }) {
-  const monthName = MONTHS[Number(month.slice(5)) - 1];
-  const year = month.slice(0, 4);
-  const thisMonth = todayIST().slice(0, 7);
-  const heading = year === thisMonth.slice(0, 4) ? `Office days · ${monthName}` : `Office days · ${monthName} ${year}`;
+  const card = useRef<HTMLElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  // A narrow screen opens the month scrolled to today, not to the 1st.
+  const todayAt = team.days.findIndex((d) => d.date === team.today);
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && todayAt >= 0) el.scrollLeft = Math.max(0, todayAt * 18 - (el.clientWidth - 184) / 2);
+  }, [month, todayAt]);
+  const fix = useTeamDayFix(month);
+  const decide = useTeamFixDecision(month);
+  const [saved, track] = useSaved();
+  const monthName = MONTH_NAMES[Number(month.slice(5)) - 1];
+  const title = `Office days · ${monthName}${month === thisMonth ? "" : ` ${month.slice(0, 4)}`}`;
+  const waiting = team.fixesWaiting;
+
+  const openCell = (e: MouseEvent<HTMLButtonElement>, p: TeamPerson, date: string) => {
+    if (pop?.email === p.email && pop.date === date) { setPop(null); return; }
+    const box = card.current?.getBoundingClientRect(), cell = e.currentTarget.getBoundingClientRect();
+    const width = box?.width ?? 600;
+    const left = box ? Math.max(8, Math.min(cell.left - box.left + cell.width / 2 - 145, width - 298)) : 8;
+    const above = cell.bottom + 300 > window.innerHeight && cell.top > 320;
+    const top = box ? (above ? cell.top - box.top - 6 : cell.bottom - box.top + 6) : 0;
+    setPop({ email: p.email, date, left, top, above });
+    if (wide) onPick(p.email);
+  };
+
+  const popPerson = pop ? team.people.find((p) => p.email === pop.email) : undefined;
+  const popDay = pop ? team.days.find((d) => d.date === pop.date) : undefined;
+  let fixer = null;
+  if (pop && popPerson && popDay) {
+    const kind = dayKind(popDay, popPerson.marks[popDay.date]);
+    const ask = popPerson.fixes[popDay.date] ?? null;
+    const t = popPerson.times[popDay.date];
+    const prevMode: Mode = kind === "office" || kind === "remote" ? kind : "none";
+    const prevTime = t ? hhmmIST(t.checkInAt) : undefined;
+    fixer = (
+      <DayFixer closeButton={wide} title={`${dayLabel(popDay.date)} · ${popPerson.name}`} kind={kind} closed={popDay.closed} saved={saved.fx ?? ""} first={first(popPerson.name)} ask={ask}
+        onClose={() => setPop(null)}
+        onSet={(mode) => void track("fx", () => fix({
+          email: popPerson.email, date: popDay.date, mode, checkInTime: prevMode !== "none" ? prevTime : undefined,
+          prev: { mode: prevMode, checkInTime: prevTime }, text: `${dayLabel(popDay.date)} → ${modeWord(mode === "none" ? null : mode)} for ${first(popPerson.name)}`,
+        }))}
+        onApprove={() => ask && decide({ id: ask.id, email: popPerson.email, date: popDay.date, action: "approve", to: ask.to, text: `Approving ${first(popPerson.name)}’s fix for ${dayLabel(popDay.date)}…` })}
+        onDecline={(note) => ask && decide({ id: ask.id, email: popPerson.email, date: popDay.date, action: "decline", to: ask.to, note, text: "Declining with your note…" })} />
+    );
+  }
+
   return (
-    <section aria-labelledby="grid-h" className="m3a-card m3a-flush">
-      <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "12px 10px 8px 20px" }}>
-        <h2 id="grid-h" className="m3-title" style={{ flex: 1 }}>{heading}</h2>
-        <button type="button" className="m3-btn m3-btn-text" aria-label="Previous month" style={{ width: 40, height: 40, borderRadius: 20, padding: 0 }} onClick={() => onMonth(shiftMonth(month, -1))}><ChevronLeft size={20} aria-hidden="true" /></button>
-        <button type="button" className="m3-btn m3-btn-text" aria-label="Next month" style={{ width: 40, height: 40, borderRadius: 20, padding: 0 }} disabled={month >= thisMonth} onClick={() => onMonth(shiftMonth(month, 1))}><ChevronRight size={20} aria-hidden="true" /></button>
+    <section ref={card} aria-labelledby="ap-grid-h" className="ap-card ap-grid-card">
+      <div className="ap-grid-head">
+        <h2 id="ap-grid-h">{title}</h2>
+        {waiting > 0 && <Link href="/admin/review?q=fix&from=people" className="ap-fixlink">{waiting} fix request{waiting === 1 ? "" : "s"} waiting ›</Link>}
+        <button type="button" className="ap-mbtn" aria-label="Previous month" onClick={() => onMonth(shiftMonth(month, -1))}>‹</button>
+        <button type="button" className="ap-mbtn" aria-label="Next month" disabled={month >= thisMonth} onClick={() => onMonth(shiftMonth(month, 1))}>›</button>
       </div>
-      {!team ? <div style={{ padding: "8px 20px 20px" }}><span className="m3-small">Loading the month…</span></div> : (
-        <div className="td-hscroll" style={{ position: "relative" }}>
-          <table style={{ borderCollapse: "collapse", width: "max-content", minWidth: "100%" }}>
-            <thead>
-              <tr>
-                <th scope="col" className="m3a-sticky" style={{ background: "var(--m3-surface)", textAlign: "left", padding: "6px 12px 8px 20px" }}><span className="vh">Person</span></th>
-                {team.days.map((d) => {
-                  const dt = new Date(`${d.date}T00:00:00Z`);
-                  return (
-                    <th key={d.date} scope="col" style={{ width: 34, padding: "6px 0 8px", textAlign: "center", fontSize: 12, lineHeight: "16px", fontWeight: 600, color: d.date === team.today ? "var(--m3-primary)" : "var(--m3-on-surface-variant)" }}>
-                      <span aria-hidden="true" style={{ display: "block", fontSize: 11, fontWeight: 500 }}>{"SMTWTFS"[dt.getUTCDay()]}</span>
-                      <span aria-hidden="true">{dt.getUTCDate()}</span>
-                      <span className="vh">{dayLabel(d.date)}</span>
-                    </th>
-                  );
-                })}
-              </tr>
-            </thead>
-            <tbody>
-              {people.map((p) => {
-                const on = p.email === selected;
-                const bg = on ? "#E8F1FA" : "var(--m3-surface)";
-                const progress = p.exempt ? `${p.office}d` : p.target !== null ? `${p.office}/${p.target}` : `${p.office}d`;
+      <div className="ap-grid-scroll" ref={scroller}>
+        <table className="ap-grid">
+          <thead>
+            <tr>
+              <th scope="col" className="ap-name-col"><span className="vh">Person</span></th>
+              {team.days.map((d) => {
+                const dt = new Date(`${d.date}T00:00:00Z`);
                 return (
-                  <tr key={p.email} className="m3a-trow" data-selected={on ? "true" : undefined} style={{ background: bg }}>
-                    <th scope="row" className="m3a-sticky" style={{ background: bg, padding: 0, textAlign: "left" }}>
-                      <button type="button" aria-current={on ? "true" : undefined} onClick={() => onPick(p.email)}
-                        style={{ border: 0, background: "transparent", width: "100%", minHeight: 50, padding: "6px 10px 6px 20px", fontFamily: "inherit", fontSize: 14, fontWeight: 600, color: "var(--m3-on-surface)", textAlign: "left", whiteSpace: "nowrap", cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
-                        <span aria-hidden="true"><Avatar name={p.name} pic={p.pic} size={26} /></span>
-                        <span style={{ flex: 1 }}>{p.name}</span>
-                        <span aria-hidden="true" className="m3-small" style={{ fontWeight: 600, background: "#EEF3F8", color: "#181C20", padding: "2px 7px", borderRadius: 8 }}>{progress}</span>
-                        <ChevronRight size={14} aria-hidden="true" style={{ opacity: on ? 1 : 0.35, flex: "none" }} />
-                      </button>
-                    </th>
-                    {team.days.map((d) => {
-                      const kind = d.closed ? "closed" : d.future ? null : p.marks[d.date] ?? "out";
-                      const [fill, border, label] = kind ? MARK[kind] : ["transparent", "0", ""];
-                      const tm = p.times?.[d.date];
-                      const tip = tm ? `${dayLabel(d.date)}: ${label} (${timeAMPM(tm.checkInAt)}${tm.checkedOut ? " · Checked out" : ""})` : label ? `${dayLabel(d.date)}: ${label}` : undefined;
-                      return (
-                        <td key={d.date} style={{ textAlign: "center", padding: 0 }} title={tip}>
-                          <span aria-hidden="true" style={{ display: "inline-block", width: 14, height: 14, borderRadius: 7, boxSizing: "border-box", background: fill, border }} />
-                          {label && <span className="vh">{dayLabel(d.date)}: {label}</span>}
-                        </td>
-                      );
-                    })}
-                  </tr>
+                  <th key={d.date} scope="col" data-today={d.date === team.today || undefined}>
+                    <span aria-hidden="true">{"SMTWTFS"[dt.getUTCDay()]}<br />{dt.getUTCDate()}</span>
+                    <span className="vh">{dayLabel(d.date)}</span>
+                  </th>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      {team && people.length === 0 && <p className="m3-body" style={{ margin: 0, padding: "16px 20px", color: "var(--m3-on-surface-variant)" }}>No one matches. Try another name or filter.</p>}
-      <div className="m3-small m3a-topline" style={{ display: "flex", flexWrap: "wrap", gap: "8px 16px", padding: "12px 20px 14px", background: "#FAFBFD" }}>
-        <span className="m3a-key"><i style={{ background: "#006493" }} />In office</span>
-        <span className="m3a-key"><i style={{ background: "#D3E5F5", border: "1px solid #6BA2C8" }} />Remote</span>
-        <span className="m3a-key"><i style={{ background: "#EBDCFF", border: "1px solid #7D5BA6" }} />Leave</span>
-        <span className="m3a-key"><i style={{ border: "1px dashed #71787E" }} />Closed</span>
-        <span className="m3a-key"><i style={{ border: "1px solid #C1C7CE" }} />Not in</span>
+            </tr>
+          </thead>
+          <tbody>
+            {people.map((p) => {
+              const on = p.email === selected;
+              const prog = progressTag(p.office, p.target, p.exempt);
+              const hasFix = Object.keys(p.fixes).length > 0;
+              return (
+                <tr key={p.email} data-on={on || undefined}>
+                  <th scope="row" className="ap-name-col">
+                    <button type="button" className="ap-name" aria-pressed={on} onClick={() => { setPop(null); onPick(on ? null : p.email); }}>
+                      <span aria-hidden="true"><Avatar name={p.name} pic={p.pic} size={24} /></span>
+                      <span className="ap-name-text">{p.name}</span>
+                      {hasFix && <span className="ap-fixdot" title="Fix requested"><span className="vh">, fix requested</span></span>}
+                      <span className="ap-tag" style={{ background: prog.bg, color: prog.fg }}>{prog.text}</span>
+                    </button>
+                  </th>
+                  {team.days.map((d) => {
+                    const kind = dayKind(d, p.marks[d.date]);
+                    const ask = p.fixes[d.date];
+                    const open = pop?.email === p.email && pop.date === d.date;
+                    const [fill, border] = DOT[kind];
+                    const tip = `${dayLabel(d.date)}${kind === "future" ? "" : `: ${kind === "closed" ? "Office closed" : modeWord(kind === "none" ? null : kind)}`}${ask ? " · fix requested" : ""}`;
+                    const dot = <span className="ap-dot" style={{ background: fill, border, boxShadow: ask ? "0 0 0 2px #E7A33E" : open ? "0 0 0 2px #006493" : "none" }} />;
+                    return (
+                      <td key={d.date} data-today={d.date === team.today || undefined} data-open={open || undefined}>
+                        {kind === "future" ? <span className="ap-cell" title={tip}>{dot}</span> : (
+                          <button type="button" className="ap-cell" title={tip} aria-label={`${tip}, ${p.name}`} aria-expanded={open} onClick={(e) => openCell(e, p, d.date)}>{dot}</button>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       </div>
+      {people.length === 0 && <p className="ap-empty">No one matches. Try another name or filter.</p>}
+      <div className="ap-legend">
+        {LEGEND.map(([l, fill, border, ring]) => <span key={l}><i style={{ background: fill, border, boxShadow: ring }} />{l}</span>)}
+        <span style={{ flex: 1 }} /><span>Tap a day to fix it</span>
+      </div>
+      {fixer && (wide ? (
+        <div className="ap-pop" role="group" aria-label="Fix a day" style={{ left: pop!.left, top: pop!.top, transform: pop!.above ? "translateY(-100%)" : undefined }}>{fixer}</div>
+      ) : (
+        <Sheet open onClose={() => setPop(null)} label="Fix a day"><div className="ap-pop-sheet">{fixer}</div></Sheet>
+      ))}
     </section>
   );
 }
@@ -108,9 +166,12 @@ export function PeoplePage() {
   const overview = useAdminOverview();
   const params = useSearchParams();
   const replace = useWorkspaceReplace();
+  const wide = useWide();
   const [q, setQ] = useState("");
+  const [pop, setPop] = useState<Pop | null>(null);
+  const [panelFix, setPanelFix] = useState<string | null>(null);
   const tab: Tab = params.get("tab") === "leaves" ? "leaves" : "attendance";
-  const filter = (["all", "office", "remote", "leave", "exempt", "admin", "left"] as const).find((f) => f === params.get("show")) ?? "all";
+  const filter = FILTERS.find(([f]) => f === params.get("show"))?.[0] ?? "all";
   const thisMonth = todayIST().slice(0, 7);
   const asked = params.get("month") ?? "";
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(asked) && asked <= thisMonth ? asked : thisMonth;
@@ -122,79 +183,107 @@ export function PeoplePage() {
     if (value === null) next.delete(key); else next.set(key, value);
     replace(`/admin/people${next.size ? `?${next}` : ""}`, { scroll: false });
   };
+  const pick = (email: string | null) => { setPanelFix(null); setParam("person", email); };
 
+  const all = overview.data?.people ?? [];
+  const active = all.filter((p) => !p.left);
+  const counts: Record<Filter, number> = {
+    all: active.length, office: active.filter((p) => p.today === "office").length, remote: active.filter((p) => p.today === "remote").length,
+    leave: active.filter((p) => p.today === "leave").length, exempt: active.filter((p) => p.exempt).length,
+    admin: active.filter((p) => p.role === "admin").length, left: all.length - active.length,
+  };
   const todayMap = useMemo(() => new Map((overview.data?.people ?? []).map((p) => [p.email, p])), [overview.data]);
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const pass = (p: TeamMonth["people"][number]) => {
+    const pass = (p: TeamPerson) => {
       if (filter === "left") return p.left;
       if (p.left) return false;
       if (filter === "all") return true;
       if (filter === "exempt") return p.exempt;
       if (filter === "admin") return p.role === "admin";
-      const meta = todayMap.get(p.email);
-      return meta?.today === filter;
+      return todayMap.get(p.email)?.today === filter;
     };
     return (team.data?.people ?? []).filter((p) => pass(p) && (!needle || p.name.toLowerCase().includes(needle) || p.email.includes(needle)));
   }, [team.data, q, filter, todayMap]);
 
-  const data = overview.data;
-  const head = <PageHead title="People" eyebrow="Admin · Directory & Leave" sub="Attendance logs, check-in/out times, leave balances, and team settings." />;
-  if (!data) return <>{head}<Loading what="people" error={overview.error ?? team.error} onRetry={() => { overview.refetch(); team.refetch(); }} /></>;
+  const selected: PersonRow | null = all.find((p) => p.email === selectedEmail) ?? null;
+  // j / k walk the people in view (or everyone, when the one picked is filtered out).
+  const order = selected && shown.some((p) => p.email === selected.email) ? shown.map((p) => p.email) : (selected?.left ? all : active).map((p) => p.email);
+  const at = selected ? order.indexOf(selected.email) : -1;
+  const go = (i: number) => { if (i >= 0 && i < order.length) { setPop(null); pick(order[i]); } };
 
-  const selected: PersonRow | null = data.people.find((p) => p.email === selectedEmail) ?? null;
-  const pendingLeaves = data.counts?.pendingLeaves ?? 0;
+  useInboxKeys((e) => {
+    if (e.key === "Escape") {
+      if (pop) setPop(null);
+      else if (panelFix) setPanelFix(null);
+      else if (selected) pick(null);
+      else return;
+      e.preventDefault();
+      return;
+    }
+    if (isTyping(e.target) || e.metaKey || e.ctrlKey || !selected) return;
+    if (e.key === "j") { e.preventDefault(); go(at + 1); }
+    if (e.key === "k") { e.preventDefault(); go(at - 1); }
+  });
+
+  const pendingLeaves = overview.data?.counts?.pendingLeaves ?? 0;
+  const views = (
+    <div className="ap-views" role="tablist" aria-label="People views">
+      {([["attendance", "Attendance & directory"], ["leaves", pendingLeaves ? `Leaves & balances · ${pendingLeaves}` : "Leaves & balances"]] as [Tab, string][]).map(([v, label]) => (
+        <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => { setPop(null); setParam("tab", v === "attendance" ? null : v); }}>{label}</button>
+      ))}
+    </div>
+  );
+  const head = <PageHead title="People" eyebrow="" action={views} />;
+  if (!overview.data) return <div className="ap-page">{head}<Loading what="people" error={overview.error} onRetry={() => overview.refetch()} /></div>;
 
   return (
-    <>
+    <div className="ap-page">
       {head}
-      <Tabs label="People views" value={tab} onPick={(t) => setParam("tab", t === "attendance" ? null : t)}
-        options={[["attendance", "Attendance & directory"], ["leaves", pendingLeaves ? `Leaves & balances · ${pendingLeaves}` : "Leaves & balances"]]} />
-
+      <div className="ap-views-phone td-phone-only">{views}</div>
       <div className="m3a-cols">
         <div className="m3a-main">
           {tab === "leaves" ? (
-            <LeavesTab people={data.people} onPick={(email) => setParam("person", email)} />
+            <LeavesTab people={all} selected={selectedEmail} onPick={(email) => pick(email)} />
           ) : (
             <>
-              <section className="td-pins" aria-label="Team summary">
-                <div className="td-pin" style={{ minHeight: 0 }}><span className="m3-small" style={{ fontWeight: 700, color: "var(--m3-primary)", display: "inline-flex", alignItems: "center", gap: 6 }}><Users size={15} aria-hidden="true" />Active</span><span className="td-big">{data.counts?.active ?? data.total}</span></div>
-                <div className="td-pin" style={{ minHeight: 0 }}><span className="m3-small" style={{ fontWeight: 700, color: "var(--m3-primary)", display: "inline-flex", alignItems: "center", gap: 6 }}><Building2 size={15} aria-hidden="true" />In office</span><span className="td-big">{data.counts?.office ?? 0}</span></div>
-                <div className="td-pin" style={{ minHeight: 0 }}><span className="m3-small" style={{ fontWeight: 700, color: "#0C1D29", display: "inline-flex", alignItems: "center", gap: 6 }}><Laptop size={15} aria-hidden="true" />Remote</span><span className="td-big">{data.counts?.remote ?? 0}</span></div>
-                <div className="td-pin" style={{ minHeight: 0 }}><span className="m3-small" style={{ fontWeight: 700, color: "var(--m3-tertiary)", display: "inline-flex", alignItems: "center", gap: 6 }}><Palmtree size={15} aria-hidden="true" />On leave</span><span className="td-big">{data.counts?.leave ?? 0}</span></div>
-              </section>
-
-              <section aria-label="Find people" className="m3a-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-                <div style={{ position: "relative" }}>
-                  <label htmlFor="p-q" className="vh">Find people</label>
-                  <Search size={20} strokeWidth={1.9} color="#41474D" aria-hidden="true" style={{ position: "absolute", left: 14, top: 12 }} />
-                  <input id="p-q" type="search" className="m3a-field" style={{ paddingLeft: 44, borderRadius: 22 }} placeholder="Search by name or email" value={q} onChange={(e) => setQ(e.target.value)} />
+              <section aria-label="Find people" className="ap-card ap-find">
+                <div className="ap-search">
+                  <span aria-hidden="true">⌕</span>
+                  <input type="search" aria-label="Find people" placeholder="Search by name or email" value={q} onChange={(e) => { setPop(null); setQ(e.target.value); }} />
                 </div>
-                <Chips label="Filter people" value={filter} onPick={(f) => setParam("show", f === "all" ? null : f)}
-                  options={[["all", "Everyone"], ["office", "In office"], ["remote", "Remote"], ["leave", "On leave"], ["exempt", "Exempt"], ["admin", "Admins"], ["left", "Left"]]} />
+                <div className="ap-chips" role="group" aria-label="Filter people">
+                  {FILTERS.map(([f, label]) => (
+                    <button key={f} type="button" aria-pressed={filter === f} onClick={() => { setPop(null); setParam("show", f === "all" ? null : f); }}>{label} {counts[f]}</button>
+                  ))}
+                </div>
               </section>
-
               {team.error ? (
-                <section className="m3a-card"><Loading what="office days" error={team.error} onRetry={() => team.refetch()} /></section>
-              ) : (
-                <OfficeDays team={team.data} people={shown} selected={selectedEmail} month={month}
-                  onPick={(email) => setParam("person", email === selectedEmail ? null : email)}
-                  onMonth={(m) => setParam("month", m === thisMonth ? null : m)} />
+                <section className="ap-card ap-grid-err" role="alert">
+                  <span>Couldn’t load office days. Check the connection.</span>
+                  <button type="button" className="ap-btn" data-tone="outline" onClick={() => team.refetch()}>Try again</button>
+                </section>
+              ) : !team.data ? <Loading what="office days" onRetry={() => team.refetch()} /> : (
+                <Grid team={team.data} people={shown} month={month} thisMonth={thisMonth} selected={selectedEmail} wide={wide}
+                  onPick={pick} pop={pop} setPop={setPop}
+                  onMonth={(m) => { setPop(null); setPanelFix(null); setParam("month", m === thisMonth ? null : m); }} />
               )}
             </>
           )}
         </div>
 
         {selected ? (
-          <PersonPanel key={`${selected.email}-${month}`} person={selected} month={month} onClose={() => setParam("person", null)} />
+          <PersonPanel key={`${selected.email}-${month}`} person={selected} month={month} onClose={() => pick(null)}
+            fixDate={panelFix} onFixDate={setPanelFix}
+            nav={{ pos: at + 1, total: order.length, prev: at > 0 ? () => go(at - 1) : null, next: at >= 0 && at < order.length - 1 ? () => go(at + 1) : null }} />
         ) : (
-          <aside className="m3a-pphint" aria-label="Select someone">
-            <span aria-hidden="true" className="m3-icon m3-tone-secondary" style={{ width: 44, height: 44, borderRadius: 22 }}><Users size={20} strokeWidth={1.9} /></span>
-            <span className="m3-title">Pick an employee</span>
-            <span className="m3-small">View their check-in/out times, remote &amp; office calendar, leave balances, joining date, steps, and access settings.</span>
+          <aside className="m3a-pphint ap-hint" aria-label="Select someone">
+            <span aria-hidden="true" className="ap-hint-icon">👥</span>
+            <b>Pick an employee</b>
+            <span className="ap-xs">View their office &amp; remote calendar, attendance log, leave balances, joining date, steps, and access settings.</span>
           </aside>
         )}
       </div>
-    </>
+    </div>
   );
 }

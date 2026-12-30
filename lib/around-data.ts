@@ -16,7 +16,6 @@ export async function peopleDirectory(viewer: string) {
   const today = todayIST();
   const [employees, attendance, away, zohoDir] = await Promise.all([store.listEmployees(), store.listAttendance(today), store.listAway(500), zohoPeople()]);
   const zoho = await zohoTeamLeave(employees.filter((e) => !e.leftOn).map((e) => e.email), Number(today.slice(0, 4))).catch(() => new Map());
-  const teams = new Map([...zohoDir].map(([email, p]) => [email, p.team]));
-  return { today, people: directory({ viewer, today, employees, attendance, away, zoho, teams }) };
+  return { today, people: directory({ viewer, today, employees, attendance, away, zoho, people: zohoDir }) };
 }
 export type PeopleDirectory = Awaited<ReturnType<typeof peopleDirectory>>;

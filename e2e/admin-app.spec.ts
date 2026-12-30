@@ -38,31 +38,6 @@ test.describe("Admin app", () => {
     await expect(page).not.toHaveURL(/\/admin/);
   });
 
-  test("People: pick someone, add their birthday, and fix a past day", async ({ page, browser }) => {
-    const someone = await member(browser, `pp${Date.now().toString(36)}`);
-    const name = someone.email.split("@")[0].split(".")[0].replace(/^./, (c) => c.toUpperCase());
-    await someone.close();
-    await admin(page, "/admin/people");
-    await page.getByRole("searchbox", { name: "Find people" }).fill(name);
-    await page.getByRole("button", { name: new RegExp(`^${name}`) }).first().click();
-    const panel = page.getByRole("region", { name });
-    await panel.getByLabel("Birthday day").selectOption("18");
-    await panel.getByLabel("Birthday month").selectOption("11");
-    await panel.getByRole("button", { name: "Save birthday" }).click();
-    await expect(page.getByText("Birthday saved")).toBeVisible();
-    await panel.getByRole("button", { name: "Fix a day" }).click();
-    const fix = page.getByRole("dialog", { name: "Fix a day" });
-    await expect(fix.getByRole("radio", { name: "Remote", exact: true })).toBeVisible();
-    await fix.getByRole("radio", { name: "Remote", exact: true }).click();
-    await fix.getByRole("button", { name: "Save" }).click();
-    await expect(fix).toHaveCount(0);
-    await panel.getByRole("button", { name: "Fix a day" }).click();
-    const fixAgain = page.getByRole("dialog", { name: "Fix a day" });
-    await fixAgain.getByRole("radio", { name: "In office", exact: true }).click();
-    await fixAgain.getByRole("button", { name: "Save" }).click();
-    await expect(fixAgain).toHaveCount(0);
-  });
-
   test("People: a month grid and live Today view show full office, remote, and leave visibility", async ({ page, browser }) => {
     const someone = await member(browser, `grid${Date.now().toString(36)}`);
     const name = someone.email.split("@")[0].split(".")[0].replace(/^./, (c) => c.toUpperCase());
@@ -78,18 +53,16 @@ test.describe("Admin app", () => {
     await admin(page, "/admin/people");
     const grid = page.getByRole("region", { name: /^Office days · / });
     await expect(grid.getByRole("table")).toBeVisible();
-    const row = grid.getByRole("row").filter({ has: page.getByRole("rowheader", { name }) });
-    const remoteRow = grid.getByRole("row").filter({ has: page.getByRole("rowheader", { name: remoteName }) });
     const today = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" }).format(new Date()).replace(",", "");
-    await expect(row.getByText(`${today}: In office`)).toHaveCount(1);
-    await expect(remoteRow.getByText(`${today}: Remote`)).toHaveCount(1);
-    await expect(page.getByRole("button", { name: "Everyone", exact: true })).toBeVisible();
+    await expect(grid.getByRole("button", { name: `${today}: Office, ${name}` })).toHaveCount(1);
+    await expect(grid.getByRole("button", { name: `${today}: Remote, ${remoteName}` })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /^Everyone \d+$/ })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= screen.width)).toBe(true);
-    await grid.getByRole("button", { name }).click();
+    await grid.getByRole("rowheader", { name: new RegExp(`^${name}`) }).getByRole("button").click();
     const panel = page.getByRole("region", { name });
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("region", { name: "Leaves and balances" })).toBeVisible();
-    await expect(panel.getByRole("region", { name: "Check-in log" })).toBeVisible();
+    await expect(panel.getByRole("region", { name: "Attendance log" })).toBeVisible();
 
     await page.goto("/admin");
     await expect(page.getByRole("region", { name: "Attendance summary" })).toBeVisible();

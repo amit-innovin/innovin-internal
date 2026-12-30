@@ -21,7 +21,7 @@ import type {
   WifiCheckRow,
   WifiRow,
   WorkspaceProfile,
- AttendanceChangeRow, CheckinNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, FixRequestRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow, PhotoRow } from "./types";
+ AttendanceChangeRow, CheckinNudgeRow, SnoozeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, FixRequestRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow, PhotoRow } from "./types";
 
 // Local/dev persistence: a flat JSON file. Used only when DATABASE_URL is unset — never on
 // serverless (see store.ts). DATA_FILE lets tests point at an isolated file.
@@ -65,6 +65,7 @@ type DB = {
   settings: Record<string, unknown>;
   nudges: { date: string; from: string; to: string }[];
   checkinNudges: CheckinNudgeRow[];
+  snoozes: SnoozeRow[];
   noticeReports: { noticeId: string; reporterRef: string; at: string }[];
   hi: HiRow[];
   calendarTokens: CalendarTokenRow[];
@@ -85,7 +86,7 @@ const readWifi = (r: WifiRow): WifiRow => ({
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, authorEmail: a.authorEmail ?? null, pinnedUntil: a.pinnedUntil ?? null });
 // Older rows have no menu fields: read them with the same defaults Postgres gives.
 const snackRow = (s: SnackItem): SnackItem => ({ ...s, price: s.price ?? null, section: s.section ?? null, veg: s.veg ?? true, emoji: s.emoji ?? null, minQty: s.minQty ?? null, offOn: s.offOn ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], wifiChecks: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], fixRequests: [], claims: [], claimFiles: [], photos: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], wifiChecks: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], fixRequests: [], claims: [], claimFiles: [], photos: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], snoozes: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -675,6 +676,20 @@ export const jsonStore: Store = {
     }),
   listCheckinNudges: (date) =>
     query((db) => db.checkinNudges.filter((n) => n.date === date).sort((a, b) => a.email.localeCompare(b.email))),
+  setSnooze: (row, now) =>
+    mutate((db) => {
+      db.snoozes = db.snoozes.filter((z) => z.email !== row.email || (z.itemId !== row.itemId && z.until > now));
+      db.snoozes.push({ ...row });
+      return { result: undefined, changed: true };
+    }),
+  clearSnooze: (email, itemId) =>
+    mutate((db) => {
+      const before = db.snoozes.length;
+      db.snoozes = db.snoozes.filter((z) => z.email !== email || z.itemId !== itemId);
+      return { result: undefined, changed: db.snoozes.length !== before };
+    }),
+  listSnoozes: (email, now) =>
+    query((db) => db.snoozes.filter((z) => z.email === email && z.until > now).map((z) => ({ ...z })).sort((a, b) => a.itemId.localeCompare(b.itemId))),
   setFeedSeenAt: (email, at) =>
     mutate((db) => {
       const row = db.employees.find((e) => e.email === email);

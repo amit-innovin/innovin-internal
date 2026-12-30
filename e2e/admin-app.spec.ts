@@ -20,8 +20,8 @@ test.describe("Admin app", () => {
     await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     const needs = page.getByRole("region", { name: "Needs you" });
     await expect(needs).toBeVisible();
-    // Needs you comes before the day's numbers.
-    const order = await page.locator("[aria-label='Needs you'], [aria-label='Today in the office']").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+    // Needs you comes before Team today.
+    const order = await page.locator("[aria-label='Needs you'], [aria-label='Team today']").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
     expect(order[0]).toBe("Needs you");
     await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0); // no member navigation in here
     // The way back: the desktop top bar, or on phones the More menu (not a pill on every page).
@@ -65,8 +65,7 @@ test.describe("Admin app", () => {
     await expect(panel.getByRole("region", { name: "Attendance log" })).toBeVisible();
 
     await page.goto("/admin");
-    await expect(page.getByRole("region", { name: "Attendance summary" })).toBeVisible();
-    const todayCard = page.getByRole("region", { name: "Today in the office" });
+    const todayCard = page.getByRole("region", { name: "Team today" });
     await expect(todayCard).toContainText(name);
     await expect(todayCard).toContainText(remoteName);
 
@@ -75,10 +74,13 @@ test.describe("Admin app", () => {
     const lateEmail = uniqueEmail("nudge-target");
     await signInEmployee(latePage, lateEmail, "/");
     await page.reload();
-    const nudgeBtn = todayCard.getByRole("button", { name: /^Nudge all/ });
+    const nudgeBtn = todayCard.getByRole("button", { name: /^Nudge all not in \(\d+\)$/ });
     await expect(nudgeBtn).toBeVisible();
+    // Held 5 s with Undo, then sent.
+    const sent = page.waitForResponse((r) => r.url().includes("/api/admin/nudge-checkin") && r.request().method() === "POST", { timeout: 15_000 });
     await nudgeBtn.click();
-    await expect(todayCard.getByRole("button", { name: "Nudged all" })).toBeDisabled();
+    await expect(todayCard.getByText("Everyone not in was nudged")).toBeVisible();
+    expect((await sent).ok()).toBe(true);
     await latePage.goto("/notifications");
     await expect(latePage.locator(".nt-row").filter({ hasText: "Reminder to check in" })).toBeVisible();
     await lateCtx.close();

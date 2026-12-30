@@ -153,6 +153,25 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       expect(await store.listNudgesFrom("2026-11-18", "c@innovinlabs.com")).toEqual([]);
     });
 
+    it("keeps an admin's snoozes per card until they expire, and Undo clears one", async () => {
+      const now = "2026-12-30T05:00:00.000Z";
+      const later = "2026-12-31T03:30:00.000Z";
+      await store.setSnooze({ email: "admin@innovinlabs.com", itemId: "leave:1", until: later }, now);
+      await store.setSnooze({ email: "admin@innovinlabs.com", itemId: "claims", until: later }, now);
+      await store.setSnooze({ email: "other@innovinlabs.com", itemId: "leave:1", until: later }, now);
+      // Snoozing the same card again moves its time instead of adding a second row.
+      await store.setSnooze({ email: "admin@innovinlabs.com", itemId: "claims", until: "2027-01-01T03:30:00.000Z" }, now);
+      expect(await store.listSnoozes("admin@innovinlabs.com", now)).toEqual([
+        { email: "admin@innovinlabs.com", itemId: "claims", until: "2027-01-01T03:30:00.000Z" },
+        { email: "admin@innovinlabs.com", itemId: "leave:1", until: later },
+      ]);
+      // Expired ones don't list, and each admin sees only their own.
+      expect((await store.listSnoozes("admin@innovinlabs.com", "2026-12-31T04:00:00.000Z")).map((z) => z.itemId)).toEqual(["claims"]);
+      await store.clearSnooze("admin@innovinlabs.com", "claims");
+      expect((await store.listSnoozes("admin@innovinlabs.com", now)).map((z) => z.itemId)).toEqual(["leave:1"]);
+      expect((await store.listSnoozes("other@innovinlabs.com", now)).map((z) => z.itemId)).toEqual(["leave:1"]);
+    });
+
     it("records admin check-in nudges once per person per day", async () => {
       const t1 = iso();
       const t2 = iso(60_000);

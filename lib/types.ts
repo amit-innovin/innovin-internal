@@ -315,6 +315,9 @@ export type CheckinNudgeRow = {
   at: string;
 };
 
+// An admin's "Later" on an Admin Today card: hidden for that admin until `until` (an ISO time).
+export type SnoozeRow = { email: string; itemId: string; until: string };
+
 export type WorkspaceProfile = {
   email: string;
   designation: string;
@@ -546,6 +549,10 @@ export interface Store {
   // Admin check-in nudges: at most once per recipient per day; returns newly added rows.
   addCheckinNudges(rows: CheckinNudgeRow[]): Promise<CheckinNudgeRow[]>;
   listCheckinNudges(date: string): Promise<CheckinNudgeRow[]>;
+  // Admin Today snoozes, per admin and card: setting one replaces it and drops that admin's expired ones.
+  setSnooze(row: SnoozeRow, now: string): Promise<void>;
+  clearSnooze(email: string, itemId: string): Promise<void>;
+  listSnoozes(email: string, now: string): Promise<SnoozeRow[]>;
   setSayHi(email: string, on: boolean): Promise<boolean>;
   // Sets your picture and returns the one it replaced, so a replaced photo can be deleted.
   // ok is false when there's no such employee.

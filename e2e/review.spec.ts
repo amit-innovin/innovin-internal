@@ -46,7 +46,10 @@ test.describe("Admin › Review", () => {
       const date = await m.missingDay();
       expect((await m.page.request.post("/api/days/fix", { data: { date, to: "office", reason: "forgot" } })).status()).toBe(201);
       await signInEmployee(page, ADMIN_EMAIL, "/admin/today");
-      await expect(page.getByRole("link", { name: /attendance fix request/ }).first()).toHaveAttribute("href", "/admin/review?q=fix&from=today");
+      // Today shows the request as its own card, with Review one by one beside Needs you.
+      const needs = page.getByRole("region", { name: "Needs you" });
+      await expect(needs.getByRole("article").filter({ hasText: `${m.name} asked to fix` }).first()).toBeVisible();
+      await expect(needs.getByRole("link", { name: "Review one by one ›" })).toHaveAttribute("href", "/admin/review?from=today");
       await page.goto("/admin/review?q=fix&from=today");
       await expect(page.getByRole("heading", { name: "Review one by one" })).toBeVisible();
       await openRow(page, m.name);

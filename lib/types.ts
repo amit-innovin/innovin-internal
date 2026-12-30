@@ -306,7 +306,13 @@ export type AnnouncementRow = {
   // Set on new announcements so the author's picture can be shown. Never sent to browsers.
   authorEmail?: string | null;
   pinnedUntil?: string | null;
+  // Set when an admin edits it; members see "edited".
+  editedAt?: string | null;
 };
+
+// An admin's nudge from Publish, at most one per announcement or event per day. Who it reached is
+// derived on read (people who still haven't read the announcement, or answered the event).
+export type PublishNudgeRow = { kind: "announcement" | "event"; itemId: string; date: string; by: string; at: string };
 
 export type CheckinNudgeRow = {
   date: string;
@@ -542,6 +548,13 @@ export interface Store {
   listAckedAnnouncementIds(email: string): Promise<string[]>;
   // Acknowledgements per announcement, leaving out people marked as left.
   countAnnouncementAcks(ids: string[]): Promise<Record<string, number>>;
+  // Who acknowledged each announcement, leaving out people marked as left.
+  listAnnouncementAcks(ids: string[]): Promise<{ id: string; email: string }[]>;
+  // A new title and message; resetAcks makes an important one pop up again for everyone. Null when it's gone.
+  editAnnouncement(id: string, patch: { title: string; body: string; editedAt: string }, resetAcks: boolean): Promise<AnnouncementRow | null>;
+  // Publish nudges: false when that item was already nudged that day.
+  addPublishNudge(row: PublishNudgeRow): Promise<boolean>;
+  listPublishNudges(sinceDate: string): Promise<PublishNudgeRow[]>;
   setFeedSeenAt(email: string, at: string): Promise<void>;
   setStepsLeague(email: string, on: boolean): Promise<boolean>;
   // One nudge per sender, recipient and day; false when it was already sent.

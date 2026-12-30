@@ -33,7 +33,7 @@ export const HELP: HelpAnswer[] = [
   { id: "events", topic: "office", q: "How do events work?", href: "/feed/events", go: "Open Events",
     a: "Admins post events in the Feed, and Events shows them all by day. Tap I’m going so they can plan. Everyone can see who’s going, who isn’t, and who hasn’t answered." },
   { id: "announcements", topic: "office", q: "Why did an announcement pop up?", href: "/feed", go: "Open Feed",
-    a: "Only announcements an admin marks Important pop up, once, when you open the app. The rest wait in the Feed." },
+    a: "Only announcements an admin marks Important pop up, once, when you open the app. The rest wait in the Feed. If an admin edits an Important one, it pops up again." },
   { id: "wifi", topic: "office", q: "What does the Wi-Fi check do?", href: "/wifi", go: "Open Wi-Fi",
     a: "It measures download, upload and delay where you are. If it’s under 30 Mbps while you’re marked in the office, it reports itself; you can add where you’re sitting, or report a problem without testing. Checks and reports are saved with your name so admins can follow up. Your reports show their status on Office Wi-Fi: New, then Acknowledged when an admin picks it up, then Fixed with a note on what they did." },
   { id: "notifications", topic: "privacy", q: "What do notifications show?", href: "/account", go: "Open Account",

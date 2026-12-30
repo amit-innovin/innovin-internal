@@ -21,7 +21,7 @@ import type {
   WifiCheckRow,
   WifiRow,
   WorkspaceProfile,
- AttendanceChangeRow, CheckinNudgeRow, SnoozeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, FixRequestRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow, PhotoRow } from "./types";
+ AttendanceChangeRow, CheckinNudgeRow, SnoozeRow, PublishNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, FixRequestRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow, PhotoRow } from "./types";
 
 // Local/dev persistence: a flat JSON file. Used only when DATABASE_URL is unset — never on
 // serverless (see store.ts). DATA_FILE lets tests point at an isolated file.
@@ -66,6 +66,7 @@ type DB = {
   nudges: { date: string; from: string; to: string }[];
   checkinNudges: CheckinNudgeRow[];
   snoozes: SnoozeRow[];
+  publishNudges: PublishNudgeRow[];
   noticeReports: { noticeId: string; reporterRef: string; at: string }[];
   hi: HiRow[];
   calendarTokens: CalendarTokenRow[];
@@ -83,10 +84,10 @@ const readWifi = (r: WifiRow): WifiRow => ({
   followUp: r.followUp ?? null, followUpAt: r.followUpAt ?? null, followUpBy: r.followUpBy ?? null,
   reply: r.reply ?? null, replyNote: r.replyNote ?? null, replyAt: r.replyAt ?? null, reopenedAt: r.reopenedAt ?? null,
 });
-const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, authorEmail: a.authorEmail ?? null, pinnedUntil: a.pinnedUntil ?? null });
+const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, authorEmail: a.authorEmail ?? null, pinnedUntil: a.pinnedUntil ?? null, editedAt: a.editedAt ?? null });
 // Older rows have no menu fields: read them with the same defaults Postgres gives.
 const snackRow = (s: SnackItem): SnackItem => ({ ...s, price: s.price ?? null, section: s.section ?? null, veg: s.veg ?? true, emoji: s.emoji ?? null, minQty: s.minQty ?? null, offOn: s.offOn ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], wifiChecks: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], fixRequests: [], claims: [], claimFiles: [], photos: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], snoozes: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], wifiChecks: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], fixRequests: [], claims: [], claimFiles: [], photos: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], snoozes: [], publishNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -612,6 +613,26 @@ export const jsonStore: Store = {
     const left = new Set(db.employees.filter((e) => e.leftOn).map((e) => e.email));
     return Object.fromEntries(ids.map((id) => [id, db.announcementAcks.filter((a) => a.announcementId === id && !left.has(a.email)).length]));
   }),
+  listAnnouncementAcks: (ids) => query((db) => {
+    const left = new Set(db.employees.filter((e) => e.leftOn).map((e) => e.email));
+    const want = new Set(ids);
+    return db.announcementAcks.filter((a) => want.has(a.announcementId) && !left.has(a.email)).map((a) => ({ id: a.announcementId, email: a.email }));
+  }),
+  editAnnouncement: (id, patch, resetAcks) =>
+    mutate((db) => {
+      const row = db.announcements.find((a) => a.id === id);
+      if (!row) return { result: null, changed: false };
+      Object.assign(row, patch);
+      if (resetAcks) db.announcementAcks = db.announcementAcks.filter((a) => a.announcementId !== id);
+      return { result: readAnnouncement(row), changed: true };
+    }),
+  addPublishNudge: (row) =>
+    mutate((db) => {
+      if (db.publishNudges.some((n) => n.kind === row.kind && n.itemId === row.itemId && n.date === row.date)) return { result: false, changed: false };
+      db.publishNudges.push({ ...row });
+      return { result: true, changed: true };
+    }),
+  listPublishNudges: (sinceDate) => query((db) => db.publishNudges.filter((n) => n.date >= sinceDate).map((n) => ({ ...n })).sort((a, b) => a.at.localeCompare(b.at))),
   setPicture: (email, pic) =>
     mutate((db) => {
       const row = db.employees.find((e) => e.email === email);

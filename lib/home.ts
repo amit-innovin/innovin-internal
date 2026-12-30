@@ -51,13 +51,15 @@ export function homeItems(input: { days: DaysView; tea?: Tea | null; snacks?: Sn
   if (days.me || markable) {
     items.push({ key: "mark", label: days.me ? "Marked" : "Mark", minutes: days.me ? istMinutes(days.me.at) : 9 * 60 + 30, todo: true, done: !!days.me });
   }
+  // Tea and snacks are for people in the office: a remote day drops them unless already answered.
+  const office = !days.me || days.me.mode === "office";
   const menu = snacks?.shelf.some((x) => !x.offToday) ?? false;
-  if (snacks && menu && (snacks.today.open || snacks.today.ordered || snacks.today.mine)) {
+  if (snacks && menu && (snacks.today.open || snacks.today.ordered || snacks.today.mine) && (office || !!snacks.today.mine)) {
     const at = clockMinutes(snacks.today.orderAt);
     const picked = !!snacks.today.mine;
     items.push({ key: "snack", label: `Snack ${shortClock(at)}`, minutes: at, todo: snacks.today.open || picked, done: picked });
   }
-  if (tea?.round && (tea.round.open || tea.mine !== null)) {
+  if (tea?.round && (tea.round.open || tea.mine !== null) && (office || tea.mine !== null)) {
     const at = clockMinutes(tea.round.at);
     items.push({ key: "tea", label: `Tea ${shortClock(at)}`, minutes: at, todo: true, done: tea.mine !== null });
   }

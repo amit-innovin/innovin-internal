@@ -29,7 +29,7 @@ function pickCopy(snacks: Snacks, gated: boolean, now: Date) {
     return { tone: "picked" as const, item: mine, title: `${mine.name}${mine.price !== null ? ` · ₹${mine.price}` : ""}`, sub, mine, backup, deal };
   }
   const sub = today.open ? cd.text.replace("Order in", "Order goes in") : "Picks are closed for today";
-  return { tone: "none" as const, item: null, title: gated ? "Mark attendance to pick" : "No snack picked yet", sub, mine, backup, deal: null };
+  return { tone: "none" as const, item: null, title: gated ? "Check in at the office to pick" : "No snack picked yet", sub, mine, backup, deal: null };
 }
 
 export function PickBar({ snacks, gated, now, onSee, onMenu }: { snacks: Snacks; gated: boolean; now: Date; onSee: (item: SnackRow) => void; onMenu: () => void }) {
@@ -71,7 +71,7 @@ export function PickCard({ snacks, tea, gated, now, onSee, onRemove }: {
           {snacks.today.open && <button type="button" className="sn-btn sn-btn-outlined" onClick={onRemove}>Remove</button>}
         </div>
       )}
-      {c.tone === "none" && <span className="sn-xs">{gated ? "Mark attendance above, then pick one thing from the menu." : snacks.today.open ? `Pick one thing from the menu. You can switch until ${pmClock(snacks.today.orderAt)}.` : "Picks open again tomorrow."}</span>}
+      {c.tone === "none" && <span className="sn-xs">{gated ? "Check in at the office above, then pick one thing from the menu." : snacks.today.open ? `Pick one thing from the menu. You can switch until ${pmClock(snacks.today.orderAt)}.` : "Picks open again tomorrow."}</span>}
       <div className="sn-cart-tea"><span>Tea</span><b>{teaLine}</b></div>
     </section>
   );

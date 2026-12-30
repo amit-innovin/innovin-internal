@@ -3,7 +3,7 @@ import { accountRef } from "./submitter";
 import { dayMode } from "./days";
 import { fmtShortDate } from "./format";
 import { LEAVE_LABELS } from "./leave";
-import { checkedInToday, inOfficeToday, snackTimes } from "./snack-times";
+import { inOfficeToday, snackTimes } from "./snack-times";
 import { hiReplyTitle, hiTitle, INVITES } from "./hi";
 import { currentRound } from "./snacks-rules";
 import { store } from "./store";
@@ -196,7 +196,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
   }
 
   // Only things that involve you: kudos you received (never kudos between other people), and the
-  // tea round while it's open, you're checked in today, and you haven't answered.
+  // tea round while it's open, you're in the office today, and you haven't answered.
   if (opts.email) {
     const email = opts.email;
     const today = todayIST();
@@ -268,7 +268,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
       });
     }
     const round = currentRound(new Date(opts.now), times);
-    if (round?.open && (await checkedInToday(email, today))) {
+    if (round?.open && (await inOfficeToday(email, today))) {
       // Answered rows stay while the round is open (saying what you chose, with Undo); they no
       // longer count as new, because their date doesn't change.
       const myTea = (await store.listTeaAnswers(today)).find((a) => a.round === round.id && a.email === email);

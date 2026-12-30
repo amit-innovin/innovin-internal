@@ -22,15 +22,13 @@ describe("markDay remote & check-out", () => {
     expect(await markDay({ email: "a@innovinlabs.com", date: yesterday, mode: null, lat: null, lng: null, accuracyM: null })).toMatchObject({ ok: false, status: 403, code: "locked" });
   });
 
-  it("allows remote check-in today without coordinates and unlocks tea & snacks without office location", async () => {
+  it("allows remote check-in today without coordinates, but tea & snacks stay office-only", async () => {
     const { daysView, markDay } = await import("@/lib/days");
-    const { checkedInToday, inOfficeToday } = await import("@/lib/snack-times");
+    const { inOfficeToday } = await import("@/lib/snack-times");
     const { todayIST } = await import("@/lib/time");
     const today = todayIST();
-    expect(await checkedInToday("remote@innovinlabs.com", today)).toBe(false);
     const res = await markDay({ email: "remote@innovinlabs.com", date: today, mode: "remote", lat: null, lng: null, accuracyM: null });
     expect(res).toEqual({ ok: true });
-    expect(await checkedInToday("remote@innovinlabs.com", today)).toBe(true);
     expect(await inOfficeToday("remote@innovinlabs.com", today)).toBe(false);
     const view = await daysView("remote@innovinlabs.com", today.slice(0, 7));
     expect(view.me).toMatchObject({ mode: "remote", source: "self", checkedOut: false });

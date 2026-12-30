@@ -25,7 +25,7 @@ export const HELP: HelpAnswer[] = [
   { id: "leave", topic: "days", q: "How do I apply for leave?", href: "/days", go: "Open Days",
     a: "In Zoho People, where your approver decides. Days has an Apply for leave in Zoho People button that opens it, and shows your approved and pending leave on the calendar. Balances stay in Zoho." },
   { id: "snacks", topic: "office", q: "How do tea and snacks work?", href: "/snacks", go: "Open Tea & snacks",
-    a: "Mark attendance first. Answer the tea rounds (11:00 and 4 pm) and pick one snack before the order goes in at 3:30 pm. Admins can change these times or extend the order. Group deals happen only if enough people join; you pick a backup in case. Nobody sees who picked what." },
+    a: "They’re for people in the office today, so check in at the office first. Answer the tea rounds (11:00 and 4 pm) and pick one snack before the order goes in at 3:30 pm. Admins can change these times or extend the order. Group deals happen only if enough people join; you pick a backup in case. Nobody sees who picked what." },
   { id: "say-hi", topic: "people", q: "What is Say hi?", href: "/people", go: "Open People",
     a: `Turn it on in Account. Then, when you’re both in the office, you can wave, high-five or thank people, or invite them for chai, lunch or a walk. Up to ${HI_PER_DAY} a day, and only between people who have it on.` },
   { id: "feedback", topic: "people", q: "Feedback or Speak up?", href: "/feedback", go: "Open Feedback",

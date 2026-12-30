@@ -69,7 +69,7 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
         <div className="hm-col hm-col-side">
           <div className="hm-o-pin"><Pinned days={d} wide={wide} /></div>
           <div className="hm-o-around"><Around days={d} wide={wide} /></div>
-          {snacks.data && <div className="hm-o-snack"><SnackLine snacks={snacks.data} checkedIn={!!d.me} wide={wide} refetch={snacks.refetch} /></div>}
+          {snacks.data && <div className="hm-o-snack"><SnackLine snacks={snacks.data} inOffice={d.me?.mode === "office"} wide={wide} refetch={snacks.refetch} /></div>}
           <div className="hm-o-links hm-links">
             <Link href="/feedback" className="hm-linkcard">
               <span className="hm-linkcard-ic" style={{ background: "var(--m3-success-container)", color: "var(--m3-on-success-container)" }}><ThumbsUp size={20} aria-hidden="true" /></span>

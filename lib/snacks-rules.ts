@@ -43,7 +43,7 @@ export function pickCounts(picks: { itemId: string; voterRef?: string }[], itemI
 }
 
 // Home's tea row: only while a round is still on today, and only once you've checked in.
-export const teaToShow = (tea: { round: unknown } | null | undefined, checkedIn: boolean) => checkedIn && !!tea?.round;
+export const teaToShow = (tea: { round: unknown } | null | undefined, inOffice: boolean) => inOffice && !!tea?.round;
 
 // The menu. ₹50 a head is the owner's budget per person; the sections are the canvas's, in its order,
 // and an item with none shows under "Other".

@@ -58,26 +58,33 @@ describe("admin day fixes", () => {
   });
 });
 
-describe("tea and snacks check-in gating", () => {
-  it("allows remote check-in without office location to answer tea and pick today's snack", async () => {
+describe("tea and snacks: office only", () => {
+  it("keeps tea and today's snack for people in the office: not marked or remote is refused", async () => {
     const { store } = await import("@/lib/store");
     const { todayIST } = await import("@/lib/time");
     const { markDay } = await import("@/lib/days");
     const { PATCH: patchSnacks } = await import("@/app/api/snacks/route");
     const { POST: postTea } = await import("@/app/api/tea/route");
+    const { POST: fixDay } = await import("@/app/api/admin/days/route");
     const today = todayIST();
     await store.addSnack({ id: "cookie", name: "Cookie", note: "", status: "shelf", orderedAt: null, createdAt: new Date().toISOString() });
     await store.setSetting("snackTea", { amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" });
     try {
       const deniedSnack = await patchSnacks(req("/api/snacks", "PATCH", { id: "cookie", action: "pick" }));
       expect(deniedSnack.status).toBe(403);
-      expect(await deniedSnack.json()).toMatchObject({ code: "not-checked-in" });
+      expect(await deniedSnack.json()).toMatchObject({ code: "not-in-office" });
 
       const deniedTea = await postTea(req("/api/tea", "POST", { round: "am", going: true }));
       expect(deniedTea.status).toBe(403);
-      expect(await deniedTea.json()).toMatchObject({ code: "not-checked-in" });
+      expect(await deniedTea.json()).toMatchObject({ code: "not-in-office" });
 
+      // Remote today doesn't count: tea and snacks are for people in the office.
       expect(await markDay({ email: ADMIN.email, date: today, mode: "remote", lat: null, lng: null, accuracyM: null })).toEqual({ ok: true });
+      expect((await postTea(req("/api/tea", "POST", { round: "am", going: true }))).status).toBe(403);
+      expect((await patchSnacks(req("/api/snacks", "PATCH", { id: "cookie", action: "pick" }))).status).toBe(403);
+
+      if (!(await store.getEmployee(ADMIN.email))) await store.upsertEmployee({ email: ADMIN.email, name: "Admin", picture: "", role: "admin", joinedOn: null, stepsOffset: 0, createdAt: new Date().toISOString(), lastSeenAt: "" });
+      expect((await fixDay(req("/api/admin/days", "POST", { email: ADMIN.email, date: today, mode: "office" }))).status).toBe(200);
 
       const okTea = await postTea(req("/api/tea", "POST", { round: "am", going: true }));
       expect(okTea.status).toBe(200);

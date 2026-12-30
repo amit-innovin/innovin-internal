@@ -22,14 +22,8 @@ export async function snackSchedule(): Promise<{ times: SnackTimes; extendedBy: 
   return { times: base, extendedBy: 0 };
 }
 
-// Today's tea rounds and snacks are for anyone who has checked in today (office or remote).
-export async function checkedInToday(email: string, today: string) {
-  const row = await store.getAttendance(email, today);
-  const { dayMode } = await import("./days");
-  return dayMode(row) !== null;
-}
-
-// Physical office features (Say hi waves, office Wi-Fi reports) require an office check-in today.
+// Office-only features (tea, snacks, Say hi, office Wi-Fi reports) need an office check-in today;
+// a remote day doesn't count.
 export async function inOfficeToday(email: string, today: string) {
   const row = await store.getAttendance(email, today);
   const { dayMode } = await import("./days");

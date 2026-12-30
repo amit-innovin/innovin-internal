@@ -21,7 +21,7 @@ test.describe("Navigation", () => {
     await expect(page).toHaveURL(/\/steps$/);
     await expect(main.getByRole("link", { name: "Browse", exact: true })).toHaveAttribute("aria-current", "page");
 
-    for (const [item, heading] of [["Settings", "Account"], ["Help", "Help"]]) {
+    for (const [item, heading] of [["Settings", "Account"], ["Help", "How inhouse works"]]) {
       await page.goto("/");
       await page.getByRole("button", { name: "Account menu" }).filter({ visible: true }).click();
       await page.getByRole("menuitem", { name: item, exact: true }).click();
@@ -45,8 +45,8 @@ test.describe("Navigation", () => {
     await expect(page.getByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), / })).toBeVisible();
     await page.goto("/account");
     await page.getByRole("link", { name: /^How inhouse works/ }).filter({ visible: true }).first().click();
-    await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Is Speak up really anonymous?" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "How inhouse works" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Feedback or Speak up?" })).toBeVisible();
   });
 
   test("main pages have no redundant back links; detail pages get one on phones", async ({ page, isMobile }) => {

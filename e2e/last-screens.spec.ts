@@ -14,29 +14,69 @@ async function signedIn(browser: Browser, email: string, next = "/") {
 
 // Event details moved to events.spec.ts (canvas EventPhone / EventDesktop).
 
+// Help (boards HelpPhone / HelpDesktop): install card, search, topics, and links to an answer.
 test.describe("Help", () => {
-  test("questions open one at a time, with today's answers", async ({ page }) => {
+  test("answers open one at a time; topics, search and an empty result", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("helper"), "/help");
-    await expect(page.locator(".m3")).not.toHaveCount(0);
-    await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
-    const install = page.getByRole("button", { name: "How do I install Inhouse on Mac, iPhone or Android?" });
-    await install.click();
-    await expect(install).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByText(/Add to Dock/)).toBeVisible();
-    await expect(page.getByText(/Add to Home Screen/)).toBeVisible();
-    await expect(page.getByText(/Add to Home screen/)).toBeVisible();
-    const leave = page.getByRole("button", { name: "How do I apply for leave?" });
+    await expect(page.getByRole("heading", { level: 1, name: "How inhouse works" })).toBeVisible();
+    // The first answer starts open; opening another closes it.
+    const mark = page.getByRole("button", { name: /^How do I mark attendance\?/ });
+    await expect(mark).toHaveAttribute("aria-expanded", "true");
+    const leave = page.getByRole("button", { name: /^How do I apply for leave\?/ });
     await leave.click();
     await expect(leave).toHaveAttribute("aria-expanded", "true");
+    await expect(mark).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByText(/In Zoho People, where your approver decides/)).toBeVisible();
-    const speak = page.getByRole("button", { name: "Is Speak up really anonymous?" });
-    await speak.click();
-    await expect(leave).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByText(/They don’t see your name, email or device/)).toBeVisible();
-    // Nothing from the old app: no Remote mode, no in-app leave approvals, no Urgent.
-    await expect(page.getByText(/choose Remote|approves or rejects|Mark it Urgent/)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Open Days ›" })).toHaveAttribute("href", "/days");
+
+    // A topic keeps only its answers, and lives in the URL.
+    const topics = page.getByRole("navigation", { name: "Topics" });
+    await topics.getByRole("button", { name: "Privacy", exact: true }).click();
+    await expect(page).toHaveURL(/\/help\?topic=privacy$/);
+    await expect(page.getByRole("button", { name: /^What do notifications show\?/ })).toBeVisible();
+    await expect(leave).toHaveCount(0);
+    await topics.getByRole("button", { name: "All", exact: true }).click();
+    await expect(page).toHaveURL(/\/help$/);
+
+    // One or two matches open by themselves; no match points to Feedback.
+    const search = page.getByRole("searchbox", { name: "Search help" });
+    await search.fill("backup");
+    await expect(page.getByRole("button", { name: /^How do tea and snacks work\?/ })).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText(/you pick a backup in case/)).toBeVisible();
+    await search.fill("zzqx");
+    await expect(page.getByText("No answer for “zzqx” yet.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ask in Feedback", exact: true })).toHaveAttribute("href", "/feedback");
+    await expect(page.getByRole("link", { name: /^Still stuck\?/ })).toHaveAttribute("href", "/feedback");
+    // Nothing promised that isn't built: no "edited" announcements, no measuring answer.
+    await search.fill("");
+    await expect(page.getByText(/pops up again|What does inhouse measure/)).toHaveCount(0);
+  });
+
+  test("Copy link copies a link that opens its answer", async ({ page, context, browserName }) => {
+    test.skip(browserName !== "chromium", "clipboard permissions are Chromium-only");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await signInEmployee(page, uniqueEmail("helplink"), "/help");
+    await page.getByRole("button", { name: /^What does the Wi-Fi check do\?/ }).click();
+    await page.getByRole("button", { name: "Copy link" }).click();
+    await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
+    await expect(page.getByText("Link copied: it opens this answer")).toBeVisible();
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link).toMatch(/\/help#help-wifi$/);
+    await page.goto("/account");
+    await page.goto(link);
+    await expect(page.getByRole("button", { name: /^What does the Wi-Fi check do\?/ })).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByRole("button", { name: /^How do I mark attendance\?/ })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("the install card fits the browser", async ({ page, isMobile }) => {
+    await signInEmployee(page, uniqueEmail("helpinstall"), "/help");
+    const card = page.getByRole("region", { name: "Install inhouse" });
+    await expect(card).toBeVisible();
+    // Headless Chrome offers no install prompt, so it shows written steps for its kind of device.
+    await expect(card).toContainText(isMobile ? "Add to Home screen or Install" : "Install icon on the right of the address bar");
   });
 });
+
 
 test.describe("Sign in", () => {
   test("a greeting, Continue with Google, Speak up without signing in", async ({ page }) => {

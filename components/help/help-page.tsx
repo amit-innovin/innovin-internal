@@ -1,69 +1,197 @@
 "use client";
-import { HI_PER_DAY } from "@/lib/hi";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowLeft, ChevronDown, ChevronRight, Link2, Search } from "lucide-react";
+import { toast } from "sonner";
 import { WorkspaceLink as Link } from "@/components/m3/workspace-link";
-import { useState } from "react";
-import { ArrowLeft, ChevronDown } from "lucide-react";
+import { isTyping } from "@/components/admin-app/inbox";
+import { HELP, HELP_TOPICS, helpIdFromHash, helpShown, parseTopic, topicLabel, type HelpFilter } from "@/lib/help";
+import { installState, installWay, isPhoneUA, promptInstall, subscribeInstall, type InstallWay } from "@/lib/install";
 
-type FaqItem = {
-  q: string;
-  a: string | { platform: string; text: string }[];
+// How inhouse works (boards HelpPhone / HelpDesktop): install card, search, topics, and answers
+// that open one at a time. The topic lives in the URL; "#help-<id>" opens and highlights an answer.
+export function HelpPage() {
+  const params = useSearchParams();
+  const pathname = usePathname();
+  const { replace } = useRouter();
+  const topic = parseTopic(params.get("topic"));
+  const [text, setText] = useState("");
+  const [open, setOpen] = useState<string | null>("attendance");
+  const [flash, setFlash] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  const shown = helpShown(HELP, topic, text);
+  const q = text.trim();
+
+  const pickTopic = (t: HelpFilter) => {
+    const qp = new URLSearchParams(params.toString());
+    if (t === "all") qp.delete("topic");
+    else qp.set("topic", t);
+    const qs = qp.toString();
+    replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+
+  // A copied link (/help#help-wifi) opens its answer, scrolls to it and highlights it briefly.
+  useEffect(() => {
+    const go = () => {
+      const id = helpIdFromHash(window.location.hash);
+      if (!id) return;
+      setOpen(id);
+      setFlash(id);
+      timers.current.push(setTimeout(() => setFlash(null), 1800));
+      requestAnimationFrame(() => document.getElementById(`help-${id}`)?.scrollIntoView({ block: "center" }));
+    };
+    go();
+    window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, []);
+
+  // "/" jumps to the search box.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "/" || e.altKey || e.ctrlKey || e.metaKey || isTyping(e.target)) return;
+      e.preventDefault();
+      search.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const copy = async (id: string) => {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/help#help-${id}`);
+    } catch {
+      toast.error("Couldn’t copy the link");
+      return;
+    }
+    setCopied(id);
+    timers.current.push(setTimeout(() => setCopied((c) => (c === id ? null : c)), 3000));
+    toast("Link copied: it opens this answer");
+  };
+
+  return (
+    <div className="m3 m3-page hp-page">
+      <aside className="hp-rail">
+        <header className="hp-head">
+          <Link href="/account" className="m3-btn m3-btn-text m3-back hp-back" aria-label="Back to account"><ArrowLeft size={24} aria-hidden="true" /></Link>
+          <span>
+            <Link href="/account" className="hp-eyebrow">Account ›</Link>
+            <h1 className="m3-h1 hp-h1">How inhouse works</h1>
+          </span>
+        </header>
+        <InstallCard />
+        <label className="hp-search">
+          <Search size={18} aria-hidden="true" />
+          <input ref={search} type="search" value={text} placeholder="Search help" aria-label="Search help" aria-keyshortcuts="/"
+            onChange={(e) => { setText(e.target.value); setOpen(null); }} />
+          <kbd className="hp-kbd" aria-hidden="true">/</kbd>
+        </label>
+        <nav className="hp-topics" aria-label="Topics">
+          {HELP_TOPICS.map((t) => (
+            <button key={t.id} type="button" className="hp-topic" aria-pressed={topic === t.id} onClick={() => pickTopic(t.id)}>
+              <span className="hp-topic-icon" aria-hidden="true">{t.icon}</span>{t.label}
+            </button>
+          ))}
+        </nav>
+      </aside>
+
+      <section className="hp-main" aria-label="Answers">
+        <div className="hp-listhead">
+          <b>{q ? `Results for “${q}”` : topic === "all" ? "All answers" : topicLabel(topic)}</b>
+          <span className="m3-small">Copy link opens straight to an answer</span>
+        </div>
+        <div className="hp-list">
+          {shown.map((f) => {
+            const isOpen = open === f.id || (!!q && shown.length <= 2);
+            return (
+              <div key={f.id} id={`help-${f.id}`} className="hp-qa" data-flash={flash === f.id || copied === f.id || undefined}>
+                <h2 className="hp-q">
+                  <button type="button" aria-expanded={isOpen} aria-controls={`help-${f.id}-a`} onClick={() => setOpen(open === f.id ? null : f.id)}>
+                    <span className="hp-q-text">{f.q}</span>
+                    {topic === "all" && <span className="hp-q-topic">{topicLabel(f.topic)}</span>}
+                    <ChevronDown size={20} aria-hidden="true" className="hp-chev" />
+                  </button>
+                </h2>
+                {isOpen && (
+                  <div id={`help-${f.id}-a`} className="hp-a">
+                    <p>{f.a}</p>
+                    <span className="hp-actions">
+                      {f.href && <Link href={f.href} className="m3-btn m3-btn-tonal hp-small">{f.go} ›</Link>}
+                      <button type="button" className="m3-btn m3-btn-outlined hp-small" onClick={() => copy(f.id)}>
+                        <Link2 size={16} aria-hidden="true" className="hp-link-icon" />{copied === f.id ? "Link copied" : "Copy link"}
+                      </button>
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {shown.length === 0 && (
+            <p className="hp-none"><span aria-hidden="true" className="hp-none-icon">🔍</span>No answer for “{q}” yet. <Link href="/feedback">Ask in Feedback</Link></p>
+          )}
+        </div>
+        <Link href="/feedback" className="hp-stuck">
+          <span aria-hidden="true" className="hp-stuck-icon">💬</span>
+          <span className="hp-stuck-text"><b>Still stuck?</b><span className="m3-small">Ask in Feedback, with your name or anonymously</span></span>
+          <ChevronRight size={20} aria-hidden="true" />
+        </Link>
+      </section>
+    </div>
+  );
+}
+
+const MANUAL: Partial<Record<InstallWay, string>> = {
+  "mac-safari": "In Safari, choose File › Add to Dock.",
+  "desktop-firefox": "Firefox can’t install apps on a computer. Open inhouse in Chrome or Edge to install it.",
+  desktop: "Click the Install icon on the right of the address bar, or open the browser menu ⋮ and choose Install.",
+  phone: "Open the browser menu ⋮ and tap Add to Home screen or Install.",
 };
 
-// Help (canvas: M3Help): today's answers, one open at a time.
-const FAQ: FaqItem[] = [
-  { q: "How do I check in?", a: "Near the office, Today checks you in automatically. Otherwise tap Mark attendance on Today and choose In the office (it checks your location) or Working remotely. If you come in later, tap Change to switch to the office." },
-  {
-    q: "How do I install Inhouse on Mac, iPhone or Android?",
-    a: [
-      { platform: "Mac", text: "In Safari, choose File › Add to Dock. In Chrome or Edge, click the Install icon on the right side of the address bar (or menu ⋮ › Cast, save, and share › Install page as app)." },
-      { platform: "iPhone", text: "Open Inhouse in Safari, tap Share (the square with an arrow), tap Add to Home Screen, then tap Add." },
-      { platform: "Android", text: "Open Inhouse in Chrome, tap the ⋮ menu › Add to Home screen › Install (or tap Install app when prompted)." },
-    ],
-  },
-  { q: "What are the 8 office days?", a: "Each month everyone aims for 8 days in the office. Pick your usual days on Days, and tap a date to add or drop a single day. Leave and days the office is closed don’t count against you." },
-  { q: "How do I apply for leave?", a: "In Zoho People, where your approver decides. On Days, tap a date and choose Apply for leave to open it. Your balances show on Days." },
-  { q: "Is Speak up really anonymous?", a: "Yes. Admins see the topic and your message. They don’t see your name, email or device, and the date shows only the day. Replies show under My reports, on the device you sent it from." },
-  { q: "Who sees what I post in the Feed?", a: "Everyone at innovin, with your name. Posts show straight away. If something feels wrong, use Report on the post; for anything anonymous, use Speak up." },
-  { q: "How do tea and snacks work?", a: "Once you’ve checked in, answer the tea rounds and pick a snack before the order goes in. Admins set the times. Nobody sees who picked what." },
-  { q: "What is Say hi?", a: `It’s off until you turn it on in Account › Notification settings. Then, when you’re both in the office, you can wave at people from Today, or open someone on People to send a high five or thanks, or ask them for chai, lunch or a walk. Up to ${HI_PER_DAY} a day, and only between people who have it on.` },
-  { q: "How do events work?", a: "Admins post events in the Feed. Tap I’m going so they can plan. Events can also arrive as Google Calendar invites." },
-  { q: "What does the Wi-Fi check do?", a: "It measures download, upload and delay where you are. If it’s slow while you’re checked in, it reports itself and you can add where you’re sitting. Reports carry your name so admins can follow up, and you can see how far each one has got." },
-  { q: "What do notifications show?", a: "Turn them on in Account › Notification settings. Updates about you only say “Open the app to check your updates”, and Speak up never sends one." },
-];
+// The install card fits the browser: a real Install button where the browser offers one, three
+// steps on iPhone, written steps elsewhere, and "Installed" once inhouse runs as an app.
+function InstallCard() {
+  const state = useSyncExternalStore(subscribeInstall, installState, () => "none");
+  const [env, setEnv] = useState<{ standalone: boolean; ua: string; touch: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const nav = navigator as Navigator & { standalone?: boolean };
+    setEnv({ standalone: window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true, ua: nav.userAgent, touch: nav.maxTouchPoints > 1 });
+  }, []);
+  if (!env) return null;
+  const way = installWay({ ...env, installed: state === "installed", canPrompt: state === "prompt" });
+  const phone = isPhoneUA(env.ua) || way === "ios";
 
-export function HelpPage() {
-  const [open, setOpen] = useState(0);
+  if (way === "installed") {
+    return <p className="hp-installed" role="status">✓ Installed. Open inhouse from your {phone ? "home screen" : "dock or Start menu"}.</p>;
+  }
+  const install = async () => {
+    setBusy(true);
+    try { await promptInstall(); } finally { setBusy(false); }
+  };
   return (
-    <div className="m3 m3-page m3-stack">
-      <header style={{ display: "flex", alignItems: "center", gap: 4, paddingTop: 8 }}>
-        <Link href="/account" className="m3-btn m3-btn-text m3-back" aria-label="Back to account" style={{ width: 48, padding: 0, color: "var(--m3-on-surface)" }}><ArrowLeft size={24} aria-hidden="true" /></Link>
-        <h1 className="m3-h1">Help</h1>
-      </header>
-      <section aria-label="Questions" className="m3-card" style={{ padding: 0, overflow: "hidden" }}>
-        {FAQ.map(({ q, a }, i) => (
-          <div key={q} style={{ borderTop: i ? "1px solid var(--m3-outline-variant, #DFE3E8)" : 0 }}>
-            <h2 style={{ margin: 0 }}>
-              <button type="button" aria-expanded={open === i} aria-controls={`help-${i}`} onClick={() => setOpen(open === i ? -1 : i)}
-                style={{ width: "100%", minHeight: 64, border: 0, background: "transparent", display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", textAlign: "left", fontFamily: "inherit", fontSize: 16, fontWeight: 600, lineHeight: "22px", color: "var(--m3-on-surface)", cursor: "pointer" }}>
-                <span style={{ flex: 1 }}>{q}</span>
-                <ChevronDown size={20} aria-hidden="true" style={{ flex: "none", color: "var(--m3-on-surface-variant)", transform: open === i ? "rotate(180deg)" : "none", transition: "transform .2s ease" }} />
-              </button>
-            </h2>
-            {open === i && (Array.isArray(a) ? (
-              <div id={`help-${i}`} className="m3-body m3-stack" style={{ margin: 0, padding: "0 16px 16px", gap: 8, color: "var(--m3-on-surface-variant)" }}>
-                {a.map((step) => (
-                  <p key={step.platform} style={{ margin: 0 }}>
-                    <strong style={{ color: "var(--m3-on-surface)", fontWeight: 600 }}>{step.platform}:</strong> {step.text}
-                  </p>
-                ))}
-              </div>
-            ) : (
-              <p id={`help-${i}`} className="m3-body" style={{ margin: 0, padding: "0 16px 16px", color: "var(--m3-on-surface-variant)" }}>{a}</p>
-            ))}
-          </div>
-        ))}
-      </section>
-      <p className="m3-body" style={{ margin: "0 4px", color: "var(--m3-on-surface-variant)" }}>Something else? Ask an admin, or send it through <Link href="/grievances" style={{ color: "var(--m3-primary)", fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 3 }}>Speak up</Link>.</p>
-    </div>
+    <section className="hp-install" aria-label="Install inhouse">
+      <span className="hp-install-top">
+        <span className="hp-install-icon" aria-hidden="true">{phone ? "📲" : "💻"}</span>
+        <span>
+          <b>{way === "ios" ? "Add inhouse to your Home Screen" : "Install inhouse"}</b>
+          <span className="hp-install-line">
+            {way === "ios" ? "iPhone needs three taps in Safari. You get notifications after."
+              : way === "prompt" ? (phone ? "Opens like an app, with notifications." : "Opens in its own window, with notifications.")
+              : MANUAL[way]}
+          </span>
+        </span>
+      </span>
+      {way === "prompt" && <button type="button" className="m3-btn hp-install-btn" onClick={install} disabled={busy}>Install inhouse</button>}
+      {way === "ios" && (
+        <ol className="hp-steps">
+          <li>Tap Share <b aria-hidden="true">⬆︎</b> at the bottom of Safari</li>
+          <li>Tap <b>Add to Home Screen</b></li>
+          <li>Tap <b>Add</b></li>
+        </ol>
+      )}
+    </section>
   );
 }

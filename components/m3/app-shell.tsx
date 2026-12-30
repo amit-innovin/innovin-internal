@@ -14,6 +14,7 @@ import { InhouseMark } from "@/components/m3/icons";
 import { readError, send } from "@/lib/fetcher";
 import { clearSpeakUpDraft } from "@/lib/speak-up";
 import { ACCOUNT_MENU, activeNav, navFor, tabDirection, type NavIcon } from "@/lib/nav";
+import { listenForInstall } from "@/lib/install";
 
 const NAV_ICON: Record<NavIcon, LucideIcon> = { today: Sun, feed: Newspaper, days: CalendarDays, snacks: Coffee, browse: LayoutGrid };
 const MENU_ICON = { settings: Settings, help: CircleHelp };
@@ -86,6 +87,8 @@ export function AppShell({ name, isAdmin, pic = null, children }: { name: string
   const badge = (id: NavIcon) => (id === "feed" ? fresh : 0);
   const types = (id: NavIcon) => { const dir = tabDirection(active, id); return dir ? [dir] : undefined; };
   const label = (id: NavIcon, text: string) => (badge(id) ? `${text}, ${badge(id)} new` : text);
+  // Chrome and Edge offer installing once, often on the first page; Help's Install button reuses it.
+  useEffect(() => listenForInstall(), []);
 
   return (
     <MyPicProvider pic={pic}>

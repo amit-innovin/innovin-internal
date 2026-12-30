@@ -8,12 +8,13 @@ const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:
 const CLOSE_MS = 300;
 const DRAG_FROM = 1100; // the dialog layout has no handle
 
-// A modal sheet: slides up from the bottom on phones, a centred dialog from 1100px.
+// A modal sheet: slides up from the bottom on phones, a centred dialog from 1100px (or, with side, a
+// panel down the right edge, as Admin Publish's Edit event board draws it).
 // Portaled into document.body so sticky/scrolling panels (e.g. Admin PersonPanel) never clip it.
 // Closes on Escape, a tap outside, or the handle (a Close button you can also drag down). Focus goes inside
 // when it opens, stays inside on Tab, and returns on close. On close it stays mounted (data-state="closing")
 // until its exit animation ends, 300 ms at most.
-export function Sheet({ open, onClose, label, children }: { open: boolean; onClose: () => void; label: string; children: ReactNode }) {
+export function Sheet({ open, onClose, label, children, side }: { open: boolean; onClose: () => void; label: string; children: ReactNode; side?: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -85,7 +86,7 @@ export function Sheet({ open, onClose, label, children }: { open: boolean; onClo
   if (!present || !client) return null;
   const state = closing ? "closing" : "open";
   return createPortal(
-    <div className="m3 m3-sheet-wrap" data-state={state} onMouseDown={(e) => { if (!closing && e.target === e.currentTarget) onCloseRef.current(); }}>
+    <div className="m3 m3-sheet-wrap" data-state={state} data-side={side || undefined} onMouseDown={(e) => { if (!closing && e.target === e.currentTarget) onCloseRef.current(); }}>
       <div ref={panel} className="m3-sheet" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} data-state={state}
         onAnimationEnd={(e) => { if (closing && e.target === e.currentTarget) setPresent(false); }}>
         <button type="button" className="m3-sheet-handle" aria-label="Close"

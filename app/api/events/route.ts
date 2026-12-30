@@ -9,7 +9,8 @@ import { sendPush } from "@/lib/push";
 import { calendarConfigured, mayExist, removeInvite, sendInvite, updateInvite } from "@/lib/calendar";
 import { id, store } from "@/lib/store";
 import { accountRef } from "@/lib/submitter";
-import { validDate } from "@/lib/time";
+import { addDays } from "@/lib/office-days";
+import { todayIST, validDate } from "@/lib/time";
 import type { EventCategory, EventRow } from "@/lib/types";
 import { eventEnd, HOUR, MAX_EVENT_MS, validEnd } from "@/lib/event-rules";
 import { eventViews } from "@/lib/event-view";
@@ -60,11 +61,15 @@ export async function GET(req: NextRequest) {
   const inviteRows = new Map(invites.map((i) => [i.eventId, i]));
   const views = eventViews({
     events: rows, rsvps, employees, viewer: actor.email, viewerRef: accountRef(`rsvp:${actor.email}`), admin, now,
-    inCalendar: new Set(invites.filter((i) => i.state === "sent").map((i) => i.eventId)), detail: !!focused,
+    // Admins' Publish lists show the Going / Not going / No answer names of every event (names are
+    // public by owner decision; members get them on an event's own page).
+    inCalendar: new Set(invites.filter((i) => i.state === "sent").map((i) => i.eventId)), detail: !!focused || admin,
   });
+  if (!admin) return NextResponse.json(views);
+  const nudges = (await store.listPublishNudges(addDays(todayIST(), -60))).filter((n) => n.kind === "event");
   return NextResponse.json(views.map((v) => {
     const invite = inviteRows.get(v.id);
-    return admin ? { ...v, invite: invite ? (invite.state === "failed" && mayExist(invite) ? "stale" : invite.state) : null } : v;
+    return { ...v, invite: invite ? (invite.state === "failed" && mayExist(invite) ? "stale" : invite.state) : null, lastNudged: nudges.filter((n) => n.itemId === v.id).at(-1)?.at ?? null };
   }));
 }
 

@@ -135,8 +135,8 @@ export function PostCard({ item, style, footer }: { item: FeedPost; style?: CSSP
   let pic: Pic | null = null;
   switch (item.type) {
     case "announcement":
-      ini = initials(item.authorName ?? "Admin"); pic = item.authorPic; who = `${item.authorName ?? "Admin"} · Admin`; meta = when(item.at); title = item.title; body = item.body;
-      line = `For everyone${item.important && item.pinnedUntil ? ` · pinned until ${when(`${item.pinnedUntil}T12:00:00+05:30`)}` : ""}`;
+      ini = initials(item.authorName ?? "Admin"); pic = item.authorPic; who = `${item.authorName ?? "Admin"} · Admin`; meta = `${when(item.at)}${item.editedAt ? " · edited" : ""}`; title = item.title; body = item.body;
+      line = `For everyone${item.pinnedUntil ? ` · pinned until ${when(`${item.pinnedUntil}T12:00:00+05:30`)}` : ""}`;
       break;
     case "event":
       ini = ist(item.startsAt, { day: "numeric" }); who = startsLine(item.startsAt); meta = item.location; title = item.title; body = item.body;

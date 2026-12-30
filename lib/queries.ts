@@ -283,7 +283,7 @@ export function useMarkFeedSeen() {
   });
 }
 
-export type ImportantAnnouncement = { id: string; title: string; body: string; authorName: string | null };
+export type ImportantAnnouncement = { id: string; title: string; body: string; authorName: string | null; edited: boolean };
 export const useImportantAnnouncement = () =>
   useQuery({ queryKey: ["announcements", "important"], queryFn: () => fetchJSON<{ announcement: ImportantAnnouncement | null }>("/api/announcements/important") });
 export function useAckAnnouncement() {
@@ -492,14 +492,20 @@ export const useReported = () => useQuery({ queryKey: ["admin", "reported"], que
 export const useKeepPost = () => useAdminWrite<{ id: string }>("/api/admin/reported", "DELETE", [["admin", "reported"]]);
 export const useRemovePost = () => useAdminWrite<{ id: string }>("/api/notices", "DELETE", [["admin", "reported"], ["feed"]]);
 
-export type AdminAnnouncement = { id: string; title: string; body: string; createdAt: string; pinnedUntil?: string | null; seen?: number };
-export const useAnnouncements = () => useQuery({ queryKey: ["admin", "announcements"], queryFn: () => fetchJSON<AdminAnnouncement[]>("/api/announcements") });
-export const usePublishAnnouncement = () => useAdminWrite<{ title: string; body: string; pinnedUntil?: string }>("/api/announcements", "POST", [["admin", "announcements"], ["feed"]]);
+// Important ones carry who has and hasn't read them (admins only) and when they were last nudged.
+export type AdminAnnouncement = {
+  id: string; title: string; body: string; createdAt: string; pinnedUntil?: string | null; important?: boolean; editedAt?: string | null;
+  seen?: number; seenBy?: string[]; notYet?: string[]; lastNudged?: string | null;
+};
+export const announcementsKey = ["admin", "announcements"] as const;
+export const useAnnouncements = () => useQuery({ queryKey: announcementsKey, queryFn: () => fetchJSON<AdminAnnouncement[]>("/api/announcements") });
 export const useDeleteAnnouncement = () => useAdminWrite<{ action: "delete"; id: string }>("/api/announcements", "POST", [["admin", "announcements"], ["feed"]]);
 
-export type AdminEvent = FeedEvent & { updatedAt?: string; createdAt: string; invite?: "sent" | "failed" | "stale" | "orphaned" | null };
-export const useEvents = () => useQuery({ queryKey: ["events"], queryFn: () => fetchJSON<AdminEvent[]>("/api/events") });
-export const usePostEvent = () => useAdminWrite<{ title: string; category: string; startsAt: string; endsAt?: string; body: string; location: string; invite?: boolean }>("/api/events", "POST", [["events"], ["feed"]]);
+export type AdminEvent = FeedEvent & { updatedAt?: string; createdAt: string; invite?: "sent" | "failed" | "stale" | "orphaned" | null; lastNudged?: string | null };
+// Publish's lists: upcoming (with in-progress ones) or the last 90 days, with every event's names.
+export const adminEventsKey = (when: "upcoming" | "past") => ["events", "admin", when] as const;
+export const useAdminEvents = (when: "upcoming" | "past") =>
+  useQuery({ queryKey: adminEventsKey(when), queryFn: () => fetchJSON<AdminEvent[]>(when === "past" ? "/api/events?when=past" : "/api/events") });
 // The signed-in admin's Google Calendar connection, and what disconnecting would do to their invites.
 export type CalendarStatus = { configured: boolean; me: string; connected: { email: string; since: string } | null; upcoming?: number; successor?: string | null; successorName?: string | null };
 export const useCalendar = () => useQuery({ queryKey: ["admin", "calendar"], queryFn: () => fetchJSON<CalendarStatus>("/api/admin/calendar") });
@@ -516,7 +522,6 @@ export function useResendInvite() {
   });
 }
 // Edit an event's details (admins). Guests who said they're going, and the Google invite, follow.
-export const useEditEvent = () => useAdminWrite<{ action: "update"; id: string; expectedUpdatedAt: string; title: string; category: string; startsAt: string; endsAt?: string; body: string; location: string }>("/api/events", "PATCH", [["events"], ["feed"], ["admin", "calendar"]]);
 export const useCancelEvent = () => useAdminWrite<{ id: string; expectedUpdatedAt: string }>("/api/events", "DELETE", [["events"], ["feed"], ["admin", "calendar"]]);
 export const useDeleteEvent = () => useAdminWrite<{ action: "delete"; id: string }>("/api/events", "POST", [["events"], ["feed"]]);
 

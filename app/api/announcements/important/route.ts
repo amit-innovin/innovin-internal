@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requestActor } from "@/lib/admin";
 import { store } from "@/lib/store";
+import { popsUp } from "@/lib/publish";
 import { todayIST } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -12,12 +13,13 @@ export async function GET(req: NextRequest) {
   const today = todayIST();
   const [rows, acked] = await Promise.all([store.listAnnouncements(50), store.listAckedAnnouncementIds(session.email)]);
   const seen = new Set(acked);
+  const now = Date.now();
   const next = rows
     // Unacknowledged, and either pinned until today or later, or posted in the last 14 days.
-    .filter((a) => a.important && !seen.has(a.id) && (a.pinnedUntil ? a.pinnedUntil >= today : Date.now() - Date.parse(a.createdAt) < 14 * 86_400_000))
+    .filter((a) => !seen.has(a.id) && popsUp(a, today, now))
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
   return NextResponse.json(
-    { announcement: next ? { id: next.id, title: next.title, body: next.body, authorName: next.authorName ?? null } : null },
+    { announcement: next ? { id: next.id, title: next.title, body: next.body, authorName: next.authorName ?? null, edited: !!next.editedAt } : null },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

@@ -46,7 +46,7 @@ import type {
   SnackItem,
   SnackPatch,
   BookRow,
-  CheckinNudgeRow, SnoozeRow,
+  CheckinNudgeRow, SnoozeRow, PublishNudgeRow,
   ReadingRow,
 } from "./types";
 
@@ -327,6 +327,7 @@ CREATE TABLE IF NOT EXISTS nudges (
 ALTER TABLE announcements ADD COLUMN IF NOT EXISTS important boolean NOT NULL DEFAULT false;
 ALTER TABLE announcements ADD COLUMN IF NOT EXISTS author_name text;
 ALTER TABLE announcements ADD COLUMN IF NOT EXISTS pinned_until text;
+ALTER TABLE announcements ADD COLUMN IF NOT EXISTS edited_at timestamptz;
 CREATE TABLE IF NOT EXISTS announcement_acks (
   announcement_id text NOT NULL,
   email text NOT NULL,
@@ -521,6 +522,14 @@ CREATE TABLE IF NOT EXISTS snoozes (
   until timestamptz NOT NULL,
   PRIMARY KEY (email, item_id)
 );
+CREATE TABLE IF NOT EXISTS publish_nudges (
+  kind text NOT NULL,
+  item_id text NOT NULL,
+  date text NOT NULL,
+  by_email text NOT NULL,
+  at timestamptz NOT NULL,
+  PRIMARY KEY (kind, item_id, date)
+);
 CREATE INDEX IF NOT EXISTS events_starts_idx ON events (starts_at);
 CREATE INDEX IF NOT EXISTS event_rsvps_ref_idx ON event_rsvps (submitter_ref);`;
 
@@ -653,6 +662,7 @@ const announcement = (r: any): AnnouncementRow => ({
   authorName: r.author_name ?? null,
   authorEmail: r.author_email ?? null,
   pinnedUntil: r.pinned_until ?? null,
+  editedAt: r.edited_at ? (r.edited_at.toISOString?.() ?? r.edited_at) : null,
 });
 // "owner" is the retired top role; such rows are admins now.
 const roleOf = (role: unknown): Role => (role === "admin" || role === "owner" ? "admin" : "member");
@@ -1497,6 +1507,26 @@ class PgStore implements Store {
   async listSnoozes(email: string, now: string) {
     const res = await this.q(`SELECT * FROM snoozes WHERE email = $1 AND until > $2 ORDER BY item_id`, [email, now]);
     return res.rows.map((r: any) => ({ email: r.email as string, itemId: r.item_id as string, until: new Date(r.until).toISOString() }));
+  }
+  async listAnnouncementAcks(ids: string[]) {
+    if (!ids.length) return [];
+    const res = await this.q(`SELECT a.announcement_id, a.email FROM announcement_acks a LEFT JOIN employees e ON e.email = a.email
+       WHERE a.announcement_id = ANY($1) AND e.left_on IS NULL ORDER BY a.at`, [ids]);
+    return res.rows.map((r: any) => ({ id: r.announcement_id as string, email: r.email as string }));
+  }
+  async editAnnouncement(id: string, patch: { title: string; body: string; editedAt: string }, resetAcks: boolean) {
+    const res = await this.q(`UPDATE announcements SET title = $2, body = $3, edited_at = $4 WHERE id = $1 RETURNING *`, [id, patch.title, patch.body, patch.editedAt]);
+    if (!res.rows[0]) return null;
+    if (resetAcks) await this.q(`DELETE FROM announcement_acks WHERE announcement_id = $1`, [id]);
+    return announcement(res.rows[0]);
+  }
+  async addPublishNudge(row: PublishNudgeRow) {
+    const res = await this.q(`INSERT INTO publish_nudges (kind, item_id, date, by_email, at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, [row.kind, row.itemId, row.date, row.by, row.at]);
+    return (res.rowCount ?? 0) > 0;
+  }
+  async listPublishNudges(sinceDate: string) {
+    const res = await this.q(`SELECT * FROM publish_nudges WHERE date >= $1 ORDER BY at`, [sinceDate]);
+    return res.rows.map((r: any): PublishNudgeRow => ({ kind: r.kind, itemId: r.item_id, date: r.date, by: r.by_email, at: iso(r.at) }));
   }
   async setFeedSeenAt(email: string, at: string) {
     await this.q(`UPDATE employees SET feed_seen_at = $2 WHERE email = $1 AND (feed_seen_at IS NULL OR feed_seen_at < $2)`, [email, at]);

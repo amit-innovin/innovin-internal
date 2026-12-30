@@ -64,7 +64,7 @@ export function SearchBox({ label, value, onChange }: { label: string; value: st
 }
 
 // A native modal dialog: focus stays inside, Esc cancels, and focus returns to the opener.
-export function ConfirmDialog({ title, body, confirm, onCancel, onConfirm }: { title: string; body: string; confirm: string; onCancel: () => void; onConfirm: () => void }) {
+export function ConfirmDialog({ title, body, confirm, cancel = "Cancel", onCancel, onConfirm }: { title: string; body: string; confirm: string; cancel?: string; onCancel: () => void; onConfirm: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -77,7 +77,7 @@ export function ConfirmDialog({ title, body, confirm, onCancel, onConfirm }: { t
       <h2 id="asu-dlg-title" className="m3-title">{title}</h2>
       <p id="asu-dlg-body" className="m3-body">{body}</p>
       <div className="asu-dialog-actions">
-        <button type="button" className="m3-btn m3-btn-text" autoFocus onClick={onCancel}>Cancel</button>
+        <button type="button" className="m3-btn m3-btn-text" autoFocus onClick={onCancel}>{cancel}</button>
         <button type="button" className="m3-btn m3a-btn-danger" onClick={onConfirm}>{confirm}</button>
       </div>
     </dialog>

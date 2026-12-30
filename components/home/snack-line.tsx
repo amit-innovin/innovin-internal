@@ -17,7 +17,7 @@ const span = (left: number) => {
   return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
 };
 
-export function SnackLine({ snacks, checkedIn, wide, refetch }: { snacks: Snacks; checkedIn: boolean; wide: boolean; refetch: () => unknown }) {
+export function SnackLine({ snacks, inOffice, wide, refetch }: { snacks: Snacks; inOffice: boolean; wide: boolean; refetch: () => unknown }) {
   const now = useNow();
   const [open, setOpen] = useState(false);
   const { today } = snacks;
@@ -46,16 +46,16 @@ export function SnackLine({ snacks, checkedIn, wide, refetch }: { snacks: Snacks
     <>
       <button type="button" className="hm-tap" onClick={() => setOpen(true)} aria-label="Today's snack">{body}</button>
       <Sheet open={open} onClose={() => setOpen(false)} label="Today's snack">
-        {open && <SnackSheet snacks={snacks} checkedIn={checkedIn} left={c.tone === "open" || c.tone === "urgent" ? span(c.left) : c.short} onClose={() => setOpen(false)} />}
+        {open && <SnackSheet snacks={snacks} inOffice={inOffice} left={c.tone === "open" || c.tone === "urgent" ? span(c.left) : c.short} onClose={() => setOpen(false)} />}
       </Sheet>
     </>
   );
 }
 
-function SnackSheet({ snacks, checkedIn, left, onClose }: { snacks: Snacks; checkedIn: boolean; left: string; onClose: () => void }) {
+function SnackSheet({ snacks, inOffice, left, onClose }: { snacks: Snacks; inOffice: boolean; left: string; onClose: () => void }) {
   const pick = useSnackPick();
   const { today } = snacks;
-  const canPick = checkedIn && today.open;
+  const canPick = inOffice && today.open;
   // A group deal you tapped but haven't chosen a backup for yet (nothing is sent until you do).
   const [deal, setDeal] = useState<SnackRow | null>(null);
   // The order is set when the sheet opens, so a row doesn't jump or vanish as you pick and unpick.
@@ -74,7 +74,7 @@ function SnackSheet({ snacks, checkedIn, left, onClose }: { snacks: Snacks; chec
     <>
       <div className="hm-sheet-row"><h2 className="hm-sheet-h">Today&apos;s snack</h2><b className="hm-sheet-left">{left}</b></div>
       <span className="hm-xs" style={{ fontSize: 13, marginTop: -8 }}>₹{SNACK_BUDGET} a head. Nobody sees who picked what.</span>
-      {!checkedIn && <span className="hm-pending">Mark attendance to pick</span>}
+      {!inOffice && <span className="hm-pending">Check in at the office to pick</span>}
       <div className="hm-snacks" role="radiogroup" aria-label="Pick today's snack">
         {list.map((x) => {
           const isMine = today.mine === x.id;

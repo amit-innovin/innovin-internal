@@ -893,28 +893,30 @@ test.describe("Tea & snacks", () => {
   };
   const setTimes = async (adm: APIRequestContext, times: object) => adm.patch("/api/admin/snack-times", { data: { ...DEFAULTS, ...times } });
 
-  test("tea and snack picks need any check-in today (office or remote, not location)", async () => {
+  test("tea and snack picks are for people in the office today: not marked and remote are refused", async () => {
     const ctx = await signedIn(email());
     const tea = await ctx.post("/api/tea", { data: { round: "am", going: true } });
     expect(tea.status()).toBe(403);
-    expect(await tea.json()).toMatchObject({ code: "not-checked-in" });
+    expect(await tea.json()).toMatchObject({ code: "not-in-office" });
     const snacks = await (await ctx.get("/api/snacks")).json();
     const item = snacks.shelf[0];
     if (item) {
       const pick = await ctx.patch("/api/snacks", { data: { id: item.id, action: "pick" } });
       expect(pick.status()).toBe(403);
-      expect(await pick.json()).toMatchObject({ code: "not-checked-in" });
+      expect(await pick.json()).toMatchObject({ code: "not-in-office" });
     }
     const adm = await admin();
     try {
       expect((await setTimes(adm, { amAt: "23:58", amClose: "23:57", pmAt: "23:59", pmClose: "23:58", orderAt: "23:59" })).status()).toBe(200);
       expect((await ctx.post("/api/days", { data: { mode: "remote" } })).status()).toBe(200);
       const teaRemote = await ctx.post("/api/tea", { data: { round: "am", going: true } });
-      expect(teaRemote.status()).toBe(200);
-      if (item) {
-        const pickRemote = await ctx.patch("/api/snacks", { data: { id: item.id, action: "pick" } });
-        expect(pickRemote.status()).toBe(200);
-      }
+      expect(teaRemote.status()).toBe(403);
+      expect(await teaRemote.json()).toMatchObject({ code: "not-in-office" });
+      if (item) expect((await ctx.patch("/api/snacks", { data: { id: item.id, action: "pick" } })).status()).toBe(403);
+      // Came in after all: an office check-in opens both.
+      expect((await ctx.post("/api/days", { data: { mode: "office", lat: 12.9352, lng: 77.6241, accuracyM: 20 } })).status()).toBe(200);
+      expect((await ctx.post("/api/tea", { data: { round: "am", going: true } })).status()).toBe(200);
+      if (item) expect((await ctx.patch("/api/snacks", { data: { id: item.id, action: "pick" } })).status()).toBe(200);
     } finally {
       await setTimes(adm, {});
     }

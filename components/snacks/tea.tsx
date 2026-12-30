@@ -43,7 +43,7 @@ export function TeaActions({ tea, compact }: { tea: Tea; compact?: boolean }) {
 }
 
 // The Snacks menu's tea strip (SnacksPhone / SnacksDesktop): one line, Yes / Skip, or Change.
-// Locked (not marked in today) shows the round dimmed, with nothing to press.
+// Locked (not in the office today) shows the round dimmed, with nothing to press.
 export function TeaStrip({ tea, locked }: { tea: Tea; locked: boolean }) {
   const answer = useAnswerTea();
   const r = tea.round;

@@ -34,14 +34,14 @@ async function find(page: Page, text: string) {
 }
 
 test.describe("Tea & snacks", () => {
-  test("before marking attendance: browse the menu, then check in remotely from the page to pick", async ({ page, browser }) => {
+  test("not in the office: browse the menu; remote stays locked; check in at the office from the page to pick", async ({ page, browser, context }) => {
     const admin = await asAdmin(browser);
     const item = uniqueText("Makhana");
     try {
       expect((await admin.times(LATE)).status()).toBe(200);
       await admin.shelf(item, { price: 30, section: "healthy" });
       await signInEmployee(page, uniqueEmail("snacks-gate"), "/snacks");
-      const gate = page.getByRole("region", { name: "Mark attendance to pick" });
+      const gate = page.getByRole("region", { name: "Check in at the office to pick" });
       await expect(gate).toBeVisible();
       await find(page, item);
       // Browsing works; picking is locked.
@@ -49,7 +49,18 @@ test.describe("Tea & snacks", () => {
       await expect(row(page, item).getByRole("button", { name: new RegExp(`Pick ${item}`) })).toHaveAttribute("aria-disabled", "true");
       await expect(page.getByRole("region", { name: /Didn't find it\? Ideas/ })).toBeVisible();
 
-      await gate.getByRole("button", { name: "Remote" }).click();
+      // Tea and snacks are office-only: there's no Remote way in, and a remote day stays locked.
+      await expect(gate.getByRole("button", { name: "Remote" })).toHaveCount(0);
+      expect((await page.request.post("/api/days", { data: { mode: "remote" } })).status()).toBe(200);
+      await page.reload();
+      await expect(gate).toContainText("You’re remote today");
+      await find(page, item);
+      await expect(row(page, item).getByRole("button", { name: new RegExp(`Pick ${item}`) })).toHaveAttribute("aria-disabled", "true");
+
+      // Came in after all: checking in at the office from the gate unlocks picking.
+      await context.grantPermissions(["geolocation"]);
+      await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241, accuracy: 20 });
+      await gate.getByRole("button", { name: "I’m in the office" }).click();
       await expect(gate).toHaveCount(0);
       const pick = row(page, item).getByRole("button", { name: new RegExp(`Pick ${item}`) });
       await expect(pick).not.toHaveAttribute("aria-disabled", "true");

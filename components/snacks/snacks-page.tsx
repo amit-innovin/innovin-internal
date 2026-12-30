@@ -1,6 +1,6 @@
 "use client";
 // Tea & snacks (boards SnacksPhone / SnacksDesktop). Anyone can browse the menu; picking and
-// tea need you marked in today (office or remote), and you can do that right here. One snack
+// tea are for people in the office today (a remote day doesn't count), and you can check in here. One snack
 // each per day, anonymous: the server keeps picks against a keyed ref, and members only ever
 // see counts on group deals. Phone below 1100px: one column, a pick bar and a Menu button;
 // from 1100px a section rail, the menu, and your pick on the right.
@@ -16,18 +16,17 @@ import { countdown, FilterChips, MenuHead, MenuRow, MenuSection, menuSections, N
 import { Jumper, PickBar, PickCard, Rail, type Jump } from "./pick-bar";
 import { clock, TeaStrip } from "./tea";
 
-function Gate() {
+function Gate({ remote }: { remote: boolean }) {
   const c = useCheckIn();
   return (
     <section className="sn-gate" aria-labelledby="sn-gate-h">
       <span className="sn-gate-pin sn-desk-only" aria-hidden="true">📍</span>
       <span className="sn-gate-text">
-        <b id="sn-gate-h">Mark attendance to pick</b>
-        <span>{c.problem ? c.problem.body : "You can browse the menu; picking and tea need you marked in today."}</span>
+        <b id="sn-gate-h">Check in at the office to pick</b>
+        <span>{c.problem ? c.problem.body : remote ? "You’re remote today. Tea and snacks are for people in the office; came in after all? Check in." : "You can browse the menu; picking and tea are for people in the office today."}</span>
       </span>
       <span className="sn-gate-acts">
-        <button type="button" className="sn-btn sn-gate-office" disabled={c.busy} onClick={() => void c.checkIn()}>{c.busy ? "Checking…" : "In the office"}</button>
-        <button type="button" className="sn-btn sn-gate-remote" disabled={c.busy} onClick={() => c.checkInRemote()}>Remote</button>
+        <button type="button" className="sn-btn sn-gate-office" disabled={c.busy} onClick={() => void c.checkIn()}>{c.busy ? "Checking…" : remote ? "I’m in the office" : "In the office"}</button>
       </span>
     </section>
   );
@@ -56,7 +55,7 @@ export function SnacksPage() {
         )}
       </header>
       {!ready ? <QueryState error={days.error ?? snacks.error} onRetry={() => { days.refetch(); snacks.refetch(); }} what="tea & snacks" />
-        : <Menu snacks={snacks.data} checkedIn={!!days.data?.me} tea={tea.data} search={search} refetch={snacks.refetch} />}
+        : <Menu snacks={snacks.data} mode={days.data?.me?.mode ?? null} tea={tea.data} search={search} refetch={snacks.refetch} />}
     </div>
   );
 }
@@ -85,7 +84,7 @@ function SearchField({ search, id, total, desk }: { search: Search; id: string; 
   );
 }
 
-function Menu({ snacks, checkedIn, tea, search, refetch }: { snacks: Snacks; checkedIn: boolean; tea: Tea | undefined; search: Search; refetch: () => unknown }) {
+function Menu({ snacks, mode, tea, search, refetch }: { snacks: Snacks; mode: "office" | "remote" | null; tea: Tea | undefined; search: Search; refetch: () => unknown }) {
   const now = useNow();
   const { today } = snacks;
   const { q, setQ } = search;
@@ -93,8 +92,8 @@ function Menu({ snacks, checkedIn, tea, search, refetch }: { snacks: Snacks; che
   const [toggled, setToggled] = useState<Partial<Record<SectionKey, boolean>>>({});
   const [dealId, setDealId] = useState<string | null>(null);
   const [jumper, setJumper] = useState(false);
-  const gated = !checkedIn;
-  const canPick = checkedIn && today.open;
+  const gated = mode !== "office";
+  const canPick = !gated && today.open;
   const menu = menuSections(snacks, q, filters);
   const mine = snacks.shelf.find((x) => x.id === today.mine) ?? null;
   const byId = (id: string | null) => snacks.shelf.find((x) => x.id === id) ?? null;
@@ -130,11 +129,11 @@ function Menu({ snacks, checkedIn, tea, search, refetch }: { snacks: Snacks; che
     requestAnimationFrame(() => document.getElementById(`sn-item-${x.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
   };
   const jumps: Jump[] = [...menu.sections.map((s) => ({ id: s.key, label: s.title, n: s.items.length })), { id: "ideas", label: "Ideas", n: snacks.suggestions.length }];
-  const why = gated ? "Mark attendance to pick" : !today.open ? "Ordering is closed" : "";
+  const why = gated ? "Check in at the office to pick" : !today.open ? "Ordering is closed" : "";
 
   if (snacks.shelf.filter((x) => !x.offToday).length === 0) return (
     <>
-      {gated && <Gate />}
+      {gated && <Gate remote={mode === "remote"} />}
       {tea && <TeaStrip tea={tea} locked={gated} />}
       <section className="sn-card sn-empty-menu"><b>No snacks on today&apos;s menu yet</b><span className="sn-xs">An admin adds them in the morning. Suggest one below.</span></section>
       <Ideas list={snacks.suggestions} />
@@ -143,7 +142,7 @@ function Menu({ snacks, checkedIn, tea, search, refetch }: { snacks: Snacks; che
 
   return (
     <>
-      {gated && <Gate />}
+      {gated && <Gate remote={mode === "remote"} />}
       <div className="sn-grid">
         <Rail jumps={jumps} note={menu.filtering ? `${menu.shown.length} of ${menu.all.length} match` : `${menu.all.length} snacks today`} onJump={jumpTo} />
         <div className="sn-centre">

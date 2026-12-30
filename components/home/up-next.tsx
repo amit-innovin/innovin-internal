@@ -50,7 +50,7 @@ export function UpNext({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea
   const items = homeItems({ days, tea, snacks, posts });
   const { left, allDone } = todoState(items);
   const banner = useAllDoneParty(allDone, days.today);
-  const copy = tea && teaToShow(tea, !!days.me) ? teaCopy(tea) : null;
+  const copy = tea && teaToShow(tea, days.me?.mode === "office") ? teaCopy(tea) : null;
   const announcements = upNextAnnouncements(posts, days.today, Date.now(), 2);
   const poll = pollToShow(posts, days.today);
   const events = eventsAhead(posts, days.today, Date.now());

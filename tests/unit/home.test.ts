@@ -53,6 +53,14 @@ describe("today's things and what's left to do", () => {
     const items = homeItems({ days: view({ me: marked }), tea: tea(null, false), snacks: snacks({ open: false }), posts: [] });
     expect(items.map((i) => i.key)).toEqual(["mark"]);
   });
+  it("remote today drops tea and snacks (office only), unless already answered", () => {
+    const remote = { ...marked, mode: "remote" as const };
+    const open = homeItems({ days: view({ me: remote }), tea: tea(null), snacks: snacks(), posts: [] });
+    expect(open.map((i) => i.key)).toEqual(["mark"]);
+    expect(todoState(open)).toEqual({ left: 0, allDone: true });
+    const answered = homeItems({ days: view({ me: remote }), tea: tea(true), snacks: snacks({ mine: "samosa" }), posts: [] });
+    expect(answered.map((i) => i.key).sort()).toEqual(["mark", "snack", "tea"]);
+  });
   it("nothing to mark on a day off, so nothing is to do", () => {
     const items = homeItems({ days: view({ days: [day("2026-12-16", { working: false })] }), posts: [] });
     expect(items).toEqual([]);

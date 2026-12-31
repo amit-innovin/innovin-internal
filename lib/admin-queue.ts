@@ -9,6 +9,7 @@ import { FIX_REASONS } from "./fixes";
 import { LEAVE_LABELS, needsApproval } from "./leave";
 import { feedNotices } from "./notices";
 import { picOf } from "./pictures";
+import { popsUp } from "./publish";
 import { store } from "./store";
 import { todayIST } from "./time";
 import type { SnoozeRow } from "./types";
@@ -84,11 +85,12 @@ export async function needsYou(actorEmail = "", now = Date.now(),
       act: { type: "reported", id: n.id, author: n.anonymous ? "The author" : firstName(n.authorName || "The author") } });
   }
   // Announcements not yet seen by everyone (still showing as a dialog): see them in Publish.
-  const recent = announcements.filter((a) => (a.pinnedUntil ? a.pinnedUntil >= today : now - Date.parse(a.createdAt) < 14 * 86_400_000));
+  // Only important ones are read (acknowledged); a Feed-only post has nothing to chase.
+  const recent = announcements.filter((a) => popsUp(a, today, now));
   const seen = await store.countAnnouncementAcks(recent.map((a) => a.id));
   for (const a of recent) {
     const n = seen[a.id] ?? 0;
-    if (n < employees.length) items.push({ id: `ann:${a.id}`, kind: "announcement", urgent: false, href: "/admin/publish", since: a.createdAt,
+    if (n < employees.length) items.push({ id: `ann:${a.id}`, kind: "announcement", urgent: false, href: `/admin/publish?open=${encodeURIComponent(a.id)}`, since: a.createdAt,
       title: `“${a.title}” · seen by ${n} of ${employees.length}`, sub: `${plural(employees.length - n, "person hasn’t", "people haven’t")} opened it` });
   }
   // Open Feedback that several people back.

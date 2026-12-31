@@ -47,9 +47,9 @@ test.describe("Help", () => {
     await expect(page.getByText("No answer for “zzqx” yet.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Ask in Feedback", exact: true })).toHaveAttribute("href", "/feedback");
     await expect(page.getByRole("link", { name: /^Still stuck\?/ })).toHaveAttribute("href", "/feedback");
-    // Nothing promised that isn't built: no "edited" announcements.
+    // Editing an Important announcement and what's measured are both built, so Help answers them.
     await search.fill("");
-    await expect(page.getByText(/pops up again/)).toHaveCount(0);
+    await expect(page.getByText(/What does inhouse measure/).first()).toBeVisible();
   });
 
   test("Copy link copies a link that opens its answer", async ({ page, context, browserName }) => {
@@ -153,6 +153,8 @@ test.describe("Publish › Events", () => {
     await expect(page.getByText(/^Posted/)).toBeVisible();
 
     const before = (await (await page.request.get("/api/events")).json()).find((e: { title: string }) => e.title === title);
+    // Edit sits in the event's row once it's open.
+    await page.getByRole("region", { name: "Events" }).getByRole("button", { name: new RegExp(title) }).first().click();
     await page.getByRole("button", { name: `Edit ${title}` }).click();
     const dialog = page.getByRole("dialog", { name: "Edit event" });
     await expect(dialog.getByLabel("Details (optional)")).toHaveValue("Chapter 1 to 3.");

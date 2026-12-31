@@ -41,6 +41,14 @@ async function postEvent(page: Page, title: string) {
   await page.getByRole("button", { name: "Post event" }).click();
 }
 
+// An event's actions sit in its row once it's open (board: AdminPublish).
+async function openEvent(page: Page, title: string) {
+  const row = page.getByRole("region", { name: "Events" }).getByRole("article").filter({ hasText: title });
+  const head = row.getByRole("button", { name: new RegExp(title) }).first();
+  if ((await head.getAttribute("aria-expanded")) !== "true") await head.click();
+  return row;
+}
+
 async function makeAdmin(admin: Page, email: string) {
   expect((await admin.request.patch("/api/people", { data: { email, role: "admin" } })).ok()).toBe(true);
 }
@@ -107,9 +115,9 @@ test.describe("Google Calendar invites", () => {
     const title = uniqueText("Board games night");
     await postEvent(page, title);
     await expect(page.getByText("Posted. Invites sent")).toBeVisible();
-    await page.getByRole("button", { name: `Cancel ${title}` }).click();
+    await (await openEvent(page, title)).getByRole("button", { name: `Cancel ${title}` }).click();
     // Nothing goes out on the first tap.
-    const ask = page.getByRole("group", { name: "Confirm cancel" });
+    const ask = page.getByRole("dialog", { name: `Cancel ${title}?` });
     await expect(ask).toBeVisible();
     expect((await callsFor(page, title)).some((c) => c.op === "delete")).toBe(false);
     await ask.getByRole("button", { name: "Cancel event" }).click();
@@ -180,7 +188,7 @@ test.describe("Google Calendar invites", () => {
 
     await mock(page, `/calendar-revive?email=${encodeURIComponent(admin.email)}`);
     await connect(admin.page);
-    await admin.page.getByRole("button", { name: `Send invite for ${title} again` }).click();
+    await (await openEvent(admin.page, title)).getByRole("button", { name: `Send invite for ${title} again` }).click();
     await expect.poll(async () => (await callsFor(page, title)).filter((c) => c.op === "insert").length).toBe(1);
     await admin.close();
   });

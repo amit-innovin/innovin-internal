@@ -15,8 +15,8 @@ describe("help answers", () => {
   });
   it("states the real Say hi cap and promises nothing unbuilt", () => {
     expect(HELP.find((f) => f.id === "say-hi")?.a).toContain(`Up to ${HI_PER_DAY} a day`);
-    const all = HELP.map((f) => f.a).join(" ");
-    expect(all).not.toMatch(/pops up again|edited/);
+    // Editing announcements is built now (Publish › Edit), so Help says what it does.
+    expect(HELP.find((f) => f.id === "announcements")?.a).toContain("If an admin edits an Important one, it pops up again.");
     expect(HELP.find((f) => f.id === "measure")?.a).toContain(`${RETENTION_DAYS} days`);
     expect(HELP.find((f) => f.id === "office-days")?.a).toMatch(new RegExp(`^${OFFICE_DAY_TARGET} a month`));
   });

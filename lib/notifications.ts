@@ -1,4 +1,6 @@
-import { eventHref, leaveHref } from "./journey";
+import { boardHref, eventHref, leaveHref } from "./journey";
+import { addDays } from "./office-days";
+import { popsUp } from "./publish";
 import { accountRef } from "./submitter";
 import { dayMode } from "./days";
 import { fmtShortDate } from "./format";
@@ -15,7 +17,7 @@ import { holderOf, logByDevice, openReminder } from "./devices";
 
 // "11:00", "3:30", "4 PM", as the app says times elsewhere.
 const clock = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); const h12 = h % 12 || 12; return m === 0 && h >= 12 ? `${h12} PM` : `${h12}:${String(m).padStart(2, "0")}`; };
-import type { DeviceLogRow, GrievanceRow } from "./types";
+import type { DeviceLogRow, EventRow, GrievanceRow, PublishNudgeRow } from "./types";
 
 // The notification feed is derived, not stored: there is no notifications table, just a read of
 // what already happened plus a per-viewer "last seen" marker for the unread count. That keeps
@@ -267,6 +269,7 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
         go: "Open Today",
       });
     }
+    items.push(...(await publishNudgesFor(email, today, opts.now, events)));
     const round = currentRound(new Date(opts.now), times);
     if (round?.open && (await inOfficeToday(email, today))) {
       // Answered rows stay while the round is open (saying what you chose, with Undo); they no
@@ -323,3 +326,37 @@ export async function feedFor(opts: { email: string | null; grievances: Omit<Gri
 
 export const unreadCount = (items: Notification[], lastSeen: string | null) =>
   lastSeen ? items.filter((i) => i.at > lastSeen).length : items.length;
+
+// An admin's nudge from Publish rings for you until you've done what it asks: read the important
+// announcement, or answer the upcoming event. Derived from the nudge log; who it reached isn't stored.
+async function publishNudgesFor(email: string, today: string, now: number, upcoming: EventRow[]): Promise<Notification[]> {
+  const nudges = await store.listPublishNudges(addDays(today, -7));
+  if (!nudges.length) return [];
+  const latest = new Map<string, PublishNudgeRow>();
+  for (const n of nudges) latest.set(`${n.kind}:${n.itemId}`, n);
+  const annIds = [...latest.values()].filter((n) => n.kind === "announcement").map((n) => n.itemId);
+  const evIds = new Set([...latest.values()].filter((n) => n.kind === "event").map((n) => n.itemId));
+  const events = upcoming.filter((e) => evIds.has(e.id) && !e.cancelledAt && Date.parse(e.startsAt) > now);
+  const [acked, announcements, rsvps] = await Promise.all([
+    annIds.length ? store.listAckedAnnouncementIds(email) : Promise.resolve([] as string[]),
+    Promise.all(annIds.map((id) => store.getAnnouncement(id))),
+    events.length ? store.listRsvpsFor(events.map((e) => e.id)) : Promise.resolve([]),
+  ]);
+  const me = email.toLowerCase();
+  const read = new Set(acked);
+  const answered = new Set(rsvps.filter((r) => r.email?.toLowerCase() === me).map((r) => r.eventId));
+  const items: Notification[] = [];
+  for (const a of announcements) {
+    if (!a || read.has(a.id) || !popsUp(a, today, now)) continue;
+    const n = latest.get(`announcement:${a.id}`)!;
+    items.push({ id: `nudge-ann-${a.id}-${n.date}`, kind: "announcement", title: "1 announcement to read", body: quoted(a.title), at: n.at, href: boardHref(a.id),
+      detail: "An admin asked everyone who hasn’t read it yet to have a look.", go: "Read it" });
+  }
+  for (const e of events) {
+    if (answered.has(e.id)) continue;
+    const n = latest.get(`event:${e.id}`)!;
+    items.push({ id: `nudge-evt-${e.id}-${n.date}`, kind: "event", title: `Going to ${e.title}?`, body: `${fmtShortDate(e.startsAt)}${e.location ? ` · ${e.location}` : ""}`, at: n.at, href: eventHref(e.id),
+      detail: "An admin asked everyone who hasn’t answered yet.", facts: [{ k: "When", v: istWhen(e.startsAt) }, ...(e.location ? [{ k: "Where", v: e.location }] : [])], go: "Answer" });
+  }
+  return items;
+}

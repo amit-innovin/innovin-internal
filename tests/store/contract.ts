@@ -82,6 +82,35 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       expect(await store.countAnnouncementAcks(["imp"])).toEqual({ imp: 1 });
     });
 
+    it("lists who read an announcement, and an edit can make it pop up again", async () => {
+      await store.addAnnouncement({ id: "ed", title: "Old", body: "Old body", tag: "Office", createdAt: iso(), important: true });
+      await store.ackAnnouncement("ed", "a@innovinlabs.com");
+      await store.ackAnnouncement("ed", "b@innovinlabs.com");
+      await store.upsertEmployee(employee({ email: "b@innovinlabs.com" }));
+      await store.setLeftOn("b@innovinlabs.com", "2026-11-18");
+      expect(await store.listAnnouncementAcks(["ed", "none"])).toEqual([{ id: "ed", email: "a@innovinlabs.com" }]);
+      expect(await store.listAnnouncementAcks([])).toEqual([]);
+      // A quiet edit keeps who read it.
+      expect(await store.editAnnouncement("ed", { title: "New", body: "New body", editedAt: iso(5000) }, false)).toMatchObject({ id: "ed", title: "New", body: "New body", editedAt: iso(5000), important: true });
+      expect(await store.listAckedAnnouncementIds("a@innovinlabs.com")).toEqual(["ed"]);
+      // resetAcks: everyone sees it again.
+      await store.editAnnouncement("ed", { title: "Newer", body: "Newer body", editedAt: iso(6000) }, true);
+      expect(await store.listAckedAnnouncementIds("a@innovinlabs.com")).toEqual([]);
+      expect((await store.getAnnouncement("ed"))?.title).toBe("Newer");
+      expect(await store.editAnnouncement("gone", { title: "x", body: "y", editedAt: iso() }, true)).toBeNull();
+    });
+
+    it("records a Publish nudge once per item per day", async () => {
+      const row = { kind: "announcement" as const, itemId: "a1", date: "2026-12-30", by: "admin@innovinlabs.com", at: "2026-12-30T05:00:00.000Z" };
+      expect(await store.addPublishNudge(row)).toBe(true);
+      expect(await store.addPublishNudge({ ...row, at: "2026-12-30T06:00:00.000Z" })).toBe(false);
+      expect(await store.addPublishNudge({ ...row, kind: "event" })).toBe(true);
+      expect(await store.addPublishNudge({ ...row, date: "2026-12-31", at: "2026-12-31T05:00:00.000Z" })).toBe(true);
+      expect((await store.listPublishNudges("2026-12-31")).map((n) => [n.kind, n.itemId, n.date])).toEqual([["announcement", "a1", "2026-12-31"]]);
+      expect(await store.listPublishNudges("2026-12-30")).toHaveLength(3);
+      expect((await store.listPublishNudges("2026-12-30"))[0]).toEqual(row);
+    });
+
     it("keeps one tea answer per person, round and day, including a skip", async () => {
       await store.setTeaAnswer("2026-11-18", "am", "a@innovinlabs.com", true);
       await store.setTeaAnswer("2026-11-18", "pm", "a@innovinlabs.com", false);

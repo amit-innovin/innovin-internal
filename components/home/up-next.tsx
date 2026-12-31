@@ -11,7 +11,7 @@ import { TeaActions, teaCopy, clock } from "@/components/snacks/tea";
 import type { DaysView } from "@/lib/days";
 import type { FeedPost } from "@/lib/feed";
 import { upNextAnnouncements } from "@/lib/feed-rules";
-import { barPct, eventsAhead, homeItems, istDay, istMinutes, pollToShow, todoState } from "@/lib/home";
+import { barPct, eventsAhead, homeItems, istDay, istMinutes, layoutMarks, pollToShow, todoState } from "@/lib/home";
 import { boardHref, eventHref } from "@/lib/journey";
 import type { Snacks, Tea } from "@/lib/queries";
 import { teaToShow } from "@/lib/snacks-rules";
@@ -45,9 +45,10 @@ function useAllDoneParty(allDone: boolean, today: string) {
   return banner;
 }
 
-export function UpNext({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea; snacks?: Snacks; posts: FeedPost[] }) {
+export function UpNext({ days, tea, snacks, posts, wide }: { days: DaysView; tea?: Tea; snacks?: Snacks; posts: FeedPost[]; wide: boolean }) {
   const now = useMinutesNow();
   const items = homeItems({ days, tea, snacks, posts });
+  const marks = layoutMarks(items, wide);
   const { left, allDone } = todoState(items);
   const banner = useAllDoneParty(allDone, days.today);
   const copy = tea && teaToShow(tea, days.me?.mode === "office") ? teaCopy(tea) : null;
@@ -64,12 +65,12 @@ export function UpNext({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea
       </div>
       <div className="hm-card hm-upnext">
         {items.length > 0 && now !== null && (
-          <div className="hm-daybar" role="list" aria-label="Today">
+          <div className="hm-daybar" data-tall={marks.some((m) => m.row > 1) || undefined} role="list" aria-label="Today">
             <span className="hm-daybar-track" aria-hidden="true" />
             <span className="hm-daybar-past" aria-hidden="true" style={{ width: `${barPct(now)}%` }} />
             <span className="hm-daybar-now" aria-hidden="true" style={{ left: `${barPct(now)}%` }} />
-            {items.map((i, k) => (
-              <span key={i.key} role="listitem" aria-label={`${i.label}${i.done ? ", done" : ""}`} className="hm-mark" data-done={i.done || undefined} data-row={k % 2 || undefined} data-end={barPct(i.minutes) > 78 || undefined}
+            {marks.map((i) => (
+              <span key={i.key} role="listitem" aria-label={`${i.label}${i.done ? ", done" : ""}`} className="hm-mark" data-done={i.done || undefined} data-row={i.row || undefined} data-end={i.end || undefined}
                 style={{ left: `${barPct(i.minutes)}%` }}>
                 <span className="hm-mark-dot" aria-hidden="true" />
                 <span className="hm-mark-label" aria-hidden="true">{i.label}</span>
@@ -78,9 +79,9 @@ export function UpNext({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea
           </div>
         )}
         {copy && tea && (
-          <div className="hm-row" style={{ alignItems: "flex-start" }}>
+          <div className="hm-row hm-tea">
             <span className="hm-when"><b>{copy.at}</b><span className="hm-xs">by {clock(copy.round.closesAt)}</span></span>
-            <span className="hm-grow" style={{ gap: 8 }}>
+            <span className="hm-grow hm-tea-q">
               <span><b>{copy.round.open && tea.mine === null ? "Tea round" : copy.title}</b><span className="hm-xs" style={{ display: "block" }}>{copy.line}</span></span>
               <TeaActions tea={tea} compact />
             </span>

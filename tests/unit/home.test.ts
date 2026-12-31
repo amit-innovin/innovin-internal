@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DaysView } from "@/lib/days";
 import type { FeedPost } from "@/lib/feed";
-import { barPct, eventsAhead, fixTarget, homeItems, justArrived, pollToShow, recentFixDays, shortClock, todoState, topSnacks } from "@/lib/home";
+import { barPct, eventsAhead, fixTarget, homeItems, justArrived, layoutMarks, pollToShow, recentFixDays, shortClock, todoState, topSnacks } from "@/lib/home";
 import type { SnackRow, Snacks, Tea } from "@/lib/queries";
 
 // Wednesday 16 Dec 2026, a working day, not marked yet.
@@ -37,12 +37,28 @@ describe("the day bar", () => {
   });
 });
 
+describe("labels under the day bar", () => {
+  const at = (label: string, h: number, m = 0) => ({ label, minutes: h * 60 + m });
+  it("Snack 3:30, Tea 4 and Poll 6 don't print over each other on a phone", () => {
+    const [snack, teaMark, pollMark] = layoutMarks([at("Snack 3:30", 15, 30), at("Tea 4", 16), at("Poll 6", 18)], false);
+    expect([snack.row, teaMark.row]).toEqual([0, 1]);
+    expect(pollMark).toMatchObject({ row: 1, end: false });
+  });
+  it("a late label turns back from the edge; a crowd uses a third row", () => {
+    expect(layoutMarks([at("Carrom finals 7:30", 19, 30)], false)[0].end).toBe(true);
+    expect(layoutMarks([at("Snack 3:30", 15, 30), at("Tea 4", 16), at("Quiz 4", 16)], false).map((m) => m.row)).toEqual([0, 1, 2]);
+  });
+});
+
 describe("today's things and what's left to do", () => {
-  it("marking, snack, tea and today's poll are to do; events only show", () => {
+  it("before you're marked, marking and today's poll are to do; snack, tea and events only show", () => {
     const items = homeItems({ days: view(), tea: tea(null), snacks: snacks(), posts: [poll("p1", "2026-12-16T12:30:00Z"), event("lunch", "2026-12-16T07:30:00Z")] });
     expect(items.map((i) => i.key)).toEqual(["mark", "lunch", "snack", "tea", "p1"]);
     expect(items.find((i) => i.key === "lunch")?.todo).toBe(false);
-    expect(todoState(items)).toEqual({ left: 4, allDone: false });
+    expect(todoState(items)).toEqual({ left: 2, allDone: false });
+  });
+  it("in the office, tea and a snack are to do as well", () => {
+    expect(todoState(homeItems({ days: view({ me: marked }), tea: tea(null), snacks: snacks(), posts: [poll("p1", "2026-12-16T12:30:00Z")] }))).toEqual({ left: 3, allDone: false });
   });
   it("all done once each is answered", () => {
     const items = homeItems({ days: view({ me: marked }), tea: tea(true), snacks: snacks({ mine: "samosa" }), posts: [poll("p1", "2026-12-16T12:30:00Z", true)] });

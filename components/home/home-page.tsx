@@ -63,7 +63,7 @@ export function HomePage({ firstName, name, isAdmin }: { firstName: string; name
             </span>
           </header>
           <div className="hm-o-att"><Attendance days={d} prev={prev} wide={wide} /></div>
-          <div className="hm-o-up"><UpNext days={d} tea={tea} snacks={snacks.data} posts={posts} /></div>
+          <div className="hm-o-up"><UpNext days={d} tea={tea} snacks={snacks.data} posts={posts} wide={wide} /></div>
           <div className="hm-o-team"><FromTheTeam posts={posts} newIds={feed?.newIds ?? []} /></div>
         </div>
         <div className="hm-col hm-col-side">

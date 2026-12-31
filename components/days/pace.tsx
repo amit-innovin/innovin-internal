@@ -1,8 +1,8 @@
 import type { DaysView } from "@/lib/days";
-import { plannedCount } from "@/lib/pace";
+import { monthPresence, plannedCount } from "@/lib/pace";
 import { monthName } from "./format";
 
-// The month's pace (boards DaysPhone / DaysDesktop): done, planned, and how many are needed.
+// The month's pace, then how many of its working days you were present (boards DaysPhone / DaysDesktop): done, planned, and how many are needed.
 export function monthPace(view: DaysView) {
   const done = view.summary.done;
   const planned = plannedCount(view);
@@ -37,6 +37,22 @@ export function PaceCard({ view }: { view: DaysView }) {
           </div>
         </>
       )}
+      <Presence view={view} />
     </section>
+  );
+}
+
+function Presence({ view }: { view: DaysView }) {
+  const n = monthPresence(view);
+  if (!n.total) return null;
+  const parts = [[n.office, "office"], [n.remote, "remote"], [n.leave, "on leave"]].filter(([k]) => k).map(([k, what]) => `${k} ${what}`);
+  return (
+    <div className="dy-present">
+      <div className="dy-pace-top">
+        <b>{n.started ? `Present ${n.present} of ${n.total} working days` : `${n.total} working days`}</b>
+        {n.missing > 0 && <span className="dy-missing">{n.missing} not marked</span>}
+      </div>
+      {parts.length > 0 && <span className="m3-small">{parts.join(" · ")}</span>}
+    </div>
   );
 }

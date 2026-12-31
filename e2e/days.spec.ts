@@ -48,6 +48,7 @@ test.describe("Days", () => {
     await signInEmployee(page, uniqueEmail("days-legend"), "/days");
     await expect(page.getByRole("heading", { level: 1, name: "Days" })).toBeVisible();
     await expect(page.locator(".dy-pace")).toContainText(/: \d+ done, \d+ planned/);
+    await expect(page.locator(".dy-pace")).toContainText(/Present \d+ of \d+ working days/);
     const legend = await page.locator(".dy-legend > span").allTextContents();
     expect(legend.slice(0, 6)).toEqual(["Office", "Remote", "Planned", "Leave", "Not marked", "Fix asked"]);
     await expect(page.getByRole("group", { name: "Leave left" })).toHaveCount(0);

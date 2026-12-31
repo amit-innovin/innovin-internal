@@ -2404,6 +2404,8 @@
 .m3 .dy-pace-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 15px; }
 .m3 .dy-good { font-size: 13px; font-weight: 700; color: var(--m3-success); }
 .m3 .dy-warn { font-size: 13px; font-weight: 700; color: #8A4A00; }
+.m3 .dy-present { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid #E6E9EE; padding-top: 10px; }
+.m3 .dy-present .dy-missing { font-size: 13px; font-weight: 700; color: var(--m3-error); }
 .m3 .dy-slots { display: flex; gap: 4px; }
 .m3 .dy-slots span { flex: 1; height: 10px; border-radius: 5px; box-sizing: border-box; transition: background .35s, border-color .35s; }
 .m3 .dy-slots [data-s="done"], .m3 .dy-pace-legend i[data-s="done"] { background: var(--m3-primary); }
@@ -2777,6 +2779,8 @@
 .m3 .hm-live-dot[data-mode="remote"] { background: var(--m3-tertiary); animation: none; }
 .m3 .hm-pending { align-self: flex-start; font-size: 12px; font-weight: 700; color: #8A4A00; background: #FFDDB0; border-radius: 8px; padding: 6px 10px; }
 .m3 .hm-problem { display: flex; flex-direction: column; gap: 4px; border-radius: 16px; padding: 12px 14px; background: var(--m3-warn-container); color: var(--m3-on-warn-container); font-size: 14px; }
+.m3 .hm-att + .hm-problem { margin-top: 10px; }
+.m3 .hm-asked { display: inline-block; margin-top: 10px; }
 .m3 .hm-ask { align-self: flex-start; margin-top: 4px; }
 @keyframes hm-pulse { 0% { box-shadow: 0 0 0 0 rgba(46,125,79,.5); } 100% { box-shadow: 0 0 0 8px rgba(46,125,79,0); } }
 @media (min-width: 768px) { .m3 .hm-att { padding: 16px 18px; } .m3 .hm-att-text b { font-size: 17px; } }
@@ -2815,9 +2819,10 @@
 .m3 .hm-office .hm-big { font-size: 26px; }
 .m3 .hm-office-week { flex: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
 .m3 .hm-week { display: flex; gap: 5px; }
-.m3 .hm-wk { width: 32px; height: 40px; border-radius: 12px; padding: 0; border: 1px dashed #9A92A8; background: transparent; color: #20142F; font: 700 12px/1.1 var(--m3-font); cursor: default; transition: background .25s, transform .35s cubic-bezier(.3,1.5,.5,1); }
+.m3 .hm-wk { width: 32px; height: 40px; border-radius: 12px; padding: 0; border: 1px solid #E1E4EA; background: transparent; color: var(--m3-on-surface-variant); font: 700 12px/1.1 var(--m3-font); cursor: default; transition: background .25s, transform .35s cubic-bezier(.3,1.5,.5,1); }
 .m3 .hm-wk:disabled { opacity: 1; }
-.m3 .hm-wk[data-free] { cursor: pointer; }
+/* Dashed means "tap to plan"; a past day nobody marked is a plain outline. */
+.m3 .hm-wk[data-free] { cursor: pointer; border: 1px dashed #9A92A8; color: #20142F; }
 .m3 .hm-wk[data-state="done"] { background: var(--m3-tertiary); color: #FFFFFF; border: 0; }
 .m3 .hm-wk[data-state="remote"] { background: #EBEEF4; border: 0; }
 .m3 .hm-wk[data-state="leave"], .m3 .hm-wk[data-state="off"] { border: 0; color: var(--m3-outline); }
@@ -2896,10 +2901,15 @@
 .m3 .hm-mark[data-done] .hm-mark-dot { background: var(--m3-success); box-shadow: 0 0 0 1px var(--m3-success); }
 .m3 .hm-mark-label { font-size: 11px; font-weight: 600; color: var(--m3-on-surface-variant); white-space: nowrap; }
 .m3 .hm-mark[data-row] .hm-mark-label { margin-top: 14px; }
+.m3 .hm-mark[data-row="2"] .hm-mark-label { margin-top: 28px; }
+.m3 .hm-daybar[data-tall] { height: 66px; }
 .m3 .hm-mark[data-end] { align-items: flex-end; transform: translateX(calc(-100% + 7px)); }
 @media (min-width: 768px) { .m3 .hm-mark-label { font-size: 12px; } }
 .m3 .hm-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; min-height: 44px; border-top: 1px solid #E6E9EE; color: inherit; text-decoration: none; }
 .m3 .hm-row b { font-size: 14px; }
+.m3 .hm-tea { align-items: flex-start; }
+.m3 .hm-tea-q { gap: 8px; }
+@media (min-width: 768px) { .m3 .hm-tea { align-items: center; } .m3 .hm-tea-q { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; } .m3 .hm-tea-q > :last-child { flex: none; } }
 .m3 .hm-row-more { color: var(--m3-primary); font-size: 14px; font-weight: 600; }
 .m3 .hm-when { width: 58px; flex: none; display: flex; flex-direction: column; font-size: 14px; }
 .m3 .hm-when [data-important] { color: var(--m3-error); }

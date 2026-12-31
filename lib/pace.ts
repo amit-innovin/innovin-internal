@@ -38,12 +38,13 @@ export function plannedCount(view: DaysView): number {
 export type WeekDay = { date: string; label: string; day: number; state: "done" | "remote" | "planned" | "empty" | "leave" | "off"; today: boolean };
 const LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 
-// Monday to Friday of the week that contains today.
-export function weekStrip(view: DaysView): WeekDay[] {
+// Monday to Friday of the week that contains today. A week can cross into another month, which
+// `view` doesn't hold: `more` is that month's days.
+export function weekStrip(view: DaysView, more: DaysView["days"] = []): WeekDay[] {
   const monday = addDays(view.today, -weekdayIndex(view.today));
   return LABELS.map((label, i) => {
     const date = addDays(monday, i);
-    const row = view.days.find((d) => d.date === date);
+    const row = view.days.find((d) => d.date === date) ?? more.find((d) => d.date === date);
     const today = date === view.today;
     const state: WeekDay["state"] = row?.mode === "office" ? "done"
       : row?.mode === "remote" ? "remote"
@@ -53,6 +54,27 @@ export function weekStrip(view: DaysView): WeekDay[] {
       : "empty";
     return { date, label: today ? "Today" : label, day: Number(date.slice(8)), state, today };
   });
+}
+
+// "Present 14 of 22 working days": days marked office or remote, out of the month's working days
+// (weekends, holidays, closed days and days before you joined are left out). Approved leave is a
+// working day you weren't present; days still ahead, and today until it's marked, are neither.
+export function monthPresence(view: Pick<DaysView, "today" | "month" | "days"> & { joinedOn?: string | null }) {
+  const n = { office: 0, remote: 0, leave: 0, missing: 0, total: 0 };
+  for (const d of view.days) {
+    if (!d.working || (view.joinedOn && d.date < view.joinedOn)) continue;
+    n.total++;
+    if (d.mode) n[d.mode]++;
+    else if (d.leave) { if (d.leave === "approved") n.leave++; }
+    else if (d.date < view.today) n.missing++;
+  }
+  return { ...n, present: n.office + n.remote, started: view.month <= view.today.slice(0, 7) };
+}
+
+// The other month this week touches, if any ("2027-01" on Thu 31 Dec 2026).
+export function weekOtherMonth(today: string): string | null {
+  const monday = addDays(today, -weekdayIndex(today));
+  return [monday, addDays(monday, 4)].map((d) => d.slice(0, 7)).find((m) => m !== today.slice(0, 7)) ?? null;
 }
 
 export type TimeOfDay = "morning" | "afternoon" | "evening";

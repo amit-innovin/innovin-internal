@@ -26,6 +26,8 @@ export function Attendance({ days, prev, wide }: { days: DaysView; prev?: DaysVi
   const check = useCheckIn();
   const qc = useQueryClient();
   const [sheet, setSheet] = useState<"mark" | "fix" | null>(null);
+  // Desktop: say what's wrong with location only after they press In the office, not on arrival.
+  const [tried, setTried] = useState(false);
   const me = days.me;
   const rows = [...days.days, ...(prev?.days ?? [])];
   const pending = rows.some((d) => d.fix?.status === "pending");
@@ -53,6 +55,8 @@ export function Attendance({ days, prev, wide }: { days: DaysView; prev?: DaysVi
   };
 
   if (!me) {
+    const problem = wide && tried && !closed ? check.problem : null;
+    const asked = today?.fix?.status === "pending" && !problem && sheet !== "mark";
     return (
       <>
         <section aria-label="Attendance" className="hm-att hm-att-none">
@@ -62,7 +66,7 @@ export function Attendance({ days, prev, wide }: { days: DaysView; prev?: DaysVi
           </span>
           {!closed && (wide ? (
             <span className="hm-att-acts">
-              <button type="button" className="hm-btn hm-btn-white" disabled={check.busy} onClick={() => void check.checkIn()}>
+              <button type="button" className="hm-btn hm-btn-white" disabled={check.busy} onClick={() => { setTried(true); void check.checkIn(); }}>
                 {check.step === "checking" && <LoaderCircle size={16} className="m3-spin" aria-hidden="true" />}In the office
               </button>
               <button type="button" className="hm-btn hm-btn-ghost" disabled={check.busy} onClick={check.checkInRemote}>Remote</button>
@@ -71,7 +75,8 @@ export function Attendance({ days, prev, wide }: { days: DaysView; prev?: DaysVi
             <button type="button" className="hm-btn hm-btn-white" onClick={() => setSheet("mark")}>Mark attendance</button>
           ))}
         </section>
-        {wide && check.problem && !closed && <Problem problem={check.problem} />}
+        {problem && <Problem problem={problem} />}
+        {asked && <span role="status" className="hm-pending hm-asked">Asked an admin to mark you in. Waiting for them.</span>}
         {!wide && (
           <Sheet open={sheet === "mark"} onClose={() => setSheet(null)} label="Where are you working today?">
             <h2 className="hm-sheet-h">Where are you working today?</h2>

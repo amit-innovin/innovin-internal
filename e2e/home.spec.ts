@@ -112,6 +112,9 @@ test.describe("Home", () => {
       await sheet.getByRole("button", { name: /Working remotely/ }).click();
       await expect(sheet).toHaveCount(0);
     } else {
+      // Nothing until they press In the office: arriving on Today isn't asking.
+      await expect(page.getByText(/about \d+(\.\d)? km from the office/)).toHaveCount(0);
+      await card(page).getByRole("button", { name: "In the office", exact: true }).click();
       await expect(page.getByText(/about \d+(\.\d)? km from the office/)).toBeVisible();
       await card(page).getByRole("button", { name: "Remote", exact: true }).click();
     }
@@ -136,7 +139,8 @@ test.describe("Home", () => {
   test("location blocked: says so, and remote still works", async ({ page }) => {
     await signInEmployee(page, uniqueEmail("home-blocked"), "/");
     await workingToday(page);
-    if (isMobile(page)) await card(page).getByRole("button", { name: "Mark attendance" }).click();
+    await expect(page.getByText("Location is off for inhouse")).toHaveCount(0);
+    await card(page).getByRole("button", { name: isMobile(page) ? "Mark attendance" : "In the office", exact: true }).click();
     await expect(page.getByText("Location is off for inhouse")).toBeVisible();
     // At the office all the same: an admin can mark them in. It waits 5 s with Undo.
     await page.getByRole("button", { name: "Ask an admin to mark me in" }).filter({ visible: true }).click();
@@ -206,7 +210,9 @@ test.describe("Home", () => {
     await expect(week.getByRole("button", { name: `${label}: planned, tap to skip` })).toBeVisible();
     // A planned day is named beside the count, never added to it.
     await expect(page.getByRole("link", { name: /^Office days 0 ?of \d/ })).toBeVisible();
-    await expect(page.getByText(/^1 planned · /)).toBeVisible();
+    // (A day in next month's part of the week counts toward next month instead.)
+    const { today } = await (await page.request.get("/api/days")).json() as { today: string };
+    if (Number(label.split(" ")[1]) > Number(today.slice(8))) await expect(page.getByText(/^1 planned · /)).toBeVisible();
     await toast(page, /^Planned /).getByRole("button", { name: "Undo" }).click();
     await expect(week.getByRole("button", { name: `${label}: tap to plan` })).toBeVisible();
   });

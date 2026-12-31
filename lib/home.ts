@@ -54,14 +54,16 @@ export function homeItems(input: { days: DaysView; tea?: Tea | null; snacks?: Sn
   // Tea and snacks are for people in the office: a remote day drops them unless already answered.
   const office = !days.me || days.me.mode === "office";
   const menu = snacks?.shelf.some((x) => !x.offToday) ?? false;
+  // Both need an office check-in, so until you're marked they show on the bar but aren't to do yet.
+  const can = days.me?.mode === "office";
   if (snacks && menu && (snacks.today.open || snacks.today.ordered || snacks.today.mine) && (office || !!snacks.today.mine)) {
     const at = clockMinutes(snacks.today.orderAt);
     const picked = !!snacks.today.mine;
-    items.push({ key: "snack", label: `Snack ${shortClock(at)}`, minutes: at, todo: snacks.today.open || picked, done: picked });
+    items.push({ key: "snack", label: `Snack ${shortClock(at)}`, minutes: at, todo: (snacks.today.open && can) || picked, done: picked });
   }
   if (tea?.round && (tea.round.open || tea.mine !== null) && (office || tea.mine !== null)) {
     const at = clockMinutes(tea.round.at);
-    items.push({ key: "tea", label: `Tea ${shortClock(at)}`, minutes: at, todo: true, done: tea.mine !== null });
+    items.push({ key: "tea", label: `Tea ${shortClock(at)}`, minutes: at, todo: can || tea.mine !== null, done: tea.mine !== null });
   }
   for (const p of posts) {
     if (p.type === "poll" && p.closesAt && istDay(p.closesAt) === days.today) {
@@ -74,6 +76,23 @@ export function homeItems(input: { days: DaysView; tea?: Tea | null; snacks?: Sn
     }
   }
   return items.sort((a, b) => a.minutes - b.minutes);
+}
+
+// Where each label goes under the bar, so neighbours never print over each other: the first row with
+// room, and turned back to end at its dot only when it would run off the right edge. Widths are
+// estimates in px for the narrowest bar at that size, so real screens have a little to spare.
+export function layoutMarks<T extends { label: string; minutes: number }>(items: T[], wide: boolean): (T & { row: number; end: boolean })[] {
+  const bar = wide ? 520 : 270, char = wide ? 7 : 6.5, dot = 7, gap = 6;
+  const rows: { from: number; to: number }[][] = [[], [], []];
+  return items.map((item) => {
+    const x = (barPct(item.minutes) / 100) * bar, w = item.label.length * char;
+    const end = x - dot + w > bar + 10;
+    const from = end ? x + dot - w : x - dot, to = from + w;
+    const free = rows.findIndex((r) => r.every((s) => to + gap <= s.from || from >= s.to + gap));
+    const row = free < 0 ? rows.length - 1 : free;
+    rows[row].push({ from, to });
+    return { ...item, row, end };
+  });
 }
 
 export function todoState(items: HomeItem[]) {

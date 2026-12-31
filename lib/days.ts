@@ -119,6 +119,8 @@ export async function daysView(email: string, month: string) {
     today,
     month,
     fixableFrom: from,
+    // Days before you joined aren't yours to have been present on.
+    joinedOn: joinedOn ?? null,
     officeDays,
     office: officeLocation(),
     canAutoCheckInToday: isWorkingDay(today, closed, effTodayHolidays) && !closed.has(today) && !todayLeave && !choseRemote,

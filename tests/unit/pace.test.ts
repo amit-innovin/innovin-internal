@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DaysView } from "@/lib/days";
-import { paceVerdict, plannedCount, timeOfDayIST, weekStrip } from "@/lib/pace";
+import { monthPresence, paceVerdict, plannedCount, timeOfDayIST, weekOtherMonth, weekStrip } from "@/lib/pace";
 
 describe("pace verdict", () => {
   it("done at 8 of 8", () =>
@@ -85,5 +85,36 @@ describe("this week strip", () => {
     const v = view({ me: { mode: "remote", source: "self", at: "2026-11-16T04:00:00Z", checkedOut: false } });
     v.days[1] = { ...v.days[1], mode: "remote" };
     expect(weekStrip(v)[0].state).toBe("remote");
+  });
+});
+
+describe("a week that crosses months", () => {
+  const row = (date: string, extra = {}) => ({ date, mode: null, working: true, closed: null, leave: null, planned: false, fixable: false, fix: null, ...extra }) as unknown as DaysView["days"][number];
+  const dec = { today: "2026-12-31", month: "2026-12", me: null, isOfficeDayToday: false, days: [28, 29, 30, 31].map((d) => row(`2026-12-${d}`)) } as unknown as DaysView;
+  it("knows which other month to load", () => {
+    expect(weekOtherMonth("2026-12-31")).toBe("2027-01");
+    expect(weekOtherMonth("2026-12-01")).toBe("2026-11");
+    expect(weekOtherMonth("2026-12-16")).toBeNull();
+  });
+  it("shows the other month's days as they are", () => {
+    expect(weekStrip(dec, [row("2027-01-01", { working: false })])[4]).toMatchObject({ day: 1, state: "off" });
+    expect(weekStrip(dec, [row("2027-01-01", { planned: true })])[4].state).toBe("planned");
+  });
+});
+
+describe("present out of working days", () => {
+  const row = (date: string, extra = {}) => ({ date, mode: null, working: true, closed: null, leave: null, planned: false, fixable: false, fix: null, ...extra }) as unknown as DaysView["days"][number];
+  const days = [
+    row("2026-12-01", { mode: "office" }), row("2026-12-02", { mode: "remote" }), row("2026-12-03", { leave: "approved" }), row("2026-12-04"),
+    row("2026-12-06", { working: false }), row("2026-12-13", { working: false, mode: "office" }), row("2026-12-16"), row("2026-12-17", { planned: true }), row("2026-12-18", { leave: "pending" }),
+  ];
+  it("counts office and remote; leave, unmarked days and days off are not present", () => {
+    expect(monthPresence({ today: "2026-12-16", month: "2026-12", days })).toEqual({ office: 1, remote: 1, leave: 1, missing: 1, total: 7, present: 2, started: true });
+  });
+  it("starts at the day you joined", () => {
+    expect(monthPresence({ today: "2026-12-16", month: "2026-12", joinedOn: "2026-12-04", days })).toMatchObject({ total: 4, present: 0, missing: 1 });
+  });
+  it("a month that hasn't started has nothing to be present for", () => {
+    expect(monthPresence({ today: "2026-11-30", month: "2026-12", days: [row("2026-12-01")] })).toMatchObject({ started: false, missing: 0, total: 1 });
   });
 });

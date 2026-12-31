@@ -13,8 +13,8 @@ import { useInstantAction } from "@/lib/actions";
 import type { DaysView } from "@/lib/days";
 import { readError, send } from "@/lib/fetcher";
 import { istDay } from "@/lib/home";
-import { plannedCount, weekStrip, type WeekDay } from "@/lib/pace";
-import { queryKeys, useSteps, type MyWifiCheck, type MyWifiReport } from "@/lib/queries";
+import { plannedCount, weekOtherMonth, weekStrip, type WeekDay } from "@/lib/pace";
+import { queryKeys, useDays, useSteps, type MyWifiCheck, type MyWifiReport } from "@/lib/queries";
 import { runSpeedCheck } from "@/lib/speedtest";
 import { readLastArea, saveLastArea, saveLastCheck, useLastCheck } from "@/lib/wifi-last";
 import { WIFI_AREAS, capMeasuredMbps, wifiVerdict } from "@/lib/wifi-rules";
@@ -39,13 +39,9 @@ export function Pinned({ days, wide }: { days: DaysView; wide: boolean }) {
 // ---- Office days: "4 of 8" done (planned days are named beside it, never added in), this week Mon–Fri, and the pace line ----
 
 function OfficeDays({ days }: { days: DaysView }) {
-  const plan = useInstantAction<{ date: string; planned: boolean }, DaysView>({
-    feature: "today", queryKey: queryKeys.days("current"), also: [queryKeys.days()],
-    request: (v) => ({ url: "/api/days/plan", method: "PATCH", json: { date: v.date, planned: v.planned } }),
-    apply: (d, v) => d && { ...d, days: d.days.map((x) => (x.date === v.date ? { ...x, planned: v.planned } : x)) },
-    reverse: (v) => ({ date: v.date, planned: !v.planned }),
-    message: (v) => `${v.planned ? "Planned" : "Skipping"} ${DAY[new Date(`${v.date}T00:00:00Z`).getUTCDay() - 1] ?? ""} ${Number(v.date.slice(8))}`,
-  });
+  // Around the start and end of a month the week has days from another one.
+  const other = weekOtherMonth(days.today);
+  const more = useDays(other ?? undefined, !!other).data?.days;
   const target = days.summary.target;
   const done = days.summary.done;
   const planned = plannedCount(days);
@@ -59,7 +55,7 @@ function OfficeDays({ days }: { days: DaysView }) {
       </Link>
       <span className="hm-office-week">
         <span className="hm-week" role="group" aria-label="This week">
-          {weekStrip(days).map((w) => <WeekButton key={w.date} w={w} days={days} onPlan={plan} />)}
+          {weekStrip(days, more).map((w) => <WeekButton key={w.date} w={w} days={days} row={(w.date.startsWith(days.month) ? days.days : more)?.find((d) => d.date === w.date)} />)}
         </span>
         <span className="hm-xs">{pace}</span>
       </span>
@@ -67,12 +63,18 @@ function OfficeDays({ days }: { days: DaysView }) {
   );
 }
 
-function WeekButton({ w, days, onPlan }: { w: WeekDay; days: DaysView; onPlan: (v: { date: string; planned: boolean }) => void }) {
-  const row = days.days.find((d) => d.date === w.date);
+function WeekButton({ w, days, row }: { w: WeekDay; days: DaysView; row?: DaysView["days"][number] }) {
+  const onPlan = useInstantAction<{ date: string; planned: boolean }, DaysView>({
+    feature: "today", queryKey: queryKeys.days(w.date.startsWith(days.month) ? "current" : w.date.slice(0, 7)), also: [queryKeys.days()],
+    request: (v) => ({ url: "/api/days/plan", method: "PATCH", json: { date: v.date, planned: v.planned } }),
+    apply: (d, v) => d && { ...d, days: d.days.map((x) => (x.date === v.date ? { ...x, planned: v.planned } : x)) },
+    reverse: (v) => ({ date: v.date, planned: !v.planned }),
+    message: (v) => `${v.planned ? "Planned" : "Skipping"} ${DAY[new Date(`${v.date}T00:00:00Z`).getUTCDay() - 1] ?? ""} ${Number(v.date.slice(8))}`,
+  });
   const free = !!row && w.date > days.today && row.working && !row.leave;
   const label = DAY[new Date(`${w.date}T00:00:00Z`).getUTCDay() - 1]?.[0] ?? "";
   const state = w.today ? "today" : w.state;
-  const aria = `${DAY[new Date(`${w.date}T00:00:00Z`).getUTCDay() - 1]} ${w.day}: ${free ? (row?.planned ? "planned, tap to skip" : "tap to plan") : w.today ? "today" : w.state}`;
+  const aria = `${DAY[new Date(`${w.date}T00:00:00Z`).getUTCDay() - 1]} ${w.day}: ${free ? (row?.planned ? "planned, tap to skip" : "tap to plan") : w.today ? "today" : w.state === "empty" ? (row ? "not marked" : "loading") : w.state}`;
   return (
     <button type="button" className="hm-wk" data-state={state} data-planned={row?.planned || undefined} data-free={free || undefined}
       aria-label={aria} aria-pressed={free ? !!row?.planned : undefined} disabled={!free}

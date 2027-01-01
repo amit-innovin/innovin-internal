@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdmin } from "@/lib/admin";
+import { currentActor, isAdmin } from "@/lib/admin";
+import { recordAudit } from "@/lib/audit";
 import { DEVICE_COOKIE, GRIEVANCE_IDS_COOKIE, longLivedCookie } from "@/lib/cookies";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
@@ -9,6 +10,7 @@ import { todayIST } from "@/lib/time";
 import type { GrievanceStatus } from "@/lib/types";
 
 const STATUSES: GrievanceStatus[] = ["open", "in_progress", "resolved"];
+const STATUS_WORD: Record<GrievanceStatus, string> = { open: "New", in_progress: "In progress", resolved: "Resolved" };
 const TOPICS = ["Workplace", "People", "Facilities", "Process", "Something else"];
 
 export async function GET(req: NextRequest) {
@@ -84,7 +86,13 @@ export async function PATCH(req: Request) {
   const reply = body?.reply === undefined ? undefined : body.reply === null ? null : body.reply.trim().slice(0, 1000) || null;
   if (!gid || (status === undefined && reply === undefined) || (status !== undefined && !STATUSES.includes(status))) return badRequest("Invalid status update");
   let updated = true;
+  const before = status !== undefined ? (await store.listGrievancesByIds([gid], 1))[0] : undefined;
   if (status !== undefined) updated = await store.setGrievanceStatus(gid, status);
+  // Only the topic is logged: never the message, a display name, or anything about the sender.
+  if (updated && before && status !== undefined && before.status !== status) {
+    const actor = await currentActor();
+    if (actor) await recordAudit(actor.email, { kind: "speakup", what: `moved a Speak up message${before.topic ? ` (${before.topic})` : ""} to ${STATUS_WORD[status]}`, from: STATUS_WORD[before.status], to: STATUS_WORD[status], note: "Only the topic is logged. Nothing about the sender.", link: "/admin/speak-up" });
+  }
   if (updated && reply !== undefined) updated = await store.setGrievanceReply(gid, reply);
   return updated
     ? NextResponse.json({ ok: true })

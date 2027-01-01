@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAdmin, requestActor } from "@/lib/admin";
+import { currentActor, isAdmin, requestActor } from "@/lib/admin";
+import { recordAudit } from "@/lib/audit";
 import { FEEDBACK_IDS_COOKIE, longLivedCookie } from "@/lib/cookies";
 import { FEEDBACK_MAX, ME_TOO, REPLY_MAX, boardItems, isCategory, isMine, isStatus } from "@/lib/feedback";
 import { enforce } from "@/lib/guard";
@@ -103,7 +104,11 @@ export async function DELETE(req: NextRequest) {
   const body = await readJSON(req);
   const itemId = str(body?.id);
   if (!itemId) return badRequest();
-  if (!(await suggestions()).some((n) => n.id === itemId)) return gone();
+  const item = (await suggestions()).find((n) => n.id === itemId);
+  if (!item) return gone();
   await store.deleteNotice(itemId);
+  // The Feedback board stores no author, so the row names nobody.
+  const actor = await currentActor();
+  if (actor) await recordAudit(actor.email, { kind: "feed", what: `removed a Feedback post${item.title ? ` “${item.title}”` : ""}`, from: "On the board", to: "Removed", note: "No author is stored, so nobody is told", link: "/admin/speak-up?view=feedback" });
   return NextResponse.json({ ok: true });
 }

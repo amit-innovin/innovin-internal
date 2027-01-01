@@ -21,7 +21,7 @@ import type {
   WifiCheckRow,
   WifiRow,
   WorkspaceProfile,
- AttendanceChangeRow, CheckinNudgeRow, SnoozeRow, PublishNudgeRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, FixRequestRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow, PhotoRow } from "./types";
+ AttendanceChangeRow, CheckinNudgeRow, SnoozeRow, PublishNudgeRow, AuditRow, PollVote, TeaRow, SnackItem, SnackVote, BookRow, ReadingRow, PlanOverrideRow, ClosedDayRow, ClaimFileRow, ClaimRow, FixRequestRow, DeviceFileRow, DeviceLogRow, DeviceRow, HiRow, CalendarTokenRow, EventInviteRow, PhotoRow } from "./types";
 
 // Local/dev persistence: a flat JSON file. Used only when DATABASE_URL is unset — never on
 // serverless (see store.ts). DATA_FILE lets tests point at an isolated file.
@@ -67,6 +67,7 @@ type DB = {
   checkinNudges: CheckinNudgeRow[];
   snoozes: SnoozeRow[];
   publishNudges: PublishNudgeRow[];
+  audit: AuditRow[];
   noticeReports: { noticeId: string; reporterRef: string; at: string }[];
   hi: HiRow[];
   calendarTokens: CalendarTokenRow[];
@@ -87,7 +88,7 @@ const readWifi = (r: WifiRow): WifiRow => ({
 const readAnnouncement = (a: AnnouncementRow): AnnouncementRow => ({ ...a, important: a.important ?? false, authorName: a.authorName ?? null, authorEmail: a.authorEmail ?? null, pinnedUntil: a.pinnedUntil ?? null, editedAt: a.editedAt ?? null });
 // Older rows have no menu fields: read them with the same defaults Postgres gives.
 const snackRow = (s: SnackItem): SnackItem => ({ ...s, price: s.price ?? null, section: s.section ?? null, veg: s.veg ?? true, emoji: s.emoji ?? null, minQty: s.minQty ?? null, offOn: s.offOn ?? null, photo: s.photo ?? null });
-const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], wifiChecks: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], fixRequests: [], claims: [], claimFiles: [], photos: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], snoozes: [], publishNudges: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
+const empty = (): DB => ({ notices: [], noticeReactions: [], attendance: [], grievances: [], wifi: [], wifiChecks: [], usageEvents: [], announcements: [], employees: [], away: [], events: [], rsvps: [], leaveBalances: [], pushSubscriptions: [], steps: [], workspaceProfiles: [], attendanceChanges: [], pollVotes: [], tea: [], snacks: [], snackVotes: [], books: [], readings: [], planOverrides: [], closedDays: [], fixRequests: [], claims: [], claimFiles: [], photos: [], devices: [], deviceLog: [], deviceFiles: [], announcementAcks: [], snackPicks: [], settings: {}, nudges: [], checkinNudges: [], snoozes: [], publishNudges: [], audit: [], noticeReports: [], hi: [], calendarTokens: [], eventInvites: [] });
 
 const newestFirst = (a: { createdAt: string }, b: { createdAt: string }) => b.createdAt.localeCompare(a.createdAt);
 
@@ -633,6 +634,12 @@ export const jsonStore: Store = {
       return { result: true, changed: true };
     }),
   listPublishNudges: (sinceDate) => query((db) => db.publishNudges.filter((n) => n.date >= sinceDate).map((n) => ({ ...n })).sort((a, b) => a.at.localeCompare(b.at))),
+  addAudit: (row) =>
+    mutate((db) => {
+      db.audit.push({ ...row });
+      return { result: undefined, changed: true };
+    }),
+  listAudit: (since, limit) => query((db) => db.audit.filter((r) => r.at >= since).sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id)).slice(0, limit).map((r) => ({ ...r }))),
   setPicture: (email, pic) =>
     mutate((db) => {
       const row = db.employees.find((e) => e.email === email);

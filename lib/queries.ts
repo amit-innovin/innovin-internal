@@ -559,6 +559,9 @@ export function useClaimAction() {
   });
 }
 export type AdminClaim = Claim & { name: string; pic: Pic | null };
+// Admin › Audit log: changes since an ISO instant (the "When" chip).
+export const auditKey = (since: string) => ["admin", "audit", since] as const;
+export const useAudit = (since: string) => useQuery({ queryKey: auditKey(since), queryFn: () => fetchJSON<import("@/lib/audit-view").AuditData>(`/api/admin/audit?since=${encodeURIComponent(since)}`) });
 export const useAdminClaims = () => useQuery({ queryKey: ["admin", "claims"], queryFn: () => fetchJSON<AdminClaim[]>("/api/admin/claims") });
 export type AdminClaimInput = { action: "approve" | "reject" | "paid"; id: string; reason?: string; paidRef?: string } | { action: "approve" | "paid"; ids: string[]; paidRef?: string };
 export type AdminClaimResult = { message: string; done?: number; skipped?: { id: string; why: string }[] };

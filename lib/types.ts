@@ -313,6 +313,10 @@ export type AnnouncementRow = {
 // An admin's nudge from Publish, at most one per announcement or event per day. Who it reached is
 // derived on read (people who still haven't read the announcement, or answered the event).
 export type PublishNudgeRow = { kind: "announcement" | "event"; itemId: string; date: string; by: string; at: string };
+// Admin › Audit log: one append-only row per admin change (who, what, from → to). Never a Speak up
+// sender or a Feedback author. `what` is worded without the admin ("approved Sana N.'s casual leave…").
+export type AuditKind = "role" | "exempt" | "left" | "fix" | "leave" | "claim" | "owner" | "device" | "speakup" | "feed" | "office";
+export type AuditRow = { id: string; at: string; by: string; kind: AuditKind; about: string | null; what: string; from: string; to: string; note: string; link: string };
 
 export type CheckinNudgeRow = {
   date: string;
@@ -559,6 +563,9 @@ export interface Store {
   // Publish nudges: false when that item was already nudged that day.
   addPublishNudge(row: PublishNudgeRow): Promise<boolean>;
   listPublishNudges(sinceDate: string): Promise<PublishNudgeRow[]>;
+  // Audit log: append-only (no update or delete). Newest first, at or after `since`.
+  addAudit(row: AuditRow): Promise<void>;
+  listAudit(since: string, limit: number): Promise<AuditRow[]>;
   setFeedSeenAt(email: string, at: string): Promise<void>;
   setStepsLeague(email: string, on: boolean): Promise<boolean>;
   // One nudge per sender, recipient and day; false when it was already sent.

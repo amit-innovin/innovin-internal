@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auditName, recordAudit } from "@/lib/audit";
 import { currentActor } from "@/lib/admin";
 import { rupees } from "@/lib/claims";
 import { picsByEmail } from "@/lib/pictures";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { store } from "@/lib/store";
-import type { ClaimPatch, ClaimStatus } from "@/lib/types";
+import type { ClaimPatch, ClaimRow, ClaimStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -85,6 +86,7 @@ export async function POST(req: NextRequest) {
         : await store.updateClaim(id, ["approved"], { status: "paid", paidBy: by, paidAt: now, paidRef }, now);
       if (!updated) { skipped.push({ id, why: "someone already changed it" }); continue; }
       done++; paise += claim.amountPaise;
+      await auditClaim(actor.email, claim, action, paidRef);
     }
     const verb = action === "approve" ? "approved" : "marked paid";
     const message = done
@@ -110,5 +112,17 @@ export async function POST(req: NextRequest) {
   } else return badRequest("Unknown action");
   const updated = await store.updateClaim(claim.id, from, patch, now);
   if (!updated) return NextResponse.json({ error: "Someone already changed this claim. Refresh." }, { status: 409 });
+  await auditClaim(actor.email, claim, action, patch.paidRef ?? "", patch.reason ?? "");
   return NextResponse.json({ ok: true, message: done, claims: await everyone() });
+}
+
+// "approved Rahul K.’s claim ₹1,240 · Cab to client"
+async function auditClaim(by: string, claim: ClaimRow, action: "approve" | "reject" | "paid", paidRef = "", reason = "") {
+  const name = await auditName(claim.email);
+  const what = `${rupees(claim.amountPaise)} · ${claim.purpose || claim.category}`;
+  await recordAudit(by, action === "approve"
+    ? { kind: "claim", about: claim.email, what: `approved ${name}’s claim ${what}`, from: "Submitted", to: "Approved", link: `/admin/claims?claim=${claim.id}` }
+    : action === "reject"
+      ? { kind: "claim", about: claim.email, what: `rejected ${name}’s claim ${what}`, from: "Submitted", to: "Rejected", note: `Reason: “${reason}”`, link: `/admin/claims?claim=${claim.id}` }
+      : { kind: "claim", about: claim.email, what: `marked ${name}’s claim ${what} as paid`, from: "Approved", to: "Paid", note: paidRef ? `Reference: ${paidRef}` : "", link: `/admin/claims?claim=${claim.id}` });
 }

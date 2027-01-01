@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin, requestActor } from "@/lib/admin";
+import { recordAudit } from "@/lib/audit";
 import { enforce } from "@/lib/guard";
 import { badRequest, type Body, clientIp, readJSON, str } from "@/lib/http";
 import { id, store } from "@/lib/store";
@@ -165,17 +166,25 @@ export async function POST(req: NextRequest) {
   const existing = (await store.listSnacks()).find((s) => s.status !== "dismissed" && s.name.toLowerCase() === name.toLowerCase());
   if (existing) {
     if (toShelf) {
-      if (existing.status !== "shelf") await store.setSnackStatus(existing.id, "shelf", null);
+      if (existing.status !== "shelf") {
+        await store.setSnackStatus(existing.id, "shelf", null);
+        await auditShelf(session.email, `added ${existing.name} to the snack shelf`, "Not on the shelf", shelfLine(fields as SnackPatch));
+      }
       const { name: _n, ...rest } = fields;
       if (Object.keys(rest).length) await store.updateSnack(existing.id, rest);
     }
     else if (!(await store.listSnackVotes()).some((v) => v.itemId === existing.id && v.voterRef === voterRef(session.email))) await store.toggleSnackVote(existing.id, voterRef(session.email));
   } else {
     const item = await store.addSnack({ ...fields, id: id(), name, note: str(body?.note).trim().slice(0, 60), status: toShelf ? "shelf" : "suggested", orderedAt: null, createdAt: new Date().toISOString() });
+    if (toShelf) await auditShelf(session.email, `added ${name} to the snack shelf`, "Not on the shelf", shelfLine(fields as SnackPatch));
     if (!toShelf) await store.toggleSnackVote(item.id, voterRef(session.email));
   }
   return NextResponse.json(await view(session.email), { status: 201 });
 }
+
+// Shelf changes for the audit log (ideas and votes aren't logged).
+const shelfLine = (f: SnackPatch) => [f.price != null ? `₹${f.price}` : "", f.minQty ? `group deal, ${f.minQty} picks` : ""].filter(Boolean).join(" · ") || "On the shelf";
+const auditShelf = (by: string, what: string, from: string, to: string) => recordAudit(by, { kind: "office", what, from, to, link: "/admin/office?tab=shelf&sub=shelf" });
 
 // { id, action: "vote" } toggles your "I'd like this". Admins: "add" (suggestion → shelf),
 // "dismiss", "ordered" (bought: starts the count again), "remove" (off the shelf).
@@ -224,14 +233,23 @@ export async function PATCH(req: NextRequest) {
     if (typeof patch === "string") return badRequest(patch);
     if (patch.name && (await store.listSnacks()).some((s) => s.id !== itemId && s.status !== "dismissed" && s.name.toLowerCase() === patch.name!.toLowerCase())) return NextResponse.json({ error: "Another snack already has that name" }, { status: 409 });
     await store.updateSnack(itemId, patch);
+    if (patch.price !== undefined && patch.price !== (item.price ?? null) && item.status === "shelf") {
+      await auditShelf(session.email, `changed the price of ${item.name}`, item.price == null ? "No price" : `₹${item.price}`, patch.price == null ? "No price" : `₹${patch.price}`);
+    }
   }
   // On today / off for today only: it stays on the shelf for tomorrow.
   if (action === "today") {
     if (typeof body?.on !== "boolean") return badRequest();
     await store.updateSnack(itemId, { offOn: body.on ? null : todayIST() });
   }
-  if (action === "add") await store.setSnackStatus(itemId, "shelf", item.orderedAt);
-  if (action === "dismiss" || action === "remove") await store.setSnackStatus(itemId, "dismissed", item.orderedAt);
+  if (action === "add") {
+    await store.setSnackStatus(itemId, "shelf", item.orderedAt);
+    if (item.status !== "shelf") await auditShelf(session.email, `added ${item.name} to the snack shelf`, "Not on the shelf", shelfLine(item));
+  }
+  if (action === "dismiss" || action === "remove") {
+    await store.setSnackStatus(itemId, "dismissed", item.orderedAt);
+    if (action === "remove" && item.status === "shelf") await auditShelf(session.email, `took ${item.name} off the snack shelf`, shelfLine(item), "Off the shelf");
+  }
   if (action === "ordered") { await store.setSnackStatus(itemId, item.status, new Date().toISOString()); await store.clearSnackVotes(itemId); }
   return NextResponse.json(await view(session.email));
 }

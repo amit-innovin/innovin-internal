@@ -6,6 +6,7 @@ import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { sendPush } from "@/lib/push";
 import { store } from "@/lib/store";
+import { auditName, recordAudit } from "@/lib/audit";
 import type { DeviceLogRow, DeviceStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -50,6 +51,8 @@ export async function GET() {
 // { action: "add", name, model?, serial?, team?, ownerEmail? } · { action: "set-owner", id, ownerEmail|null }
 // { action: "status", id, status, note? } · { action: "return", id, note? }
 // { action: "edit", id, name?, model?, serial?, team? } · { action: "remind", id, what: "return" | "accept" }
+const STATUS_WORD: Record<DeviceStatus, string> = { ok: "OK", damaged: "Damaged", lost: "Lost", retired: "Retired" };
+
 export async function POST(req: NextRequest) {
   const actor = await adminActor();
   if (!actor) return unauthorized();
@@ -87,11 +90,19 @@ export async function POST(req: NextRequest) {
     // A new owner has to accept before they're accountable.
     await store.updateDevice(device.id, { ownerEmail: owner.email, ownerAccepted: false }, now);
     await log(device.id, actor.email, "owner-set", owner.email ? `Owner: ${owner.email}` : "Owner removed");
+    if (owner.email !== device.ownerEmail) {
+      const was = device.ownerEmail ? await auditName(device.ownerEmail) : "No owner";
+      const now_ = owner.email ? `${await auditName(owner.email)} (not accepted)` : "No owner";
+      await recordAudit(actor.email, { kind: "owner", about: owner.email ?? device.ownerEmail, what: `${device.ownerEmail ? "changed" : "set"} the owner of ${device.name}`, from: was, to: now_, note: owner.email ? "Waiting for them to accept" : "", link: `/admin/devices?device=${device.id}` });
+    }
   } else if (action === "status") {
     const status = str(body?.status) as DeviceStatus;
     if (!DEVICE_STATUSES.includes(status)) return badRequest("Pick ok, damaged, lost or retired");
     await store.updateDevice(device.id, { status, ...(note ? { note } : {}) }, now);
     await log(device.id, actor.email, "status", `${status}${note ? `: ${note}` : ""}`);
+    if (status !== device.status) {
+      await recordAudit(actor.email, { kind: "device", what: `set ${device.name} to ${STATUS_WORD[status]}`, from: STATUS_WORD[device.status], to: STATUS_WORD[status], note, link: `/admin/devices?device=${device.id}` });
+    }
   } else if (action === "edit") {
     // Details only; each field is optional, and a name can't be emptied.
     const patch: { name?: string; model?: string; serial?: string; team?: string } = {};

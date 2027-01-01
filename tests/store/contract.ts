@@ -111,6 +111,16 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
       expect((await store.listPublishNudges("2026-12-30"))[0]).toEqual(row);
     });
 
+    it("keeps the audit log append-only, newest first, from a date", async () => {
+      const row = (id: string, at: string, about: string | null = null) => ({ id, at, by: "admin@innovinlabs.com", kind: "leave" as const, about, what: "approved Sana N.’s casual leave for Thu 31 Dec", from: "Pending", to: "Approved", note: "Family function", link: "/admin/people?tab=leaves" });
+      await store.addAudit(row("a1", "2026-12-30T05:00:00.000Z", "sana@innovinlabs.com"));
+      await store.addAudit(row("a2", "2026-12-31T05:00:00.000Z"));
+      await store.addAudit(row("a3", "2026-12-31T06:00:00.000Z"));
+      expect((await store.listAudit("2026-12-31T00:00:00.000Z", 10)).map((r) => r.id)).toEqual(["a3", "a2"]);
+      expect((await store.listAudit("2026-01-01T00:00:00.000Z", 2)).map((r) => r.id)).toEqual(["a3", "a2"]);
+      expect((await store.listAudit("2026-01-01T00:00:00.000Z", 10)).at(-1)).toEqual(row("a1", "2026-12-30T05:00:00.000Z", "sana@innovinlabs.com"));
+    });
+
     it("keeps one tea answer per person, round and day, including a skip", async () => {
       await store.setTeaAnswer("2026-11-18", "am", "a@innovinlabs.com", true);
       await store.setTeaAnswer("2026-11-18", "pm", "a@innovinlabs.com", false);

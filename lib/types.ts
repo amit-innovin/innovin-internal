@@ -391,9 +391,13 @@ export type SnackItem = {
   minQty?: number | null;
   // An IST date the admin switched it off for (that day only); it stays on the shelf.
   offOn?: string | null;
+  // The fetched photo an admin chose (Admin › Office › Snack shelf): its search words and result index.
+  // Only these are kept; the image itself comes through /api/snacks/image.
+  photo?: SnackPhoto | null;
 };
+export type SnackPhoto = { q: string; i: number };
 export type SnackSection = "savoury" | "sweet" | "bakery" | "healthy" | "drinks";
-export type SnackPatch = Partial<Pick<SnackItem, "name" | "note" | "price" | "section" | "veg" | "emoji" | "minQty" | "offOn">>;
+export type SnackPatch = Partial<Pick<SnackItem, "name" | "note" | "price" | "section" | "veg" | "emoji" | "minQty" | "offOn" | "photo">>;
 export type SnackPick = { itemId: string; voterRef: string; backupId: string | null };
 // voterRef is a keyed hash of the voter, so one vote per person without storing who.
 export type SnackOrder = { date: string; at: string; previous?: Record<string, string | null> };

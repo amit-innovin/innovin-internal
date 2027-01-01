@@ -995,7 +995,29 @@ test.describe("Tea & snacks", () => {
     expect((await member.patch("/api/admin/snack-times", { data: DEFAULTS })).status()).toBe(401);
     expect((await setTimes(adm, { amClose: "11:00" })).status()).toBe(400);
     expect((await setTimes(adm, { orderAt: "noon" })).status()).toBe(400);
-    expect(await (await adm.get("/api/admin/snack-times")).json()).toEqual(DEFAULTS);
+    expect((await (await adm.get("/api/admin/snack-times")).json()).saved).toEqual(DEFAULTS);
+  });
+
+  test("today's order: extend by minutes, set a later time, go back; never before the usual time or now", async () => {
+    const adm = await admin();
+    const member = await signedIn(email());
+    try {
+      expect((await setTimes(adm, { orderAt: "23:00" })).status()).toBe(200);
+      expect((await member.post("/api/admin/snack-times", { data: { minutes: 15 } })).status()).toBe(401);
+      expect((await adm.post("/api/admin/snack-times", { data: { orderAt: "22:30" } })).status()).toBe(400);
+      const set = await (await adm.post("/api/admin/snack-times", { data: { orderAt: "23:30" } })).json();
+      expect(set).toMatchObject({ saved: { orderAt: "23:00" }, today: { orderAt: "23:30" }, extendedBy: 30 });
+      // Saving the times keeps today's extension.
+      expect((await setTimes(adm, { orderAt: "23:00", amAt: "11:15" })).status()).toBe(200);
+      expect((await (await adm.get("/api/admin/snack-times")).json()).today.orderAt).toBe("23:30");
+      // Undo of a later extension steps back down, as long as it's after the usual time.
+      expect((await (await adm.post("/api/admin/snack-times", { data: { orderAt: "23:10" } })).json()).today.orderAt).toBe("23:10");
+      const cleared = await (await adm.post("/api/admin/snack-times", { data: { clear: true } })).json();
+      expect(cleared).toMatchObject({ today: { orderAt: "23:00" }, extendedBy: 0 });
+    } finally {
+      await adm.post("/api/admin/snack-times", { data: { clear: true } });
+      await setTimes(adm, {});
+    }
   });
 });
 

@@ -124,7 +124,8 @@ export function UpNext({ days, tea, snacks, posts }: { days: DaysView; tea?: Tea
       {allDone && (
         <div ref={banner} role="status" className="hm-alldone">
           <Check size={22} strokeWidth={2.6} aria-hidden="true" />
-          <b>All done for today. Enjoy the tea.</b>
+          {/* Owner decision (30 Dec 2026): "Enjoy the tea" only when you said yes to tea; otherwise a plain sign-off. */}
+          <b>{tea?.mine === true ? "All done for today. Enjoy the tea." : "All done for today. Have a great day."}</b>
         </div>
       )}
     </section>

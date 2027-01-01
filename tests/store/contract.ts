@@ -968,6 +968,12 @@ export function storeContract(name: string, getStore: () => Promise<Store>, rese
         expect(await store.updateSnack(deal.id, { name: "Iced coffee", note: "less sugar", section: null })).toBe(true);
         expect(await store.getSnack(deal.id)).toMatchObject({ name: "Iced coffee", note: "less sugar", section: null, price: 40 });
         expect(await store.updateSnack("missing", { price: 10 })).toBe(false);
+        // The chosen photo: kept on the item, replaced, and cleared.
+        expect((await store.getSnack(plain.id))?.photo).toBeNull();
+        expect(await store.updateSnack(plain.id, { photo: { q: "tea biscuit", i: 2 } })).toBe(true);
+        expect((await store.getSnack(plain.id))?.photo).toEqual({ q: "tea biscuit", i: 2 });
+        expect(await store.updateSnack(plain.id, { photo: null })).toBe(true);
+        expect((await store.getSnack(plain.id))?.photo).toBeNull();
       });
 
       it("reading: one row per person per book, updated in place and removable", async () => {

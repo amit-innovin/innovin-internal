@@ -38,6 +38,17 @@ export function extendCutoff(currentOrderAt: string, now: Date, addMinutes: numb
   return `${String(Math.floor(next / 60)).padStart(2, "0")}:${String(next % 60).padStart(2, "0")}`;
 }
 
+/** A round (or today's order) that already happened can't be moved today (owner decision, 30 Dec 2026). */
+export function endedToday(t: SnackTimes, clock: string, ordered: boolean) {
+  return { am: t.amAt <= clock, pm: t.pmAt <= clock, order: ordered };
+}
+
+/** A typed new cut-off must be later than both the current one and now. Null when fine, else the floor. */
+export function extendFloor(currentOrderAt: string, clock: string, wanted: string): string | null {
+  const floor = currentOrderAt > clock ? currentOrderAt : clock;
+  return wanted > floor ? null : floor;
+}
+
 export function pickCounts(picks: { itemId: string; voterRef?: string }[], itemIds: string[]): Record<string, number> {
   return Object.fromEntries(itemIds.map((id) => [id, picks.filter((p) => p.itemId === id).length]));
 }

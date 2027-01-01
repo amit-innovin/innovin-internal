@@ -22,7 +22,8 @@ const TINT: Record<Exclude<SectionKey, "popular">, string> = { savoury: "#F6D8A8
 export const tint = (x: SnackRow) => TINT[x.section ?? "other"];
 
 export function Thumb({ item, size, radius = 12 }: { item: SnackRow; size: number; radius?: number }) {
-  return <SnackThumb name={item.name} size={size} radius={radius} emoji={item.emoji} bg={tint(item)} />;
+  // The photo an admin chose (Admin › Office › Snack shelf), else the first result for its name.
+  return <SnackThumb name={item.photo?.q ?? item.name} index={item.photo?.i ?? 0} size={size} radius={radius} emoji={item.emoji} bg={tint(item)} />;
 }
 
 // "3:30 pm", the boards' way of writing the order time.

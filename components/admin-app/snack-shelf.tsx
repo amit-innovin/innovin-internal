@@ -8,15 +8,19 @@ import { Cookie } from "lucide-react";
 import { useWorkspaceReplace } from "@/components/m3/workspace-link";
 import { SnackImagesSheet, SnackThumb } from "@/components/snacks/snack-images";
 import { clock } from "@/components/snacks/tea";
-import { tint } from "@/components/snacks/menu";
-import { useExtendSnackOrder, useSnacks, useSnackTimes, useSnackWrite, type Snacks, type SnackRow, type SnackSection } from "@/lib/queries";
-import { SECTION_LABEL, SNACK_BUDGET, SNACK_SECTIONS } from "@/lib/snacks-rules";
-import { clockIST, dayLabel, hm, Loading, Switch, todayIST, useSnack } from "./ui";
+import { tint, useNow } from "@/components/snacks/menu";
+import { useHeldSend, useInstantAction } from "@/lib/actions";
+import { useSnacks, useSnackTimes, useSnackWrite, type Snacks, type SnackRow, type SnackSection } from "@/lib/queries";
+import { ampm, untilText } from "@/lib/office";
+import { istClock, SECTION_LABEL, SNACK_BUDGET, SNACK_SECTIONS } from "@/lib/snacks-rules";
+import { EXTEND_STEPS, useExtendOrder } from "./office-times";
+import { clockIST, dayLabel, Loading, Switch, todayIST, useSnack } from "./ui";
 
 type Sub = "today" | "shelf" | "ideas";
 type Fields = { name: string; note: string; price: number | null; section: SnackSection | null; veg: boolean; emoji: string; min: number | null };
 type Photo = { query: string; index: number };
 const blank: Fields = { name: "", note: "", price: null, section: null, veg: true, emoji: "", min: null };
+const savedPhoto = (x: SnackRow): Photo | undefined => (x.photo ? { query: x.photo.q, index: x.photo.i } : undefined);
 const fieldsOf = (x: SnackRow): Fields => ({ name: x.name, note: x.note, price: x.price, section: x.section, veg: x.veg, emoji: x.emoji ?? "", min: x.min });
 const body = (f: Fields) => ({ name: f.name.trim(), note: f.note.trim(), price: f.price, section: f.section, veg: f.veg, emoji: f.emoji.trim(), min: f.min });
 
@@ -30,11 +34,20 @@ export function SnackShelf() {
   const sub: Sub = (["today", "shelf", "ideas"] as const).find((t) => t === params.get("sub")) ?? "today";
   const snacks = useSnacks();
   const [browse, setBrowse] = useState<string | null>(null);
-  const [photos, setPhotos] = useState<Record<string, Photo>>({});
+  // Previews for ideas and items not on the shelf yet; a shelf item's choice is saved on it.
+  const [previews, setPreviews] = useState<Record<string, Photo>>({});
   const snack = useSnack();
+  const savePhoto = useShelfWrite<{ id: string; photo: { q: string; i: number } | null; prev: { q: string; i: number } | null; name: string }>({
+    request: (v) => ({ id: v.id, action: "edit", photo: v.photo }),
+    apply: (d, v) => ({ ...d, shelf: d.shelf.map((x) => (x.id === v.id ? { ...x, photo: v.photo } : x)) }),
+    reverse: (v) => ({ ...v, photo: v.prev, prev: v.photo }),
+    message: (v) => `Photo set for ${v.name}`,
+  });
   if (!snacks.data) return <Loading what="the snack shelf" error={snacks.error} onRetry={() => snacks.refetch()} />;
   const data = snacks.data;
-  const photo = (x: SnackRow) => photos[x.name.toLowerCase()];
+  const photo = (x: SnackRow) => previews[x.name.toLowerCase()] ?? savedPhoto(x);
+  const preview = (name: string) => previews[name.trim().toLowerCase()];
+  const selected = { ...Object.fromEntries(data.shelf.flatMap((x) => (x.photo ? [[x.name.toLowerCase(), savedPhoto(x)!]] : []))), ...previews };
   return (
     <div className="sa-wrap">
       <div className="sa-subs">
@@ -46,15 +59,51 @@ export function SnackShelf() {
         <span className="m3-small sa-subs-note">Snack picks are anonymous: counts, never names.</span>
       </div>
       {sub === "today" && <TodayOrder data={data} photo={photo} />}
-      {sub === "shelf" && <ShelfList data={data} photo={photo} onImages={setBrowse} />}
-      {sub === "ideas" && <IdeasList data={data} photo={photo} onImages={setBrowse} />}
+      {sub === "shelf" && <ShelfList data={data} photo={photo} preview={preview} onImages={setBrowse} />}
+      {sub === "ideas" && <IdeasList data={data} photo={photo} preview={preview} onImages={setBrowse} />}
       {browse && (
-        <SnackImagesSheet itemName={browse} shelfItems={sub === "shelf" ? data.shelf : []} selected={photos}
-          onPick={(index, query, itemName) => { setPhotos((p) => ({ ...p, [itemName.toLowerCase()]: { query, index } })); snack(`Previewing fetched photo for ${itemName}`); }}
+        <SnackImagesSheet itemName={browse} shelfItems={sub === "shelf" ? data.shelf : []} selected={selected}
+          onPick={(index, query, itemName) => {
+            const item = data.shelf.find((x) => x.name.toLowerCase() === itemName.toLowerCase());
+            if (item) { void savePhoto({ id: item.id, photo: { q: query, i: index }, prev: item.photo ?? null, name: item.name }); return; }
+            setPreviews((p) => ({ ...p, [itemName.toLowerCase()]: { query, index } }));
+            snack(`Previewing fetched photo for ${itemName}`);
+          }}
           onClose={() => setBrowse(null)} />
       )}
     </div>
   );
+}
+
+// Shelf writes that only change the shelf: instant, with Undo writing the reversal.
+function useShelfWrite<V>(o: { request: (v: V) => object; apply: (d: Snacks, v: V) => Snacks; reverse: (v: V) => V | null; message: (v: V) => string }) {
+  return useInstantAction<V, Snacks>({
+    feature: "admin_office",
+    queryKey: ["snacks"],
+    request: (v) => ({ url: "/api/snacks", method: "PATCH", json: o.request(v) }),
+    apply: (d, v) => (d ? o.apply(d, v) : d),
+    reverse: o.reverse,
+    message: o.message,
+  });
+}
+
+// On today's menu or off it for today only.
+function useToggleToday() {
+  return useShelfWrite<{ id: string; on: boolean; name: string }>({
+    request: (v) => ({ id: v.id, action: "today", on: v.on }),
+    apply: (d, v) => ({ ...d, shelf: d.shelf.map((x) => (x.id === v.id ? { ...x, offToday: !v.on } : x)) }),
+    reverse: (v) => ({ ...v, on: !v.on }),
+    message: (v) => `${v.name} ${v.on ? "back on" : "off"} today’s menu`,
+  });
+}
+// Off the shelf; Undo puts the same item back (its picks history and photo with it).
+function useRemoveItem() {
+  return useShelfWrite<{ item: SnackRow; on: boolean }>({
+    request: (v) => ({ id: v.item.id, action: v.on ? "add" : "remove" }),
+    apply: (d, v) => ({ ...d, shelf: v.on ? [...d.shelf.filter((x) => x.id !== v.item.id), v.item] : d.shelf.filter((x) => x.id !== v.item.id) }),
+    reverse: (v) => ({ ...v, on: !v.on }),
+    message: (v) => (v.on ? `${v.item.name} back on the shelf` : `${v.item.name} taken off the shelf`),
+  });
 }
 
 // ---- Today's order ----
@@ -79,15 +128,21 @@ function vendorText(data: Snacks, final: boolean, teaAt: string | null) {
 }
 
 function TodayOrder({ data, photo }: { data: Snacks; photo: (x: SnackRow) => Photo | undefined }) {
-  const order = useSnackWrite<{ action: "order-placed" | "order-undo" }>("PATCH");
-  const extend = useExtendSnackOrder();
+  const order = useShelfWrite<{ placed: boolean }>({
+    request: (v) => ({ action: v.placed ? "order-placed" : "order-undo" }),
+    apply: (d, v) => ({ ...d, today: { ...d.today, ordered: v.placed, open: v.placed ? false : d.today.open } }),
+    reverse: (v) => ({ placed: !v.placed }),
+    message: (v) => (v.placed ? "Marked ordered · group deals settled, backups moved" : "Order mark removed · picks back as they were"),
+  });
+  const extend = useExtendOrder();
   const times = useSnackTimes();
   const snack = useSnack();
   const [copied, setCopied] = useState(false);
   const { today } = data;
+  const left = untilText(today.orderAt, istClock(useNow(30_000)));
   const ordered = today.ordered;
   const byId = new Map(data.shelf.map((x) => [x.id, x]));
-  const vendor = vendorText(data, ordered, times.data ? clock(times.data.pmAt) : null);
+  const vendor = vendorText(data, ordered, times.data ? clock(times.data.today.pmAt) : null);
   const rows = (today.picks ?? []).map((p) => ({ x: byId.get(p.itemId)!, n: ordered ? p.final : p.count, raw: p.count })).filter((r) => r.x && (r.n > 0 || r.raw > 0)).sort((a, b) => b.n - a.n || b.raw - a.raw);
   const maxN = Math.max(1, ...rows.map((r) => Math.max(r.n, r.raw, r.x.min ?? 0)));
   const total = rows.reduce((a, r) => a + r.n, 0);
@@ -107,16 +162,16 @@ function TodayOrder({ data, photo }: { data: Snacks; photo: (x: SnackRow) => Pho
   useEffect(() => { setCopied(false); }, [vendor.text]);
   return (
     <>
-      {late && <div role="alert" className="sa-late"><span aria-hidden="true" />Picks closed at {hm(today.orderAt)}. Place the order with the vendor, then Mark ordered.</div>}
+      {late && <div role="alert" className="sa-late"><span aria-hidden="true" />Picks closed at {ampm(today.orderAt)}. Place the order with the vendor, then Mark ordered.</div>}
       <div className="sa-order">
         <section aria-labelledby="sa-ord-h" className="m3a-card sa-card">
           <div className="sa-card-top">
             <h2 id="sa-ord-h" className="m3-title">Today&apos;s order</h2>
             {ordered
               ? <span className="m3a-tag" style={{ background: "#CDEBD6", color: "#0B3D1F" }}>Ordered{today.orderedAt ? ` at ${clockIST(today.orderedAt)}` : ""}</span>
-              : <span className="m3a-tag" style={{ background: "#FFDDB0", color: "#4A2800" }}>Goes in at {hm(today.orderAt)}</span>}
+              : <span className="m3a-tag" style={{ background: "#FFDDB0", color: "#4A2800" }}>Goes in at {ampm(today.orderAt)}{left ? ` · in ${left}` : ""}</span>}
           </div>
-          {rows.length > 0 && <span className="sa-sum">{total} {total === 1 ? "snack" : "snacks"} · ₹{rupees.toLocaleString("en-IN")}{ordered ? " · final" : " so far"}</span>}
+          <span className="sa-sum">{rows.length > 0 ? `${total} ${total === 1 ? "pick" : "picks"} · ₹${rupees.toLocaleString("en-IN")} · up to ₹${SNACK_BUDGET} a head · ${ordered ? "final, after group deals" : "counts only"}` : `Members pick until ${ampm(today.orderAt)}.`}</span>
           {rows.map((r) => {
             const deal = !!r.x.min && !ordered, met = deal && r.raw >= (r.x.min ?? 0);
             const out = movesFrom(r.x.id);
@@ -140,14 +195,15 @@ function TodayOrder({ data, photo }: { data: Snacks; photo: (x: SnackRow) => Pho
           <div className="sa-acts">
             {!ordered && (
               <>
-                <button type="button" className="m3-btn m3-btn-filled" disabled={order.isPending} onClick={() => order.mutate({ action: "order-placed" }, { onSuccess: () => snack(rows.some((r) => r.x.min) ? "Marked ordered · group deals settled, backups moved" : "Marked ordered"), onError: (e) => snack(e.message) })}>Mark ordered</button>
-                <button type="button" className="m3-btn m3-btn-tonal" disabled={extend.isPending} onClick={() => extend.mutate({ minutes: 30 }, { onSuccess: (t) => snack(`Cutoff extended to ${hm(t.orderAt)}`), onError: (e) => snack(e.message) })}>Extend +30m</button>
-                <button type="button" className="m3-btn m3-btn-outlined" disabled={extend.isPending} onClick={() => extend.mutate({ minutes: 60 }, { onSuccess: (t) => snack(`Cutoff extended to ${hm(t.orderAt)}`), onError: (e) => snack(e.message) })}>Extend +1h</button>
+                <button type="button" className="m3-btn m3-btn-filled" onClick={() => void order({ placed: true })}>Mark ordered</button>
+                {EXTEND_STEPS.map(([m, label]) => (
+                  <button key={m} type="button" className="m3-btn m3-btn-tonal" onClick={() => void extend({ minutes: m, label: "Cutoff extended · members see the new time", before: today.extendedBy > 0 ? today.orderAt : null })}>{label}</button>
+                ))}
               </>
             )}
-            {today.canUndo && <button type="button" className="m3-btn m3-btn-text" disabled={order.isPending} onClick={() => order.mutate({ action: "order-undo" }, { onSuccess: () => snack("Order mark removed · picks back as they were"), onError: (e) => snack(e.message) })}>Undo ordered</button>}
+            {ordered && today.canUndo && <button type="button" className="m3-btn m3-btn-text" onClick={() => void order({ placed: false })}>Undo ordered</button>}
           </div>
-          <span className="m3-small">{ordered ? "Members now see what they're getting." : "Mark ordered closes picks and settles group deals."}</span>
+          <span className="m3-small">{ordered ? "Members now see what they’re getting, including backups." : "Mark ordered once you’ve placed it: picks close, group deals settle, and people who missed a deal move to their backup."}</span>
         </section>
         <section aria-labelledby="sa-vendor-h" className="m3a-card sa-card">
           <div className="sa-card-top">
@@ -164,10 +220,9 @@ function TodayOrder({ data, photo }: { data: Snacks; photo: (x: SnackRow) => Pho
 
 // ---- Shelf ----
 
-function ShelfList({ data, photo, onImages }: { data: Snacks; photo: (x: SnackRow) => Photo | undefined; onImages: (name: string) => void }) {
-  const toggle = useSnackWrite<{ id: string; action: "today"; on: boolean }>("PATCH");
-  const remove = useSnackWrite<{ id: string; action: "remove" }>("PATCH");
-  const snack = useSnack();
+function ShelfList({ data, photo, preview, onImages }: { data: Snacks; photo: (x: SnackRow) => Photo | undefined; preview: (name: string) => Photo | undefined; onImages: (name: string) => void }) {
+  const toggle = useToggleToday();
+  const remove = useRemoveItem();
   const [q, setQ] = useState("");
   const [sec, setSec] = useState<SnackSection | "other" | "all">("all");
   const [offOnly, setOffOnly] = useState(false);
@@ -182,7 +237,7 @@ function ShelfList({ data, photo, onImages }: { data: Snacks; photo: (x: SnackRo
   // The editor's ‹ k / j › walk the rows in the order shown.
   const flat = groups.flatMap((g) => g.items);
   const at = current ? flat.findIndex((x) => x.id === current.id) : -1;
-  const flip = (x: SnackRow) => toggle.mutate({ id: x.id, action: "today", on: x.offToday }, { onSuccess: () => snack(`${x.name} ${x.offToday ? "back on" : "off"} today's menu`), onError: (e) => snack(e.message) });
+  const flip = (x: SnackRow) => void toggle({ id: x.id, on: x.offToday, name: x.name });
   return (
     <section aria-label="Shelf" className="m3a-card m3a-flush sa-shelf">
       <div className="sa-tools">
@@ -212,16 +267,16 @@ function ShelfList({ data, photo, onImages }: { data: Snacks; photo: (x: SnackRo
               <span className="sa-desk sa-price">{x.price !== null ? `₹${x.price}` : "—"}</span>
               <span className="sa-desk"><span className="sa-veg" data-veg={x.veg} role="img" aria-label={x.veg ? "Veg" : "Non-veg"}><i /></span></span>
               <span className="m3-small sa-desk" data-deal={!!x.min || undefined}>{x.min ? `Min ${x.min}` : "—"}</span>
-              <span className="sa-today"><span className="vh" id={`sa-on-${x.id}`}>{x.name} on today&apos;s menu</span><Switch on={!x.offToday} onToggle={() => flip(x)} labelledBy={`sa-on-${x.id}`} disabled={toggle.isPending} /></span>
-              <button type="button" className="m3-btn m3-btn-text sa-desk sa-hov sa-remove" aria-label={`Remove ${x.name}`} disabled={remove.isPending}
-                onClick={() => remove.mutate({ id: x.id, action: "remove" }, { onSuccess: () => snack(`${x.name} taken off the shelf`), onError: (e) => snack(e.message) })}>Remove</button>
+              <span className="sa-today"><span className="vh" id={`sa-on-${x.id}`}>{x.name} on today&apos;s menu</span><Switch on={!x.offToday} onToggle={() => flip(x)} labelledBy={`sa-on-${x.id}`} /></span>
+              <button type="button" className="m3-btn m3-btn-text sa-desk sa-hov sa-remove" aria-label={`Remove ${x.name}`}
+                onClick={() => void remove({ item: x, on: false })}>Remove</button>
             </div>
           ))}
         </div>
       ))}
       {groups.length === 0 && <p className="m3-body sa-empty">{data.shelf.length ? "Nothing matches. Clear the search or filters." : "The shelf is empty."}</p>}
       <div className="m3-small sa-foot">{data.shelf.length} items · {data.shelf.filter((x) => !x.offToday).length} on today · {data.shelf.filter((x) => x.min).length} group deals · click a row to edit, j / k to move</div>
-      {editing && <Editor key={editing} item={current} shelf={data.shelf} photo={current ? photo(current) : undefined} onImages={onImages} onClose={() => setEditing(null)}
+      {editing && <Editor key={editing} item={current} shelf={data.shelf} photo={current ? photo(current) : undefined} previewOf={preview} onImages={onImages} onClose={() => setEditing(null)}
         pos={at >= 0 ? { n: at + 1, of: flat.length } : null}
         onMove={(d) => { const next = flat[at + d]; if (at >= 0 && next) setEditing(next.id); }} />}
     </section>
@@ -238,21 +293,26 @@ function Stepper({ label, value, min, max, step, onChange, format }: { label: st
   );
 }
 
-function Editor({ item, shelf, photo, onImages, onClose, pos, onMove }: {
-  item: SnackRow | null; shelf: SnackRow[]; photo?: Photo; onImages: (name: string) => void; onClose: () => void;
+// From an idea: the editor opens filled in, and adding moves that idea onto the shelf.
+type Seed = { ideaId: string; name: string; section: SnackSection | null };
+
+function Editor({ item, shelf, photo, previewOf, seed, onImages, onClose, pos, onMove }: {
+  item: SnackRow | null; shelf: SnackRow[]; photo?: Photo; previewOf: (name: string) => Photo | undefined; seed?: Seed; onImages: (name: string) => void; onClose: () => void;
   pos: { n: number; of: number } | null; onMove: (d: 1 | -1) => void;
 }) {
   const edit = useSnackWrite<{ id: string; action: "edit" } & ReturnType<typeof body>>("PATCH");
   const add = useSnackWrite<{ shelf: true } & ReturnType<typeof body>>("POST");
-  const act = useSnackWrite<{ id: string; action: "remove" } | { id: string; action: "today"; on: boolean }>("PATCH");
+  const promote = useSnackWrite<{ id: string; action: "add" }>("PATCH");
+  const toggle = useToggleToday();
+  const remove = useRemoveItem();
   const snack = useSnack();
-  const [f, setF] = useState<Fields>(item ? fieldsOf(item) : blank);
+  const [f, setF] = useState<Fields>(item ? fieldsOf(item) : seed ? { ...blank, name: seed.name, section: seed.section } : blank);
   const [saved, setSaved] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const name = f.name.trim();
   const isDup = (n: string) => !!n && shelf.some((x) => x.id !== item?.id && x.name.toLowerCase() === n.toLowerCase());
   const dup = isDup(name);
-  const busy = edit.isPending || add.isPending || act.isPending;
+  const busy = edit.isPending || add.isPending || promote.isPending;
 
   // Editing saves as you go (as drawn: "Saved ✓"): switches, chips and steppers at once, typing
   // after a pause. A pending change is sent when the panel closes or moves to another item.
@@ -284,9 +344,18 @@ function Editor({ item, shelf, photo, onImages, onClose, pos, onMove }: {
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, typing ? 600 : 0);
   };
-  const add1 = () => {
+  const add1 = async () => {
     if (!name || dup || busy) return;
-    add.mutate({ shelf: true, ...body(f) }, { onSuccess: () => { snack(`${name} added to the shelf`); onClose(); }, onError: (e: Error) => snack(e.message) });
+    const picked = previewOf(name);
+    const fields = { ...body(f), ...(picked ? { photo: { q: picked.query, i: picked.index } } : {}) };
+    try {
+      if (seed) {
+        await edit.mutateAsync({ id: seed.ideaId, action: "edit", ...fields });
+        await promote.mutateAsync({ id: seed.ideaId, action: "add" });
+      } else await add.mutateAsync({ shelf: true, ...fields });
+      snack(`${name} added to the shelf`);
+      onClose();
+    } catch (e) { snack((e as Error).message); }
   };
 
   const keys = useRef({ onClose, onMove });
@@ -321,7 +390,7 @@ function Editor({ item, shelf, photo, onImages, onClose, pos, onMove }: {
           </div>
         )}
         <div className="sa-ed-photo">
-          <SnackThumb name={photo?.query ?? (name || "snack")} index={photo?.index ?? 0} size={84} radius={20} emoji={preview.emoji} bg={tint(preview)} />
+          <SnackThumb name={(photo ?? previewOf(name))?.query ?? (name || "snack")} index={(photo ?? previewOf(name))?.index ?? 0} size={84} radius={20} emoji={preview.emoji} bg={tint(preview)} />
           <button type="button" className="m3-btn m3-btn-tonal" disabled={!name} onClick={() => onImages(name)}>Change photo</button>
         </div>
         <label className="m3a-fcol"><span className="sa-lbl-row"><span className="m3a-lbl">Name</span><span className="m3-small">{f.name.length}/60</span></span>
@@ -358,12 +427,12 @@ function Editor({ item, shelf, photo, onImages, onClose, pos, onMove }: {
         </div>
         {item && (
           <div className="sa-ed-switch"><span><b id="sa-today-l">On today&apos;s menu</b><span className="m3-small">Off hides it for today only.</span></span>
-            <Switch on={!item.offToday} disabled={busy} labelledBy="sa-today-l" onToggle={() => act.mutate({ id: item.id, action: "today", on: item.offToday }, { onSuccess: () => snack(`${item.name} ${item.offToday ? "back on" : "off"} today's menu`), onError: (e) => snack(e.message) })} /></div>
+            <Switch on={!item.offToday} disabled={busy} labelledBy="sa-today-l" onToggle={() => void toggle({ id: item.id, on: item.offToday, name: item.name })} /></div>
         )}
         <div className="sa-ed-acts">
-          {item && <button type="button" className="m3-btn m3-btn-text sa-remove" disabled={busy} onClick={() => { pending.current = null; clearTimeout(timer.current); act.mutate({ id: item.id, action: "remove" }, { onSuccess: () => { snack(`${item.name} taken off the shelf`); onClose(); }, onError: (e) => snack(e.message) }); }}>Remove from shelf</button>}
+          {item && <button type="button" className="m3-btn m3-btn-text sa-remove" disabled={busy} onClick={() => { pending.current = null; clearTimeout(timer.current); onClose(); void remove({ item, on: false }); }}>Remove from shelf</button>}
           <span style={{ flex: 1 }} />
-          {!item && <button type="button" className="m3-btn m3-btn-filled" disabled={!name || dup || busy} onClick={add1}>Add to shelf</button>}
+          {!item && <button type="button" className="m3-btn m3-btn-filled" disabled={!name || dup || busy} onClick={() => void add1()}>Add to shelf</button>}
         </div>
       </aside>
     </div>
@@ -372,10 +441,17 @@ function Editor({ item, shelf, photo, onImages, onClose, pos, onMove }: {
 
 // ---- Ideas ----
 
-function IdeasList({ data, photo, onImages }: { data: Snacks; photo: (x: SnackRow) => Photo | undefined; onImages: (name: string) => void }) {
-  const act = useSnackWrite<{ id: string; action: "add" | "dismiss" }>("PATCH");
-  const snack = useSnack();
-  const run = (id: string, action: "add" | "dismiss", ok: string) => act.mutate({ id, action }, { onSuccess: () => snack(ok), onError: (e) => snack(e.message) });
+function IdeasList({ data, photo, preview, onImages }: { data: Snacks; photo: (x: SnackRow) => Photo | undefined; preview: (name: string) => Photo | undefined; onImages: (name: string) => void }) {
+  const [adding, setAdding] = useState<Seed | null>(null);
+  // Dismissing can't be taken back on the server, so it waits 5 s with Undo before it goes.
+  const dismiss = useHeldSend<{ id: string; name: string }, Snacks>({
+    feature: "admin_office",
+    key: (v) => `snack-dismiss:${v.id}`,
+    request: (v) => ({ url: "/api/snacks", method: "PATCH", json: { id: v.id, action: "dismiss" } }),
+    message: (v) => `${v.name} dismissed`,
+    queryKey: ["snacks"],
+    apply: (d, v) => (d ? { ...d, suggestions: d.suggestions.filter((x) => x.id !== v.id) } : d),
+  });
   return (
     <section aria-labelledby="sa-ideas-h" className="m3a-card m3a-flush sa-ideas">
       <h2 id="sa-ideas-h" className="m3-title">Ideas from members</h2>
@@ -384,15 +460,16 @@ function IdeasList({ data, photo, onImages }: { data: Snacks; photo: (x: SnackRo
         {data.suggestions.map((x) => (
           <li key={x.id} className="sa-idea">
             <Thumb x={x} photo={photo(x)} size={38} />
-            <span className="sa-idea-name"><b>{x.name}</b></span>
-            <span className="sa-idea-votes"><span aria-hidden="true">+{x.votes}</span><span className="vh">{x.votes} {x.votes === 1 ? "person asked" : "people asked"} for this</span></span>
+            <span className="sa-idea-name"><b>{x.name}</b><span className="m3-small">{x.votes} {x.votes === 1 ? "person asked" : "people asked"}{x.section ? ` · would go in ${SECTION_LABEL[x.section]}` : ""}</span></span>
+            <span className="sa-idea-votes" aria-hidden="true">+{x.votes}</span>
             <button type="button" className="m3-btn m3-btn-text" aria-label={`Fetch possible images for ${x.name}`} onClick={() => onImages(x.name)}>Images</button>
-            <button type="button" className="m3-btn m3-btn-tonal" aria-label={`Add ${x.name} to the shelf`} disabled={act.isPending} onClick={() => run(x.id, "add", `${x.name} added to the shelf`)}>Add to shelf</button>
-            <button type="button" className="m3-btn m3-btn-text" aria-label={`Dismiss ${x.name}`} disabled={act.isPending} onClick={() => run(x.id, "dismiss", `${x.name} dismissed`)}>Dismiss</button>
+            <button type="button" className="m3-btn m3-btn-tonal" aria-label={`Add ${x.name} to the shelf`} onClick={() => setAdding({ ideaId: x.id, name: x.name, section: x.section })}>Add to shelf</button>
+            <button type="button" className="m3-btn m3-btn-text" aria-label={`Dismiss ${x.name}`} onClick={() => dismiss({ id: x.id, name: x.name })}>Dismiss</button>
           </li>
         ))}
       </ul>
       {data.suggestions.length === 0 && <p className="m3-body sa-empty">No new suggestions.</p>}
+      {adding && <Editor key={adding.ideaId} item={null} seed={adding} shelf={data.shelf} previewOf={preview} onImages={onImages} onClose={() => setAdding(null)} pos={null} onMove={() => {}} />}
     </section>
   );
 }

@@ -260,6 +260,7 @@ export function SnackImagesSheet({
           })}
         </div>
       )}
+      {onPick && <span className="m3-small">Photos come from a web image search and are not stored; the shelf keeps which one you chose.</span>}
     </Sheet>
   );
 }

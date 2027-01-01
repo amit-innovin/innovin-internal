@@ -60,7 +60,8 @@ test.describe("Tea & snacks", () => {
       // Came in after all: checking in at the office from the gate unlocks picking.
       await context.grantPermissions(["geolocation"]);
       await context.setGeolocation({ latitude: 12.9352, longitude: 77.6241, accuracy: 20 });
-      await gate.getByRole("button", { name: "I’m in the office" }).click();
+      // Granting location can start the automatic check-in before the tap lands; either way the gate goes.
+      await gate.getByRole("button", { name: "I’m in the office" }).click({ timeout: 5_000 }).catch(() => {});
       await expect(gate).toHaveCount(0);
       const pick = row(page, item).getByRole("button", { name: new RegExp(`Pick ${item}`) });
       await expect(pick).not.toHaveAttribute("aria-disabled", "true");

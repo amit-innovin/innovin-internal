@@ -6,6 +6,7 @@ import { id, store } from "@/lib/store";
 import { inOfficeToday, snackSchedule, snackTimes } from "@/lib/snack-times";
 import { pickCounts, pickOpen, popularToday, settleOrder, type Settled, SNACK_ORDER_KEY, SNACK_SECTIONS } from "@/lib/snacks-rules";
 import type { SnackItem, SnackPatch, SnackPick, SnackSection } from "@/lib/types";
+import { MAX_CANDIDATES } from "@/lib/snack-images";
 import { keyedRef } from "@/lib/submitter";
 import { todayIST } from "@/lib/time";
 
@@ -56,6 +57,16 @@ function menuFields(body: Body): SnackPatch | string {
     if (emoji.length > 16 || /[\p{L}\p{N}]/u.test(emoji)) return "Pick one emoji";
     out.emoji = emoji || null;
   }
+  // The chosen fetched photo: { q: search words, i: result index }, or null for the default.
+  if ("photo" in body) {
+    const p = body.photo as { q?: unknown; i?: unknown } | null;
+    if (p === null) out.photo = null;
+    else {
+      const q = str(p?.q).trim().replace(/\s+/g, " ");
+      if (!q || q.length > 60 || !Number.isInteger(p?.i) || (p!.i as number) < 0 || (p!.i as number) >= MAX_CANDIDATES) return "Pick one of the fetched photos";
+      out.photo = { q, i: p!.i as number };
+    }
+  }
   if ("min" in body) {
     if (body.min === null || body.min === "") out.minQty = null;
     else if (Number.isInteger(body.min) && (body.min as number) >= 2 && (body.min as number) <= 50) out.minQty = body.min as number;
@@ -93,7 +104,7 @@ async function view(email: string) {
   const mine = picks.find((p) => p.voterRef === pickRef(email)) ?? null;
   const row = (i: SnackItem) => ({
     id: i.id, name: i.name, note: i.note, orderedAt: i.orderedAt,
-    price: i.price ?? null, section: i.section ?? null, veg: i.veg ?? true, emoji: i.emoji ?? null, min: i.minQty ?? null,
+    price: i.price ?? null, section: i.section ?? null, veg: i.veg ?? true, emoji: i.emoji ?? null, min: i.minQty ?? null, photo: i.photo ?? null,
     offToday: offToday(i, today),
     // A group deal shows how many have joined (a count, never who): it's what you decide on.
     ...(i.minQty ? { joined: counts[i.id] ?? 0 } : {}),

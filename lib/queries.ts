@@ -143,21 +143,10 @@ export function useWave() {
 }
 
 export type ClosedDay = { date: string; reason: string; createdBy: string; createdAt: string };
+export const closedDaysKey = ["closed-days"] as const;
 export function useClosedDays() {
-  return useQuery({ queryKey: ["closed-days"], queryFn: () => fetchJSON<ClosedDay[]>("/api/admin/closed-days") });
+  return useQuery({ queryKey: closedDaysKey, queryFn: () => fetchJSON<ClosedDay[]>("/api/admin/closed-days") });
 }
-function useClosedDayWrite(method: "POST" | "DELETE") {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: { date: string; reason?: string }) => {
-      const res = await send("/api/admin/closed-days", { method, json: input });
-      if (!res.ok) throw new Error(await readError(res));
-    },
-    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ["closed-days"] }), client.invalidateQueries({ queryKey: queryKeys.days() })]),
-  });
-}
-export const useAddClosedDay = () => useClosedDayWrite("POST");
-export const useRemoveClosedDay = () => useClosedDayWrite("DELETE");
 
 export function useSetOfficeDays() {
   const client = useQueryClient();
@@ -338,6 +327,8 @@ export type SnackRow = {
   // A group deal's minimum, and how many have joined so far (deals only).
   min: number | null; joined?: number;
   offToday: boolean;
+  // The fetched photo an admin chose: search words and result index (null: the first result for its name).
+  photo?: { q: string; i: number } | null;
 };
 export type Snacks = {
   shelf: SnackRow[];
@@ -368,28 +359,14 @@ export function useSnackWrite<T>(method: "POST" | "PATCH") {
   });
 }
 export type SnackTimes = { amAt: string; amClose: string; pmAt: string; pmClose: string; orderAt: string };
-export const useSnackTimes = () => useQuery({ queryKey: ["snack-times"], queryFn: () => fetchJSON<SnackTimes>("/api/admin/snack-times") });
-export function useSetSnackTimes() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (times: SnackTimes) => {
-      const res = await send("/api/admin/snack-times", { method: "PATCH", json: times });
-      if (!res.ok) throw new Error(await readError(res));
-    },
-    onSuccess: () => Promise.all(["snack-times", "tea", "snacks"].map((k) => client.invalidateQueries({ queryKey: [k] }))),
-  });
-}
-export function useExtendSnackOrder() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: { minutes?: number; orderAt?: string }) => {
-      const res = await send("/api/admin/snack-times", { method: "POST", json: input });
-      if (!res.ok) throw new Error(await readError(res));
-      return (await res.json()) as SnackTimes;
-    },
-    onSuccess: () => Promise.all(["snack-times", "snacks", "admin"].map((k) => client.invalidateQueries({ queryKey: [k] }))),
-  });
-}
+// Admin › Office: the saved times (what the steppers edit) and today's (an extended order counts).
+export type AdminSnackTimes = { saved: SnackTimes; today: SnackTimes; extendedBy: number };
+export const snackTimesKey = ["snack-times"] as const;
+export const useSnackTimes = () => useQuery({ queryKey: snackTimesKey, queryFn: () => fetchJSON<AdminSnackTimes>("/api/admin/snack-times") });
+// Public holidays from today to the end of next year, and how the Zoho People sync went.
+export type Holidays = { state: "not-connected" | "ready" | "stale" | "unavailable"; fetchedAt: string | null; holidays: { date: string; name: string }[] };
+export const holidaysKey = ["admin", "holidays"] as const;
+export const useHolidays = () => useQuery({ queryKey: holidaysKey, queryFn: () => fetchJSON<Holidays>("/api/admin/holidays") });
 // Polled: deal counts and "Order placed" change while the page is open.
 export const useSnacks = () => useQuery({ queryKey: ["snacks"], queryFn: () => fetchJSON<Snacks>("/api/snacks"), ...live(60_000) });
 export type SnackImageOption = { index: number; title: string; source: "Wikipedia" | "Wikimedia" | "Open Food Facts"; src: string };

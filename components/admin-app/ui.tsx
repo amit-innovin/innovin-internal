@@ -73,14 +73,6 @@ export function Chips<T extends string>({ label, value, options, onPick }: { lab
   );
 }
 
-export function Tabs<T extends string>({ label, value, options, onPick, style }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void; style?: React.CSSProperties }) {
-  return (
-    <div className="m3a-tabs" role="tablist" aria-label={label} style={style}>
-      {options.map(([v, text]) => <button key={v} type="button" role="tab" className="m3a-tabbtn" aria-selected={value === v} onClick={() => onPick(v)}>{text}</button>)}
-    </div>
-  );
-}
-
 export function Loading({ what, error, onRetry }: { what: string; error?: Error | null; onRetry: () => void }) {
   if (!error) return (
     <div aria-busy="true" aria-label={`Loading ${what}`} className="m3a-card m3a-narrow" style={{ display: "flex", flexDirection: "column", gap: 14, padding: 20 }}>

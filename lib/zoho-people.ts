@@ -937,8 +937,9 @@ function addHolidayEntries(
   }
 }
 
-/** Auto-discovers organization holidays (mandatory + restricted/optional) from Zoho People. */
-export async function zohoHolidays(year: number): Promise<ZohoHolidaysResult> {
+/** Auto-discovers organization holidays (mandatory + restricted/optional) from Zoho People.
+ * `fresh` skips the five-minute cache (Admin › Office › Sync now); a fetch already running is shared. */
+export async function zohoHolidays(year: number, opts: { fresh?: boolean } = {}): Promise<ZohoHolidaysResult> {
   let config: BaseConfig | null;
   try {
     config = baseConfiguration();
@@ -948,7 +949,7 @@ export async function zohoHolidays(year: number): Promise<ZohoHolidaysResult> {
   if (!config) return { state: "not-connected", holidays: {}, restricted: {} };
   const key = `${config.fingerprint}:${year}`;
   const entry = holidaysCache.get(key) ?? { checked: 0 };
-  if (entry.result && Date.now() - entry.checked < TTL) return entry.result;
+  if (!opts.fresh && entry.result && Date.now() - entry.checked < TTL) return entry.result;
   if (entry.pending) return entry.pending;
   const settings = config;
   entry.pending = (async (): Promise<ZohoHolidaysResult> => {

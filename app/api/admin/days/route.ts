@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { modeWord } from "@/lib/admin-people";
+import { auditName, recordAudit } from "@/lib/audit";
+import { fmtShortDate } from "@/lib/format";
 import { currentActor } from "@/lib/admin";
 import { applyDayFix, validCheckInTime } from "@/lib/fixes";
 import { enforce } from "@/lib/guard";
@@ -21,5 +24,9 @@ export async function POST(req: NextRequest) {
   if (checkInTime && !validCheckInTime(checkInTime)) return badRequest("Enter valid times as HH:MM");
   const result = await applyDayFix({ email, date, mode, by: actor.email, checkInTime });
   if (!result.ok) return NextResponse.json({ error: result.error, ...(result.code ? { code: result.code } : {}) }, { status: result.status });
+  if (result.before !== mode) {
+    const name = await auditName(email);
+    await recordAudit(actor.email, { kind: "fix", about: email, what: `fixed ${name}’s attendance for ${fmtShortDate(date)}`, from: modeWord(result.before), to: modeWord(mode), link: `/admin/people?person=${encodeURIComponent(email)}&month=${date.slice(0, 7)}` });
+  }
   return NextResponse.json({ ok: true });
 }

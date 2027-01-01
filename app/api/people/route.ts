@@ -9,6 +9,7 @@ import { firstName } from "@/lib/format";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { validOfficeDays } from "@/lib/office-days";
 import { store } from "@/lib/store";
+import { auditName, recordAudit } from "@/lib/audit";
 import { refreshGuests, retireCalendar } from "@/lib/calendar";
 import { todayIST } from "@/lib/time";
 import type { Role } from "@/lib/types";
@@ -58,6 +59,9 @@ export async function PATCH(req: NextRequest) {
 
   const target = await store.getEmployee(email);
   if (!target) return NextResponse.json({ error: "Person not found" }, { status: 404 });
+  const actor = (await currentActor())!;
+  const name = await auditName(email);
+  const link = `/admin/people?person=${encodeURIComponent(email)}`;
 
   // Birthdays: an admin-entered date (day and month only) is the fallback when Zoho People has
   // none, and whether it shows on the Feed (it does unless hidden).
@@ -80,8 +84,13 @@ export async function PATCH(req: NextRequest) {
   if (body?.left !== undefined) {
     if (typeof body.left !== "boolean") return badRequest("Say whether they've left");
     if (body.left && adminEmails().includes(email)) return NextResponse.json({ error: "Set in ADMIN_EMAILS — change it there" }, { status: 403 });
-    if (email === (await currentActor())?.email.toLowerCase()) return NextResponse.json({ error: "You can't mark yourself as left" }, { status: 403 });
+    if (email === actor.email.toLowerCase()) return NextResponse.json({ error: "You can't mark yourself as left" }, { status: 403 });
     await store.setLeftOn(email, body.left ? todayIST() : null);
+    if (body.left !== !!target.leftOn) {
+      await recordAudit(actor.email, body.left
+        ? { kind: "left", about: email, what: `marked ${name} as left`, from: "Active", to: `Left · last day ${todayIST()}`, note: "They can’t sign in any more. Their history stays.", link }
+        : { kind: "left", about: email, what: `marked ${name} as back`, from: "Left", to: "Active", link });
+    }
     if (body.left) await retireCalendar(email).catch(() => {});
     await refreshGuests().catch(() => {});
     return NextResponse.json({ ok: true });
@@ -99,6 +108,9 @@ export async function PATCH(req: NextRequest) {
   if (body?.officeExempt !== undefined) {
     if (typeof body.officeExempt !== "boolean") return badRequest("Say whether they're exempt");
     await store.setOfficeExempt(email, body.officeExempt);
+    if (body.officeExempt !== !!target.officeExempt) {
+      await recordAudit(actor.email, { kind: "exempt", about: email, what: body.officeExempt ? `made ${name} exempt from attendance` : `ended ${name}’s attendance exemption`, from: body.officeExempt ? "Not exempt" : "Exempt", to: body.officeExempt ? "Exempt" : "Not exempt", link });
+    }
     return NextResponse.json({ ok: true });
   }
 
@@ -120,9 +132,12 @@ export async function PATCH(req: NextRequest) {
   const role = body?.role as Role;
   if (role !== "admin" && role !== "member") return badRequest("Invalid role update");
   if (adminEmails().includes(email)) return NextResponse.json({ error: "Set in ADMIN_EMAILS — change it there" }, { status: 403 });
-  if (email === (await currentActor())?.email.toLowerCase()) return NextResponse.json({ error: "You can't change your own role" }, { status: 403 });
+  if (email === actor.email.toLowerCase()) return NextResponse.json({ error: "You can't change your own role" }, { status: 403 });
 
   await store.setRole(email, role);
+  if (role !== target.role) {
+    await recordAudit(actor.email, { kind: "role", about: email, what: role === "admin" ? `made ${name} an admin` : `changed ${name}’s role`, from: target.role === "admin" ? "Admin" : "Member", to: role === "admin" ? "Admin" : "Member", note: role === "admin" ? "Can now see and act on every admin page" : "", link });
+  }
   // No longer an admin: their invites move to another admin and their Google grant is revoked.
   if (role === "member") await retireCalendar(email).catch(() => {});
   return NextResponse.json({ ok: true });

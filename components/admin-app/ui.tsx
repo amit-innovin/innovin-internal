@@ -1,9 +1,9 @@
 "use client";
 // Shared pieces of the admin app (prototype: docs/design/m3/M3AdminApp.dc.html).
 import { createContext, useContext, type ReactNode } from "react";
-import { Check } from "lucide-react";
+import { Check, Search } from "lucide-react";
 import { toast } from "sonner";
-import { AdminAccountMenu, useAdminActor } from "./shell";
+import { AdminAccountMenu, useAdminActor, useOpenPalette } from "./shell";
 
 const IST = "Asia/Kolkata";
 export const todayIST = () => new Date(Date.now() + 5.5 * 3600_000).toISOString().slice(0, 10);
@@ -41,6 +41,7 @@ export const useSnack = () => (text: string) => { toast(text); };
 // (the switch to the member app is in that menu and in More, not on top of every page).
 export function PageHead({ title, sub, eyebrow = "Admin", action }: { title: string; sub?: string; eyebrow?: string; action?: ReactNode }) {
   const actor = useAdminActor();
+  const openPalette = useOpenPalette();
   return (
     <header className="td-title" style={{ alignItems: "flex-start" }}>
       <div className="td-title-text">
@@ -50,6 +51,7 @@ export function PageHead({ title, sub, eyebrow = "Admin", action }: { title: str
       </div>
       {action && <div className="td-checkin-lg">{action}</div>}
       <div className="td-title-end td-phone-only" style={{ gap: 8, flexShrink: 0 }}>
+        {actor.name && <button type="button" className="m3-icon-btn ck-phone" aria-label="Jump to" aria-haspopup="dialog" onClick={openPalette}><Search size={22} strokeWidth={1.9} aria-hidden="true" /></button>}
         {actor.name && <AdminAccountMenu name={actor.name} email={actor.email} pic={actor.pic} size={36} />}
       </div>
     </header>

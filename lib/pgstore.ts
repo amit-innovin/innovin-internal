@@ -46,7 +46,7 @@ import type {
   SnackItem,
   SnackPatch,
   BookRow,
-  CheckinNudgeRow, SnoozeRow, PublishNudgeRow,
+  CheckinNudgeRow, SnoozeRow, PublishNudgeRow, AuditRow,
   ReadingRow,
 } from "./types";
 
@@ -531,6 +531,19 @@ CREATE TABLE IF NOT EXISTS publish_nudges (
   at timestamptz NOT NULL,
   PRIMARY KEY (kind, item_id, date)
 );
+CREATE TABLE IF NOT EXISTS audit_log (
+  id text PRIMARY KEY,
+  at timestamptz NOT NULL,
+  by_email text NOT NULL,
+  kind text NOT NULL,
+  about_email text,
+  what text NOT NULL,
+  from_value text NOT NULL DEFAULT '',
+  to_value text NOT NULL DEFAULT '',
+  note text NOT NULL DEFAULT '',
+  link text NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS audit_log_at_idx ON audit_log (at DESC);
 CREATE INDEX IF NOT EXISTS events_starts_idx ON events (starts_at);
 CREATE INDEX IF NOT EXISTS event_rsvps_ref_idx ON event_rsvps (submitter_ref);`;
 
@@ -1527,6 +1540,14 @@ class PgStore implements Store {
   async addPublishNudge(row: PublishNudgeRow) {
     const res = await this.q(`INSERT INTO publish_nudges (kind, item_id, date, by_email, at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, [row.kind, row.itemId, row.date, row.by, row.at]);
     return (res.rowCount ?? 0) > 0;
+  }
+  async addAudit(row: AuditRow) {
+    await this.q(`INSERT INTO audit_log (id, at, by_email, kind, about_email, what, from_value, to_value, note, link) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [row.id, row.at, row.by, row.kind, row.about, row.what, row.from, row.to, row.note, row.link]);
+  }
+  async listAudit(since: string, limit: number) {
+    const res = await this.q(`SELECT * FROM audit_log WHERE at >= $1 ORDER BY at DESC, id DESC LIMIT $2`, [since, limit]);
+    return res.rows.map((r: any): AuditRow => ({ id: r.id, at: iso(r.at), by: r.by_email, kind: r.kind, about: r.about_email ?? null, what: r.what, from: r.from_value, to: r.to_value, note: r.note, link: r.link }));
   }
   async listPublishNudges(sinceDate: string) {
     const res = await this.q(`SELECT * FROM publish_nudges WHERE date >= $1 ORDER BY at`, [sinceDate]);

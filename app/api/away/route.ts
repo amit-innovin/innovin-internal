@@ -6,7 +6,8 @@ import { isAllowedEmail } from "@/lib/config";
 import { enforce } from "@/lib/guard";
 import { fmtShortDate } from "@/lib/format";
 import { closedMap } from "@/lib/days";
-import { isLeaveType, leaveCost, needsApproval, nonWorkingReason } from "@/lib/leave";
+import { isLeaveType, LEAVE_LABELS, leaveCost, needsApproval, nonWorkingReason } from "@/lib/leave";
+import { auditName, recordAudit } from "@/lib/audit";
 import { todayIST } from "@/lib/time";
 import { sendPush } from "@/lib/push";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
@@ -159,6 +160,7 @@ export async function PATCH(req: NextRequest) {
       }
     } else {
       await notify(row, `Your ${what.toLowerCase()} was cancelled${decidedBy ? ` by ${decidedBy}` : ""}`);
+      if (actor?.role === "admin" && actor.email.toLowerCase() !== row.email.toLowerCase()) await auditLeave(actor.email, row, row.status === "approved" ? "Approved" : "Pending", "Cancelled", "cancelled");
     }
     return NextResponse.json({ ok: true });
   }
@@ -178,5 +180,15 @@ export async function PATCH(req: NextRequest) {
 
   // Tell just that person's devices. Best-effort — the decision is already saved.
   await notify(row, `Leave ${status}${decidedBy ? ` by ${decidedBy}` : ""}`);
+  if (actor?.role === "admin" && actor.email.toLowerCase() !== row.email.toLowerCase()) await auditLeave(actor.email, row, "Pending", status === "approved" ? "Approved" : "Rejected", status, note ? `Reason: “${note}”` : row.reason ? `“${row.reason}”` : "");
   return NextResponse.json({ ok: true });
+}
+
+// An admin deciding someone else’s request (their own cancels aren’t admin changes).
+// "approved Sana N.’s casual leave for 31 Dec" (or "… for 14 Dec – 18 Dec").
+async function auditLeave(by: string, row: { email: string; type: AwayType; leaveType: keyof typeof LEAVE_LABELS | null; startDate: string; endDate: string }, from: string, to: string, verb: string, note = "") {
+  const name = await auditName(row.email);
+  const kind = row.type === "wfh" ? "work from home" : `${row.leaveType ? `${LEAVE_LABELS[row.leaveType].toLowerCase()} ` : ""}leave`;
+  const when = row.startDate === row.endDate ? fmtShortDate(row.startDate) : `${fmtShortDate(row.startDate)} – ${fmtShortDate(row.endDate)}`;
+  await recordAudit(by, { kind: "leave", about: row.email, what: `${verb} ${name}’s ${kind} for ${when}`, from, to, note, link: `/admin/people?tab=leaves&person=${encodeURIComponent(row.email)}` });
 }

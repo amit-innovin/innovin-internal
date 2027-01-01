@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdmin, requestActor } from "@/lib/admin";
+import { auditName, recordAudit } from "@/lib/audit";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { NOTICE_REACTIONS, feedNotices, noticeBoard } from "@/lib/notices";
@@ -124,7 +125,15 @@ export async function DELETE(req: NextRequest) {
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;
   const body = await readJSON(req);
-  if (!str(body?.id)) return badRequest();
-  const deleted = await store.deleteNotice(str(body?.id));
+  const noticeId = str(body?.id);
+  if (!noticeId) return badRequest();
+  const [post, reports] = await Promise.all([store.listNotices(1000).then((all) => all.find((n) => n.id === noticeId)), store.countNoticeReports()]);
+  const deleted = await store.deleteNotice(noticeId);
+  if (deleted && post) {
+    const actor = await requestActor(req);
+    const by = post.anonymous || !post.authorEmail ? null : post.authorEmail;
+    const n = reports[noticeId] ?? 0;
+    if (actor) await recordAudit(actor.email, { kind: "feed", about: by, what: `removed ${by ? `${await auditName(by)}’s` : "an anonymous"} Feed post${post.title ? ` “${post.title}”` : ""}`, from: `On the Feed${n ? ` · ${n} ${n === 1 ? "report" : "reports"}` : ""}`, to: "Removed", note: n ? "Reporters aren’t told who decided" : "", link: "/admin/speak-up" });
+  }
   return NextResponse.json({ ok: deleted }, { status: deleted ? 200 : 404 });
 }

@@ -22,7 +22,7 @@ export function fixProblem(i: { date: string; today: string; to: DayMode; record
   return null;
 }
 
-export type FixResult = { ok: true } | { ok: false; status: 404 | 409; code?: string; error: string };
+export type FixResult = { ok: true; before: "office" | "remote" | null } | { ok: false; status: 404 | 409; code?: string; error: string };
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const validCheckInTime = (t: string) => HHMM.test(t);
@@ -55,5 +55,5 @@ export async function applyDayFix(i: { email: string; date: string; mode: DayMod
   if (mode === null) await store.clearDay(email, date);
   else await store.markDay({ id: id(), email, date, checkInAt: inIso, checkOutAt: null, checkedOut: false, lat: null, lng: null, accuracyM: null, declaredMode: mode, source: "admin" });
   if (before !== mode || !!i.checkInTime) await store.addAttendanceChange({ id: id(), email, date, from: before, to: mode, by: i.by, kind: "admin", at: now });
-  return { ok: true };
+  return { ok: true, before };
 }

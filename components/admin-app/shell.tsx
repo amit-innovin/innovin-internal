@@ -4,8 +4,8 @@
 // with More (Office, Wi-Fi reports, Leaves & balances, Open member app, Sign out).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Ellipsis, ExternalLink, LogOut, Megaphone, Palmtree, Receipt, ShieldCheck, Smartphone, Users, Wifi, type LucideIcon } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Building2, CalendarDays, Ellipsis, ExternalLink, History, LogOut, Megaphone, Palmtree, Receipt, Search, ShieldCheck, Smartphone, Users, Wifi, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/m3";
 import type { Pic } from "@/lib/picture-choices";
@@ -13,7 +13,9 @@ import { InhouseMark } from "@/components/m3/icons";
 import { Sheet } from "@/components/m3/sheet";
 import { readError, send } from "@/lib/fetcher";
 import { clearSpeakUpDraft } from "@/lib/speak-up";
+import { shortcutLabel } from "@/lib/palette";
 import { useAdminClaims, useAllAway, useAllGrievances, useReported, useReviewCounts, useWifiReports } from "@/lib/queries";
+import { CommandK } from "./command-k";
 import { MeContext } from "./ui";
 
 type Page = { id: string; label: string; tabLabel?: string; href: string; icon: LucideIcon; sub?: string };
@@ -42,6 +44,9 @@ async function signOut() {
 
 const ShellActorContext = createContext<{ name: string; email: string; pic: Pic | null }>({ name: "", email: "", pic: null });
 export const useAdminActor = () => useContext(ShellActorContext);
+// Opens the ⌘K palette (board: AdminCommandK) from anywhere in the admin app, e.g. the phone 🔍.
+const PaletteContext = createContext<() => void>(() => {});
+export const useOpenPalette = () => useContext(PaletteContext);
 
 // Matches Member App's AccountButton in top bar & mobile page headers.
 export function AdminAccountMenu({ name, email, pic = null, size = 40 }: { name: string; email: string; pic?: Pic | null; size?: number }) {
@@ -69,6 +74,7 @@ export function AdminAccountMenu({ name, email, pic = null, size = 40 }: { name:
             <span style={{ display: "block" }}>{name}</span>
             <span className="m3-small" style={{ fontWeight: 500 }}>{email}</span>
           </span>
+          <Link href="/admin/audit" role="menuitem" className="m3-menuitem"><History size={18} strokeWidth={1.9} aria-hidden="true" />Audit log</Link>
           <a href="/" role="menuitem" className="m3-menuitem"><ExternalLink size={18} strokeWidth={1.9} aria-hidden="true" />Member app</a>
           <button type="button" role="menuitem" className="m3-menuitem" style={{ color: "var(--m3-error)" }} onClick={signOut}><LogOut size={18} strokeWidth={1.9} aria-hidden="true" />Sign out</button>
         </div>
@@ -82,6 +88,18 @@ export function AdminShell({ name, email, pic = null, children }: { name: string
   const active = activePage(pathname);
   const [more, setMore] = useState(false);
   useEffect(() => setMore(false), [pathname]);
+  // ⌘K on Apple, Ctrl K elsewhere; the palette mounts only while open, so its data loads on first use.
+  const [palette, setPalette] = useState(false);
+  const [keys, setKeys] = useState("Ctrl K");
+  useEffect(() => {
+    setKeys(shortcutLabel(navigator.platform));
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((o) => !o); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  const openPalette = useCallback(() => setPalette(true), []);
 
   const grievances = useAllGrievances();
   const reported = useReported();
@@ -103,6 +121,7 @@ export function AdminShell({ name, email, pic = null, children }: { name: string
   return (
     <MeContext.Provider value={email}>
       <ShellActorContext.Provider value={{ name, email, pic }}>
+       <PaletteContext.Provider value={openPalette}>
         <div className="m3 m3-app m3a">
             <header className="m3-top">
               <Link href="/admin" className="m3-wordmark" aria-label="inhouse admin, Today">
@@ -124,6 +143,9 @@ export function AdminShell({ name, email, pic = null, children }: { name: string
                 })}
               </nav>
               <div className="m3-top-end">
+                <button type="button" className="ck-open" onClick={openPalette} aria-label="Jump to" title="Jump to" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+                  <Search size={16} strokeWidth={1.9} aria-hidden="true" /><span>Jump to…</span><kbd>{keys}</kbd>
+                </button>
                 <a href="/" className="m3-btn m3-btn-outlined m3a-member-btn" aria-label="Member app" title="Member app" style={{ height: 38, padding: "0 14px", fontSize: 13 }}>
                   <ExternalLink size={16} strokeWidth={1.9} aria-hidden="true" /><span className="m3a-member-label">Member app</span>
                 </a>
@@ -181,7 +203,9 @@ export function AdminShell({ name, email, pic = null, children }: { name: string
                 </button>
               </div>
             </Sheet>
+            {palette && <CommandK onClose={() => setPalette(false)} />}
         </div>
+       </PaletteContext.Provider>
       </ShellActorContext.Provider>
     </MeContext.Provider>
   );

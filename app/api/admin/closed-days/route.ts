@@ -3,6 +3,8 @@ import { currentActor } from "@/lib/admin";
 import { enforce } from "@/lib/guard";
 import { badRequest, clientIp, readJSON, str } from "@/lib/http";
 import { store } from "@/lib/store";
+import { recordAudit } from "@/lib/audit";
+import { fmtShortDate } from "@/lib/format";
 import { todayIST, validDate } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -35,16 +37,20 @@ export async function POST(req: NextRequest) {
   if (date < todayIST()) return NextResponse.json({ error: "That day has already passed" }, { status: 409 });
   const added = await store.addClosedDay({ date, reason, createdBy: actor.name || actor.email, createdAt: new Date().toISOString() });
   if (!added) return NextResponse.json({ error: "Already closed" }, { status: 409 });
+  await recordAudit(actor.email, { kind: "office", what: `marked ${fmtShortDate(date)} as a closed day`, from: "Open", to: `Closed · ${reason}`, note: "Members see it on Days and Today", link: "/admin/office" });
   return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(req: NextRequest) {
-  if (!(await adminActor())) return unauthorized();
+  const actor = await adminActor();
+  if (!actor) return unauthorized();
   const limited = enforce([["writeIp", clientIp(req)]]);
   if (limited) return limited;
   const body = await readJSON(req);
   const date = str(body?.date);
   if (!validDate(date)) return badRequest("Invalid date");
+  const was = (await store.listClosedDays(date, date))[0];
   if (!(await store.removeClosedDay(date))) return NextResponse.json({ error: "That day isn't closed" }, { status: 404 });
+  await recordAudit(actor.email, { kind: "office", what: `opened ${fmtShortDate(date)} again`, from: `Closed${was ? ` · ${was.reason}` : ""}`, to: "Open", link: "/admin/office" });
   return NextResponse.json({ ok: true });
 }

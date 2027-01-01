@@ -4,7 +4,7 @@ export const FEATURES = [
   "today", "feed", "feedback", "days", "snacks", "browse", "steps", "people", "notifications",
   "event", "events", "account", "wifi", "help", "claims", "devices", "signin",
   "admin_today", "admin_review", "admin_people", "admin_claims", "admin_publish",
-  "admin_office", "admin_wifi", "admin_devices",
+  "admin_office", "admin_wifi", "admin_devices", "admin_palette", "admin_audit",
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 
